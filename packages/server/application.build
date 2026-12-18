@@ -1,0 +1,5 @@
+// Standalone application host: optional auth/database adapters belong to their
+// owning packages, not every generated starter executable.
+c_sources = ["transport.c"];
+c_libs = ["uv", "pthread", "dl"];
+c_flags_cc = ["-Wall", "-Wextra"];

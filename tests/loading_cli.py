@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Acceptance, ABI and explicit unsupported-surface checks for Loading."""
+from pathlib import Path
+import json
+import subprocess
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/'build/loading/cli';OUT.mkdir(parents=True,exist_ok=True)
+checks=[]
+base='''fn Panel(input:i64) { signal result=loadPair(input); return (<p>{result}</p>); }
+fn App() { signal input=3; return (<Loading fallback={<p role="status">Waiting</p>}><Panel input={input} /></Loading>); }
+'''
+
+
+def compile_source(name,source,extra=None):
+    file=OUT/(name+'.gsx');file.write_text(source)
+    cmd=[str(ROOT/'scripts/gsxc'),str(file),'--out',str(OUT/name),'--namespace','loading_check']
+    if extra is None:
+        cmd+=['--async-view','--functions','examples/async/Parallel.gsx','--support','build/loading/capabilities.input.goose','--support-namespace','loading_support']
+    else:cmd+=extra
+    result=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True)
+    (OUT/(name+'.log')).write_text(result.stdout+result.stderr)
+    return result
+
+
+def reject(name,source,expected,extra=None):
+    result=compile_source(name,source,extra);assert result.returncode!=0 and expected in result.stderr,(name,result.stdout,result.stderr)
+    checks.append(name)
+
+
+result=compile_source('static-loading',base);assert result.returncode==0,result.stderr
+manifest=json.loads((OUT/'static-loading/manifest.json').read_text())
+assert manifest['format']==7 and manifest['componentOwnership']==3 and manifest['profile']=='async-view-loading-v1'
+assert len(manifest['loading'])==1 and manifest['loading'][0]['range']==0 and manifest['loading'][0]['fields']==2
+checks.append('static Loading produces versioned ownership metadata and range identities')
+reject('default-profile','fn Panel(){return(<p>Ready</p>);} fn App(){return(<Loading fallback={<p>Wait</p>}><Panel /></Loading>);}','Loading currently requires',[])
+reject('missing-fallback',base.replace(' fallback={<p role="status">Waiting</p>}',''),'Loading requires')
+reject('reset-api',base.replace('<Loading fallback=','<Loading on={input} fallback='),'Loading requires')
+reject('fallback-expression',base.replace('<p role="status">Waiting</p>','<p>{input}</p>'),'static intrinsic HTML')
+reject('fallback-component',base.replace('<p role="status">Waiting</p>','<Panel input={input} />'),'static intrinsic HTML')
+reject('fallback-handler',base.replace('<p role="status">Waiting</p>','<button onClick={() => input++}>Wait</button>'),'fallback attributes currently require')
+reject('multiple-children',base.replace('<Panel input={input} />','<Panel input={input} /><Panel input={input} />'),'Loading requires')
+reject('intrinsic-child',base.replace('<Panel input={input} />','<p>Ready</p>'),'one component child')
+result=compile_source('nested-loading',base.replace('return (<p>{result}</p>);','return (<Loading fallback={<p>Nested</p>}><Empty /></Loading>);')+'fn Empty(){return(<p>Ready</p>);}')
+assert result.returncode==0,result.stderr
+nested=json.loads((OUT/'nested-loading/manifest.json').read_text())
+assert (nested['format'],nested['profile'],nested['componentOwnership'])==(8,'async-view-loading-v2',4)
+assert [(b['parent'],b['ancestors'],b['fields']) for b in nested['loading']]==[(-1,1,2),(0,3,0)]
+checks.append('nested Loading has versioned nearest-boundary ownership and ancestor metadata')
+reject('nested-show',base.replace('return (<p>{result}</p>);','return (<Show when={true}><Empty /></Show>);')+'fn Empty(){return(<p>Ready</p>);}','Show inside Loading')
+reject('head-ownership',base.replace('<p>{result}</p>','<Title>Pending title</Title>'),'document head components inside Loading')
+reject('outside-async-prop','fn Panel(input:i64){return(<p>{input}</p>);} fn App(){signal id=3; signal result=loadPair(id); return(<Loading fallback={<p>Wait</p>}><Panel input={result}/></Loading>);}','async values owned by its child')
+many=''.join('<Loading fallback={<p>Wait</p>}><Empty /></Loading>' for _ in range(9))
+reject('boundary-capacity','fn Empty(){return(<p>Ready</p>);} fn App(){signal id=3; signal result=loadPair(id); return(<main>'+many+'</main>);}','at most eight Loading')
+plain=base.replace('<Loading fallback={<p role="status">Waiting</p>}>','<main>').replace('</Loading>','</main>')
+result=compile_source('unchanged-static-profile',plain);assert result.returncode==0,result.stderr
+assert json.loads((OUT/'unchanged-static-profile/manifest.json').read_text())['format']==5
+checks.append('non-Loading static owner retains manifest format 5')
+(OUT/'checks.json').write_text(json.dumps({'checks':checks,'count':len(checks),'fullSuiteRun':False},indent=2)+'\n')
+print(len(checks),'Loading compiler checks passed')

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+export GOOSE_HOME="$project_dir/.goose-home"
+tool_bin="$project_dir/build/gandr"
+python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$tool_bin" \
+    --input "$project_dir/packages/cli/scaffolding.goose" --input "$project_dir/packages/cli/scaffold_questions.goose" --input "$project_dir/extensions/prompts" --input "$project_dir/packages/cli/third_party" --input "$project_dir/packages/cli/gandr.goose" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" \
+    --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gandr" --input "$project_dir/scripts/compiler_bootstrap.py" \
+    --input "$project_dir/packages/cli/gandr_exec.c" --input "$project_dir/packages/cli/gandr.build" \
+    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/packages/cli/gandr.goose" >&2
+    expected_goose="$(grep -o 'goose-v[0-9][0-9.-]*-linux-x64' "$project_dir/scripts/install-toolchain.sh" | head -n 1 || true)"
+    expected_wasm="$(grep -o 'goose-to-wasm-v[0-9][0-9.-]*-linux-x64' "$project_dir/scripts/install-toolchain.sh" | head -n 1 || true)"
+    expected_goose="${expected_goose#goose-}"; expected_goose="${expected_goose%-linux-x64}"
+    expected_wasm="${expected_wasm#goose-to-wasm-}"; expected_wasm="${expected_wasm%-linux-x64}"
+    export GANDR_DOCTOR_GOOSE_EXPECTED="$expected_goose"; export GANDR_DOCTOR_WASM_EXPECTED="$expected_wasm"
+doctor_probe() {
+    export GANDR_DOCTOR_OS="$(uname -s 2>/dev/null || printf unknown)"; export GANDR_DOCTOR_ARCH="$(uname -m 2>/dev/null || printf unknown)"; export GANDR_DOCTOR_PLATFORM="$GANDR_DOCTOR_OS $GANDR_DOCTOR_ARCH"
+    export GANDR_DOCTOR_GOOSE="missing"; export GANDR_DOCTOR_WASM="missing"
+    if [[ -x "$project_dir/.tools/goose-v2026.5-linux-x64/goose" ]]; then GANDR_DOCTOR_GOOSE="$("$project_dir/.tools/goose-v2026.5-linux-x64/goose" --version 2>&1)" || GANDR_DOCTOR_GOOSE="failed to execute Goose compiler"; export GANDR_DOCTOR_GOOSE; fi
+    if [[ -x "$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew" ]]; then GANDR_DOCTOR_WASM="$("$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew" --version 2>&1)" || GANDR_DOCTOR_WASM="failed to execute Goose Wasm compiler"; export GANDR_DOCTOR_WASM; fi
+    export GANDR_DOCTOR_CC="missing"; export GANDR_DOCTOR_PKG_CONFIG="missing"; export GANDR_DOCTOR_LIBUV="missing"; export GANDR_DOCTOR_PYTHON="missing"; export GANDR_DOCTOR_NODE="missing"; export GANDR_DOCTOR_PLAYWRIGHT_PACKAGE="missing"; export GANDR_DOCTOR_PLAYWRIGHT_BROWSERS="missing"
+    compiler="${GOOSE_CC:-}"
+    if [[ -z "$compiler" ]]; then for candidate in gcc clang cc; do if command -v "$candidate" >/dev/null 2>&1; then compiler="$candidate"; break; fi; done; fi
+    if [[ -n "$compiler" ]] && command -v "$compiler" >/dev/null 2>&1; then export GANDR_DOCTOR_CC="$(command -v "$compiler")"; fi
+    if command -v pkg-config >/dev/null 2>&1; then export GANDR_DOCTOR_PKG_CONFIG="$(command -v pkg-config)"; if pkg-config --exists libuv; then export GANDR_DOCTOR_LIBUV="$(pkg-config --modversion libuv 2>/dev/null || printf installed)"; fi; fi
+    if command -v python3 >/dev/null 2>&1; then export GANDR_DOCTOR_PYTHON="$(command -v python3)"; fi
+    if command -v node >/dev/null 2>&1; then export GANDR_DOCTOR_NODE="$(command -v node)"; fi
+    if [[ -d "$project_dir/node_modules/playwright" || -d "$project_dir/node_modules/.pnpm/playwright" ]]; then export GANDR_DOCTOR_PLAYWRIGHT_PACKAGE="present"; fi
+    browser_dir="${PLAYWRIGHT_BROWSERS_PATH:-${HOME:-}/.cache/ms-playwright}"
+    if [[ -d "$browser_dir" ]] && find "$browser_dir" -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then export GANDR_DOCTOR_PLAYWRIGHT_BROWSERS="cache directories present (browser launch not verified)"; fi
+}
+# Parse once in Goose, retaining spaces and newlines without shell evaluation.
+cli_args="$(mktemp)"
+if "$tool_bin" --parse-cli "$@" > "$cli_args"; then
+    mapfile -d '' -t normalized_args < "$cli_args"
+    rm -f -- "$cli_args"
+else
+    cli_status=$?; rm -f -- "$cli_args"; exit "$cli_status"
+fi
+set -- "${normalized_args[@]}"
+command="${1:-}"
+if [[ "$command" == "lsp" ]]; then exec "$project_dir/scripts/gsxc" --lsp; fi
+if [[ "$command" == "doctor" ]]; then doctor_probe; exec "$tool_bin" "$@"; fi
+if [[ "$command" == "new" ]]; then
+    [[ $# == 2 || $# == 3 || $# == 4 || ( $# == 5 && "$5" == interactive ) ]] || { printf 'gandr: usage: gandr new [PATH] [--interactive] [--template NAME] [--with ui]\n' >&2; exit 2; }
+    target="$2"; if [[ -n "$target" && "$target" != /* ]]; then target="$PWD/$target"; fi
+    export GANDR_NEW_PATH="$target" GANDR_NEW_CWD="$PWD" GANDR_TEMPLATE_ROOT="$project_dir/templates" GANDR_NEW_TEMPLATE="${3-minimal}"
+    unset GANDR_NEW_WITH GANDR_NEW_INTERACTIVE
+    if [[ -n "${4:-}" ]]; then export GANDR_NEW_WITH="$4"; fi
+    if [[ $# == 5 ]]; then export GANDR_NEW_INTERACTIVE=1; fi
+    "$tool_bin" new
+    exit 0
+fi
+if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || "$command" == "dev" || "$command" == "export" ]]; then
+    unset GANDR_WATCH
+    if [[ "$command" == dev && $# == 3 && "$3" == --watch ]]; then export GANDR_WATCH=1; set -- "$1" "$2"; fi
+    [[ $# == 2 ]] || { printf 'gandr: usage: gandr %s PATH\n' "$command" >&2; exit 2; }
+    project="$2"; if [[ "$project" != /* ]]; then project="$PWD/$project"; fi
+    [[ -d "$project" ]] || { printf 'gandr: project directory does not exist: %s\n' "$project" >&2; exit 1; }
+    project="$(cd -- "$project" && pwd -P)"
+    # Refresh contributor tools before the Goose executor captures input hashes.
+    # Installed distributions already contain these native executables.
+    "$project_dir/scripts/gsxc" --help >/dev/null
+    "$project_dir/scripts/gsroutes" --help >/dev/null
+    "$project_dir/scripts/gsitebuild" --help >/dev/null
+    export GANDR_PROJECT_ROOT="$project"
+    export GANDR_REPO_ROOT="$project_dir"
+    export GANDR_GSXC="$project_dir/build/gsxc"
+    export GANDR_GSROUTES="$project_dir/build/gsroutes"
+    export GANDR_SITE_BUILD="$project_dir/build/site-build"
+    export GANDR_GOOSE="$project_dir/.tools/goose-v2026.5-linux-x64/goose"
+    export GANDR_WASM="$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"
+    export GANDR_NATIVE_STDLIB="$project_dir/.tools/goose-v2026.5-linux-x64/stdlib"
+    export GANDR_WASM_STDLIB="$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"
+    export GANDR_CC="${GOOSE_CC:-$(command -v gcc || command -v cc || true)}"
+    if [[ "$command" == "dev" && ( -f "$project/app.css" || "${GANDR_DEV_STATE:-}" == "1" || "${GANDR_WATCH:-}" == "1" ) ]]; then
+        export GANDR_DEV_MODE=1
+        export GANDR_DEV_CSS="$project/app.css"
+    else
+        unset GANDR_DEV_MODE GANDR_DEV_CSS
+    fi
+    if [[ "$command" == "check" || "$command" == "plan" ]]; then
+        if [[ "$command" == "plan" ]]; then
+            (cd "$project" && "$tool_bin" plan)
+            exit 0
+        fi
+        (cd "$project" && "$tool_bin" check)
+        exit 0
+    fi
+    if [[ "$command" == "export" ]]; then
+        (cd "$project" && "$tool_bin" export-goose)
+        exit 0
+    fi
+    if [[ "$command" == "build" || "$command" == "dev" ]]; then
+        # The consumer build and its stage cache are Goose-owned. Python
+        # remains contributor-side orchestration only; it is not needed by a
+        # developer project build.
+        (cd "$project" && "$tool_bin" build-goose)
+        out="$project/build/gandr"; generated="$out/generated"
+        printf 'Built native SSR + browser Wasm preview in %s (native: %s)\n' "$out" "$out/native"
+    fi
+    if [[ "$command" == "dev" ]]; then
+        cd "$out"
+        if [[ "${GANDR_DEV_STATE:-}" == "1" || "${GANDR_WATCH:-}" == "1" ]]; then
+            export GANDR_COORDINATOR_TOOL="$tool_bin"
+            cd "$project"
+            exec "$tool_bin" dev-coordinator
+        fi
+        exec ./native 5590
+    fi
+    exit 0
+fi
+exec "$tool_bin" "$@"

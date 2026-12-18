@@ -1,0 +1,37 @@
+// Explicit Gandr development capability: replace CSS without touching Wasm,
+// DOM state, or application event handlers. This file is never included by
+// ordinary builds; the native host serves it only when GANDR_DEV_MODE=1.
+let link = document.querySelector('link[data-gandr-dev-css="true"]');
+if (link) {
+  let revision = new URL(link.href, window.location.href).searchParams.get('rev') || '';
+  const poll = async () => {
+    try {
+      const response = await fetch('/__gandr_dev/revision', { cache: 'no-store' });
+      if (!response.ok) throw new Error('revision request failed');
+      const next = (await response.text()).trim();
+      if (next && next !== revision) {
+        const replacement = document.createElement('link');
+        replacement.rel = 'stylesheet';
+        replacement.dataset.gandrDevCss = 'true';
+        replacement.href = `/__gandr_dev/css?rev=${encodeURIComponent(next)}`;
+        await new Promise((resolve) => {
+          replacement.onload = () => {
+            link.replaceWith(replacement);
+            link = replacement;
+            revision = next;
+            resolve();
+          };
+          replacement.onerror = () => {
+            replacement.remove();
+            resolve();
+          };
+          document.head.append(replacement);
+        });
+      }
+    } catch (_) {
+      // The next poll retries; application state is intentionally untouched.
+    }
+    window.setTimeout(poll, 500);
+  };
+  window.setTimeout(poll, 500);
+}

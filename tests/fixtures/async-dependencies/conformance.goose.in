@@ -1,0 +1,85 @@
+import std;
+import dependency_model;
+import async_tasks from "__TASKS__";
+namespace q = async_tasks;
+namespace model = dependency_model;
+
+const CASE: i64 = __CASE__;
+
+fn gather<P>(m: P&, work: q::Work[>..]&) {
+    work.clear();
+    loop {
+        let item, ok = q::take_work(m.scope);
+        if !ok { break; }
+        if item.kind == q::START { work.push(item); }
+    }
+}
+
+fn answer<P>(m: P&, work: q::Work, value: i64) {
+    var text: u8[>..] = [];
+    format(text, value);
+    assert(model::complete(m, work.ticket, 200, text));
+}
+
+fn main() {
+    var m = model::begin(10);
+    var work: q::Work[>..] = [];
+    gather(m, work);
+    if CASE == 0 || CASE == 1 || CASE == 2 || CASE == 5 {
+        assert(work.len == 2);
+        assert(work[0].request.key == 10 && work[1].request.key == 11);
+        print("Started requests ", work[0].request.key, " and ", work[1].request.key, " before either completed.");
+        let first = work[0];
+        let sibling = work[1];
+        if CASE == 1 {
+            answer(m, first, 20);
+            gather(m, work);
+            assert(work.len == 1 && work[0].request.key == 20);
+            print("Started dependent request ", work[0].request.key, " while request 11 was still pending.");
+            answer(m, work[0], 200);
+            assert(m.outcome.status == q::PENDING);
+            answer(m, sibling, 11);
+            assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 211);
+        } else if CASE == 5 {
+            answer(m, sibling, 11);
+            assert(m.outcome.status == q::PENDING);
+            print("Returned value is ready; function still waits for its unused owned request.");
+            answer(m, first, 10);
+            assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 11);
+            var failed = model::begin(10);
+            gather(failed, work);
+            let unused = work[0];
+            answer(failed, work[1], 11);
+            assert(model::complete(failed, unused.ticket, 500, ""));
+            assert(failed.outcome.status == q::FAILED);
+            print("Failure of an unused owned request also fails the function.");
+        } else {
+            answer(m, sibling, 11);
+            assert(m.outcome.status == q::PENDING);
+            answer(m, first, 10);
+            assert(m.outcome.status == q::SUCCEEDED);
+            assert(m.outcome.value == (if CASE == 0 { 31 } else { 21 }));
+            print("Synchronous helper received resolved inputs; result ", m.outcome.value, ".");
+        }
+    } else {
+        assert(work.len == 1 && work[0].request.key == 10);
+        print("Only request ", work[0].request.key, " started before the barrier resolved.");
+        answer(m, work[0], 10);
+        gather(m, work);
+        assert(work.len == 1 && work[0].request.key == 11);
+        answer(m, work[0], 11);
+        assert(m.outcome.status == q::SUCCEEDED);
+        assert(m.outcome.value == (if CASE == 3 { 21 } else { 11 }));
+        if CASE == 4 {
+            var other = model::begin(10);
+            gather(other, work);
+            answer(other, work[0], 0);
+            gather(other, work);
+            assert(work.len == 1 && work[0].request.key == 12);
+            answer(other, work[0], 12);
+            assert(other.outcome.status == q::SUCCEEDED && other.outcome.value == 12);
+            print("Only the selected branch started: request 11 for true, request 12 for false.");
+        }
+    }
+    print("PASS dependency example ", CASE);
+}

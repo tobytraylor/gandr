@@ -1,0 +1,9 @@
+{
+  "exampleFiles": [
+    "EmailPassword.goose",
+    "EmailPassword.build",
+    "../../providers/email/email_provider.goose",
+    "../../providers/email/password_worker.c",
+    "../../model/session_model.goose"
+  ]
+}

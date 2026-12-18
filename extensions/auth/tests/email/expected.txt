@@ -1,0 +1,4 @@
+Account enrolled
+Password verified; session active
+Wrong password rejected
+Signed out

@@ -1,0 +1,7 @@
+{
+  "exampleFiles": [
+    "examples/Sessions.goose",
+    "model/session_model.goose",
+    "server/auth.goose"
+  ]
+}

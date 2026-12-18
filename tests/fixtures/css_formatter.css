@@ -1,0 +1,2 @@
+/* preserve this comment */
+@media screen and (min-width:2rem){.card,.card:hover{color:red;background:calc(100% - 2rem);--literal:"a;b { c }";background-image:url("data:image/svg+xml;utf8,<svg></svg>");}}

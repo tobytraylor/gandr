@@ -1,0 +1,125 @@
+fn Page() {
+    return (
+        <div class="site">
+            <Title>Benchmarks / Gandr</Title>
+            <Meta
+                name="description"
+                content="Same-machine performance measurements for Gandr, Solid, Leptos, React, Vue and Svelte, with raw samples and reproducible builds."
+            />
+            <SiteNav />
+            <main id="content" class="container benchmark-page">
+                <p class="eyebrow">OPEN BENCHMARKS</p>
+                <h1>Benchmarks</h1>
+                <p
+                    class="docs-lead"
+                >Gandr, Solid, Leptos, React, Vue and Svelte. The same workload,
+                    browser and machine, with every measurement kept for review.</p>
+                <PerformanceResults />
+                <section id="wasm-size" class="benchmark-method">
+                    <h2>Wasm delivery size</h2>
+                    <p>The same table workload, using saved Gandr and Leptos build artifacts.
+                        Gandr has <strong>55% smaller gzipped Wasm</strong> and a
+                        <strong>46% smaller combined Wasm and JavaScript payload</strong> in these builds.</p>
+                    <div class="benchmark-table-scroll">
+                        <table class="benchmark-table wasm-size-matrix">
+                            <caption>Application payload sizes in KiB (1,024 bytes).</caption>
+                            <thead>
+                                <tr>
+                                    <th>Payload</th>
+                                    <th>Gandr prototype</th>
+                                    <th>Leptos 0.8.23</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th>Wasm, uncompressed</th>
+                                    <td>113.6</td>
+                                    <td>198.9</td>
+                                </tr>
+                                <tr>
+                                    <th>Wasm, gzip</th>
+                                    <td>31.9</td>
+                                    <td>70.9</td>
+                                </tr>
+                                <tr>
+                                    <th>Supporting JavaScript, gzip</th>
+                                    <td>8.6</td>
+                                    <td>4.7</td>
+                                </tr>
+                                <tr>
+                                    <th>Wasm + JavaScript, uncompressed</th>
+                                    <td>140.3</td>
+                                    <td>213.3</td>
+                                </tr>
+                                <tr>
+                                    <th>Wasm + JavaScript, gzip</th>
+                                    <td>40.5</td>
+                                    <td>75.6</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>Gzip sizes are calculated consistently at level 9 from the saved files;
+                        they are not observed network transfers. JavaScript includes the bridge,
+                        runtime helpers and statically imported application modules. HTML, shared
+                        benchmark CSS/fonts, HTTP headers and cache effects are excluded.</p>
+                    <p>The Gandr artifact is from build 20261209T214100Z-e8e5f2d2; the Leptos
+                        artifact is from build 20261209T090313Z-4d338aa2. Leptos uses its recorded
+                        release, LTO and wasm-opt O4 build. These are application results;
+                        Gandr currently supports a narrower experimental client feature set.</p>
+                    <p>
+                        <a
+                            href="/benchmarks/data/20261209T214100Z-e8e5f2d2/manifest.json"
+                        >Gandr build manifest</a>
+                        <span> · </span>
+                        <a
+                            href="/benchmarks/data/20261209T090313Z-4d338aa2/manifest.json"
+                        >Leptos build manifest</a>
+                    </p>
+                </section>
+                <section id="optimizations" class="benchmark-method">
+                    <h2>Implemented optimizations</h2>
+                    <p>These mechanisms are implemented in the client collection renderer.
+                        The timing matrix above remains one complete archived six-framework run;
+                        later changes have separate Goose-only evidence.</p>
+                    <CompletedOptimizations />
+                    <p>
+                        <a
+                            href="/learn/leptos"
+                        >Gandr versus Leptos: implementation benefits and tradeoffs →</a>
+                    </p>
+                </section>
+                <section id="latest-optimizations" class="benchmark-method">
+                    <h2>Latest optimization results</h2>
+                    <DirtyRowResults />
+                    <p>Planned investigations are tracked on the
+                        <a
+                            class="text-link"
+                            href="/roadmap/optimizations"
+                        >optimization roadmap</a>.
+                        Iteration runs compare Gandr builds only; a full reference-framework refresh
+                        will happen separately.</p>
+                </section>
+                <section class="benchmark-method">
+                    <h2>How we measure</h2>
+                    <p>We build production versions of the keyed entries and run the pinned
+                        js-framework-benchmark driver. Every implementation passes its keyed
+                        correctness checks before timing. Standard warmups and per-case CPU
+                        throttling are retained; each sample gets a fresh browser.</p>
+                    <p>These are exploratory headless measurements on a shared development
+                        machine. Small sample counts and background activity limit precision.
+                        They are separate from upstream official scores.</p>
+                    <p>This first comparison covers client table operations. It does not measure
+                        server performance, hydration, memory use or startup. The Gandr client
+                        profile currently has a 20,000-row admission limit and 256-byte UTF-8
+                        labels, with no server-state resumption in this profile.</p>
+                    <a
+                        class="text-link"
+                        href="/benchmarks/history"
+                    >Run history, methodology and reproduction commands →</a>
+                </section>
+            </main>
+            <SiteFooter />
+        </div>
+    );
+}

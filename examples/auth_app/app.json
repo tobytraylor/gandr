@@ -1,0 +1,12 @@
+{
+  "exampleFiles": [
+    "AuthApp.gsx",
+    "Functions.gsx",
+    "Server.gsx",
+    "Backend.goose",
+    "auth_app_dispatch.goose",
+    "page.goose.in",
+    "../../extensions/auth/http/auth_http.goose",
+    "../../scripts/build-auth.py"
+  ]
+}

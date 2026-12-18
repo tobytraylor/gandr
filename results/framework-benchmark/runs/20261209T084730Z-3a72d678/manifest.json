@@ -1,0 +1,1254 @@
+{
+  "schema": 1,
+  "id": "20261209T084730Z-3a72d678",
+  "startedAt": "2026-12-09T08:47:30.547587+00:00",
+  "status": "passed",
+  "mode": "cpu",
+  "launchMode": "headless",
+  "upstreamRevision": "c821254606a2450de0d90f5c95042ab4ab862e0b",
+  "runner": "puppeteer",
+  "frameworks": [
+    "keyed/goose-plus",
+    "keyed/solid-latest",
+    "keyed/leptos-latest",
+    "keyed/react-latest",
+    "keyed/vue-latest",
+    "keyed/svelte-latest"
+  ],
+  "cases": [
+    "01_run1k",
+    "02_replace1k",
+    "03_update10th1k_x16",
+    "04_select1k",
+    "05_swap1k",
+    "06_remove-one-1k",
+    "07_create10k",
+    "08_create1k-after1k_x2",
+    "09_clear1k_x8"
+  ],
+  "count": 3,
+  "workloadContext": "shared development workload",
+  "effectiveCount": 3,
+  "batching": false,
+  "cpuThrottling": "Upstream per-case factors enabled",
+  "browserViewport": [
+    1280,
+    800
+  ],
+  "cdpTransport": "pipe",
+  "sourceHashes": {
+    "compiler/collections.goose": "a4f176648b01efbf49c11a99b91c798dbd88846d8c47d2a055f3595661ffaf13",
+    "compiler/common.goose": "b8dfb88326bc9908734b9eeb6695b11064ae7bcded5eb41810de63583835db0d",
+    "compiler/emit.goose": "a4c829f7f105cc2a520581299fea0014317e647b9b044e3d3c355244921c9d39",
+    "compiler/gsxc.goose": "f58bcbb55c94055db6f6535a39bd0ff7954a6ef99f90cf090c2899fb96400888",
+    "compiler/head.goose": "22eaed0f9cfb5ae3349721f3527150a22e364ba33f4d697cc8faedbbe7336449",
+    "compiler/keyed_emit.goose": "de9b6b3f885eae5eca006a473d91c7225ebf4f33dcf85a0e5f975983f917c7c4",
+    "compiler/lower.goose": "0853a32de78724c68aaa339c78d6520d5ba83236109d3f2ebd729f287f99179b",
+    "compiler/parser.goose": "c5fbe20d210265da7c5880f919d690f566888368151c0f8fbfb6c5d28e02ebd2",
+    "compiler/routes.goose": "2cae6188cbe16d0cd8889c2aa2dcdced2e2ebd99db76549c15d414a2ab9907a3",
+    "compiler/sha256.goose": "674725a007450086b07365f157f9e38b7ff34e575bcc7cf8ff9cda3bb31d5eb8",
+    "lib/router/routing.goose": "a5c6d5a6e720c11b6dd48265c49bc2f0371edd042c132d0e1b0befcedb45dac1",
+    "lib/syntax.goose": "a1358fe112e097e19c03f8ac44d21ea31e1e1d600d2443b3dd9888ac4490e5a6",
+    "benchmarks/js-framework/App.gsx": "4e8edf4ef56b09f01c623305e10c0a3a0b9631968e0cc671c48fcde9e9b7c356",
+    "benchmarks/js-framework/LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "benchmarks/js-framework/data.goose": "c33f339a9c30b467e6e4c883bf90cfb81e3a7672bf07c709e11d8c3f304572b4",
+    "benchmarks/js-framework/references/README.md": "1df91027290f09d3a738d314f7be5aaa7dc48de4448d82e6e16f9ba42e8aee2b",
+    "benchmarks/js-framework/references/build-tools-package-lock.json": "5b2a9b9bc22e2068ec09d4be32d24f10a63ba35f5529f0c12311836c7b514d09",
+    "benchmarks/js-framework/references/build-tools-package.json": "e1ad6159752dcec5b3d31718a4c552ed6431c2096e7410dd7162e6e8dcb41b25",
+    "benchmarks/js-framework/references/leptos-latest/Cargo.lock": "66d32e641b76d9e698f5e61ad89aeb69cdccd70eebd45fd3939a14b25c639bb2",
+    "benchmarks/js-framework/references/leptos-latest/Cargo.toml": "c821d007cbbf3bc83cb743badc8f6f605997313b14d39e7f6c5bbb13b3c5e3da",
+    "benchmarks/js-framework/references/leptos-latest/index.html": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48",
+    "benchmarks/js-framework/references/leptos-latest/package-lock.json": "a3e3aae57f2fc53579232f5a0607fb824cfcc3065e3ed3a5423702aed8319316",
+    "benchmarks/js-framework/references/leptos-latest/package.json": "88199550e95a710ce7875d98d75fd399edc95030bdfda2cf297db56e0554d58d",
+    "benchmarks/js-framework/references/leptos-latest/src/lib.rs": "56008543303041dbaffec0237e8e247c8559a025a8437a8d30fa75af76242c2a",
+    "benchmarks/js-framework/references/react-latest/index.html": "e922282c0a5103d0618956cde48ea67131ad2c97585f6ce5d7c6bb7e84fc3175",
+    "benchmarks/js-framework/references/react-latest/package-lock.json": "79dff1572608ba5d310c7349460e118b2eee6009ea681216843298994eeec4d6",
+    "benchmarks/js-framework/references/react-latest/package.json": "aa42707862ef6c4d323bb162e2ebd10d45442744f171440e37f64e370641689b",
+    "benchmarks/js-framework/references/react-latest/src/main.jsx": "cb9e96021a22cb2114933778864b3f17b2810b44fceb2dcfe6dd38436585488b",
+    "benchmarks/js-framework/references/react-latest/webpack.config.js": "f289289dd65274476b6ba8bc1e5b878f7be90e91f751b3deb1b760e4a542cf87",
+    "benchmarks/js-framework/references/solid-latest/index.html": "8f083e650d0791e2b5181a14b90d9e8527f59fdf8eaa4d3b2f65e48cd24012a6",
+    "benchmarks/js-framework/references/solid-latest/package-lock.json": "61244b64146a45b6351f73a140cd3769770081e049f8e26ac4a9c5ff12bbc5e4",
+    "benchmarks/js-framework/references/solid-latest/package.json": "e678cc4a3d3e1aabc0f9865816ce81da8783d90e81bb745dc37a7b42e12d9cc5",
+    "benchmarks/js-framework/references/solid-latest/rollup.config.js": "94f6f173f41451b91050faea29267eaef44deda000bf570ae7eaabd24eb5db5b",
+    "benchmarks/js-framework/references/solid-latest/src/main.jsx": "1845133e92994968259da1a976a6b509ffb13abe86a88b15a8c89d6fe0a6b0ac",
+    "benchmarks/js-framework/references/svelte-latest/index.html": "237699b8ff66b36170ab2a8d92280e0997951e7a57d4216e04f34e5535032245",
+    "benchmarks/js-framework/references/svelte-latest/package-lock.json": "6fdba319fac3318c91127e35f4d532b0eec32da21bc29af15e5baad19e6a6bfc",
+    "benchmarks/js-framework/references/svelte-latest/package.json": "e4e1ada509722eef98f356fe8b22a86b106844e48d6702153b3bee7e720c6c13",
+    "benchmarks/js-framework/references/svelte-latest/rollup.config.js": "c2311a8b3a28b7eb4de017ad4b2d109ff1dfe288714a7ce5186f8dff4fb7e885",
+    "benchmarks/js-framework/references/svelte-latest/src/Main.svelte": "2f7699f132f12bb9934ec2dead99d10afafd7a2000ba05838f7413654246ae15",
+    "benchmarks/js-framework/references/svelte-latest/src/main.js": "9d41e9f525c2005693cc9d8ae2cecd8d036edb6be0235d4f0877f33a4cd98c75",
+    "benchmarks/js-framework/references/vue-latest/index.html": "30846b5e0453fd15397799b494dad3ef71d7778afa0583bd60f7d7779b8f40d0",
+    "benchmarks/js-framework/references/vue-latest/package-lock.json": "b27fea8568e6a9398855926c54535792491fdf93c4bc76118b2d450d3154e16e",
+    "benchmarks/js-framework/references/vue-latest/package.json": "e37a3c022bda1c61f769ea0e42a3e7df4cdd9526c6ae08c0b6a8260457d33ce2",
+    "benchmarks/js-framework/references/vue-latest/src/App.vue": "54cce082a9472c54b72e799e5dc4391141ca0789e6b3dc0ec8200422ef041acd",
+    "benchmarks/js-framework/references/vue-latest/src/data.js": "9fb1b13b3dab8b6ce55fc2c88127b260df0b60a15fccd9eb176e43e6ff055f17",
+    "benchmarks/js-framework/references/vue-latest/src/main.js": "50cb9f18b1c7115799ae456f0d0038840278b49ea520b5549d468ec76c248fb9",
+    "benchmarks/js-framework/references/vue-latest/vite.config.js": "5ef3e655229ad5b8eb04a4076b8cc45ccc3dafb506557b6cbc3c38524370f4ff",
+    "benchmarks/js-framework/upstream.json": "ff9db87b5b051a8a2cf897f3fa9710c9da4a496d96974a8ac0528585888ee3f1",
+    "benchmarks/js-framework/upstream.patch": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666",
+    "ports.json": "ca1a6349be19476a7349ff62399e6428c06419c99537f395e335c8d726cfeba9",
+    "scripts/goose": "e5887e1607f6addc47518a800b1c9bd73026f568ec99226cfb5162686595f388",
+    "scripts/gsxc": "1667f7c999ad313b0e706110688828da29cf692e92135450416c4a037d4dbfeb",
+    "scripts/build-framework-benchmark.py": "483075883cfc82754cdc381a2ccd833cea1df9ae1f007c7a0bb4f59685b2a8a3",
+    "scripts/build-benchmark-references.py": "741e7fd62415b8a8c366066b1d0373335ead0e3691ed333655508b417c23de89",
+    "scripts/run-framework-benchmark.py": "2ff5a131813fc6ebad7355f45955fd5871be5415e5305132de51ae8fa0552aed",
+    "prototype/collections/collections_runtime.goose": "65635236fb5b4b6a441744caa69ce2abfa26d966f117f349f4d1bb44178ec097",
+    "prototype/public/collection-bridge.js": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+  },
+  "browser": {
+    "version": "Google Chrome for Testing 149.0.7827.55",
+    "binary": "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+    "sha256": "2d18db9d8608b052b6a552ee00ec1e830f93692e928b65ecc67d693bd33fe801"
+  },
+  "system": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "logicalCPUs": 32,
+    "cpuInfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: Intel(R) Core(TM) i9-14900HX\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2419.199\ncache size\t: 36864 KB\nphysical id\t: 0\nsiblings\t: 32\ncore id\t\t: 0\ncpu cores\t: 16\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni vnmi umip waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities\nvmx flags\t: vnmi invvpid ept_x_only ept_ad ept_1gb tsc_offset vtpr ept vpid unrestricted_guest ept_mode_based_exec tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed eibrs_pbrsb rfds bhi\nbogomips\t: 4838.39\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:",
+    "memoryInfo": [
+      "MemTotal:       20476028 kB",
+      "MemFree:         9992004 kB",
+      "MemAvailable:   11560548 kB"
+    ],
+    "governors": {},
+    "loadAverage": [
+      0.4052734375,
+      0.32373046875,
+      0.2919921875
+    ],
+    "isolation": "Shared development machine; no CPU pinning/power control or display isolation."
+  },
+  "toolchain": {
+    "node": "v24.11.0",
+    "gsxcBinarySha256": "dc3e100410665a47ea66ec3083e0703ce8ca74c94df455ed682f246796892e18",
+    "nativeGooseVersion": "v2026.5",
+    "wasmGooseVersion": "v2026.5-2",
+    "nativeGoose": "5b70aa8b6304ce4625af89f3038a5b1e85007dd284de13238ae2bae6d1d48b59",
+    "wasmGoose": "a5f2ad7bdf460773933c70815f5b98fab2964ed9d775adfa6685e602ed21ede7",
+    "wasmStdlibSha256": "e57ce78f293945b0e41b2ed3d6e3b43c80cfd31f396f6f915309ada500d47fa7"
+  },
+  "ports": {
+    "server": 5591,
+    "chrome": 5592,
+    "driver": 5593
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/isKeyed.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/solid-latest",
+        "keyed/leptos-latest",
+        "keyed/react-latest",
+        "keyed/vue-latest",
+        "keyed/svelte-latest",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261209T084730Z-3a72d678"
+    },
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/benchmarkRunner.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/solid-latest",
+        "keyed/leptos-latest",
+        "keyed/react-latest",
+        "keyed/vue-latest",
+        "keyed/svelte-latest",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless",
+        "--runner",
+        "puppeteer",
+        "--count",
+        "3",
+        "--benchmark",
+        "01_run1k",
+        "02_replace1k",
+        "03_update10th1k_x16",
+        "04_select1k",
+        "05_swap1k",
+        "06_remove-one-1k",
+        "07_create10k",
+        "08_create1k-after1k_x2",
+        "09_clear1k_x8"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261209T084730Z-3a72d678"
+    }
+  ],
+  "warnings": [
+    "Exploratory local data; not an upstream official result.",
+    "Headless Chrome; rendering trace checks still apply. Do not compare with unrelated headful/official-machine results."
+  ],
+  "failures": [],
+  "build": {
+    "gsxSeconds": 0.009690531995147467,
+    "wasmSeconds": 0.010419940925203264,
+    "flags": [
+      "-O2",
+      "--wasm-max-pages",
+      "2048"
+    ],
+    "assets": {
+      "LICENSE.upstream": {
+        "bytes": 11358,
+        "gzipBytes": 3967,
+        "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+      },
+      "app.wasm": {
+        "bytes": 115193,
+        "gzipBytes": 32202,
+        "sha256": "40dbc13d86a3aed27e8e6cbd1fc8eb4315f3fedd0c62eeba60d9b89193078a2a"
+      },
+      "collection-bridge.js": {
+        "bytes": 12310,
+        "gzipBytes": 3706,
+        "sha256": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+      },
+      "index.html": {
+        "bytes": 237,
+        "gzipBytes": 187,
+        "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+      },
+      "main.js": {
+        "bytes": 214,
+        "gzipBytes": 153,
+        "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+      },
+      "package-lock.json": {
+        "bytes": 229,
+        "gzipBytes": 141,
+        "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+      },
+      "package.json": {
+        "bytes": 337,
+        "gzipBytes": 206,
+        "sha256": "a6be328935bb4af246a79780ba4da1985851b7ae6fc1f99e4f27c2b151b1e4d9"
+      },
+      "vendor/LICENSE": {
+        "bytes": 11358,
+        "gzipBytes": 3968,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "vendor/float.js": {
+        "bytes": 6154,
+        "gzipBytes": 2212,
+        "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+      },
+      "vendor/math.js": {
+        "bytes": 3786,
+        "gzipBytes": 1320,
+        "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+      },
+      "vendor/memory.js": {
+        "bytes": 6861,
+        "gzipBytes": 2008,
+        "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+      },
+      "vendor/runtime.js": {
+        "bytes": 1818,
+        "gzipBytes": 694,
+        "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+      },
+      "vendor/std.js": {
+        "bytes": 1614,
+        "gzipBytes": 536,
+        "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+      }
+    }
+  },
+  "referenceBuilds": {
+    "solid-latest": {
+      "inputs": {
+        "package-lock.json": "61244b64146a45b6351f73a140cd3769770081e049f8e26ac4a9c5ff12bbc5e4",
+        "package.json": "e678cc4a3d3e1aabc0f9865816ce81da8783d90e81bb745dc37a7b42e12d9cc5",
+        "index.html": "8f083e650d0791e2b5181a14b90d9e8527f59fdf8eaa4d3b2f65e48cd24012a6",
+        "rollup.config.js": "94f6f173f41451b91050faea29267eaef44deda000bf570ae7eaabd24eb5db5b",
+        "src/main.jsx": "1845133e92994968259da1a976a6b509ffb13abe86a88b15a8c89d6fe0a6b0ac"
+      },
+      "outputs": {
+        "dist/main.js": "34dcdda2d71c648b7e71ad9ac4032060874d3c2747b9943ed07fc313ff918c76",
+        "index.html": "8f083e650d0791e2b5181a14b90d9e8527f59fdf8eaa4d3b2f65e48cd24012a6",
+        "package.json": "e678cc4a3d3e1aabc0f9865816ce81da8783d90e81bb745dc37a7b42e12d9cc5",
+        "package-lock.json": "61244b64146a45b6351f73a140cd3769770081e049f8e26ac4a9c5ff12bbc5e4"
+      },
+      "toolchain": {
+        "solid": "2.0.5",
+        "web": "2.0.5",
+        "babelPlugin": "2.0.4"
+      }
+    },
+    "leptos-latest": {
+      "inputs": {
+        "package-lock.json": "a3e3aae57f2fc53579232f5a0607fb824cfcc3065e3ed3a5423702aed8319316",
+        "package.json": "88199550e95a710ce7875d98d75fd399edc95030bdfda2cf297db56e0554d58d",
+        "Cargo.lock": "66d32e641b76d9e698f5e61ad89aeb69cdccd70eebd45fd3939a14b25c639bb2",
+        "Cargo.toml": "c821d007cbbf3bc83cb743badc8f6f605997313b14d39e7f6c5bbb13b3c5e3da",
+        "index.html": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48",
+        "src/lib.rs": "56008543303041dbaffec0237e8e247c8559a025a8437a8d30fa75af76242c2a"
+      },
+      "outputs": {
+        "index.html": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48",
+        "package.json": "88199550e95a710ce7875d98d75fd399edc95030bdfda2cf297db56e0554d58d",
+        "package-lock.json": "a3e3aae57f2fc53579232f5a0607fb824cfcc3065e3ed3a5423702aed8319316",
+        "Cargo.toml": "c821d007cbbf3bc83cb743badc8f6f605997313b14d39e7f6c5bbb13b3c5e3da",
+        "Cargo.lock": "66d32e641b76d9e698f5e61ad89aeb69cdccd70eebd45fd3939a14b25c639bb2",
+        "bundled-dist/index.html": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48",
+        "bundled-dist/js-framework-benchmark-leptos.js": "850bcc8dc3ac9b958ce07b77d2ccf277d5f81e5060f678d26207ec13f2ce75d3",
+        "bundled-dist/js-framework-benchmark-leptos_bg.wasm": "e54ef9deb7b0d83675fd80103ba2798cce3a9e55debbf1acc210a4ee2a4bdb9c"
+      },
+      "toolchain": {
+        "leptos": "0.8.23",
+        "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+        "wasmPack": "wasm-pack 0.15.1",
+        "features": [
+          "csr",
+          "delegation"
+        ],
+        "flags": [
+          "release",
+          "LTO",
+          "codegen-units=1",
+          "wasm-opt -O4"
+        ]
+      }
+    },
+    "react-latest": {
+      "inputs": {
+        "package-lock.json": "79dff1572608ba5d310c7349460e118b2eee6009ea681216843298994eeec4d6",
+        "package.json": "aa42707862ef6c4d323bb162e2ebd10d45442744f171440e37f64e370641689b",
+        "webpack.config.js": "f289289dd65274476b6ba8bc1e5b878f7be90e91f751b3deb1b760e4a542cf87",
+        "index.html": "e922282c0a5103d0618956cde48ea67131ad2c97585f6ce5d7c6bb7e84fc3175",
+        "src/main.jsx": "cb9e96021a22cb2114933778864b3f17b2810b44fceb2dcfe6dd38436585488b"
+      },
+      "outputs": {
+        "index.html": "e922282c0a5103d0618956cde48ea67131ad2c97585f6ce5d7c6bb7e84fc3175",
+        "package.json": "aa42707862ef6c4d323bb162e2ebd10d45442744f171440e37f64e370641689b",
+        "package-lock.json": "79dff1572608ba5d310c7349460e118b2eee6009ea681216843298994eeec4d6",
+        "dist/main.js": "dcac886a8a3d9011901b85eda2aa75ace743d4fcb0644fe402db9529bb73f65d",
+        "dist/main.js.LICENSE.txt": "fcd44eaa24992e4f238a50dc8ab77d8b2052e6c8006c8aef3187f764cf55406d"
+      },
+      "toolchain": {
+        "version": "19.3.1",
+        "template": "keyed/react-hooks",
+        "reactDom": "19.3.1",
+        "variant": "hooks, production, no React Compiler"
+      }
+    },
+    "vue-latest": {
+      "inputs": {
+        "package-lock.json": "b27fea8568e6a9398855926c54535792491fdf93c4bc76118b2d450d3154e16e",
+        "package.json": "e37a3c022bda1c61f769ea0e42a3e7df4cdd9526c6ae08c0b6a8260457d33ce2",
+        "vite.config.js": "5ef3e655229ad5b8eb04a4076b8cc45ccc3dafb506557b6cbc3c38524370f4ff",
+        "index.html": "30846b5e0453fd15397799b494dad3ef71d7778afa0583bd60f7d7779b8f40d0",
+        "src/App.vue": "54cce082a9472c54b72e799e5dc4391141ca0789e6b3dc0ec8200422ef041acd",
+        "src/main.js": "50cb9f18b1c7115799ae456f0d0038840278b49ea520b5549d468ec76c248fb9",
+        "src/data.js": "9fb1b13b3dab8b6ce55fc2c88127b260df0b60a15fccd9eb176e43e6ff055f17"
+      },
+      "outputs": {
+        "index.html": "30846b5e0453fd15397799b494dad3ef71d7778afa0583bd60f7d7779b8f40d0",
+        "package.json": "e37a3c022bda1c61f769ea0e42a3e7df4cdd9526c6ae08c0b6a8260457d33ce2",
+        "package-lock.json": "b27fea8568e6a9398855926c54535792491fdf93c4bc76118b2d450d3154e16e",
+        "dist/assets/index-DQmwm5wR.js": "933e0aed4d7bef7d349d3964737d25516795d51540fa38891f9de97da4fbcf08",
+        "dist/index.html": "ed90f26725deaf22ac99395998bd7bb4a4065adcb52da64aa7b2eee6d6e7b9c9"
+      },
+      "toolchain": {
+        "version": "3.5.47",
+        "template": "keyed/vue",
+        "variant": "standard Vue SFC, production Vite"
+      }
+    },
+    "svelte-latest": {
+      "inputs": {
+        "package-lock.json": "6fdba319fac3318c91127e35f4d532b0eec32da21bc29af15e5baad19e6a6bfc",
+        "package.json": "e4e1ada509722eef98f356fe8b22a86b106844e48d6702153b3bee7e720c6c13",
+        "index.html": "237699b8ff66b36170ab2a8d92280e0997951e7a57d4216e04f34e5535032245",
+        "rollup.config.js": "c2311a8b3a28b7eb4de017ad4b2d109ff1dfe288714a7ce5186f8dff4fb7e885",
+        "src/main.js": "9d41e9f525c2005693cc9d8ae2cecd8d036edb6be0235d4f0877f33a4cd98c75",
+        "src/Main.svelte": "2f7699f132f12bb9934ec2dead99d10afafd7a2000ba05838f7413654246ae15"
+      },
+      "outputs": {
+        "index.html": "237699b8ff66b36170ab2a8d92280e0997951e7a57d4216e04f34e5535032245",
+        "package.json": "e4e1ada509722eef98f356fe8b22a86b106844e48d6702153b3bee7e720c6c13",
+        "package-lock.json": "6fdba319fac3318c91127e35f4d532b0eec32da21bc29af15e5baad19e6a6bfc",
+        "dist/main.js": "325c3550332a67cb0bb2506d718264687c3972970e2c97105e983fd8cfbb2c17"
+      },
+      "toolchain": {
+        "version": "5.60.2",
+        "template": "keyed/svelte",
+        "variant": "Svelte 5 runes, production Rollup/Terser"
+      }
+    }
+  },
+  "caseDefinitions": [
+    {
+      "id": "01_run1k",
+      "label": "create rows",
+      "warmupCount": 5,
+      "description": "creating 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "02_replace1k",
+      "label": "replace all rows",
+      "warmupCount": 5,
+      "description": "updating all 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "03_update10th1k_x16",
+      "label": "partial update",
+      "warmupCount": 3,
+      "description": "updating every 10th row for 1,000 row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "04_select1k",
+      "label": "select row",
+      "warmupCount": 5,
+      "description": "highlighting a selected row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": false,
+      "additionalNumberOfRuns": 10
+    },
+    {
+      "id": "05_swap1k",
+      "label": "swap rows",
+      "warmupCount": 5,
+      "description": "swap 2 rows for table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "06_remove-one-1k",
+      "label": "remove row",
+      "warmupCount": 5,
+      "description": "removing one row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "07_create10k",
+      "label": "create many rows",
+      "warmupCount": 5,
+      "description": "creating 10,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "08_create1k-after1k_x2",
+      "label": "append rows to large table",
+      "warmupCount": 5,
+      "description": "appending 1,000 to a table of 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "09_clear1k_x8",
+      "label": "clear rows",
+      "warmupCount": 5,
+      "description": "clearing a table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    }
+  ],
+  "frameworkMetadata": [
+    {
+      "type": "keyed",
+      "directory": "goose-plus",
+      "version": "0.0.1-prototype",
+      "frameworkVersionString": "goose-plus-v0.0.1-prototype-keyed",
+      "issues": [],
+      "language": "Goose / GSX",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "leptos-latest",
+      "version": "0.8.23",
+      "frameworkVersionString": "leptos-latest-v0.8.23-keyed",
+      "frameworkHomeURL": "https://github.com/leptos-rs/leptos",
+      "language": "Rust",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "react-latest",
+      "frameworkVersionString": "react-latest-v19.3.1-keyed",
+      "versions": {
+        "react": "19.3.1"
+      },
+      "frameworkHomeURL": "https://reactjs.org/",
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "solid-latest",
+      "frameworkVersionString": "solid-latest-v2.0.5-keyed",
+      "versions": {
+        "solid-js": "2.0.5"
+      },
+      "frameworkHomeURL": "https://www.solidjs.com/",
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "svelte-latest",
+      "frameworkVersionString": "svelte-latest-v5.60.2-keyed",
+      "versions": {
+        "svelte": "5.60.2"
+      },
+      "frameworkHomeURL": "https://svelte.dev/",
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "vue-latest",
+      "frameworkVersionString": "vue-latest-v3.5.47-keyed",
+      "versions": {
+        "vue": "3.5.47"
+      },
+      "customURL": "/dist",
+      "frameworkHomeURL": "https://vue.js.org/",
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    }
+  ],
+  "keyedChecks": "passed",
+  "finishedAt": "2026-12-09T08:57:57.229866+00:00",
+  "artifacts": {
+    "LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "checkpoint.json": {
+      "bytes": 25628,
+      "sha256": "36ba08048e91809ae1aa5ec928c6bf7a86f504bbe2bafcee075ffc2fd4079edf"
+    },
+    "collections-checks.json": {
+      "bytes": 6399,
+      "sha256": "17125417f673567def28c786c6a6ad96824c4a68416a3f1d300a7a6546a38d99"
+    },
+    "entry/LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "entry/app.wasm": {
+      "bytes": 115193,
+      "sha256": "40dbc13d86a3aed27e8e6cbd1fc8eb4315f3fedd0c62eeba60d9b89193078a2a"
+    },
+    "entry/collection-bridge.js": {
+      "bytes": 12310,
+      "sha256": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+    },
+    "entry/index.html": {
+      "bytes": 237,
+      "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+    },
+    "entry/main.js": {
+      "bytes": 214,
+      "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+    },
+    "entry/package-lock.json": {
+      "bytes": 229,
+      "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+    },
+    "entry/package.json": {
+      "bytes": 337,
+      "sha256": "a6be328935bb4af246a79780ba4da1985851b7ae6fc1f99e4f27c2b151b1e4d9"
+    },
+    "entry/vendor/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "entry/vendor/float.js": {
+      "bytes": 6154,
+      "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+    },
+    "entry/vendor/math.js": {
+      "bytes": 3786,
+      "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+    },
+    "entry/vendor/memory.js": {
+      "bytes": 6861,
+      "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+    },
+    "entry/vendor/runtime.js": {
+      "bytes": 1818,
+      "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+    },
+    "entry/vendor/std.js": {
+      "bytes": 1614,
+      "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+    },
+    "logs/benchmark.log": {
+      "bytes": 424591,
+      "sha256": "c3c89641a773559d2ae1999e14a216b3e62beefd1d38fc557114f0df846aeca4"
+    },
+    "logs/isKeyed.log": {
+      "bytes": 2482,
+      "sha256": "053e6754203c0be70ee920d83a5f4b3cad886c857a6190bf0ce193a44fce4063"
+    },
+    "references/leptos-latest/.goose-reference-build.json": {
+      "bytes": 1638,
+      "sha256": "6abd0d8651f4f13e9ac9539049f53e6b2a34ef3ec30c3c52dfa3d33010963f9b"
+    },
+    "references/leptos-latest/Cargo.lock": {
+      "bytes": 47427,
+      "sha256": "66d32e641b76d9e698f5e61ad89aeb69cdccd70eebd45fd3939a14b25c639bb2"
+    },
+    "references/leptos-latest/Cargo.toml": {
+      "bytes": 580,
+      "sha256": "c821d007cbbf3bc83cb743badc8f6f605997313b14d39e7f6c5bbb13b3c5e3da"
+    },
+    "references/leptos-latest/bundled-dist/.gitignore": {
+      "bytes": 1,
+      "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1"
+    },
+    "references/leptos-latest/bundled-dist/index.html": {
+      "bytes": 692,
+      "sha256": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48"
+    },
+    "references/leptos-latest/bundled-dist/js-framework-benchmark-leptos.js": {
+      "bytes": 14756,
+      "sha256": "850bcc8dc3ac9b958ce07b77d2ccf277d5f81e5060f678d26207ec13f2ce75d3"
+    },
+    "references/leptos-latest/bundled-dist/js-framework-benchmark-leptos_bg.wasm": {
+      "bytes": 203686,
+      "sha256": "e54ef9deb7b0d83675fd80103ba2798cce3a9e55debbf1acc210a4ee2a4bdb9c"
+    },
+    "references/leptos-latest/bundled-dist/package.json": {
+      "bytes": 325,
+      "sha256": "aabfabec7738f065790cdd9a3992adf0f73ff56465713fabe5724f1712cf31f3"
+    },
+    "references/leptos-latest/index.html": {
+      "bytes": 692,
+      "sha256": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48"
+    },
+    "references/leptos-latest/package-lock.json": {
+      "bytes": 117,
+      "sha256": "a3e3aae57f2fc53579232f5a0607fb824cfcc3065e3ed3a5423702aed8319316"
+    },
+    "references/leptos-latest/package.json": {
+      "bytes": 249,
+      "sha256": "88199550e95a710ce7875d98d75fd399edc95030bdfda2cf297db56e0554d58d"
+    },
+    "references/leptos-latest/src/lib.rs": {
+      "bytes": 5384,
+      "sha256": "56008543303041dbaffec0237e8e247c8559a025a8437a8d30fa75af76242c2a"
+    },
+    "references/react-latest/.goose-reference-build.json": {
+      "bytes": 1107,
+      "sha256": "1dd0dc206a57bbf5e346b38a8589723361d40f63b946391cb8e1c801456b2d06"
+    },
+    "references/react-latest/dist/main.js": {
+      "bytes": 224285,
+      "sha256": "dcac886a8a3d9011901b85eda2aa75ace743d4fcb0644fe402db9529bb73f65d"
+    },
+    "references/react-latest/dist/main.js.LICENSE.txt": {
+      "bytes": 1210,
+      "sha256": "fcd44eaa24992e4f238a50dc8ab77d8b2052e6c8006c8aef3187f764cf55406d"
+    },
+    "references/react-latest/index.html": {
+      "bytes": 246,
+      "sha256": "e922282c0a5103d0618956cde48ea67131ad2c97585f6ce5d7c6bb7e84fc3175"
+    },
+    "references/react-latest/package-lock.json": {
+      "bytes": 141394,
+      "sha256": "79dff1572608ba5d310c7349460e118b2eee6009ea681216843298994eeec4d6"
+    },
+    "references/react-latest/package.json": {
+      "bytes": 1021,
+      "sha256": "aa42707862ef6c4d323bb162e2ebd10d45442744f171440e37f64e370641689b"
+    },
+    "references/react-latest/src/main.jsx": {
+      "bytes": 4478,
+      "sha256": "cb9e96021a22cb2114933778864b3f17b2810b44fceb2dcfe6dd38436585488b"
+    },
+    "references/react-latest/webpack.config.js": {
+      "bytes": 810,
+      "sha256": "f289289dd65274476b6ba8bc1e5b878f7be90e91f751b3deb1b760e4a542cf87"
+    },
+    "references/solid-latest/.goose-reference-build.json": {
+      "bytes": 933,
+      "sha256": "2567074311f334d42e0948ccbd28f97144df439f1269ed1e70ca7ce0a000136a"
+    },
+    "references/solid-latest/dist/main.js": {
+      "bytes": 56582,
+      "sha256": "34dcdda2d71c648b7e71ad9ac4032060874d3c2747b9943ed07fc313ff918c76"
+    },
+    "references/solid-latest/index.html": {
+      "bytes": 252,
+      "sha256": "8f083e650d0791e2b5181a14b90d9e8527f59fdf8eaa4d3b2f65e48cd24012a6"
+    },
+    "references/solid-latest/package-lock.json": {
+      "bytes": 53071,
+      "sha256": "61244b64146a45b6351f73a140cd3769770081e049f8e26ac4a9c5ff12bbc5e4"
+    },
+    "references/solid-latest/package.json": {
+      "bytes": 991,
+      "sha256": "e678cc4a3d3e1aabc0f9865816ce81da8783d90e81bb745dc37a7b42e12d9cc5"
+    },
+    "references/solid-latest/rollup.config.js": {
+      "bytes": 638,
+      "sha256": "94f6f173f41451b91050faea29267eaef44deda000bf570ae7eaabd24eb5db5b"
+    },
+    "references/solid-latest/src/main.jsx": {
+      "bytes": 3890,
+      "sha256": "1845133e92994968259da1a976a6b509ffb13abe86a88b15a8c89d6fe0a6b0ac"
+    },
+    "references/svelte-latest/.goose-reference-build.json": {
+      "bytes": 1069,
+      "sha256": "7aaf4660b42151d58479d0ed0bbb251d14f88344460c94473c16ece333b1a7de"
+    },
+    "references/svelte-latest/dist/main.js": {
+      "bytes": 36983,
+      "sha256": "325c3550332a67cb0bb2506d718264687c3972970e2c97105e983fd8cfbb2c17"
+    },
+    "references/svelte-latest/index.html": {
+      "bytes": 246,
+      "sha256": "237699b8ff66b36170ab2a8d92280e0997951e7a57d4216e04f34e5535032245"
+    },
+    "references/svelte-latest/package-lock.json": {
+      "bytes": 36225,
+      "sha256": "6fdba319fac3318c91127e35f4d532b0eec32da21bc29af15e5baad19e6a6bfc"
+    },
+    "references/svelte-latest/package.json": {
+      "bytes": 916,
+      "sha256": "e4e1ada509722eef98f356fe8b22a86b106844e48d6702153b3bee7e720c6c13"
+    },
+    "references/svelte-latest/rollup.config.js": {
+      "bytes": 548,
+      "sha256": "c2311a8b3a28b7eb4de017ad4b2d109ff1dfe288714a7ce5186f8dff4fb7e885"
+    },
+    "references/svelte-latest/src/Main.svelte": {
+      "bytes": 3750,
+      "sha256": "2f7699f132f12bb9934ec2dead99d10afafd7a2000ba05838f7413654246ae15"
+    },
+    "references/svelte-latest/src/main.js": {
+      "bytes": 128,
+      "sha256": "9d41e9f525c2005693cc9d8ae2cecd8d036edb6be0235d4f0877f33a4cd98c75"
+    },
+    "references/vue-latest/.goose-reference-build.json": {
+      "bytes": 1248,
+      "sha256": "9fd093073c87ab70d3e8db9959ffb09c33190c5f304da2c036b1bf17713c28e7"
+    },
+    "references/vue-latest/dist/assets/index-DQmwm5wR.js": {
+      "bytes": 69298,
+      "sha256": "933e0aed4d7bef7d349d3964737d25516795d51540fa38891f9de97da4fbcf08"
+    },
+    "references/vue-latest/dist/index.html": {
+      "bytes": 428,
+      "sha256": "ed90f26725deaf22ac99395998bd7bb4a4065adcb52da64aa7b2eee6d6e7b9c9"
+    },
+    "references/vue-latest/index.html": {
+      "bytes": 371,
+      "sha256": "30846b5e0453fd15397799b494dad3ef71d7778afa0583bd60f7d7779b8f40d0"
+    },
+    "references/vue-latest/package-lock.json": {
+      "bytes": 43909,
+      "sha256": "b27fea8568e6a9398855926c54535792491fdf93c4bc76118b2d450d3154e16e"
+    },
+    "references/vue-latest/package.json": {
+      "bytes": 569,
+      "sha256": "e37a3c022bda1c61f769ea0e42a3e7df4cdd9526c6ae08c0b6a8260457d33ce2"
+    },
+    "references/vue-latest/src/App.vue": {
+      "bytes": 3612,
+      "sha256": "54cce082a9472c54b72e799e5dc4391141ca0789e6b3dc0ec8200422ef041acd"
+    },
+    "references/vue-latest/src/data.js": {
+      "bytes": 1137,
+      "sha256": "9fb1b13b3dab8b6ce55fc2c88127b260df0b60a15fccd9eb176e43e6ff055f17"
+    },
+    "references/vue-latest/src/main.js": {
+      "bytes": 90,
+      "sha256": "50cb9f18b1c7115799ae456f0d0038840278b49ea520b5549d468ec76c248fb9"
+    },
+    "references/vue-latest/vite.config.js": {
+      "bytes": 172,
+      "sha256": "5ef3e655229ad5b8eb04a4076b8cc45ccc3dafb506557b6cbc3c38524370f4ff"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_01_run1k.json": {
+      "bytes": 459,
+      "sha256": "3aab836dee875f0ea94b967fab35e4e9077529b9c18075b4a0320f37989d2c58"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_02_replace1k.json": {
+      "bytes": 470,
+      "sha256": "f6a77bf0583e1c72fa57bc70512bd4040b20218f28f842fec55285e169ded289"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16.json": {
+      "bytes": 478,
+      "sha256": "af2e6d671786b3c94cf9c215abc1e2ae5c2de92467778406b9b15c80930891d5"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_04_select1k.json": {
+      "bytes": 589,
+      "sha256": "38069ca443df53a9d0e961088e414928856a9ce08f80713725ebf98f06492bf7"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_05_swap1k.json": {
+      "bytes": 478,
+      "sha256": "5b6c1bf47beb8352fa0077a8f889765e4374e3ee56eab64f39bd1ae4ca9ffa8d"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k.json": {
+      "bytes": 489,
+      "sha256": "3bc00dfda0e155e53674abb0018f9eae0ace7e92b906f9be7c8b7978d8f42148"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_07_create10k.json": {
+      "bytes": 488,
+      "sha256": "af8458a25dd14e781f8c81d68394f3a583eb59d6968eaee674f9c283492473c8"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 501,
+      "sha256": "a208c4f1333a6ebdf7d377e26bc3ff2fd1accf79bdb1cb6880032ae4223baf08"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8.json": {
+      "bytes": 474,
+      "sha256": "284b29b6ecd045d9824ae854b924a20a0adaca5fc31d4a7e2bbfeb7349ef1d27"
+    },
+    "results/leptos-latest-v0.8.23-keyed_01_run1k.json": {
+      "bytes": 467,
+      "sha256": "0d62ec295044f21127169e68853357168f78aa9bc57713865bb45aaa7a3e5543"
+    },
+    "results/leptos-latest-v0.8.23-keyed_02_replace1k.json": {
+      "bytes": 480,
+      "sha256": "31f75eb4beaae9cb8c3e419bde40112883f58f7fe2e731595fd51fe2f5a2da6e"
+    },
+    "results/leptos-latest-v0.8.23-keyed_03_update10th1k_x16.json": {
+      "bytes": 483,
+      "sha256": "4beb0f346222122f926c964b822e80076e887cb7b6870917ab0210419f1b5129"
+    },
+    "results/leptos-latest-v0.8.23-keyed_04_select1k.json": {
+      "bytes": 572,
+      "sha256": "bb0bf326833dcb6010bd27fd36fd869c0ca90e72eaaaa7a0b818153bc72863e3"
+    },
+    "results/leptos-latest-v0.8.23-keyed_05_swap1k.json": {
+      "bytes": 456,
+      "sha256": "33bf066e1eb82188ed30ade3fd6d8bcef92a5e48b49da72fedf4b59e5525985d"
+    },
+    "results/leptos-latest-v0.8.23-keyed_06_remove-one-1k.json": {
+      "bytes": 460,
+      "sha256": "387165abe4984b5898a367ed2b02184c51338faa76b8c05428530ede69bd4c16"
+    },
+    "results/leptos-latest-v0.8.23-keyed_07_create10k.json": {
+      "bytes": 484,
+      "sha256": "0559dde6cc6b684d5d6c83ee182e3e71f37f8f9b8292583d07c7960e4d90e3cd"
+    },
+    "results/leptos-latest-v0.8.23-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 478,
+      "sha256": "fe2721b21d197a022dd55a2b3dc5b06cd4cb7f566cb1c6595c9a8af6d91ac6ac"
+    },
+    "results/leptos-latest-v0.8.23-keyed_09_clear1k_x8.json": {
+      "bytes": 469,
+      "sha256": "5c06925a95af127280180a38b045309c31fbfe75fc25285b9362670a41cd44cb"
+    },
+    "results/react-latest-v19.3.1-keyed_01_run1k.json": {
+      "bytes": 444,
+      "sha256": "8cce52dd38833e18c548a5d11c17e31dc4e80fed20549a5b1c038f949d65d6a2"
+    },
+    "results/react-latest-v19.3.1-keyed_02_replace1k.json": {
+      "bytes": 456,
+      "sha256": "a651152be6bec4a2f221c145755718a2867c3ecc59f6906d2a5b8b4a9a665c60"
+    },
+    "results/react-latest-v19.3.1-keyed_03_update10th1k_x16.json": {
+      "bytes": 456,
+      "sha256": "7053bfae31c5a25252e3ee7f5a12dc0650a0019da8b60155b709501a3591d6b4"
+    },
+    "results/react-latest-v19.3.1-keyed_04_select1k.json": {
+      "bytes": 580,
+      "sha256": "ede149c28cff51382cf8f8962f991b939c2286bc2801cd7d66081c20eefbdc7b"
+    },
+    "results/react-latest-v19.3.1-keyed_05_swap1k.json": {
+      "bytes": 461,
+      "sha256": "a0eb0f80ee58b4de847a8b6da094c839c371baa044436079b4b2b89f7488e870"
+    },
+    "results/react-latest-v19.3.1-keyed_06_remove-one-1k.json": {
+      "bytes": 449,
+      "sha256": "3183d7461298b61093eae0b2da59bee46986025d9d277883ea7fac037270ad9b"
+    },
+    "results/react-latest-v19.3.1-keyed_07_create10k.json": {
+      "bytes": 478,
+      "sha256": "f7ad9b0b7761400aa6f447ca1ebc62039913e111841eda7de00852a20ad6c7f4"
+    },
+    "results/react-latest-v19.3.1-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 489,
+      "sha256": "1273c88c22e8561c83b6ec393c62180040da9358370014543ca35c19ba5566ca"
+    },
+    "results/react-latest-v19.3.1-keyed_09_clear1k_x8.json": {
+      "bytes": 480,
+      "sha256": "17115a89c79bb2bcfe9900263a3e8e5c0f551b5798789749b419276f6c691c37"
+    },
+    "results/solid-latest-v2.0.5-keyed_01_run1k.json": {
+      "bytes": 460,
+      "sha256": "4c91274799f73a551a2f09a6d5f7fa92c966231cacf5bf053152a102317d747d"
+    },
+    "results/solid-latest-v2.0.5-keyed_02_replace1k.json": {
+      "bytes": 462,
+      "sha256": "faff185d743814d201d5ce68f5774f0d9378ac2a4c42ce48b6b00b6688fb4cce"
+    },
+    "results/solid-latest-v2.0.5-keyed_03_update10th1k_x16.json": {
+      "bytes": 486,
+      "sha256": "d14dcfe93b8059dac443daaf4553386c02c17891a26e65118d79d367489b193a"
+    },
+    "results/solid-latest-v2.0.5-keyed_04_select1k.json": {
+      "bytes": 584,
+      "sha256": "ad4ce4facc8fafd19f12301067e65aee52e523bb2534e4a9304b25eb58d3817e"
+    },
+    "results/solid-latest-v2.0.5-keyed_05_swap1k.json": {
+      "bytes": 472,
+      "sha256": "65c0c187c3c1ad33b857a21152de300ce70673f919d4c858b714fedd81d5bdf4"
+    },
+    "results/solid-latest-v2.0.5-keyed_06_remove-one-1k.json": {
+      "bytes": 457,
+      "sha256": "51987daac36e1b6e2d7cd527fcb3477a595792858c0dcc8699650726d7fd4dce"
+    },
+    "results/solid-latest-v2.0.5-keyed_07_create10k.json": {
+      "bytes": 478,
+      "sha256": "e7d1ec851a45b50246a0982b74d9850856775d7b4c9970eb30959a2cd7e633f6"
+    },
+    "results/solid-latest-v2.0.5-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 472,
+      "sha256": "d98c8892abd5d62935d71d2405ffbe802d191af70c4d3962ea2b4d45aff09d10"
+    },
+    "results/solid-latest-v2.0.5-keyed_09_clear1k_x8.json": {
+      "bytes": 472,
+      "sha256": "2f6c1f69df135e277b0c54653ecfd7c218ebf7804ce3b0ff5fe94e7a2be6c02c"
+    },
+    "results/svelte-latest-v5.60.2-keyed_01_run1k.json": {
+      "bytes": 455,
+      "sha256": "de8ed3585a0b24eac42027a600b17deaa1064f689728303b4106b9a2259b385b"
+    },
+    "results/svelte-latest-v5.60.2-keyed_02_replace1k.json": {
+      "bytes": 477,
+      "sha256": "81e6942efbb50a1b4cbbdc67a0517ce00ec394874dd7931009bcd7fde56ef603"
+    },
+    "results/svelte-latest-v5.60.2-keyed_03_update10th1k_x16.json": {
+      "bytes": 486,
+      "sha256": "09e55363a8f775a984aee2291a34b7fbfb130d29bfd7b607c63d92fcbcb7185a"
+    },
+    "results/svelte-latest-v5.60.2-keyed_04_select1k.json": {
+      "bytes": 573,
+      "sha256": "5319b8b4d5ede1072ee72aa821d8386ab7ae23345ccf0a16ea4c243e433101f4"
+    },
+    "results/svelte-latest-v5.60.2-keyed_05_swap1k.json": {
+      "bytes": 437,
+      "sha256": "9c7589f16473f39aa03f249b850b1683f9c72ab3da337d3897941cd0b1226085"
+    },
+    "results/svelte-latest-v5.60.2-keyed_06_remove-one-1k.json": {
+      "bytes": 481,
+      "sha256": "f3cd70c56aaa449850ad3fdc2efe52d6503c6e329fac18786b151b687a564d0b"
+    },
+    "results/svelte-latest-v5.60.2-keyed_07_create10k.json": {
+      "bytes": 490,
+      "sha256": "606d68068b2a3373beba37c1644876b93f1a519d592c3e3dc243516bf598c901"
+    },
+    "results/svelte-latest-v5.60.2-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 480,
+      "sha256": "6cef38f28ff31db9dbee87a9932a6c8a133f2bf0d4bd5ec3ae8ff1997f463356"
+    },
+    "results/svelte-latest-v5.60.2-keyed_09_clear1k_x8.json": {
+      "bytes": 480,
+      "sha256": "202fbae333955b16f747ef332edd9ddb1c282d40afcc900e836d6c1706191ca7"
+    },
+    "results/vue-latest-v3.5.47-keyed_01_run1k.json": {
+      "bytes": 449,
+      "sha256": "e7eedeacafac857d95fecd5442305a54a7fa27960dce2a7f5c9c9e8ab068e0f3"
+    },
+    "results/vue-latest-v3.5.47-keyed_02_replace1k.json": {
+      "bytes": 449,
+      "sha256": "c15e90b5f578180f679b5dd4d21d67cecd131b037f9e4f853762d97f47f27a80"
+    },
+    "results/vue-latest-v3.5.47-keyed_03_update10th1k_x16.json": {
+      "bytes": 472,
+      "sha256": "1370b6f0c5dca5d599b06c27e3efc735dbcdfc3f305093e2da74619fb839c99f"
+    },
+    "results/vue-latest-v3.5.47-keyed_04_select1k.json": {
+      "bytes": 576,
+      "sha256": "e2d3bb7c7615d59a692037460ce4b63a744ee7b3c13dc08979e5ea3f7722e6ba"
+    },
+    "results/vue-latest-v3.5.47-keyed_05_swap1k.json": {
+      "bytes": 470,
+      "sha256": "be2cd5938469641ba010b46145bc063733a7674755533182bffba7a689fd17bf"
+    },
+    "results/vue-latest-v3.5.47-keyed_06_remove-one-1k.json": {
+      "bytes": 460,
+      "sha256": "8220b13721f4c829e562117947cffbac5d8767bf55f1f4c3fab045714be7324b"
+    },
+    "results/vue-latest-v3.5.47-keyed_07_create10k.json": {
+      "bytes": 483,
+      "sha256": "35618cab80e708e60fa80f95c6cf9ff6031f3cf2e73b69743f23c08553d4cd57"
+    },
+    "results/vue-latest-v3.5.47-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 468,
+      "sha256": "f1ed4d80ac3d383932f4be247dab9f1c78352bc8725b3af560945b308fa3f06b"
+    },
+    "results/vue-latest-v3.5.47-keyed_09_clear1k_x8.json": {
+      "bytes": 466,
+      "sha256": "42e09edb0004f9e5cca7dfac257aafec5e397decd52bd8e0309e1506a296b039"
+    },
+    "server-package-lock.json": {
+      "bytes": 52129,
+      "sha256": "1550569ccb18d61851d1ad6412ca43d0f71c1cd9097ef40db3924ebb195b6179"
+    },
+    "source.zip": {
+      "bytes": 160162,
+      "sha256": "c6f4ed7be142d8e0915d953b26196139d7d8fa1ac41971fdef1b3e73f04b6445"
+    },
+    "summary.json": {
+      "bytes": 57900,
+      "sha256": "96755a1b334a92709839d925e5bc67a74268ee902e46652427a45cd6f5f7c9e2"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_01_run1k_0.json": {
+      "bytes": 288244,
+      "sha256": "3b6cda2df679fe486623bc268451b26d9aa1bac9dbc8d4d3da25651ed9d69ead"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_02_replace1k_0.json": {
+      "bytes": 306818,
+      "sha256": "4ff45b7180eaeca3ba7a112c42f69450c6bf45c0741ebb3ca0c1857195a97e0b"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 221396,
+      "sha256": "fa3fff73499509a5f0e838a65fa45776fa7295f16e75ccf4660ae4578f75a987"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_0.json": {
+      "bytes": 242458,
+      "sha256": "a9b8d9ab48d69b8c3a589df905c751d1583f2b7cab82d5c67d30f6db443908b3"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_05_swap1k_0.json": {
+      "bytes": 244162,
+      "sha256": "b06484ea1f0960985073e48c933063cbd307724fa21b74c78b339c0308aefce2"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k_0.json": {
+      "bytes": 273581,
+      "sha256": "13f74eaad2ff6da62010a0ce9040eb1fa3682232b3866daf08010601cc7cc9a2"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_07_create10k_0.json": {
+      "bytes": 749824,
+      "sha256": "3de945ced4dd4e6d73833909fdc893bc5c27b42ec0b2eda5004f0bbb28f7b985"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 332265,
+      "sha256": "23e6b7b3828c14162f91edee6b1d5126b5b6a17e9bc7f083422dd8299cb3a6f6"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8_0.json": {
+      "bytes": 214950,
+      "sha256": "9a0922fe1a6efc3f60d95c33d58691b5aa4b17939df5f5ef2f16d472ecc0ce23"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_01_run1k_0.json": {
+      "bytes": 309461,
+      "sha256": "425879b078c7d219681f99fd5f51e8581a5e399e5164bc35c8c88acb8343ea61"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_02_replace1k_0.json": {
+      "bytes": 331802,
+      "sha256": "184d572d00f7eed896da1d5be36a4dad9fa1a4f0b6efe434cee969b6328fb33e"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 239472,
+      "sha256": "28b1ead48112e8e24cd4d4f356c477e575f2b9bf027901024588692456fbf975"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_04_select1k_0.json": {
+      "bytes": 260665,
+      "sha256": "ba7bceb5061584319b716165bd4015b4eabfeaf992087b75b87abeed910f3e1f"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_05_swap1k_0.json": {
+      "bytes": 238860,
+      "sha256": "edcd8e8e7a1b029a91e57d250350b9347de729dec251b571e49aa4932ba39982"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_06_remove-one-1k_0.json": {
+      "bytes": 280016,
+      "sha256": "9cff0fb17211b26d6f93fdb39bc3501e895695bf2a96659bdc05088d1b35885d"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_07_create10k_0.json": {
+      "bytes": 1672122,
+      "sha256": "37606ef1fa00176420298ef896b05c8d4c3ce8600967ad2ef690f85d0107aa0a"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 392914,
+      "sha256": "03fe9e12af66fe94a75fba80c0f9729849de9238c9473434bdf7c7bdea833995"
+    },
+    "traces/leptos-latest-v0.8.23-keyed_09_clear1k_x8_0.json": {
+      "bytes": 268564,
+      "sha256": "c337d9d962cb13153d5de467ba8e4f5214ca35550ef89d9836dc98dfc82eaf17"
+    },
+    "traces/react-latest-v19.3.1-keyed_01_run1k_0.json": {
+      "bytes": 322140,
+      "sha256": "95da53a7518feacd3aa9719b92df265b931095cc2597dc7e15f323c5898a5d69"
+    },
+    "traces/react-latest-v19.3.1-keyed_02_replace1k_0.json": {
+      "bytes": 431406,
+      "sha256": "1347b1c4c37be88ae22b73cb569132d550ba9f132017811eb12f0004912708b2"
+    },
+    "traces/react-latest-v19.3.1-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 322657,
+      "sha256": "761086bedae145e999ed346abd5e59e46ee839a63598521e2e65253672a9b879"
+    },
+    "traces/react-latest-v19.3.1-keyed_04_select1k_0.json": {
+      "bytes": 309795,
+      "sha256": "9791705fd199135ab39b65b5239746f0b29079da5870aa40c59191673314373d"
+    },
+    "traces/react-latest-v19.3.1-keyed_05_swap1k_0.json": {
+      "bytes": 266369,
+      "sha256": "9a69b037495acfc93456862a4f1fd93550114117ffb6899fecffdb16cce6eb1a"
+    },
+    "traces/react-latest-v19.3.1-keyed_06_remove-one-1k_0.json": {
+      "bytes": 363019,
+      "sha256": "b36371fec8fa5fd36b93cbd5ba398df46bc099823be9cbf53755c1f7fadd9566"
+    },
+    "traces/react-latest-v19.3.1-keyed_07_create10k_0.json": {
+      "bytes": 675285,
+      "sha256": "51459287e3ca88dd69e622004d84c748c5bfbe8afca07a7ea7379934ba654cdb"
+    },
+    "traces/react-latest-v19.3.1-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 431955,
+      "sha256": "18ff58e8a81c294586452a06334464af09074674882d6fb4bd5513c6fbe50dc9"
+    },
+    "traces/react-latest-v19.3.1-keyed_09_clear1k_x8_0.json": {
+      "bytes": 323434,
+      "sha256": "5c8c90fdd38b924a46571dedc0ac29cdf88ef6dc4264697b631abd39ff2a93ce"
+    },
+    "traces/solid-latest-v2.0.5-keyed_01_run1k_0.json": {
+      "bytes": 297592,
+      "sha256": "aa5f5e3101c9cc1e95504c4fdadde029208db150359f705fade1365b7bfcceb7"
+    },
+    "traces/solid-latest-v2.0.5-keyed_02_replace1k_0.json": {
+      "bytes": 344972,
+      "sha256": "d6cf779d450ac6ce008946af2a752be61de1ee43fb830b5f8facb736443b8604"
+    },
+    "traces/solid-latest-v2.0.5-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 271307,
+      "sha256": "7c874c1b17dfdb3ca03f69108f12fd571744012d3c507877f9c4a441cef7ba3e"
+    },
+    "traces/solid-latest-v2.0.5-keyed_04_select1k_0.json": {
+      "bytes": 234717,
+      "sha256": "03fef46a63ca9d58771d9f41e81ed04965fb752ab022ee3a0f5bc0dd17ecb7ef"
+    },
+    "traces/solid-latest-v2.0.5-keyed_05_swap1k_0.json": {
+      "bytes": 241798,
+      "sha256": "88ce92c3e436de0aba832023088519e730503dc74f3bd95fa2c1ee1157f6b92c"
+    },
+    "traces/solid-latest-v2.0.5-keyed_06_remove-one-1k_0.json": {
+      "bytes": 308510,
+      "sha256": "0e09c46fc3eda8b0724b85f9cef5faa01e9d8debdb34cf4321e0d2d684f40847"
+    },
+    "traces/solid-latest-v2.0.5-keyed_07_create10k_0.json": {
+      "bytes": 580517,
+      "sha256": "966c8b9458166824de8585950789241474c3b521ac933a0399f3bf4a75bef07f"
+    },
+    "traces/solid-latest-v2.0.5-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 342831,
+      "sha256": "9b7d790c6e64791db46acf9ddee49d4a91250e772340a928961e382dbf5cc1e8"
+    },
+    "traces/solid-latest-v2.0.5-keyed_09_clear1k_x8_0.json": {
+      "bytes": 272503,
+      "sha256": "c0dcfafe0f6bb97edc645bb2046349656dd13d0fcd729b3e3be56dfc503b20b3"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_01_run1k_0.json": {
+      "bytes": 297944,
+      "sha256": "06c04be14e25c44ada27c1e655aa3334546601dd5cd3b75c94e30ce16dcbd7d0"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_02_replace1k_0.json": {
+      "bytes": 384132,
+      "sha256": "caf046052c4708f8a602db15ca391efdf20ddef426588b5b441bb677908c4952"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 261865,
+      "sha256": "202178e7deab02ba14662e9be5d34f3392fdf6a278f8b76997b2a4fe43b46f4e"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_04_select1k_0.json": {
+      "bytes": 279504,
+      "sha256": "fa6580cb8634b56218ee3debe745da1e0b89ac82a9f3869052eec36e791ffc1b"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_05_swap1k_0.json": {
+      "bytes": 303987,
+      "sha256": "c65e9f39315ec74625b2452eb24245da179d7328194947c9d0124c5c94b1cc79"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_06_remove-one-1k_0.json": {
+      "bytes": 334817,
+      "sha256": "9f5acca6e9a27b4e6f82152106c21f5da2164067e67adc9ebe8c04df6adc0233"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_07_create10k_0.json": {
+      "bytes": 607015,
+      "sha256": "b7a8fb1be66c0e33b1b3b0fca5c3a43c28135f173a71c17c018e14dc12ca5525"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 346994,
+      "sha256": "1d6f43fc5059269e91bbc9eccea222697bb6da476b2731d525f81023733ce40f"
+    },
+    "traces/svelte-latest-v5.60.2-keyed_09_clear1k_x8_0.json": {
+      "bytes": 258459,
+      "sha256": "a47b9931f35238424d742b8aa054347caf69a202ba51448dba5931637aedc9ec"
+    },
+    "traces/vue-latest-v3.5.47-keyed_01_run1k_0.json": {
+      "bytes": 322473,
+      "sha256": "9e7d5441d0a066d8d571560ef5eb8aaf28fead269ffdbba45706cfe9730d1ee9"
+    },
+    "traces/vue-latest-v3.5.47-keyed_02_replace1k_0.json": {
+      "bytes": 372162,
+      "sha256": "50e3654eb6c072ea87524dca1be64030ca9b8ba69d8c4dae8964955df62d3425"
+    },
+    "traces/vue-latest-v3.5.47-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 284666,
+      "sha256": "a805cc161edaf6b5b17e8ed2ef3ff2051e9d844111cdda466b9ac0e79a89aac4"
+    },
+    "traces/vue-latest-v3.5.47-keyed_04_select1k_0.json": {
+      "bytes": 278282,
+      "sha256": "9a961994c49d717beffb162d7fd2174cf6b147ab8e311b8da94426b241475677"
+    },
+    "traces/vue-latest-v3.5.47-keyed_05_swap1k_0.json": {
+      "bytes": 277589,
+      "sha256": "6c82f2ed65479df3cea48334c2c16f740752683c98d2c96812dfd3f3e30c99ab"
+    },
+    "traces/vue-latest-v3.5.47-keyed_06_remove-one-1k_0.json": {
+      "bytes": 329361,
+      "sha256": "81fe04790d0c2fd42dc86e5d7d17f5089d3a09e68f0c77bb02fd69e509e2520b"
+    },
+    "traces/vue-latest-v3.5.47-keyed_07_create10k_0.json": {
+      "bytes": 656160,
+      "sha256": "3d1f0dbd175696e1e9f69fad447fd8e794df71ff744cb5fec5d272f5acb50b19"
+    },
+    "traces/vue-latest-v3.5.47-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 392922,
+      "sha256": "bc1b279c284113fdc88f490aa77cb9fd6037598bc82b6da23071fd1880831b14"
+    },
+    "traces/vue-latest-v3.5.47-keyed_09_clear1k_x8_0.json": {
+      "bytes": 261846,
+      "sha256": "868641ed7c4e6371a7b8ef664df0c41c8afa4b95203a74d1810b552c0706b5d8"
+    },
+    "upstream.patch": {
+      "bytes": 2310,
+      "sha256": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666"
+    },
+    "webdriver-ts-package-lock.json": {
+      "bytes": 176174,
+      "sha256": "a6b63e4e96f84ee0ccddcb5c6f27da5b448d709ffaed70ea9856ee7cfd8d8bb5"
+    }
+  }
+}

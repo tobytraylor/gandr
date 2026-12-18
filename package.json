@@ -1,0 +1,17 @@
+{
+  "name": "gandr-test-tools",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:resume": "node tests/resumption.mjs",
+    "test:collections": "node tests/collections.mjs",
+    "test:reactor": "python3 tests/reactor.py",
+    "test:bindings": "python3 scripts/check-browser-bindings.py"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0"
+  },
+  "description": "Optional Node-based browser and integration test tooling for Gandr."
+}

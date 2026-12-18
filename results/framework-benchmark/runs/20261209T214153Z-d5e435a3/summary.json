@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "results": [
+    {
+      "file": "goose-compare-after-v0.0.1-prototype-after-keyed_03_update10th1k_x16.json",
+      "framework": "goose-compare-after-v0.0.1-prototype-after-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.2,
+          "max": 44.8,
+          "median": 23.2,
+          "mean": 25.614285714285717,
+          "stddev": 8.714629189171612,
+          "values": [
+            18.2,
+            21.7,
+            23.1,
+            23.2,
+            24.8,
+            23.5,
+            44.8
+          ]
+        },
+        "script": {
+          "min": 2.6,
+          "max": 23.9,
+          "median": 3.3,
+          "mean": 6.5,
+          "stddev": 7.726793211503289,
+          "values": [
+            5,
+            4.7,
+            2.6,
+            2.9,
+            3.3,
+            3.1,
+            23.9
+          ]
+        },
+        "paint": {
+          "min": 12.7,
+          "max": 19.7,
+          "median": 18.7,
+          "mean": 17.585714285714285,
+          "stddev": 2.480207364602519,
+          "values": [
+            12.7,
+            15.8,
+            19,
+            18.8,
+            19.7,
+            18.4,
+            18.7
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-compare-after-v0.0.1-prototype-after-keyed_04_select1k.json",
+      "framework": "goose-compare-after-v0.0.1-prototype-after-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 2.9,
+          "max": 8,
+          "median": 5.4,
+          "mean": 5.547058823529412,
+          "stddev": 1.0701154418208951,
+          "values": [
+            8,
+            5.4,
+            5.5,
+            6.7,
+            5.2,
+            4.7,
+            5.1,
+            5.6,
+            4.8,
+            5.1,
+            5.3,
+            5.9,
+            2.9,
+            5.8,
+            5.4,
+            6.8,
+            6.1
+          ]
+        },
+        "script": {
+          "min": 0.1,
+          "max": 1.2,
+          "median": 0.8,
+          "mean": 0.7294117647058823,
+          "stddev": 0.3157623827388899,
+          "values": [
+            0.8,
+            0.2,
+            0.2,
+            0.1,
+            0.8,
+            0.7,
+            1,
+            1,
+            0.5,
+            0.7,
+            0.9,
+            0.8,
+            0.8,
+            0.9,
+            1.2,
+            1.1,
+            0.7
+          ]
+        },
+        "paint": {
+          "min": 0.9,
+          "max": 6.3,
+          "median": 3.6,
+          "mean": 3.658823529411765,
+          "stddev": 1.093765756189032,
+          "values": [
+            6.3,
+            5,
+            3.8,
+            3.5,
+            3.6,
+            2.9,
+            2.8,
+            4,
+            2.9,
+            3.3,
+            3.6,
+            4,
+            0.9,
+            4,
+            3.5,
+            4.1,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-compare-after-v0.0.1-prototype-after-keyed_05_swap1k.json",
+      "framework": "goose-compare-after-v0.0.1-prototype-after-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 24.8,
+          "max": 32.5,
+          "median": 26.6,
+          "mean": 27.3,
+          "stddev": 2.589723279940671,
+          "values": [
+            26.9,
+            28.6,
+            25.4,
+            24.8,
+            26.6,
+            32.5,
+            26.3
+          ]
+        },
+        "script": {
+          "min": 1.6,
+          "max": 1.9,
+          "median": 1.6,
+          "mean": 1.6857142857142857,
+          "stddev": 0.12149857925879112,
+          "values": [
+            1.6,
+            1.8,
+            1.6,
+            1.7,
+            1.6,
+            1.6,
+            1.9
+          ]
+        },
+        "paint": {
+          "min": 21.3,
+          "max": 28.4,
+          "median": 22,
+          "mean": 22.871428571428574,
+          "stddev": 2.543432251711772,
+          "values": [
+            23.1,
+            22.7,
+            22,
+            21.3,
+            21.3,
+            28.4,
+            21.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-compare-before-v0.0.1-prototype-before-keyed_03_update10th1k_x16.json",
+      "framework": "goose-compare-before-v0.0.1-prototype-before-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.4,
+          "max": 29.9,
+          "median": 23.2,
+          "mean": 23.071428571428573,
+          "stddev": 4.15921237965166,
+          "values": [
+            24.9,
+            18.9,
+            23.2,
+            29.9,
+            18.4,
+            20.4,
+            25.8
+          ]
+        },
+        "script": {
+          "min": 0.6,
+          "max": 2.4,
+          "median": 2.1,
+          "mean": 1.7142857142857146,
+          "stddev": 0.7712080813644946,
+          "values": [
+            2.4,
+            2,
+            0.6,
+            2.1,
+            0.6,
+            2.2,
+            2.1
+          ]
+        },
+        "paint": {
+          "min": 14,
+          "max": 26,
+          "median": 20.9,
+          "mean": 19.2,
+          "stddev": 4.33589667773576,
+          "values": [
+            20.9,
+            14.6,
+            20.9,
+            26,
+            16.5,
+            14,
+            21.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-compare-before-v0.0.1-prototype-before-keyed_04_select1k.json",
+      "framework": "goose-compare-before-v0.0.1-prototype-before-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 1.2,
+          "max": 10.3,
+          "median": 5.5,
+          "mean": 5.8,
+          "stddev": 1.9114784853615279,
+          "values": [
+            9.1,
+            5.5,
+            6,
+            4.8,
+            4.9,
+            4.8,
+            5.7,
+            6.5,
+            6.7,
+            6.5,
+            5.4,
+            10.3,
+            5,
+            1.2,
+            5.2,
+            5.3,
+            5.7
+          ]
+        },
+        "script": {
+          "min": 0.1,
+          "max": 1.1,
+          "median": 0.6,
+          "mean": 0.48235294117647054,
+          "stddev": 0.3504199161678155,
+          "values": [
+            0.1,
+            0.7,
+            0.8,
+            0.6,
+            0.1,
+            0.2,
+            1.1,
+            0.8,
+            0.2,
+            0.8,
+            0.1,
+            0.1,
+            0.8,
+            0.1,
+            0.2,
+            0.7,
+            0.8
+          ]
+        },
+        "paint": {
+          "min": 0.8,
+          "max": 5.1,
+          "median": 3.8,
+          "mean": 3.7058823529411766,
+          "stddev": 0.968549552317339,
+          "values": [
+            3.8,
+            4.4,
+            3.7,
+            3,
+            4.5,
+            3.2,
+            4.4,
+            3.9,
+            2.7,
+            5.1,
+            4.7,
+            3.7,
+            4,
+            0.8,
+            3.5,
+            3.6,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-compare-before-v0.0.1-prototype-before-keyed_05_swap1k.json",
+      "framework": "goose-compare-before-v0.0.1-prototype-before-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 25.3,
+          "max": 28.2,
+          "median": 25.9,
+          "mean": 26.5,
+          "stddev": 1.1972189997378644,
+          "values": [
+            25.3,
+            27,
+            25.4,
+            28.2,
+            25.8,
+            25.9,
+            27.9
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 1.9,
+          "median": 1.7,
+          "mean": 1.642857142857143,
+          "stddev": 0.2699206232527312,
+          "values": [
+            1.6,
+            1.7,
+            1.9,
+            1.6,
+            1.7,
+            1.9,
+            1.1
+          ]
+        },
+        "paint": {
+          "min": 20.9,
+          "max": 24.9,
+          "median": 22.4,
+          "mean": 22.642857142857142,
+          "stddev": 1.5436505896274402,
+          "values": [
+            21.8,
+            22.5,
+            20.9,
+            24.6,
+            22.4,
+            21.4,
+            24.9
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "name": "Gandr (GSX)",
+  "scopeName": "source.gsx",
+  "patterns": [
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "code": {
+      "patterns": [
+        {
+          "include": "source.goose#comments"
+        },
+        {
+          "include": "source.goose#strings"
+        },
+        {
+          "include": "#jsx"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "include": "source.goose#code"
+        }
+      ]
+    },
+    "block": {
+      "name": "meta.block.gsx",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "expression": {
+      "name": "meta.interpolation.gsx",
+      "contentName": "meta.embedded.expression.gsx",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.gsx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.gsx"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "jsx": {
+      "patterns": [
+        {
+          "name": "meta.element.gsx",
+          "begin": "(?<![\\w)\\]])(<)([A-Z][\\w.:-]*)(?=[\\s/>])",
+          "end": "(/>)|(</)(\\2)(\\s*)(>)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.gsx"
+            },
+            "2": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "3": {
+              "name": "entity.name.type.component.gsx"
+            },
+            "5": {
+              "name": "punctuation.definition.tag.end.gsx"
+            }
+          },
+          "patterns": [
+            {
+              "name": "meta.tag.open.gsx",
+              "begin": "\\G",
+              "end": "(?=/>)|(>)",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.tag.end.gsx"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "source.goose#strings"
+                },
+                {
+                  "include": "#expression"
+                },
+                {
+                  "name": "entity.other.attribute-name.gsx",
+                  "match": "[A-Za-z_:][\\w:.-]*(?=\\s*=|\\s|/?>)"
+                },
+                {
+                  "name": "keyword.operator.assignment.gsx",
+                  "match": "="
+                }
+              ]
+            },
+            {
+              "name": "meta.children.gsx",
+              "begin": "(?<=>)",
+              "end": "(?=</)",
+              "patterns": [
+                {
+                  "include": "#children"
+                }
+              ]
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "2": {
+              "name": "entity.name.type.component.gsx"
+            }
+          }
+        },
+        {
+          "name": "meta.element.gsx",
+          "begin": "(?<![\\w)\\]])(<)([a-z][\\w.:-]*)(?=[\\s/>])",
+          "end": "(/>)|(</)(\\2)(\\s*)(>)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.gsx"
+            },
+            "2": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "3": {
+              "name": "entity.name.tag.gsx"
+            },
+            "5": {
+              "name": "punctuation.definition.tag.end.gsx"
+            }
+          },
+          "patterns": [
+            {
+              "name": "meta.tag.open.gsx",
+              "begin": "\\G",
+              "end": "(?=/>)|(>)",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.tag.end.gsx"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "source.goose#strings"
+                },
+                {
+                  "include": "#expression"
+                },
+                {
+                  "name": "entity.other.attribute-name.gsx",
+                  "match": "[A-Za-z_:][\\w:.-]*(?=\\s*=|\\s|/?>)"
+                },
+                {
+                  "name": "keyword.operator.assignment.gsx",
+                  "match": "="
+                }
+              ]
+            },
+            {
+              "name": "meta.children.gsx",
+              "begin": "(?<=>)",
+              "end": "(?=</)",
+              "patterns": [
+                {
+                  "include": "#children"
+                }
+              ]
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "2": {
+              "name": "entity.name.tag.gsx"
+            }
+          }
+        },
+        {
+          "include": "#fragment"
+        }
+      ]
+    },
+    "children": {
+      "patterns": [
+        {
+          "include": "#markup-comment"
+        },
+        {
+          "name": "meta.element.gsx",
+          "begin": "(<)([A-Z][\\w.:-]*)(?=[\\s/>])",
+          "end": "(/>)|(</)(\\2)(\\s*)(>)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.gsx"
+            },
+            "2": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "3": {
+              "name": "entity.name.type.component.gsx"
+            },
+            "5": {
+              "name": "punctuation.definition.tag.end.gsx"
+            }
+          },
+          "patterns": [
+            {
+              "name": "meta.tag.open.gsx",
+              "begin": "\\G",
+              "end": "(?=/>)|(>)",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.tag.end.gsx"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "source.goose#strings"
+                },
+                {
+                  "include": "#expression"
+                },
+                {
+                  "name": "entity.other.attribute-name.gsx",
+                  "match": "[A-Za-z_:][\\w:.-]*(?=\\s*=|\\s|/?>)"
+                },
+                {
+                  "name": "keyword.operator.assignment.gsx",
+                  "match": "="
+                }
+              ]
+            },
+            {
+              "name": "meta.children.gsx",
+              "begin": "(?<=>)",
+              "end": "(?=</)",
+              "patterns": [
+                {
+                  "include": "#children"
+                }
+              ]
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "2": {
+              "name": "entity.name.type.component.gsx"
+            }
+          }
+        },
+        {
+          "name": "meta.element.gsx",
+          "begin": "(<)([a-z][\\w.:-]*)(?=[\\s/>])",
+          "end": "(/>)|(</)(\\2)(\\s*)(>)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.gsx"
+            },
+            "2": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "3": {
+              "name": "entity.name.tag.gsx"
+            },
+            "5": {
+              "name": "punctuation.definition.tag.end.gsx"
+            }
+          },
+          "patterns": [
+            {
+              "name": "meta.tag.open.gsx",
+              "begin": "\\G",
+              "end": "(?=/>)|(>)",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.tag.end.gsx"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "source.goose#strings"
+                },
+                {
+                  "include": "#expression"
+                },
+                {
+                  "name": "entity.other.attribute-name.gsx",
+                  "match": "[A-Za-z_:][\\w:.-]*(?=\\s*=|\\s|/?>)"
+                },
+                {
+                  "name": "keyword.operator.assignment.gsx",
+                  "match": "="
+                }
+              ]
+            },
+            {
+              "name": "meta.children.gsx",
+              "begin": "(?<=>)",
+              "end": "(?=</)",
+              "patterns": [
+                {
+                  "include": "#children"
+                }
+              ]
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.gsx"
+            },
+            "2": {
+              "name": "entity.name.tag.gsx"
+            }
+          }
+        },
+        {
+          "include": "#fragment"
+        },
+        {
+          "include": "#expression"
+        },
+        {
+          "name": "constant.character.entity.gsx",
+          "match": "&(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#x[0-9A-Fa-f]+);"
+        },
+        {
+          "name": "text.html.gsx",
+          "match": "[^<{&]+|&(?![A-Za-z#])"
+        }
+      ]
+    },
+    "markup-comment": {
+      "name": "comment.block.html.gsx",
+      "begin": "<!--",
+      "end": "-->"
+    },
+    "fragment": {
+      "name": "meta.fragment.gsx",
+      "begin": "<>",
+      "end": "</>",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.gsx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.gsx"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#children"
+        }
+      ]
+    }
+  }
+}

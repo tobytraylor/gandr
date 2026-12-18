@@ -1,0 +1,11 @@
+<section class="benchmark-run" id=@@ANCHOR@@>
+    <h3>{@@ID@@}</h3>
+    <p class="benchmark-status">{@@STATUS@@}</p>
+    <p>{@@ENVIRONMENT@@}</p>
+    <p>{@@METHODOLOGY@@}</p>
+    <p>{@@DELIVERY@@}</p>
+    <p><a class="text-link" href=@@MANIFEST@@>Environment, hashes and commands</a></p>
+    @@ARCHIVE@@
+    @@TABLE@@
+    <p>{@@NOTES@@}</p>
+</section>

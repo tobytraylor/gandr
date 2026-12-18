@@ -1,0 +1,17 @@
+// The watcher supplies only the compiler's checked module name/import path.
+import std;
+import os;
+import json;
+import base64;
+import @@MODULE@@ from @@IMPORT@@;
+fn main() {
+    let argv = args(); assert(argv.len == 2);
+    let state: @@MODULE@@::State[1] = [@@MODULE@@::initial()];
+    var head: u8[>..] = []; @@MODULE@@::head(head);
+    var body: u8[>..] = []; @@MODULE@@::html(body, state[0]);
+    var image: u8[>..] = []; base64::encode(image, bytes_of(state));
+    var out: u8[>..] = []; out.append("{\"head\":"); json::format_string(out, head);
+    out.append(",\"body\":"); json::format_string(out, body);
+    out.append(",\"image\":"); json::format_string(out, image); out.push('}');
+    assert(write_file_atomic(argv[1], out));
+}

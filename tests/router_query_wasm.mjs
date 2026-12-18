@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { createGooseImports } from '../packages/browser/vendor/runtime.js';
+import { createMemoryAccess } from '../packages/browser/vendor/memory.js';
+const state={memory:null,memory64:false,reserve:null};let output='';
+const goose=createGooseImports(createMemoryAccess(state),{writeStdout:bytes=>{output+=new TextDecoder().decode(bytes);}});
+const wasm=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('build/six-worker/router-query/query.wasm')),{goose});
+state.memory=wasm.exports.memory;state.reserve=wasm.exports['goose.reserve'];wasm.exports._start();
+assert.equal(output,'page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&enabled=true&other=%2B&minimum=-9223372036854775808\n');
+console.log('PASS B017 Wasm typed query codec output matches native');

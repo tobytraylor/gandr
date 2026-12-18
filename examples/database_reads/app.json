@@ -1,0 +1,10 @@
+{
+  "exampleFiles": [
+    "DatabaseReads.gsx",
+    "Functions.gsx",
+    "Server.gsx",
+    "Backend.goose",
+    "page.goose.in",
+    "build.py"
+  ]
+}

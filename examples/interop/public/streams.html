@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goose stream operators</title><link rel="stylesheet" href="/customer.css">
+<main><h1>Stream operators in Goose</h1>
+<p>A and B are independent event sources. Latest joins use current values; zip pairs arrivals in order. A is debounced by 300 ms, delayed by 250 ms (every event is retained), and sampled every second.</p>
+<p><button id="send-a">Send A</button> <button id="send-b">Send B</button> <button id="burst-a">Burst A × 3</button> <button id="dispose">Dispose</button></p>
+<p>Zip holds at most four unmatched values per input. Overflow reports an error for that branch; the other operators continue.</p>
+<pre id="events"></pre><p id="status">Loading Wasm…</p>
+<p>Plain Goose runtime example; GSX stream declarations and general async lowering are follow-up work.</p></main>
+<script type="module">
+import { createGooseImports } from '/vendor/runtime.js';
+import { createMemoryAccess } from '/vendor/memory.js';
+import { createStreamClock } from '/stream-clock.js';
+const state = { memory: null, memory64: false, reserve: null };
+const mem = createMemoryAccess(state);
+const log = document.getElementById('events');
+const runtime = createGooseImports(mem, {
+  writeStdout: bytes => { log.textContent += new TextDecoder().decode(bytes); },
+  writeStderr: bytes => console.error(new TextDecoder().decode(bytes)),
+});
+try {
+  const { instance } = await WebAssembly.instantiateStreaming(fetch('/streams.wasm'), { goose: runtime });
+  const api = instance.exports;
+  state.memory = api.memory; state.reserve = api['goose.reserve'];
+  api._start(); api.start();
+  const clock = createStreamClock(api);
+  for (const [id, action] of [['send-a', api.send_a], ['send-b', api.send_b], ['burst-a', api.burst_a]]) {
+    document.getElementById(id).onclick = () => clock.run(action);
+  }
+  document.getElementById('dispose').onclick = () => {
+    clock.dispose(); document.getElementById('status').textContent = 'Disposed';
+    for (const id of ['send-a','send-b','burst-a','dispose']) document.getElementById(id).disabled = true;
+  };
+  addEventListener('pagehide', () => clock.dispose(), { once: true });
+  globalThis.gooseStreams = { api, clock };
+  document.getElementById('status').textContent = 'Running in Goose/Wasm';
+} catch (error) { document.getElementById('status').textContent = String(error); throw error; }
+</script></html>

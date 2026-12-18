@@ -1,0 +1,2 @@
+c_sources = ["transport.c", "../cli/gandr_exec.c"];
+c_libs = ["uv", "pthread", "dl"];

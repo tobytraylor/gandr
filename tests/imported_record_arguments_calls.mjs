@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root = new URL('../', import.meta.url);
+const native = readFileSync(new URL('build/record-arguments-calls/native.stdout', root), 'utf8');
+assert.equal((native.match(/total-call/g) ?? []).length, 3);
+let output=''; const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('build/record-arguments-calls/conformance.wasm',root)),{goose});
+memory.memory=instance.exports.memory; memory.reserve=instance.exports['goose.reserve']; instance.exports._start();
+assert.equal(output,native);
+assert.equal((output.match(/total-call/g) ?? []).length, 3);
+console.log('PASS imported record-to-scalar adapter executes once per changed generation');

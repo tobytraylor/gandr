@@ -1,0 +1,88 @@
+# Experimental client collections
+
+December 8, 2026. Implemented for B062's representative application prerequisites; this is a distinct compiler profile, not full B009/B010/B013 completion. The compiler is still Goose: [collections.goose](../../packages/compiler/collections.goose) consumes the shared GSX parser/AST, and [collections_runtime.goose](../../packages/runtime/collections/collections_runtime.goose) supplies general keyed reconciliation. The [browser bridge](../../packages/browser/collection-bridge.js) supplies mechanical DOM and random-number capabilities. It contains no table data, selection policy, application actions or ordering algorithm.
+
+```goose
+struct Row { id: i64, label: string }
+fn rowKey(row: Row) -> i64 { return row.id; }
+fn App() {
+    signal rows: Row[>..] = [];
+    return (
+        <section>
+            <button onClick={() => update(rows) { draft => appendRows(draft, 1000); }}>Add</button>
+            <ul><For each={rows} keyed={rowKey}>{row => <li>{row.label}</li>}</For></ul>
+        </section>
+    );
+}
+```
+
+Compile with `scripts/gsxc App.gsx --collections --support helpers.goose --out OUTPUT`. Helpers are ordinary Goose functions included in the generated compilation unit and checked by the Goose compiler. GSX record declarations generate corresponding named Goose types. This support-file mechanism is an explicit prototype build input, not a general GSX import resolver or arbitrary-module parser. `scripts/build-framework-benchmark.py` demonstrates the Wasm build and generic host packaging.
+
+## Implemented contract
+
+- One typed record collection source, initialized by an empty array or an ordinary synchronous helper, and one non-nested keyed `For`. Initial helper results undergo the same capacity/key validation as updates. Records contain `i64`, `bool` and bounded stored UTF-8 `string` fields. Scalar owner signals have literal integer/boolean seeds. Render expressions support bare reads, fields, collection `.len`, synchronous helper calls, arithmetic/comparisons and conditionals. Stateless child components can receive an explicit typed item prop; they cannot implicitly capture parent signals.
+- One reusable row template, regardless of row count. Runtime arrays admit actual rows up to 20,000; items do not consume the default backend's 63 page-field bits. Integer keys include zero/negative values and must be unique. Bounded hash tables provide matching/duplicate checks; a longest increasing subsequence minimizes DOM moves during reorder. A swap moves two rows and retains their identities.
+- `update(rows) { draft => ... }` copies the latest queued collection, or committed collection if none is pending. Synchronous helpers mutate that draft. Three owned buffers rotate through committed/staged/scratch roles; final key/capacity validation precedes staging, avoiding a second accepted-draft copy and a commit copy. Invalid drafts are discarded, prior valid queued work is preserved, remaining event statements stop and diagnostic code `1` is exposed. This is an internal prototype diagnostic, **not typed recovery**. Valid updates clear the diagnostic.
+- Scalar writes stage separately. Ordinary reads see committed values; compound assignment targets use queued values. A browser microtask commits collection/scalars before publishing bindings. Statement `flush()` explicitly publishes. No callback-form flush, async held frames or general reactive dependency graph is implemented in this profile.
+- Retained items compare against previous committed values; only changed text/attributes reach the host. Root signals can affect row expressions, such as selection. The compiler guards bindings with conservative dependencies; eligible scalar/key equality bindings target old/new matching rows directly. General expressions retain scans, and collection edits still scan keys/records. Unchanged key sequences skip structural reconciliation. [Refresh/copy contract](collection-refresh.md). Consecutive fresh items are serialized in document order into typed packets of at most 128 rows, each cloned from one cached static DOM template and inserted through one generic host call; runs stop at retained rows. The compiler emits element-child binding paths, so row targets require no marker queries. Keys, generations and draft/staged semantics are preserved. Retained rows still use the LIS move plan. Inserts clone the static row shape and apply decoded dynamic values using DOM APIs; removal releases the row-owned binding map; reorder preserves uncontrolled input/DOM state. Increasing generations reject stale events after slot reuse.
+- Dynamic text uses direct element text content, without wrapper spans in table DOM. Static HTML text/attributes are escaped at compilation; dynamic values on fresh and retained rows use DOM text/attribute APIs. UTF-8 is decoded at the host boundary. Strings are fixed pointer-free values with a 256-byte bound; `gx_collection::text` / `concat` check capacity. Overflow is a fatal Goose assertion, not a recoverable update error. This is not a growable/general string implementation or zero-copy JavaScript strings.
+
+## Cached row DOM protocol (B068)
+
+The experimental collection manifest is format **4**, with `domProtocol: "cached-template-v3"` (B073 adds retained binding IDs and root/row descriptor scopes; B070 adds removal capabilities to the B068 clone protocol). Rebuild the Wasm and bridge together; earlier ABIs are not supported mix-and-match targets. Archived benchmark entries keep their matching bridge and Wasm.
+
+At mount, Goose sends static row HTML and compiler-generated binding descriptors once. Each descriptor contains a node identifier, an element-child index path, an attribute name (empty for text), the expected tag and a row/root scope flag. The host parses once, verifies that the parsed structure matches those paths/tags, and retains the template. Retained updates send an index into this descriptor table plus the dynamic value, reusing static attribute metadata. Explicit valid HTML structure is required: browser-repaired nesting must not silently bind another node. Static text nodes do not affect element-child indices; explicit child component expansion contributes its compiled structure.
+
+Each fresh batch contains a little-endian u32 count, followed by records with a u32 slot, a positive signed i64 generation, and one u32 byte length plus raw UTF-8 bytes for every compiled dynamic binding. The row count is bounded to 128; value bytes are bounded by available Wasm memory and the compiled record/expression limits, not a new universal byte budget. Generation values are read as BigInt to avoid JavaScript number truncation. No application records or Rust ABI are interpreted in JavaScript, and no JSON parser is included in Wasm; the static descriptor JSON is read once by the host.
+
+The host checks the entire packet for truncation, invalid count, duplicate/live slots and trailing data before changing DOM or ownership maps. It then clones the static row, resolves paths to direct DOM references, applies values and inserts one fragment. Packet memory is borrowed only during the synchronous import, with no Wasm re-entry; no view is retained across calls or asynchronous work. Root bindings still use their existing mount indexing. Retained rows keep their node references and the normal LIS/move/update plan.
+
+The 128-row grouping is retained from B067. Event delegation, staged writes, authority, stale-generation rejection and disposal behavior are unchanged. This is a client collection optimization, not collection SSR/resumption or general async lowering.
+
+## Bookkeeping refinement (B076)
+
+Validation clears a power-of-two scratch prefix sized for at most 50% occupancy; expansion/shrinkage always clears the current window. Scratch and committed index tables use i32 indices (the 20,000-row bound fits), reducing their combined storage by 512 KiB. Reconciliation matches against the already-valid committed index before changing any slots, and rebuilds it only after membership changes. Validation never modifies that index. Retained slot snapshots now bulk-copy on collection commits without a whole-record equality guard: profiling found that comparison more expensive than copying. Scalar-only refreshes still skip these copies; DOM writes remain changed-value only. [Profiling, correctness and timing evidence](collection-bookkeeping.md).
+
+## Bulk removal (B070)
+
+The [removal contract and experiment](collection-removal.md) describe the new generation/count guard for full clears and per-identity partial batches. All membership work remains in Goose. The host uses a whole-parent clear only for a parent that held solely the list boundary at mount; static siblings use a bounded owned range. Retained row state, root bindings and the existing insertion boundary survive. The source language is unchanged; the complete run and focused rechecks validate the measured clear benefit and document nonuniform results.
+
+## Deliberate limits
+
+This is **client-only rendering**: no native HTML renderer, snapshot/resumption, SSR handoff, row-local signals/effects/tasks, nested lists or arbitrary dynamic mounting. The default backend remains available for its bounded resumable/local-state demonstrations; this profile does not replace that evidence or remove its bounds.
+
+Draft bodies support simple synchronous Goose statements/helper calls through limited lexical capture. Nested update, `flush`, suspension and nonlocal return inside a draft are rejected. General capture/alias analysis, helper-hidden mutation restrictions, rollback of external side effects, typed recovery and agreed `return … from` behavior remain unimplemented. Support files are ordinary Goose and must respect owner-controlled mutation; this profile does not prove arbitrary helpers pure or prevent access to generated globals. Prefer helpers receiving only the supplied draft. These prototype escape hatches are not a final language contract.
+
+Derived root signals, setup `let`, arbitrary children/render props, standalone closures, general imports, dynamic URLs, mixed expression/text content in one element and events beyond clicks/input are unsupported. Unsupported shapes should produce compiler errors instead of silently changing semantics. Goose supplies final helper/expression type checking.
+
+## Browser-persistent application extension (December 10)
+
+The [ToDo project](../../examples/apps/todo/README.md) exercises synchronous
+initial loading, delegated `onInput`, and one synchronous whole-collection
+effect: `effect(tasks) { value => saveTasks(value); }`. The effect runs once for
+initial state and after DOM publication when record values change; filter-only
+changes and semantically unchanged records do not invoke it. This is not general
+effect lowering, async effects or effect cleanup. Helpers receive a borrowed
+read-only collection when observing it.
+
+The optional [browser capability module](../../packages/browser/collection-capabilities.js)
+provides bounded UTF-8 input reads/writes and local storage. It is supplied
+explicitly to the generic bridge; existing collection applications need not
+import it. Application validation, storage format and task limits remain in
+ordinary Goose helpers. Input events retain the same slot/generation checks as
+clicks. Changing an input's dynamic `value` updates its DOM property only when
+different, preserving retained row identity and normal typing.
+
+`node tests/todo.mjs` supplies 19 native-host/Chromium/Firefox application checks,
+including Unicode, CRUD/filtering, persistence, invalid saved data and storage
+failures. `node tests/todo_capabilities.mjs` verifies bounded host operations.
+This remains client-only, without database persistence, collection SSR,
+cross-tab synchronization or general forms/store compatibility.
+
+## Evidence and commands
+
+`python3 scripts/build-framework-benchmark.py` compiles [the standard table](../../tests/fixtures/collections/table/App.gsx) and [ordinary helpers](../../tests/fixtures/collections/table/data.goose). With the pinned server on port 5591, `npm run test:collections` checks Chrome/Firefox. It also compiles [an independent schema/component](../../packages/runtime/collections/Checks.gsx) with zero/negative keys and Unicode/HTML-sensitive text. [Fifty-four checks](../../results/collections-checks.json) cover 10,000 rows, partial edits, minimal swaps, selection, stale generations, staging, disposal, explicit props, input identity, invalid-draft atomicity and fresh batches before/between/after retained rows with order, escaping and uncontrolled input identity preserved. Additional cached-template checks cover one-time parsing, marker-free rows, paths through static text/elements, boolean attribute updates and malformed-packet atomicity. This is browser/Wasm evidence; native sanitizer evidence for this profile is not claimed.
+
+Separate upstream keyed and CPU trace checks are retained in [benchmark runs](../../results/framework-benchmark/runs). Performance includes the generated application, general runtime and bridge.
+
+Performance investigation and before/after evidence: [collection-performance.md](collection-performance.md). Diagnostic host profiling is separate from the upstream measurements.

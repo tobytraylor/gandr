@@ -1,0 +1,10 @@
+{
+  "exampleFiles": [
+    "AsyncSQLite.goose",
+    "AsyncSQLite.build",
+    "db_async.goose",
+    "sqlite_worker.c",
+    "../schema.db",
+    "../generate.goose"
+  ]
+}

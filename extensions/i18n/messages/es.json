@@ -1,0 +1,8 @@
+{
+  "ready": "Listo",
+  "welcome": "¡Hola, {name}!",
+  "item_count": "Artículos: {count}",
+  "summary": "{count} artículos para {name}",
+  "inbox": "{count, plural, =0 {Sin mensajes} one {# mensaje} =1 {Exactamente un mensaje} many {# mensajes (millón)} other {# mensajes}}",
+  "member_status": "{role, select, admin {Administrador} member {Miembro} other {Invitado}}"
+}

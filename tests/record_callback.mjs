@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root=fileURLToPath(new URL('../',import.meta.url));
+let output=''; const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(path.join(root,'build/record-callback/conformance.wasm')),{goose,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{throw Error('unexpected args');},gs_os_write_file:()=>{throw Error('unexpected write');}}});
+memory.memory=instance.exports.memory; memory.reserve=instance.exports['goose.reserve']; instance.exports._start();
+assert.match(output,/PASS flat-record callback copies the parent-owned record by value/);
+console.log('PASS flat-record callback executed in Wasm');

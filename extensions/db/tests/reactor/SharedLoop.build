@@ -1,0 +1,2 @@
+c_sources = ["loop.c", "../../async/sqlite_worker.c"];
+c_libs = ["sqlite3", "uv", "pthread"];

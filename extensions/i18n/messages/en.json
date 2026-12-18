@@ -1,0 +1,8 @@
+{
+  "ready": "Ready",
+  "welcome": "Hello, {name}!",
+  "item_count": "Items: {count}",
+  "summary": "{name}: {count} items",
+  "inbox": "{count, plural, =0 {No messages} one {# message} =1 {Exactly one message} other {# messages}}",
+  "member_status": "{role, select, admin {Administrator} member {Member} other {Guest}}"
+}

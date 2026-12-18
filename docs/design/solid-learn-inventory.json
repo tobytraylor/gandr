@@ -1,0 +1,2486 @@
+{
+  "schema": 1,
+  "project": "Gandr",
+  "source": "https://docs.solidjs.com/",
+  "reviewed": "2026-12-11",
+  "scope": "The current Solid 2.0 Learn navigation and its migration/tutorial entry points. This is a coverage review, not API compatibility certification.",
+  "status_legend": [
+    "supported",
+    "partial",
+    "missing",
+    "adapted",
+    "deferred",
+    "not-applicable",
+    "needs-decision"
+  ],
+  "entries": [
+    {
+      "section": "overview",
+      "title": "Overview",
+      "url": "https://docs.solidjs.com/",
+      "status": "adapted",
+      "doc": "/docs",
+      "example": "/examples/starter",
+      "backlog": "B104",
+      "gap": "Gandr explains Goose/GSX rather than JSX and must keep its own reading order.",
+      "review_depth": "body-reviewed",
+      "evidence_sources": [
+        "https://docs.solidjs.com/",
+        "local:/docs/quick-start"
+      ],
+      "feature_work": [
+        "Gandr explains Goose/GSX rather than JSX and must keep its own reading order."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "getting-started",
+      "title": "Glossary",
+      "url": "https://docs.solidjs.com/glossary/",
+      "status": "adapted",
+      "doc": "/docs/glossary",
+      "example": null,
+      "backlog": "B104",
+      "gap": "Review Gandr-native terminology and article wording; no claim of upstream type/API coverage.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/glossary/"
+      ],
+      "feature_work": [
+        "No new runtime feature is introduced by this glossary."
+      ],
+      "documentation_work": [
+        "Review the published terminology against the implemented profiles as features evolve."
+      ],
+      "acceptance": [
+        "Both new articles build and resolve with native outlines, correct navigation and exact authored-source views."
+      ],
+      "review_notes": "Built and published /docs/glossary and /docs/learning-path on December 11; focused browser checks recorded separately."
+    },
+    {
+      "section": "getting-started",
+      "title": "Quick start",
+      "url": "https://docs.solidjs.com/getting-started/quick-start/",
+      "status": "partial",
+      "doc": "/docs/quick-start",
+      "example": "/examples/starter",
+      "backlog": "B082/B093",
+      "gap": "Current starter is documented; clean installation, project creation and a supported app shape need the release workflow.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/getting-started/quick-start/",
+        "local:/docs/quick-start"
+      ],
+      "feature_work": [
+        "Current starter is documented; clean installation, project creation and a supported app shape need the release workflow."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "getting-started",
+      "title": "Project shapes",
+      "url": "https://docs.solidjs.com/getting-started/project-shapes/",
+      "status": "missing",
+      "doc": "/docs/project-structure",
+      "example": "/examples/starter",
+      "backlog": "B082/B093",
+      "gap": "Document native, page-Wasm, static and future host shapes without implying unsupported adapters.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/getting-started/project-shapes/",
+        "local:/docs/project-structure"
+      ],
+      "feature_work": [
+        "Document native, page-Wasm, static and future host shapes without implying unsupported adapters."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "getting-started",
+      "title": "Manual setup",
+      "url": "https://docs.solidjs.com/getting-started/manual-setup/",
+      "status": "partial",
+      "doc": "/docs/goose",
+      "example": "/examples/goose-basics",
+      "backlog": "B082",
+      "gap": "Goose prerequisites and Gandr setup exist as separate guides; install/scaffold/check acceptance remains.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/getting-started/manual-setup/",
+        "local:/docs/goose"
+      ],
+      "feature_work": [
+        "Goose prerequisites and Gandr setup exist as separate guides; install/scaffold/check acceptance remains."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Reactivity",
+      "url": "https://docs.solidjs.com/concepts/reactivity/",
+      "status": "adapted",
+      "doc": "/docs/concepts/reactivity",
+      "example": "/examples",
+      "backlog": "B002/B006/B008",
+      "gap": "Signals and bare reads are implemented; dynamic graph topology, general cleanup and richer effects remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/reactivity/",
+        "local:/docs/concepts/reactivity"
+      ],
+      "feature_work": [
+        "Signals and bare reads are implemented; dynamic graph topology, general cleanup and richer effects remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Components and JSX",
+      "url": "https://docs.solidjs.com/concepts/components-and-jsx/",
+      "status": "partial",
+      "doc": "/docs/concepts/components",
+      "example": "/examples/independent-children",
+      "backlog": "B007/B011/B054",
+      "gap": "Static child lifetimes and independent/coherent updates are implemented. Dynamic mounting/output removal, general children and boundaries remain pending.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/components-and-jsx/",
+        "local:/docs/concepts/components",
+        "local:docs/design/independent-async-children.md"
+      ],
+      "feature_work": [
+        "Static child lifetimes and independent/coherent updates are implemented. Dynamic mounting/output removal, general children and boundaries remain pending."
+      ],
+      "documentation_work": [
+        "Review /docs/concepts/ownership and /docs/reference/ownership with the actual independent-child example."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Stores",
+      "url": "https://docs.solidjs.com/concepts/stores/",
+      "status": "partial",
+      "doc": "/docs/concepts/stores",
+      "example": "/examples/stores",
+      "backlog": "B009/B010/B013",
+      "gap": "Bounded flat records/drafts and experimental collections are documented; general field tracking and nested stores are not.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/stores/",
+        "local:/docs/concepts/stores"
+      ],
+      "feature_work": [
+        "Bounded flat records/drafts and experimental collections are documented; general field tracking and nested stores are not."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Async reactivity",
+      "url": "https://docs.solidjs.com/concepts/async-reactivity/",
+      "status": "partial",
+      "doc": "/docs/concepts/async",
+      "example": "/examples/async-signals",
+      "backlog": "B004/B005/B007",
+      "gap": "Bounded async functions/signals and refresh work; general async ownership, status values and recovery boundaries do not.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/async-reactivity/",
+        "local:/docs/concepts/async"
+      ],
+      "feature_work": [
+        "Bounded async functions/signals and refresh work; general async ownership, status values and recovery boundaries do not."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Boundaries",
+      "url": "https://docs.solidjs.com/concepts/boundaries/",
+      "status": "partial",
+      "doc": "/docs/concepts/loading",
+      "example": "/examples/loading",
+      "backlog": "B005/B007/B020",
+      "gap": "Nested nearest-boundary Loading is implemented; richer fallback/reset APIs, Errored/Reveal and compiled streaming remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/boundaries/",
+        "docs/design/loading-boundaries.md",
+        "build/loading/focused-checks.json"
+      ],
+      "feature_work": [
+        "Add nested readiness, richer fallbacks, pending indicators, Errored/Reveal and streaming."
+      ],
+      "documentation_work": [
+        "Review the new bounded Loading article and example; extend together with further implementation."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Mutations",
+      "url": "https://docs.solidjs.com/concepts/mutations/",
+      "status": "missing",
+      "doc": null,
+      "example": "/examples/server-functions",
+      "backlog": "B105/B016/B052",
+      "gap": "Choose mutation/action, optimistic update and rollback contracts; current server functions are read-like bounded calls.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/mutations/"
+      ],
+      "feature_work": [
+        "Choose mutation/action, optimistic update and rollback contracts; current server functions are read-like bounded calls."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "concepts",
+      "title": "Rendering and SSR",
+      "url": "https://docs.solidjs.com/concepts/rendering-and-ssr/",
+      "status": "partial",
+      "doc": "/docs/building/rendering",
+      "example": "/examples/output",
+      "backlog": "B019/B020/B026",
+      "gap": "Resumption and handwritten output runtime exist; compiler-generated incremental streaming SSR and host handoff remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/concepts/rendering-and-ssr/",
+        "local:/docs/building/rendering"
+      ],
+      "feature_work": [
+        "Resumption and handwritten output runtime exist; compiler-generated incremental streaming SSR and host handoff remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "App structure",
+      "url": "https://docs.solidjs.com/building-apps/app-structure/",
+      "status": "partial",
+      "doc": "/docs/project-structure",
+      "example": "/examples/starter",
+      "backlog": "B082/B099",
+      "gap": "Repository layout is documented; imports, package/version resolution and complete scaffolding remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/app-structure/",
+        "local:/docs/project-structure"
+      ],
+      "feature_work": [
+        "Repository layout is documented; imports, package/version resolution and complete scaffolding remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "Styling and assets",
+      "url": "https://docs.solidjs.com/building-apps/styling-and-assets/",
+      "status": "partial",
+      "doc": "/docs/building/styling",
+      "example": "/samples/todo",
+      "backlog": "B092",
+      "gap": "Standard CSS/assets are the decision; component scoping and first-party accessible primitives remain design work.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/styling-and-assets/",
+        "local:/docs/building/styling"
+      ],
+      "feature_work": [
+        "Standard CSS/assets are the decision; component scoping and first-party accessible primitives remain design work."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "Head and metadata",
+      "url": "https://docs.solidjs.com/building-apps/head-and-metadata/",
+      "status": "partial",
+      "doc": "/docs/building/metadata",
+      "example": "/examples/markdown",
+      "backlog": "B060",
+      "gap": "Static Title/Meta extraction works; reactive head ownership and disposal restoration do not.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/head-and-metadata/",
+        "local:/docs/building/metadata"
+      ],
+      "feature_work": [
+        "Static Title/Meta extraction works; reactive head ownership and disposal restoration do not."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Server functions",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/",
+      "status": "partial",
+      "doc": "/docs/building/server-functions",
+      "example": "/examples/server-functions",
+      "backlog": "B016/B023",
+      "gap": "Typed bounded server functions and private-code separation work; production transport, auth and rich codecs remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/",
+        "local:/docs/building/server-functions"
+      ],
+      "feature_work": [
+        "Typed bounded server functions and private-code separation work; production transport, auth and rich codecs remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Reads, streams, and live data",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/reads-and-live-data/",
+      "status": "missing",
+      "doc": null,
+      "example": "/examples/streams",
+      "backlog": "B025/B034/B047",
+      "gap": "Stream runtime is a library slice; server live reads, database ownership and resumable streams are not implemented.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/reads-and-live-data/"
+      ],
+      "feature_work": [
+        "Stream runtime is a library slice; server live reads, database ownership and resumable streams are not implemented."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Arguments and security",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/arguments-and-security/",
+      "status": "partial",
+      "doc": "/docs/building/server-functions",
+      "example": "/examples/server-functions",
+      "backlog": "B016/B083",
+      "gap": "Strict bounded codecs and origin checks exist; auth/context, richer validation and production security policy remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/arguments-and-security/",
+        "local:/docs/building/server-functions"
+      ],
+      "feature_work": [
+        "Strict bounded codecs and origin checks exist; auth/context, richer validation and production security policy remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Mutations and responses",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/mutations-and-responses/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B105/B016",
+      "gap": "Add the canonical mutation response/error/optimistic contract and evidence.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/mutations-and-responses/"
+      ],
+      "feature_work": [
+        "Add the canonical mutation response/error/optimistic contract and evidence."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Metadata and transport",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/metadata-and-transport/",
+      "status": "partial",
+      "doc": "/docs/building/server-functions",
+      "example": "/examples/server-functions",
+      "backlog": "B016/B023",
+      "gap": "Current generated registry and bounded POST are documented; general request metadata and transport adapters remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/metadata-and-transport/",
+        "local:/docs/building/server-functions"
+      ],
+      "feature_work": [
+        "Current generated registry and bounded POST are documented; general request metadata and transport adapters remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Progressive enhancement",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/progressive-enhancement/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B016/B021",
+      "gap": "Define no-JS form/action fallback and replay semantics for Gandr.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/progressive-enhancement/"
+      ],
+      "feature_work": [
+        "Define no-JS form/action fallback and replay semantics for Gandr."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "server-functions",
+      "title": "Streaming AI responses",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/streaming-ai-responses/",
+      "status": "needs-decision",
+      "doc": null,
+      "example": null,
+      "backlog": "B047/B020/B105",
+      "gap": "Evaluate after general output streams, backpressure and server mutations; no AI-specific API should be copied prematurely.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/streaming-ai-responses/"
+      ],
+      "feature_work": [
+        "Evaluate after general output streams, backpressure and server mutations; no AI-specific API should be copied prematurely."
+      ],
+      "documentation_work": [
+        "Review the source topic and choose a Gandr-native scope after its prerequisites; do not publish it as working."
+      ],
+      "acceptance": [
+        "Record an explicit adoption/adaptation decision and existing dependency B IDs before implementation.",
+        "If adopted, deliver a real source example, focused behavior checks and the corresponding article."
+      ],
+      "scope_note": "Dependency-blocked or unselected integration; this is not an explicit user deferral."
+    },
+    {
+      "section": "server-functions",
+      "title": "Durable generation",
+      "url": "https://docs.solidjs.com/building-apps/server-functions/durable-generation/",
+      "status": "needs-decision",
+      "doc": null,
+      "example": null,
+      "backlog": "B105/B027",
+      "gap": "Requires deployment, persistence and resumable job contracts not in the developer preview.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/server-functions/durable-generation/"
+      ],
+      "feature_work": [
+        "Requires deployment, persistence and resumable job contracts not in the developer preview."
+      ],
+      "documentation_work": [
+        "Review the source topic and choose a Gandr-native scope after its prerequisites; do not publish it as working."
+      ],
+      "acceptance": [
+        "Record an explicit adoption/adaptation decision and existing dependency B IDs before implementation.",
+        "If adopted, deliver a real source example, focused behavior checks and the corresponding article."
+      ],
+      "scope_note": "Dependency-blocked or unselected integration; this is not an explicit user deferral."
+    },
+    {
+      "section": "building-apps",
+      "title": "Sessions and auth",
+      "url": "https://docs.solidjs.com/building-apps/sessions-and-auth/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B083",
+      "gap": "Choose session/auth context and protected-route contracts.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/sessions-and-auth/"
+      ],
+      "feature_work": [
+        "Choose session/auth context and protected-route contracts."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "Environment",
+      "url": "https://docs.solidjs.com/building-apps/environment/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B027/B099",
+      "gap": "Define compile-time/server/browser environment boundaries and configuration.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/environment/"
+      ],
+      "feature_work": [
+        "Define compile-time/server/browser environment boundaries and configuration."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "Middleware and API routes",
+      "url": "https://docs.solidjs.com/building-apps/middleware-and-api-routes/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B023/B027",
+      "gap": "Native server is a bounded prototype; middleware and general API route contracts remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/middleware-and-api-routes/"
+      ],
+      "feature_work": [
+        "Native server is a bounded prototype; middleware and general API route contracts remain."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "building-apps",
+      "title": "Deployment",
+      "url": "https://docs.solidjs.com/building-apps/deployment/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B027",
+      "gap": "Document/implement Cloudflare, server-Wasm and native deployment adapters with explicit capability limits.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/building-apps/deployment/"
+      ],
+      "feature_work": [
+        "Document/implement Cloudflare, server-Wasm and native deployment adapters with explicit capability limits."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Routing overview",
+      "url": "https://docs.solidjs.com/routing/overview/",
+      "status": "partial",
+      "doc": "/docs/routing",
+      "example": "/examples/markdown",
+      "backlog": "B017",
+      "gap": "Static filesystem routing and named indexes work; dynamic params, navigation and query state remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/overview/",
+        "local:/docs/routing"
+      ],
+      "feature_work": [
+        "Static filesystem routing and named indexes work; dynamic params, navigation and query state remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Solid Router",
+      "url": "https://docs.solidjs.com/routing/solid-router/",
+      "status": "adapted",
+      "doc": "/docs/routing",
+      "example": null,
+      "backlog": "B017",
+      "gap": "Gandr uses Goose-owned filesystem routing rather than importing Solid Router APIs.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/",
+        "local:/docs/routing"
+      ],
+      "feature_work": [
+        "Gandr uses Goose-owned filesystem routing rather than importing Solid Router APIs."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Setup",
+      "url": "https://docs.solidjs.com/routing/solid-router/setup/",
+      "status": "missing",
+      "doc": null,
+      "example": "/examples/starter",
+      "backlog": "B082/B017",
+      "gap": "Add router setup to the supported starter shape when the runtime contract is ready.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/setup/"
+      ],
+      "feature_work": [
+        "Add router setup to the supported starter shape when the runtime contract is ready."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Route definitions",
+      "url": "https://docs.solidjs.com/routing/solid-router/route-definitions/",
+      "status": "partial",
+      "doc": "/docs/reference/routing",
+      "example": "/examples/markdown",
+      "backlog": "B017",
+      "gap": "Static route discovery is present; typed dynamic definitions and loader contracts are pending.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/route-definitions/",
+        "local:/docs/reference/routing"
+      ],
+      "feature_work": [
+        "Static route discovery is present; typed dynamic definitions and loader contracts are pending."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Nested routes and layouts",
+      "url": "https://docs.solidjs.com/routing/solid-router/nested-routes/",
+      "status": "partial",
+      "doc": "/docs/reference/routing",
+      "example": "/examples/markdown",
+      "backlog": "B011/B017/B098",
+      "gap": "Static Markdown/GSX layout chains work; general GSX async/layout composition and runtime navigation remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/nested-routes/",
+        "local:/docs/reference/routing"
+      ],
+      "feature_work": [
+        "Static Markdown/GSX layout chains work; general GSX async/layout composition and runtime navigation remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Navigation and typed paths",
+      "url": "https://docs.solidjs.com/routing/solid-router/navigation/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B017",
+      "gap": "Implement typed path/search parameters, links, history and client navigation.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/navigation/"
+      ],
+      "feature_work": [
+        "Implement typed path/search parameters, links, history and client navigation."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Data loading and mutations",
+      "url": "https://docs.solidjs.com/routing/solid-router/data/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B017/B025/B105",
+      "gap": "Route loaders, cache identity and mutation invalidation need a Gandr design.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/data/"
+      ],
+      "feature_work": [
+        "Route loaders, cache identity and mutation invalidation need a Gandr design."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Server rendering and hydration",
+      "url": "https://docs.solidjs.com/routing/solid-router/server-rendering/",
+      "status": "partial",
+      "doc": "/docs/building/rendering",
+      "example": "/examples/output",
+      "backlog": "B019/B020",
+      "gap": "Page resumption exists in a bounded profile; router-aware streaming/hydration is pending.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/solid-router/server-rendering/",
+        "local:/docs/building/rendering"
+      ],
+      "feature_work": [
+        "Page resumption exists in a bounded profile; router-aware streaming/hydration is pending."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "TanStack Router",
+      "url": "https://docs.solidjs.com/routing/tanstack/",
+      "status": "needs-decision",
+      "doc": "/docs/leptos",
+      "example": null,
+      "backlog": "B017",
+      "gap": "Use as a routing/type-safety reference; decide whether Gandr needs a separate router integration.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/tanstack/",
+        "local:/docs/leptos"
+      ],
+      "feature_work": [
+        "Use as a routing/type-safety reference; decide whether Gandr needs a separate router integration."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "routing",
+      "title": "Integrate a router",
+      "url": "https://docs.solidjs.com/routing/integrate-a-router/",
+      "status": "needs-decision",
+      "doc": null,
+      "example": null,
+      "backlog": "B017/B027",
+      "gap": "Only relevant after the canonical Gandr router and deployment adapters are defined.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/routing/integrate-a-router/"
+      ],
+      "feature_work": [
+        "Only relevant after the canonical Gandr router and deployment adapters are defined."
+      ],
+      "documentation_work": [
+        "Review the source topic and choose a Gandr-native scope after its prerequisites; do not publish it as working."
+      ],
+      "acceptance": [
+        "Record an explicit adoption/adaptation decision and existing dependency B IDs before implementation.",
+        "If adopted, deliver a real source example, focused behavior checks and the corresponding article."
+      ],
+      "scope_note": "Dependency-blocked or unselected integration; this is not an explicit user deferral."
+    },
+    {
+      "section": "guides",
+      "title": "Thinking in Solid",
+      "url": "https://docs.solidjs.com/guides/thinking-in-solid/",
+      "status": "missing",
+      "doc": "/docs/concepts/reactivity",
+      "example": "/examples",
+      "backlog": "B104",
+      "gap": "Write a Gandr-native end-to-end mental model, explicitly contrasting Goose/GSX with JSX.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/thinking-in-solid/",
+        "local:/docs/concepts/reactivity"
+      ],
+      "feature_work": [
+        "Write a Gandr-native end-to-end mental model, explicitly contrasting Goose/GSX with JSX."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Avoid unnecessary effects",
+      "url": "https://docs.solidjs.com/guides/avoid-unnecessary-effects/",
+      "status": "partial",
+      "doc": "/docs/concepts/reactivity",
+      "example": "/examples",
+      "backlog": "B008",
+      "gap": "Explain derived signals and effect restrictions; cleanup and general effect actions remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/avoid-unnecessary-effects/",
+        "local:/docs/concepts/reactivity"
+      ],
+      "feature_work": [
+        "Explain derived signals and effect restrictions; cleanup and general effect actions remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Custom primitives",
+      "url": "https://docs.solidjs.com/guides/custom-primitives/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B006/B008/B047",
+      "gap": "Define the minimal Goose-native primitive/stream extension model.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/custom-primitives/"
+      ],
+      "feature_work": [
+        "Define the minimal Goose-native primitive/stream extension model."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "State management",
+      "url": "https://docs.solidjs.com/guides/state-management/",
+      "status": "partial",
+      "doc": "/docs/concepts/stores",
+      "example": "/examples/stores",
+      "backlog": "B009/B013/B025",
+      "gap": "Bounded store/draft examples exist; app-wide context, caches and server state are pending.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/state-management/",
+        "local:/docs/concepts/stores"
+      ],
+      "feature_work": [
+        "Bounded store/draft examples exist; app-wide context, caches and server state are pending."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Forms",
+      "url": "https://docs.solidjs.com/guides/forms/",
+      "status": "partial",
+      "doc": "/docs/building/checkboxes",
+      "example": "/examples/checkbox",
+      "backlog": "B012/B021/B105",
+      "gap": "Checkbox event slice only; text inputs, validation, submission and progressive enhancement remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/forms/",
+        "local:/docs/building/checkboxes"
+      ],
+      "feature_work": [
+        "Checkbox event slice only; text inputs, validation, submission and progressive enhancement remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Lists",
+      "url": "https://docs.solidjs.com/guides/lists/",
+      "status": "partial",
+      "doc": "/docs/concepts/collections",
+      "example": "/examples/keyed",
+      "backlog": "B009/B010",
+      "gap": "Bounded keyed records are implemented; general list/store field tracking and dynamic children remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/lists/",
+        "local:/docs/concepts/collections"
+      ],
+      "feature_work": [
+        "Bounded keyed records are implemented; general list/store field tracking and dynamic children remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Data fetching patterns",
+      "url": "https://docs.solidjs.com/guides/data-fetching-patterns/",
+      "status": "partial",
+      "doc": "/docs/concepts/async",
+      "example": "/examples/async-signals",
+      "backlog": "B004/B005/B025",
+      "gap": "Static async dependencies and refresh work; general cache/loading/error/mutation patterns remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/data-fetching-patterns/",
+        "local:/docs/concepts/async"
+      ],
+      "feature_work": [
+        "Static async dependencies and refresh work; general cache/loading/error/mutation patterns remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Protected routes",
+      "url": "https://docs.solidjs.com/guides/protected-routes/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B083/B017",
+      "gap": "Requires auth/session context and dynamic route guards.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/protected-routes/"
+      ],
+      "feature_work": [
+        "Requires auth/session context and dynamic route guards."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "SSR-safe code",
+      "url": "https://docs.solidjs.com/guides/ssr-safe-code/",
+      "status": "partial",
+      "doc": "/docs/building/rendering",
+      "example": "/examples/output",
+      "backlog": "B019/B027",
+      "gap": "Host separation is documented; broad capability diagnostics and browser/server module split remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/ssr-safe-code/",
+        "local:/docs/building/rendering"
+      ],
+      "feature_work": [
+        "Host separation is documented; broad capability diagnostics and browser/server module split remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Choose a rendering mode",
+      "url": "https://docs.solidjs.com/guides/choose-a-rendering-mode/",
+      "status": "partial",
+      "doc": "/docs/building/rendering",
+      "example": "/examples/output",
+      "backlog": "B020/B027/B100",
+      "gap": "Current page rendering modes are bounded; full SSR/SSG/static-host deployment choices remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/choose-a-rendering-mode/",
+        "local:/docs/building/rendering"
+      ],
+      "feature_work": [
+        "Current page rendering modes are bounded; full SSR/SSG/static-host deployment choices remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Debugging reactivity",
+      "url": "https://docs.solidjs.com/guides/debugging-reactivity/",
+      "status": "partial",
+      "doc": "/docs/building/development",
+      "example": "/examples/diagnostics",
+      "backlog": "B084",
+      "gap": "Structured diagnostics exist; graph inspection and complete actionable linting do not.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/debugging-reactivity/",
+        "local:/docs/building/development"
+      ],
+      "feature_work": [
+        "Structured diagnostics exist; graph inspection and complete actionable linting do not."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Performance",
+      "url": "https://docs.solidjs.com/guides/performance/",
+      "status": "partial",
+      "doc": "/benchmarks",
+      "example": "/examples/keyed",
+      "backlog": "B076/B078",
+      "gap": "Benchmarks and optimization evidence exist; broader real-app methodology and stable comparison updates remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/performance/",
+        "local:/benchmarks"
+      ],
+      "feature_work": [
+        "Benchmarks and optimization evidence exist; broader real-app methodology and stable comparison updates remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "TypeScript",
+      "url": "https://docs.solidjs.com/guides/typescript/",
+      "status": "adapted",
+      "doc": "/docs/goose",
+      "example": "/examples/goose-basics",
+      "backlog": "B084",
+      "gap": "Gandr uses Goose types and compiler diagnostics; do not add a TypeScript compatibility layer.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/typescript/",
+        "local:/docs/goose"
+      ],
+      "feature_work": [
+        "Document Goose type syntax, compiler diagnostics and agent-oriented type feedback as the Gandr equivalent of this authoring topic."
+      ],
+      "documentation_work": [
+        "Add a Gandr type-and-diagnostics guide; explain that TypeScript compatibility is intentionally excluded."
+      ],
+      "acceptance": [
+        "A Goose source example and diagnostic output are linked.",
+        "The guide states that TypeScript imports/types are not supported compatibility APIs."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Integrate non-Solid code",
+      "url": "https://docs.solidjs.com/guides/integrate-non-solid-code/",
+      "status": "partial",
+      "doc": "/docs/reference/bindings",
+      "example": "/examples/bindings",
+      "backlog": "B080",
+      "gap": "Selected WebIDL bindings exist; general FFI, third-party JS interop and lifecycle adapters remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/integrate-non-solid-code/",
+        "local:/docs/reference/bindings"
+      ],
+      "feature_work": [
+        "Selected WebIDL bindings exist; general FFI, third-party JS interop and lifecycle adapters remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Testing",
+      "url": "https://docs.solidjs.com/guides/testing/",
+      "status": "partial",
+      "doc": "/docs/building/testing",
+      "example": "/examples/documentation",
+      "backlog": "B001/B084",
+      "gap": "Executable docs and focused checks work; complete app/component test APIs and browser assertions remain.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/testing/",
+        "local:/docs/building/testing"
+      ],
+      "feature_work": [
+        "Executable docs and focused checks work; complete app/component test APIs and browser assertions remain."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Observability",
+      "url": "https://docs.solidjs.com/guides/observability/",
+      "status": "missing",
+      "doc": null,
+      "example": null,
+      "backlog": "B084/B027",
+      "gap": "Define runtime traces, metrics and error hooks after host/runtime contracts stabilize.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/observability/"
+      ],
+      "feature_work": [
+        "Define runtime traces, metrics and error hooks after host/runtime contracts stabilize."
+      ],
+      "documentation_work": [
+        "Add a Gandr Learn article after the contract is agreed, with Goose/GSX terminology and explicit current limits."
+      ],
+      "acceptance": [
+        "A source-backed Gandr example demonstrates the agreed behavior.",
+        "Focused compiler/runtime or build check records the supported and rejected cases.",
+        "The published article links to the example and does not imply unsupported Solid APIs."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Build an observability adapter",
+      "url": "https://docs.solidjs.com/guides/observability-adapters/",
+      "status": "needs-decision",
+      "doc": null,
+      "example": null,
+      "backlog": "B084/B027",
+      "gap": "Adapter API depends on the observability contract and deployment targets.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/observability-adapters/"
+      ],
+      "feature_work": [
+        "Adapter API depends on the observability contract and deployment targets."
+      ],
+      "documentation_work": [
+        "Review the source topic and choose a Gandr-native scope after its prerequisites; do not publish it as working."
+      ],
+      "acceptance": [
+        "Record an explicit adoption/adaptation decision and existing dependency B IDs before implementation.",
+        "If adopted, deliver a real source example, focused behavior checks and the corresponding article."
+      ],
+      "scope_note": "Dependency-blocked or unselected integration; this is not an explicit user deferral."
+    },
+    {
+      "section": "guides",
+      "title": "Solid for AI tools",
+      "url": "https://docs.solidjs.com/guides/ai-tools/",
+      "status": "adapted",
+      "doc": "/docs/building/development",
+      "example": "/examples/diagnostics",
+      "backlog": "B084/B104",
+      "gap": "Gandr's minimal syntax and diagnostics are agent goals; add an explicit AI authoring guide and checked rules block.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/ai-tools/",
+        "local:/docs/building/development"
+      ],
+      "feature_work": [
+        "Gandr's minimal syntax and diagnostics are agent goals; add an explicit AI authoring guide and checked rules block."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "guides",
+      "title": "Chat state for the AI SDK",
+      "url": "https://docs.solidjs.com/guides/ai-sdk-chat/",
+      "status": "needs-decision",
+      "doc": null,
+      "example": null,
+      "backlog": "B025/B105",
+      "gap": "Evaluate a vendor-neutral chat/streaming application example after server-state, stream and mutation contracts; no third-party SDK dependency has been selected.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/guides/ai-sdk-chat/"
+      ],
+      "feature_work": [
+        "A vendor-specific integration is out of preview scope; revisit after streams, mutations and server state."
+      ],
+      "documentation_work": [
+        "Review the source topic and choose a Gandr-native scope after its prerequisites; do not publish it as working."
+      ],
+      "acceptance": [
+        "Record an explicit adoption/adaptation decision and existing dependency B IDs before implementation.",
+        "If adopted, deliver a real source example, focused behavior checks and the corresponding article."
+      ],
+      "scope_note": "Dependency-blocked or unselected integration; this is not an explicit user deferral."
+    },
+    {
+      "section": "migration",
+      "title": "From Solid 1.x",
+      "url": "https://docs.solidjs.com/migration/from-solid-1/",
+      "status": "not-applicable",
+      "doc": "/docs/leptos",
+      "example": null,
+      "backlog": "B104",
+      "gap": "Gandr is not a Solid compatibility target; retain a concise conceptual comparison without old APIs.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/from-solid-1/",
+        "local:/docs/leptos"
+      ],
+      "feature_work": [],
+      "documentation_work": [
+        "Keep the comparison/deferred note current; do not present it as implemented Gandr functionality."
+      ],
+      "acceptance": [
+        "Documentation labels the scope as deferred or comparison-only and links the owning backlog item."
+      ]
+    },
+    {
+      "section": "migration",
+      "title": "Data fetching from Solid 1",
+      "url": "https://docs.solidjs.com/migration/data-fetching-from-solid-1/",
+      "status": "adapted",
+      "doc": "/docs/concepts/async",
+      "example": "/examples/async-signals",
+      "backlog": "B004/B005",
+      "gap": "Use Solid 2 data-flow guidance while documenting Gandr's canonical async syntax and current limits.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/data-fetching-from-solid-1/",
+        "local:/docs/concepts/async"
+      ],
+      "feature_work": [
+        "Use Solid 2 data-flow guidance while documenting Gandr's canonical async syntax and current limits."
+      ],
+      "documentation_work": [
+        "Review the existing Gandr article for accurate bounded-scope language and add the missing conceptual comparison."
+      ],
+      "acceptance": [
+        "Existing example and documentation agree about the implemented scope.",
+        "A focused check covers the documented behavior or limitation."
+      ]
+    },
+    {
+      "section": "migration",
+      "title": "From SolidStart",
+      "url": "https://docs.solidjs.com/migration/from-solid-start/",
+      "status": "not-applicable",
+      "doc": "/docs/building/rendering",
+      "example": null,
+      "backlog": "B027/B100",
+      "gap": "Compare deployment concepts only; Gandr has its own native/server-Wasm/Cloudflare plan.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/from-solid-start/",
+        "local:/docs/building/rendering"
+      ],
+      "feature_work": [],
+      "documentation_work": [
+        "Keep the comparison/deferred note current; do not present it as implemented Gandr functionality."
+      ],
+      "acceptance": [
+        "Documentation labels the scope as deferred or comparison-only and links the owning backlog item."
+      ]
+    },
+    {
+      "section": "migration",
+      "title": "From Solid Router 0.x/1.x",
+      "url": "https://docs.solidjs.com/migration/from-solid-router/",
+      "status": "not-applicable",
+      "doc": "/docs/reference/routing",
+      "example": null,
+      "backlog": "B017",
+      "gap": "No Solid Router compatibility layer; document equivalent Gandr route conventions when complete.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/from-solid-router/",
+        "local:/docs/reference/routing"
+      ],
+      "feature_work": [],
+      "documentation_work": [
+        "Keep the comparison/deferred note current; do not present it as implemented Gandr functionality."
+      ],
+      "acceptance": [
+        "Documentation labels the scope as deferred or comparison-only and links the owning backlog item."
+      ]
+    },
+    {
+      "section": "migration",
+      "title": "From Solid Meta 0.x",
+      "url": "https://docs.solidjs.com/migration/from-solid-meta/",
+      "status": "not-applicable",
+      "doc": "/docs/building/metadata",
+      "example": "/examples/markdown",
+      "backlog": "B060",
+      "gap": "Gandr has static Title/Meta extraction and no Solid Meta import compatibility.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/from-solid-meta/",
+        "local:/docs/building/metadata"
+      ],
+      "feature_work": [],
+      "documentation_work": [
+        "Keep the comparison/deferred note current; do not present it as implemented Gandr functionality."
+      ],
+      "acceptance": [
+        "Documentation labels the scope as deferred or comparison-only and links the owning backlog item."
+      ]
+    },
+    {
+      "section": "migration",
+      "title": "From React",
+      "url": "https://docs.solidjs.com/migration/from-react/",
+      "status": "missing",
+      "doc": "/docs/concepts/components",
+      "example": "/examples/static-components",
+      "backlog": "B104",
+      "gap": "A conceptual React-to-Gandr guide would help readers and agents; it has not been written. React runtime/API compatibility is not a goal.",
+      "review_depth": "navigation-and-title",
+      "evidence_sources": [
+        "https://docs.solidjs.com/migration/from-react/",
+        "local:/docs/concepts/components"
+      ],
+      "feature_work": [
+        "Reuse current supported signals/components; link missing capabilities to their existing B IDs rather than imply a full React migration works."
+      ],
+      "documentation_work": [
+        "Write a conceptual comparison using existing canonical Gandr examples; explain differences without compatibility aliases."
+      ],
+      "acceptance": [
+        "The guide links real Gandr examples.",
+        "The guide explicitly says compatibility aliases and React runtime imports are out of scope."
+      ],
+      "authoring_relation": "adapted-guide"
+    }
+  ],
+  "tutorial": {
+    "source": "https://docs.solidjs.com/tutorial/",
+    "reviewed": "2026-12-11",
+    "source_file": "build/b104/solid-tutorial.html",
+    "review_depth": "navigation-only",
+    "count": 35,
+    "groups": [
+      "1. Introduction",
+      "2. Components",
+      "3. Stores",
+      "4. Async",
+      "5. Mutations",
+      "6. Effects and the DOM"
+    ],
+    "status": "separate-from-learn",
+    "editor_status": "deferred",
+    "editor_backlog": "B094",
+    "topics": [
+      {
+        "group": "1. Introduction",
+        "title": "Your first app",
+        "slug": "welcome",
+        "url": "https://docs.solidjs.com/tutorial/welcome/",
+        "status": "adapted",
+        "gandr_target": "/examples/starter",
+        "backlog": "B082/B104",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Keep the Goose/GSX adaptation explicit and do not copy JSX/API spelling."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ],
+        "aliases": [
+          "https://docs.solidjs.com/tutorial/"
+        ]
+      },
+      {
+        "group": "1. Introduction",
+        "title": "Components",
+        "slug": "components",
+        "url": "https://docs.solidjs.com/tutorial/components/",
+        "status": "partial",
+        "gandr_target": "/examples/static-components",
+        "backlog": "B011",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/components/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "1. Introduction",
+        "title": "Signals",
+        "slug": "signals",
+        "url": "https://docs.solidjs.com/tutorial/signals/",
+        "status": "adapted",
+        "gandr_target": "/examples",
+        "backlog": "B002",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/signals/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Keep the Goose/GSX adaptation explicit and do not copy JSX/API spelling."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "1. Introduction",
+        "title": "Derived values",
+        "slug": "derived-values",
+        "url": "https://docs.solidjs.com/tutorial/derived-values/",
+        "status": "adapted",
+        "gandr_target": "/examples/cart",
+        "backlog": "B002",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/derived-values/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Keep the Goose/GSX adaptation explicit and do not copy JSX/API spelling."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "1. Introduction",
+        "title": "Memos",
+        "slug": "memos",
+        "url": "https://docs.solidjs.com/tutorial/memos/",
+        "status": "partial",
+        "gandr_target": "/docs/concepts/reactivity",
+        "backlog": "B006",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/memos/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "1. Introduction",
+        "title": "Writable derived state",
+        "slug": "writable-state",
+        "url": "https://docs.solidjs.com/tutorial/writable-state/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B006/B013",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/writable-state/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Reactive props",
+        "slug": "props",
+        "url": "https://docs.solidjs.com/tutorial/props/",
+        "status": "partial",
+        "gandr_target": "/examples/props",
+        "backlog": "B011",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/props/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Events and inputs",
+        "slug": "events",
+        "url": "https://docs.solidjs.com/tutorial/events/",
+        "status": "partial",
+        "gandr_target": "/examples/checkbox",
+        "backlog": "B012/B021",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/events/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Classes and styles",
+        "slug": "classes",
+        "url": "https://docs.solidjs.com/tutorial/classes/",
+        "status": "partial",
+        "gandr_target": "/docs/building/styling",
+        "backlog": "B092",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/classes/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Conditional rendering",
+        "slug": "show",
+        "url": "https://docs.solidjs.com/tutorial/show/",
+        "status": "partial",
+        "gandr_target": "/examples/conditional-children",
+        "backlog": "B006/B007",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/show/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Bounded Show is implemented; nested/fallback/async-selector and general dynamic component support remain open."
+        ],
+        "documentation_work": [
+          "Review /docs/concepts/conditional-children and /docs/reference/show with the canonical actual source."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Lists by identity",
+        "slug": "lists",
+        "url": "https://docs.solidjs.com/tutorial/lists/",
+        "status": "partial",
+        "gandr_target": "/examples/keyed",
+        "backlog": "B010",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/lists/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Lists by position",
+        "slug": "positional-lists",
+        "url": "https://docs.solidjs.com/tutorial/positional-lists/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B010",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/positional-lists/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Forwarding props",
+        "slug": "forwarding-props",
+        "url": "https://docs.solidjs.com/tutorial/forwarding-props/",
+        "status": "partial",
+        "gandr_target": "/examples/callbacks",
+        "backlog": "B011",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/forwarding-props/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Children",
+        "slug": "children",
+        "url": "https://docs.solidjs.com/tutorial/children/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B011/B007/B098",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/children/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Context",
+        "slug": "context",
+        "url": "https://docs.solidjs.com/tutorial/context/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B011/B007",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/context/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Dynamic components",
+        "slug": "dynamic",
+        "url": "https://docs.solidjs.com/tutorial/dynamic/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B007",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/dynamic/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "2. Components",
+        "title": "Portals",
+        "slug": "portal",
+        "url": "https://docs.solidjs.com/tutorial/portal/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B086/B011",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/portal/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "3. Stores",
+        "title": "Stores and drafts",
+        "slug": "stores",
+        "url": "https://docs.solidjs.com/tutorial/stores/",
+        "status": "partial",
+        "gandr_target": "/examples/stores",
+        "backlog": "B013",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/stores/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "3. Stores",
+        "title": "Projections",
+        "slug": "projections",
+        "url": "https://docs.solidjs.com/tutorial/projections/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B009/B013",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/projections/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Async memos",
+        "slug": "async-memos",
+        "url": "https://docs.solidjs.com/tutorial/async-memos/",
+        "status": "partial",
+        "gandr_target": "/examples/async-signals",
+        "backlog": "B004/B005",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/async-memos/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Loading",
+        "slug": "loading",
+        "url": "https://docs.solidjs.com/tutorial/loading/",
+        "status": "partial",
+        "gandr_target": "/docs/concepts/loading",
+        "backlog": "B005",
+        "review_depth": "navigation-and-local-contract",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/loading/",
+          "build/b104/solid-tutorial.html",
+          "docs/design/loading-boundaries.md"
+        ],
+        "feature_work": [
+          "Nested nearest-boundary Loading exists; reset/external-async behavior remains."
+        ],
+        "documentation_work": [
+          "Review the live example and Learn article before treating this as a complete interactive tutorial lesson."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Pending updates",
+        "slug": "pending",
+        "url": "https://docs.solidjs.com/tutorial/pending/",
+        "status": "partial",
+        "gandr_target": "/examples/async-refresh",
+        "backlog": "B004",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/pending/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Dependent data",
+        "slug": "dependent-data",
+        "url": "https://docs.solidjs.com/tutorial/dependent-data/",
+        "status": "partial",
+        "gandr_target": "/examples/static-components",
+        "backlog": "B004/B005",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/dependent-data/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Errors and retry",
+        "slug": "async-errors",
+        "url": "https://docs.solidjs.com/tutorial/async-errors/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B005",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/async-errors/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Streams",
+        "slug": "streams",
+        "url": "https://docs.solidjs.com/tutorial/streams/",
+        "status": "partial",
+        "gandr_target": "/examples/streams",
+        "backlog": "B047",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/streams/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Reveal order",
+        "slug": "reveal",
+        "url": "https://docs.solidjs.com/tutorial/reveal/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B005/B020",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/reveal/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "4. Async",
+        "title": "Lazy components",
+        "slug": "lazy",
+        "url": "https://docs.solidjs.com/tutorial/lazy/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B018/B027",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/lazy/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "5. Mutations",
+        "title": "Actions",
+        "slug": "actions",
+        "url": "https://docs.solidjs.com/tutorial/actions/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B105",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/actions/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "5. Mutations",
+        "title": "Optimistic UI",
+        "slug": "optimistic-state",
+        "url": "https://docs.solidjs.com/tutorial/optimistic-state/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B105",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/optimistic-state/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "5. Mutations",
+        "title": "Optimistic stores",
+        "slug": "optimistic-stores",
+        "url": "https://docs.solidjs.com/tutorial/optimistic-stores/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B105/B013",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/optimistic-stores/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "5. Mutations",
+        "title": "Wait for the echo",
+        "slug": "until",
+        "url": "https://docs.solidjs.com/tutorial/until/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B004/B006",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/until/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "6. Effects and the DOM",
+        "title": "Effects",
+        "slug": "effects",
+        "url": "https://docs.solidjs.com/tutorial/effects/",
+        "status": "partial",
+        "gandr_target": "/docs/reference/effect",
+        "backlog": "B008",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/effects/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Complete the bounded Gandr slice and document its current limits."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "6. Effects and the DOM",
+        "title": "Lifetime and cleanup",
+        "slug": "lifetime",
+        "url": "https://docs.solidjs.com/tutorial/lifetime/",
+        "status": "partial",
+        "gandr_target": "/docs/concepts/ownership",
+        "backlog": "B007/B008",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/lifetime/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Static child lifetimes are implemented; dynamic mounting, DOM removal, general cleanup and slot reuse remain open."
+        ],
+        "documentation_work": [
+          "Review the source-backed static ownership example and lifecycle interop scope."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "6. Effects and the DOM",
+        "title": "Reusable DOM behavior",
+        "slug": "directives",
+        "url": "https://docs.solidjs.com/tutorial/directives/",
+        "status": "missing",
+        "gandr_target": null,
+        "backlog": "B086/B011",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/directives/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Implement the Gandr-native equivalent before publishing a complete lesson."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      },
+      {
+        "group": "6. Effects and the DOM",
+        "title": "When updates land",
+        "slug": "batching",
+        "url": "https://docs.solidjs.com/tutorial/batching/",
+        "status": "adapted",
+        "gandr_target": "/docs/reference/flush",
+        "backlog": "B002",
+        "review_depth": "navigation-only",
+        "evidence_sources": [
+          "https://docs.solidjs.com/tutorial/batching/",
+          "build/b104/solid-tutorial.html"
+        ],
+        "feature_work": [
+          "Keep the Goose/GSX adaptation explicit and do not copy JSX/API spelling."
+        ],
+        "documentation_work": [
+          "Add or revise a Gandr tutorial/example using the canonical Goose/GSX syntax; link the actual source and state unsupported behavior."
+        ],
+        "acceptance": [
+          "Lesson selector entry and canonical route are represented in the inventory.",
+          "A source-backed Gandr example or explicit missing-feature note is linked.",
+          "Focused acceptance checks cover the implemented behavior and rejection/limit cases."
+        ]
+      }
+    ],
+    "notes": [
+      "The lesson selector is the direct source of truth for the current tutorial navigation; it contains 35 lessons in six groups.",
+      "Body content has not been reviewed lesson-by-lesson yet.",
+      "Browser editing, Solve/Reset and in-browser compilation remain B094 deferred."
+    ]
+  },
+  "navigation_comparison": {
+    "source_file": "build/b104/solid-learn-links.json",
+    "source_url": "https://docs.solidjs.com/",
+    "reviewed": "2026-12-11T20:19:06.467183+00:00",
+    "distinct_published_links": 64,
+    "inventory_learn_entries": 62,
+    "excluded_navigation_links": [
+      {
+        "title": "Tutorial",
+        "url": "https://docs.solidjs.com/tutorial/",
+        "reason": "Separate tutorial inventory below; not a Learn article."
+      },
+      {
+        "title": "Reference",
+        "url": "https://docs.solidjs.com/reference/",
+        "reason": "Separate Reference inventory in solid-reference-inventory.json; not a Learn article."
+      }
+    ],
+    "comparison": "Normalized trailing slashes; every inventory Learn URL appears in the direct published nav, with no inventory-only URLs."
+  }
+}

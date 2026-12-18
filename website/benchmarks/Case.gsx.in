@@ -1,0 +1,4 @@
+<tr>
+    <th title=@@CASE_ID@@>{@@CASE@@}</th><td title=@@FRAMEWORK_ID@@>{@@FRAMEWORK@@}</td><td>{@@MEDIAN@@}</td><td>{@@MEAN@@}</td>
+    <td>{@@STDDEV@@}</td><td>{@@SAMPLES@@}</td><td><a class="text-link" href=@@RAW@@>Samples</a></td>
+</tr>

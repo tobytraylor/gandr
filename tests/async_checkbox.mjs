@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+
+const root=new URL('..',import.meta.url).pathname;
+const out=root+'build/async_checkbox/';
+const native=readFileSync(out+'native.stdout','utf8');
+assert.match(native,/PASS async checkbox initial/);
+assert.match(native,/PASS checked zero/);
+assert.match(native,/PASS noncanonical/);
+assert.match(native,/PASS checked one/);
+const state={memory:null,memory64:false,reserve:null};
+let output='';
+const access=createMemoryAccess(state);
+const goose=createGooseImports(access,{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const env={gs_os_write_file(){return 0n;},gs_os_arg_count(){return 0n;},gs_os_arg(){return 0n;}};
+const {instance}=await WebAssembly.instantiate(readFileSync(out+'conformance.wasm'),{goose,env});
+state.memory=instance.exports.memory;state.reserve=instance.exports['goose.reserve'];instance.exports._start();
+assert.equal(output,native);
+console.log('B264 async checkbox native/Wasm conformance parity passed');

@@ -1,0 +1,23 @@
+<div>
+    <h2>Latest complete comparison</h2>
+    <p class="benchmark-status">{@@RUN@@}</p>
+    <p>{@@ENVIRONMENT@@}</p>
+    <p>{@@SAMPLING@@}</p>
+    <p>Lower is faster. Each duration links to its raw samples. Scroll horizontally
+        on smaller screens to see all builds.</p>
+    <p>Gandr’s rank has its own column: 1 is fastest among the builds in this table.
+        Below the rank, Gandr’s percentage compares its unrounded median with the
+        fastest build for that operation and names that framework. Equal medians
+        share a rank; Gandr shows Fastest or Tied fastest when it leads.
+        Saved artifacts retain their original historical framework identifiers.</p>
+    <div class="benchmark-table-scroll" role="region" tabindex="0" aria-label="Performance comparison; scroll horizontally for all builds">
+        <table class="benchmark-table performance-matrix">
+            <caption>Median total duration in milliseconds. CPU throttling follows the upstream case settings.</caption>
+            <thead><tr><th>Operation</th>@@HEADERS@@</tr></thead>
+            <tbody>@@ROWS@@</tbody>
+        </table>
+    </div>
+    <p><a class="text-link" href=@@SUMMARY@@>Download all measurements</a></p>
+    <p><a class="text-link" href=@@MANIFEST@@>Environment, source hashes and build details</a></p>
+    <p><a class="text-link" href=@@HISTORY@@>Detailed statistics and previous runs →</a></p>
+</div>

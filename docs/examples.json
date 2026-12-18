@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "files": [
+    "docs/executable-examples.md",
+    "examples/documentation/Samples.goose",
+    "website/components.gsx",
+    "docs/learn/first-component.md",
+    "docs/contributing/documentation.md"
+  ],
+  "inline": [],
+  "snippets": [
+    {
+      "id": "doc-hero-counter",
+      "file": "website/snippets/Counter.gsx",
+      "mode": "compile",
+      "root": "Counter",
+      "component": "DocCounterSource",
+      "include": true
+    },
+    {
+      "id": "doc-hero-async",
+      "file": "website/snippets/Dashboard.gsx",
+      "mode": "skip",
+      "reason": "Design sketch: general async child components and rich fetch results are not supported by the default compiler profile.",
+      "component": "DocAsyncSource"
+    },
+    {
+      "id": "doc-derived-example",
+      "file": "website/snippets/Derived.gsx",
+      "mode": "compile",
+      "prefix": "fn App() {\n    signal price = 10;\n    signal quantity = 2;\n",
+      "suffix": "\n    return (<p>{total}</p>);\n}\n",
+      "component": "DocDerivedSource"
+    },
+    {
+      "id": "doc-effects",
+      "file": "website/snippets/Effect.gsx",
+      "mode": "compile",
+      "prefix": "fn App() {\n    signal count = 0;\n    signal doubled = count * 2;\n",
+      "suffix": "\n    return (<p>{doubled}</p>);\n}\n",
+      "component": "DocEffectSource"
+    },
+    {
+      "id": "doc-store-update",
+      "file": "examples/reactivity/StoreUpdate.gsx",
+      "mode": "compile",
+      "root": "App",
+      "component": "DocStoreSource"
+    },
+    {
+      "id": "doc-callbacks",
+      "file": "examples/reactivity/examples/Callbacks.gsx",
+      "mode": "compile",
+      "root": "App",
+      "component": "DocCallbackSource"
+    },
+    {
+      "id": "doc-goose-basics",
+      "file": "website/snippets/GooseBasics.goose",
+      "mode": "run",
+      "component": "DocGooseBasics",
+      "stdout": "answer=42 count=1\n"
+    },
+    {
+      "id": "doc-goose-inline",
+      "file": "website/snippets/GooseInline.goose",
+      "mode": "run",
+      "component": "DocGooseInline",
+      "stdout": "[\"page-0\", \"page-1\", \"page-2\"]\nscope finished\n"
+    },
+    {
+      "id": "doc-goose-references",
+      "file": "website/snippets/GooseReferences.goose",
+      "mode": "run",
+      "component": "DocGooseReferences",
+      "stdout": "11\n"
+    },
+    {
+      "id": "doc-goose-records",
+      "file": "website/snippets/GooseRecords.goose",
+      "mode": "run",
+      "component": "DocGooseRecords",
+      "stdout": "Gandr is published\n"
+    },
+    {
+      "id": "doc-goose-blocks",
+      "file": "website/snippets/GooseBlocks.goose",
+      "mode": "run",
+      "component": "DocGooseBlocks",
+      "stdout": "2\n"
+    },
+    {
+      "id": "doc-goose-results",
+      "file": "website/snippets/GooseResults.goose",
+      "mode": "run",
+      "component": "DocGooseResults",
+      "stdout": "Hello, Ada!\n"
+    },
+    {
+      "id": "doc-prompts-basic",
+      "file": "extensions/prompts/examples/Basic.goose",
+      "mode": "run",
+      "component": "DocPromptsBasic",
+      "stdout": "Name: Ada\nContinue?  [y/N] yes\nTarget:   1) native\n  2) wasm\n  3) both\nwasm\n\n"
+    },
+    {
+      "id": "doc-prompts-native",
+      "file": "extensions/prompts/examples/Native.goose",
+      "mode": "compile",
+      "component": "DocPromptsNative"
+    },
+    {
+      "id": "doc-route-page",
+      "file": "website/snippets/RoutePage.gsx",
+      "mode": "compile",
+      "root": "Page",
+      "component": "DocRouteSource"
+    },
+    {
+      "id": "doc-route-head",
+      "file": "website/snippets/RouteHead.gsx",
+      "mode": "compile",
+      "root": "Page",
+      "component": "DocRouteHeadSource",
+      "prefix": "fn Page() { return (<main>\n",
+      "suffix": "\n<p>Static metadata</p></main>); }\n"
+    },
+    {
+      "id": "doc-flush-scopes",
+      "file": "examples/reactivity/FlushScopes.gsx",
+      "mode": "compile",
+      "component": "DocFlushScopesSource"
+    },
+    {
+      "id": "doc-checkbox",
+      "file": "examples/reactivity/examples/Checkbox.gsx",
+      "mode": "compile",
+      "component": "DocCheckboxSource"
+    },
+    {
+      "id": "doc-bool-callbacks",
+      "file": "examples/reactivity/examples/BoolCallbacks.gsx",
+      "mode": "compile",
+      "root": "App",
+      "component": "DocBoolCallbacksSource"
+    },
+    {
+      "id": "doc-failure-runtime",
+      "file": "examples/async/FailureRecovery.goose",
+      "mode": "run",
+      "component": "DocFailureRuntime",
+      "stdout": "loading\nerror: The network request failed.\nretrying: The network request failed.\nready: 42\nstale reset rejected\n"
+    },
+    {
+      "id": "doc-i18n-messages",
+      "file": "extensions/i18n/examples/Messages.goose",
+      "mode": "run",
+      "component": "DocI18nMessages",
+      "stdout": "Ready\nHello, Ada!\n¡Hola, Ada!\nItems: 3\nArtículos: 3\n3 artículos para Ada\n"
+    },
+    {
+      "id": "doc-auth-sessions",
+      "file": "extensions/auth/examples/Sessions.goose",
+      "mode": "run",
+      "component": "DocAuthSessions",
+      "stdout": "Session active: true\nExpired session rejected\nSigned out: true\n"
+    },
+    {
+      "id": "doc-auth-email-password",
+      "file": "extensions/auth/examples/email/EmailPassword.goose",
+      "mode": "run",
+      "component": "DocAuthEmailPassword",
+      "stdout": "Account enrolled\nPassword verified; session active\nWrong password rejected\nSigned out\n"
+    },
+    {
+      "id": "doc-i18n-variants",
+      "file": "extensions/i18n/examples/Variants.goose",
+      "mode": "run",
+      "component": "DocI18nVariants",
+      "stdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (millón)\nAdministrator\nMiembro\n"
+    },
+    {
+      "id": "doc-database-tasks",
+      "file": "extensions/db/async/AsyncSQLite.goose",
+      "mode": "run",
+      "component": "DocDatabaseTasks",
+      "stdout": "Loaded: Ada\nActive: true\n"
+    },
+    {
+      "id": "doc-router-query",
+      "file": "examples/routing/query/Basic.goose",
+      "mode": "run",
+      "component": "DocRouterQuery",
+      "stdout": "page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&view=grid\n"
+    },
+    {
+      "id": "doc-database-mutations",
+      "file": "extensions/db/async/MutationExample.goose",
+      "mode": "run",
+      "component": "DocDatabaseMutations",
+      "stdout": "async mutation proof passed\n"
+    },
+    {
+      "id": "doc-route-prerender",
+      "file": "examples/routing/prerender/build.goose",
+      "mode": "compile",
+      "component": "DocRoutePrerender"
+    },
+    {
+      "id": "doc-lsp-correct",
+      "file": "examples/tooling/lsp/Correct.gsx",
+      "mode": "compile",
+      "component": "DocLspCorrect"
+    },
+    {
+      "id": "doc-lsp-invalid",
+      "file": "examples/tooling/lsp/Invalid.gsx",
+      "mode": "reject",
+      "diagnostic": "unknown component",
+      "component": "DocLspInvalid"
+    }
+  ]
+}

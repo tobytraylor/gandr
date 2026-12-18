@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root = new URL('../', import.meta.url);
+const native = readFileSync(new URL('build/imported-record/native.stdout', root), 'utf8');
+assert.match(native, /initial:.*>2<.*>true</s);
+assert.match(native, /updated:.*>3<.*>true</s);
+assert.match(native, /zero:.*>0<.*>false</s);
+let output=''; const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('build/imported-record/conformance.wasm',root)),{goose});
+memory.memory=instance.exports.memory; memory.reserve=instance.exports['goose.reserve']; instance.exports._start();
+assert.equal(output,native);
+console.log('PASS imported record result native/Wasm parity');

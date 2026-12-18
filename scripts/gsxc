@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+compiler_bin="$project_dir/build/gsxc"
+python3 "$project_dir/scripts/compiler_bootstrap.py" \
+    --checked-opt \
+    --output "$compiler_bin" \
+    --input "$project_dir/packages/compiler" \
+    --input "$project_dir/packages/formatting" --input "$project_dir/packages/highlight" \
+    --input "$project_dir/scripts/goose" \
+    --input "$project_dir/scripts/gsxc" \
+    --input "$project_dir/scripts/compiler_bootstrap.py" \
+    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" \
+    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/packages/compiler/gsxc.goose" >&2
+export GANDR_PROJECT_ROOT="$project_dir"
+export GANDR_REPO_ROOT="$project_dir"
+exec "$compiler_bin" "$@"

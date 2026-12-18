@@ -1,0 +1,573 @@
+{
+  "schema": 1,
+  "id": "20261209T085816Z-b335cea7",
+  "startedAt": "2026-12-09T08:58:16.294835+00:00",
+  "status": "passed",
+  "mode": "cpu",
+  "launchMode": "headless",
+  "upstreamRevision": "c821254606a2450de0d90f5c95042ab4ab862e0b",
+  "runner": "puppeteer",
+  "frameworks": [
+    "keyed/goose-compare-before",
+    "keyed/goose-compare-after"
+  ],
+  "cases": [
+    "03_update10th1k_x16",
+    "04_select1k",
+    "05_swap1k",
+    "08_create1k-after1k_x2"
+  ],
+  "count": 7,
+  "workloadContext": "shared development workload",
+  "effectiveCount": 7,
+  "batching": false,
+  "cpuThrottling": "Upstream per-case factors enabled",
+  "browserViewport": [
+    1280,
+    800
+  ],
+  "cdpTransport": "pipe",
+  "sourceHashes": {
+    "compiler/collections.goose": "a4f176648b01efbf49c11a99b91c798dbd88846d8c47d2a055f3595661ffaf13",
+    "compiler/common.goose": "b8dfb88326bc9908734b9eeb6695b11064ae7bcded5eb41810de63583835db0d",
+    "compiler/emit.goose": "a4c829f7f105cc2a520581299fea0014317e647b9b044e3d3c355244921c9d39",
+    "compiler/gsxc.goose": "f58bcbb55c94055db6f6535a39bd0ff7954a6ef99f90cf090c2899fb96400888",
+    "compiler/head.goose": "22eaed0f9cfb5ae3349721f3527150a22e364ba33f4d697cc8faedbbe7336449",
+    "compiler/keyed_emit.goose": "de9b6b3f885eae5eca006a473d91c7225ebf4f33dcf85a0e5f975983f917c7c4",
+    "compiler/lower.goose": "0853a32de78724c68aaa339c78d6520d5ba83236109d3f2ebd729f287f99179b",
+    "compiler/parser.goose": "c5fbe20d210265da7c5880f919d690f566888368151c0f8fbfb6c5d28e02ebd2",
+    "compiler/routes.goose": "2cae6188cbe16d0cd8889c2aa2dcdced2e2ebd99db76549c15d414a2ab9907a3",
+    "compiler/sha256.goose": "674725a007450086b07365f157f9e38b7ff34e575bcc7cf8ff9cda3bb31d5eb8",
+    "lib/router/routing.goose": "a5c6d5a6e720c11b6dd48265c49bc2f0371edd042c132d0e1b0befcedb45dac1",
+    "lib/syntax.goose": "a1358fe112e097e19c03f8ac44d21ea31e1e1d600d2443b3dd9888ac4490e5a6",
+    "benchmarks/js-framework/App.gsx": "4e8edf4ef56b09f01c623305e10c0a3a0b9631968e0cc671c48fcde9e9b7c356",
+    "benchmarks/js-framework/LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "benchmarks/js-framework/data.goose": "c33f339a9c30b467e6e4c883bf90cfb81e3a7672bf07c709e11d8c3f304572b4",
+    "benchmarks/js-framework/references/README.md": "1df91027290f09d3a738d314f7be5aaa7dc48de4448d82e6e16f9ba42e8aee2b",
+    "benchmarks/js-framework/references/build-tools-package-lock.json": "5b2a9b9bc22e2068ec09d4be32d24f10a63ba35f5529f0c12311836c7b514d09",
+    "benchmarks/js-framework/references/build-tools-package.json": "e1ad6159752dcec5b3d31718a4c552ed6431c2096e7410dd7162e6e8dcb41b25",
+    "benchmarks/js-framework/references/leptos-latest/Cargo.lock": "66d32e641b76d9e698f5e61ad89aeb69cdccd70eebd45fd3939a14b25c639bb2",
+    "benchmarks/js-framework/references/leptos-latest/Cargo.toml": "c821d007cbbf3bc83cb743badc8f6f605997313b14d39e7f6c5bbb13b3c5e3da",
+    "benchmarks/js-framework/references/leptos-latest/index.html": "0579c0b01ab0f104786054a970f1b36757e088a6c9d00e9eb263b51b206a7a48",
+    "benchmarks/js-framework/references/leptos-latest/package-lock.json": "a3e3aae57f2fc53579232f5a0607fb824cfcc3065e3ed3a5423702aed8319316",
+    "benchmarks/js-framework/references/leptos-latest/package.json": "88199550e95a710ce7875d98d75fd399edc95030bdfda2cf297db56e0554d58d",
+    "benchmarks/js-framework/references/leptos-latest/src/lib.rs": "56008543303041dbaffec0237e8e247c8559a025a8437a8d30fa75af76242c2a",
+    "benchmarks/js-framework/references/react-latest/index.html": "e922282c0a5103d0618956cde48ea67131ad2c97585f6ce5d7c6bb7e84fc3175",
+    "benchmarks/js-framework/references/react-latest/package-lock.json": "79dff1572608ba5d310c7349460e118b2eee6009ea681216843298994eeec4d6",
+    "benchmarks/js-framework/references/react-latest/package.json": "aa42707862ef6c4d323bb162e2ebd10d45442744f171440e37f64e370641689b",
+    "benchmarks/js-framework/references/react-latest/src/main.jsx": "cb9e96021a22cb2114933778864b3f17b2810b44fceb2dcfe6dd38436585488b",
+    "benchmarks/js-framework/references/react-latest/webpack.config.js": "f289289dd65274476b6ba8bc1e5b878f7be90e91f751b3deb1b760e4a542cf87",
+    "benchmarks/js-framework/references/solid-latest/index.html": "8f083e650d0791e2b5181a14b90d9e8527f59fdf8eaa4d3b2f65e48cd24012a6",
+    "benchmarks/js-framework/references/solid-latest/package-lock.json": "61244b64146a45b6351f73a140cd3769770081e049f8e26ac4a9c5ff12bbc5e4",
+    "benchmarks/js-framework/references/solid-latest/package.json": "e678cc4a3d3e1aabc0f9865816ce81da8783d90e81bb745dc37a7b42e12d9cc5",
+    "benchmarks/js-framework/references/solid-latest/rollup.config.js": "94f6f173f41451b91050faea29267eaef44deda000bf570ae7eaabd24eb5db5b",
+    "benchmarks/js-framework/references/solid-latest/src/main.jsx": "1845133e92994968259da1a976a6b509ffb13abe86a88b15a8c89d6fe0a6b0ac",
+    "benchmarks/js-framework/references/svelte-latest/index.html": "237699b8ff66b36170ab2a8d92280e0997951e7a57d4216e04f34e5535032245",
+    "benchmarks/js-framework/references/svelte-latest/package-lock.json": "6fdba319fac3318c91127e35f4d532b0eec32da21bc29af15e5baad19e6a6bfc",
+    "benchmarks/js-framework/references/svelte-latest/package.json": "e4e1ada509722eef98f356fe8b22a86b106844e48d6702153b3bee7e720c6c13",
+    "benchmarks/js-framework/references/svelte-latest/rollup.config.js": "c2311a8b3a28b7eb4de017ad4b2d109ff1dfe288714a7ce5186f8dff4fb7e885",
+    "benchmarks/js-framework/references/svelte-latest/src/Main.svelte": "2f7699f132f12bb9934ec2dead99d10afafd7a2000ba05838f7413654246ae15",
+    "benchmarks/js-framework/references/svelte-latest/src/main.js": "9d41e9f525c2005693cc9d8ae2cecd8d036edb6be0235d4f0877f33a4cd98c75",
+    "benchmarks/js-framework/references/vue-latest/index.html": "30846b5e0453fd15397799b494dad3ef71d7778afa0583bd60f7d7779b8f40d0",
+    "benchmarks/js-framework/references/vue-latest/package-lock.json": "b27fea8568e6a9398855926c54535792491fdf93c4bc76118b2d450d3154e16e",
+    "benchmarks/js-framework/references/vue-latest/package.json": "e37a3c022bda1c61f769ea0e42a3e7df4cdd9526c6ae08c0b6a8260457d33ce2",
+    "benchmarks/js-framework/references/vue-latest/src/App.vue": "54cce082a9472c54b72e799e5dc4391141ca0789e6b3dc0ec8200422ef041acd",
+    "benchmarks/js-framework/references/vue-latest/src/data.js": "9fb1b13b3dab8b6ce55fc2c88127b260df0b60a15fccd9eb176e43e6ff055f17",
+    "benchmarks/js-framework/references/vue-latest/src/main.js": "50cb9f18b1c7115799ae456f0d0038840278b49ea520b5549d468ec76c248fb9",
+    "benchmarks/js-framework/references/vue-latest/vite.config.js": "5ef3e655229ad5b8eb04a4076b8cc45ccc3dafb506557b6cbc3c38524370f4ff",
+    "benchmarks/js-framework/upstream.json": "ff9db87b5b051a8a2cf897f3fa9710c9da4a496d96974a8ac0528585888ee3f1",
+    "benchmarks/js-framework/upstream.patch": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666",
+    "ports.json": "ca1a6349be19476a7349ff62399e6428c06419c99537f395e335c8d726cfeba9",
+    "scripts/goose": "e5887e1607f6addc47518a800b1c9bd73026f568ec99226cfb5162686595f388",
+    "scripts/gsxc": "1667f7c999ad313b0e706110688828da29cf692e92135450416c4a037d4dbfeb",
+    "scripts/build-framework-benchmark.py": "483075883cfc82754cdc381a2ccd833cea1df9ae1f007c7a0bb4f59685b2a8a3",
+    "scripts/build-benchmark-references.py": "741e7fd62415b8a8c366066b1d0373335ead0e3691ed333655508b417c23de89",
+    "scripts/run-framework-benchmark.py": "2ff5a131813fc6ebad7355f45955fd5871be5415e5305132de51ae8fa0552aed",
+    "prototype/collections/collections_runtime.goose": "65635236fb5b4b6a441744caa69ce2abfa26d966f117f349f4d1bb44178ec097",
+    "prototype/public/collection-bridge.js": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+  },
+  "browser": {
+    "version": "Google Chrome for Testing 149.0.7827.55",
+    "binary": "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+    "sha256": "2d18db9d8608b052b6a552ee00ec1e830f93692e928b65ecc67d693bd33fe801"
+  },
+  "system": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "logicalCPUs": 32,
+    "cpuInfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: Intel(R) Core(TM) i9-14900HX\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2419.199\ncache size\t: 36864 KB\nphysical id\t: 0\nsiblings\t: 32\ncore id\t\t: 0\ncpu cores\t: 16\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni vnmi umip waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities\nvmx flags\t: vnmi invvpid ept_x_only ept_ad ept_1gb tsc_offset vtpr ept vpid unrestricted_guest ept_mode_based_exec tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed eibrs_pbrsb rfds bhi\nbogomips\t: 4838.39\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:",
+    "memoryInfo": [
+      "MemTotal:       20476028 kB",
+      "MemFree:         9738312 kB",
+      "MemAvailable:   11539872 kB"
+    ],
+    "governors": {},
+    "loadAverage": [
+      1.1953125,
+      1.5341796875,
+      1.04541015625
+    ],
+    "isolation": "Shared development machine; no CPU pinning/power control or display isolation."
+  },
+  "toolchain": {
+    "node": "v24.11.0",
+    "gsxcBinarySha256": "dc3e100410665a47ea66ec3083e0703ce8ca74c94df455ed682f246796892e18",
+    "nativeGooseVersion": "v2026.5",
+    "wasmGooseVersion": "v2026.5-2",
+    "nativeGoose": "5b70aa8b6304ce4625af89f3038a5b1e85007dd284de13238ae2bae6d1d48b59",
+    "wasmGoose": "a5f2ad7bdf460773933c70815f5b98fab2964ed9d775adfa6685e602ed21ede7",
+    "wasmStdlibSha256": "e57ce78f293945b0e41b2ed3d6e3b43c80cfd31f396f6f915309ada500d47fa7"
+  },
+  "ports": {
+    "server": 5591,
+    "chrome": 5592,
+    "driver": 5593
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/isKeyed.js",
+        "--framework",
+        "keyed/goose-compare-before",
+        "keyed/goose-compare-after",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261209T085816Z-b335cea7"
+    },
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/benchmarkRunner.js",
+        "--framework",
+        "keyed/goose-compare-before",
+        "keyed/goose-compare-after",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless",
+        "--runner",
+        "puppeteer",
+        "--count",
+        "7",
+        "--benchmark",
+        "03_update10th1k_x16",
+        "04_select1k",
+        "05_swap1k",
+        "08_create1k-after1k_x2"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261209T085816Z-b335cea7"
+    }
+  ],
+  "warnings": [
+    "Exploratory local data; not an upstream official result.",
+    "Headless Chrome; rendering trace checks still apply. Do not compare with unrelated headful/official-machine results."
+  ],
+  "failures": [],
+  "build": {},
+  "referenceBuilds": {},
+  "comparisonBuilds": {
+    "goose-compare-before": {
+      "role": "before",
+      "sourceRun": "20261209T075314Z-b11e563d",
+      "sourceManifestSha256": "5c2fef7b5ac20a070e8389f211b3187b74fb4643aea07c4c7c2051f9ede317ef",
+      "sourceArchiveSha256": "b4277a6c22d2b2f483bfcb2e6fdfb68d8902ac966a153a2365948272805e1131",
+      "metadataOverrides": [
+        "package name",
+        "framework discovery version suffix"
+      ],
+      "outputs": {
+        ".goose-comparison.json": "9ee1919b85e1b1a8000710dd550f62646895a08ac113bf94554a36a9e7fd0269",
+        "LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+        "app.wasm": "4f93202248804345a7e076cdbf1718a12c18f755e946efa07aedc9f6f678b05d",
+        "collection-bridge.js": "09d2c7588991922b1f404ddec96bc72b36a23fcd639b578ece0c27617a4d9250",
+        "index.html": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108",
+        "main.js": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07",
+        "package-lock.json": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d",
+        "package.json": "2ed4c969d8c9ab89a454f408f35fa64a49fae7671cd0658c82026e3007d9c9c3",
+        "vendor/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "vendor/float.js": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b",
+        "vendor/math.js": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198",
+        "vendor/memory.js": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9",
+        "vendor/runtime.js": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d",
+        "vendor/std.js": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+      }
+    },
+    "goose-compare-after": {
+      "role": "after",
+      "sourceRun": "20261209T084730Z-3a72d678",
+      "sourceManifestSha256": "1ae0cfd6c6de2a45dcb4f6a4ec59fa29ff394c6ee1557f6108f852ed495f7a92",
+      "sourceArchiveSha256": "c6f4ed7be142d8e0915d953b26196139d7d8fa1ac41971fdef1b3e73f04b6445",
+      "metadataOverrides": [
+        "package name",
+        "framework discovery version suffix"
+      ],
+      "outputs": {
+        ".goose-comparison.json": "2dcf4514a3c795e252442f79d20939a1b78b6e9ab2800b362f96cdfc8bce5d87",
+        "LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+        "app.wasm": "40dbc13d86a3aed27e8e6cbd1fc8eb4315f3fedd0c62eeba60d9b89193078a2a",
+        "collection-bridge.js": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a",
+        "index.html": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108",
+        "main.js": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07",
+        "package-lock.json": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d",
+        "package.json": "dbd25cfc353193f8ca901f0b88ad82f75e1312c5b31a6e8296995548faa0940c",
+        "vendor/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "vendor/float.js": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b",
+        "vendor/math.js": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198",
+        "vendor/memory.js": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9",
+        "vendor/runtime.js": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d",
+        "vendor/std.js": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+      }
+    }
+  },
+  "sourceScope": "Workspace hashes describe the measurement harness; comparison renderer provenance is in each archived source manifest/zip.",
+  "caseDefinitions": [
+    {
+      "id": "01_run1k",
+      "label": "create rows",
+      "warmupCount": 5,
+      "description": "creating 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "02_replace1k",
+      "label": "replace all rows",
+      "warmupCount": 5,
+      "description": "updating all 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "03_update10th1k_x16",
+      "label": "partial update",
+      "warmupCount": 3,
+      "description": "updating every 10th row for 1,000 row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "04_select1k",
+      "label": "select row",
+      "warmupCount": 5,
+      "description": "highlighting a selected row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": false,
+      "additionalNumberOfRuns": 10
+    },
+    {
+      "id": "05_swap1k",
+      "label": "swap rows",
+      "warmupCount": 5,
+      "description": "swap 2 rows for table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "06_remove-one-1k",
+      "label": "remove row",
+      "warmupCount": 5,
+      "description": "removing one row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "07_create10k",
+      "label": "create many rows",
+      "warmupCount": 5,
+      "description": "creating 10,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "08_create1k-after1k_x2",
+      "label": "append rows to large table",
+      "warmupCount": 5,
+      "description": "appending 1,000 to a table of 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "09_clear1k_x8",
+      "label": "clear rows",
+      "warmupCount": 5,
+      "description": "clearing a table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    }
+  ],
+  "frameworkMetadata": [
+    {
+      "type": "keyed",
+      "directory": "goose-compare-after",
+      "version": "0.0.1-prototype-after",
+      "frameworkVersionString": "goose-compare-after-v0.0.1-prototype-after-keyed",
+      "issues": [],
+      "language": "Goose / GSX",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "goose-compare-before",
+      "version": "0.0.1-prototype-before",
+      "frameworkVersionString": "goose-compare-before-v0.0.1-prototype-before-keyed",
+      "issues": [],
+      "language": "Goose / GSX",
+      "startLogicEventName": "click"
+    }
+  ],
+  "keyedChecks": "passed",
+  "finishedAt": "2026-12-09T09:00:56.017108+00:00",
+  "artifacts": {
+    "LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "checkpoint.json": {
+      "bytes": 18629,
+      "sha256": "940bf90e2f801829fa50e65c3e2b9ea971b538f10e5c7c99bfefb8b288de9855"
+    },
+    "collections-checks.json": {
+      "bytes": 6399,
+      "sha256": "17125417f673567def28c786c6a6ad96824c4a68416a3f1d300a7a6546a38d99"
+    },
+    "comparisons/goose-compare-after/entry/.goose-comparison.json": {
+      "bytes": 43,
+      "sha256": "2dcf4514a3c795e252442f79d20939a1b78b6e9ab2800b362f96cdfc8bce5d87"
+    },
+    "comparisons/goose-compare-after/entry/LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "comparisons/goose-compare-after/entry/app.wasm": {
+      "bytes": 115193,
+      "sha256": "40dbc13d86a3aed27e8e6cbd1fc8eb4315f3fedd0c62eeba60d9b89193078a2a"
+    },
+    "comparisons/goose-compare-after/entry/collection-bridge.js": {
+      "bytes": 12310,
+      "sha256": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+    },
+    "comparisons/goose-compare-after/entry/index.html": {
+      "bytes": 237,
+      "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+    },
+    "comparisons/goose-compare-after/entry/main.js": {
+      "bytes": 214,
+      "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+    },
+    "comparisons/goose-compare-after/entry/package-lock.json": {
+      "bytes": 229,
+      "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+    },
+    "comparisons/goose-compare-after/entry/package.json": {
+      "bytes": 352,
+      "sha256": "dbd25cfc353193f8ca901f0b88ad82f75e1312c5b31a6e8296995548faa0940c"
+    },
+    "comparisons/goose-compare-after/entry/vendor/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "comparisons/goose-compare-after/entry/vendor/float.js": {
+      "bytes": 6154,
+      "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+    },
+    "comparisons/goose-compare-after/entry/vendor/math.js": {
+      "bytes": 3786,
+      "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+    },
+    "comparisons/goose-compare-after/entry/vendor/memory.js": {
+      "bytes": 6861,
+      "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+    },
+    "comparisons/goose-compare-after/entry/vendor/runtime.js": {
+      "bytes": 1818,
+      "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+    },
+    "comparisons/goose-compare-after/entry/vendor/std.js": {
+      "bytes": 1614,
+      "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+    },
+    "comparisons/goose-compare-after/source-manifest.json": {
+      "bytes": 55237,
+      "sha256": "1ae0cfd6c6de2a45dcb4f6a4ec59fa29ff394c6ee1557f6108f852ed495f7a92"
+    },
+    "comparisons/goose-compare-after/source.zip": {
+      "bytes": 160162,
+      "sha256": "c6f4ed7be142d8e0915d953b26196139d7d8fa1ac41971fdef1b3e73f04b6445"
+    },
+    "comparisons/goose-compare-before/entry/.goose-comparison.json": {
+      "bytes": 43,
+      "sha256": "9ee1919b85e1b1a8000710dd550f62646895a08ac113bf94554a36a9e7fd0269"
+    },
+    "comparisons/goose-compare-before/entry/LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "comparisons/goose-compare-before/entry/app.wasm": {
+      "bytes": 116308,
+      "sha256": "4f93202248804345a7e076cdbf1718a12c18f755e946efa07aedc9f6f678b05d"
+    },
+    "comparisons/goose-compare-before/entry/collection-bridge.js": {
+      "bytes": 12155,
+      "sha256": "09d2c7588991922b1f404ddec96bc72b36a23fcd639b578ece0c27617a4d9250"
+    },
+    "comparisons/goose-compare-before/entry/index.html": {
+      "bytes": 237,
+      "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+    },
+    "comparisons/goose-compare-before/entry/main.js": {
+      "bytes": 214,
+      "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+    },
+    "comparisons/goose-compare-before/entry/package-lock.json": {
+      "bytes": 229,
+      "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+    },
+    "comparisons/goose-compare-before/entry/package.json": {
+      "bytes": 354,
+      "sha256": "2ed4c969d8c9ab89a454f408f35fa64a49fae7671cd0658c82026e3007d9c9c3"
+    },
+    "comparisons/goose-compare-before/entry/vendor/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "comparisons/goose-compare-before/entry/vendor/float.js": {
+      "bytes": 6154,
+      "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+    },
+    "comparisons/goose-compare-before/entry/vendor/math.js": {
+      "bytes": 3786,
+      "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+    },
+    "comparisons/goose-compare-before/entry/vendor/memory.js": {
+      "bytes": 6861,
+      "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+    },
+    "comparisons/goose-compare-before/entry/vendor/runtime.js": {
+      "bytes": 1818,
+      "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+    },
+    "comparisons/goose-compare-before/entry/vendor/std.js": {
+      "bytes": 1614,
+      "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+    },
+    "comparisons/goose-compare-before/source-manifest.json": {
+      "bytes": 55455,
+      "sha256": "5c2fef7b5ac20a070e8389f211b3187b74fb4643aea07c4c7c2051f9ede317ef"
+    },
+    "comparisons/goose-compare-before/source.zip": {
+      "bytes": 158045,
+      "sha256": "b4277a6c22d2b2f483bfcb2e6fdfb68d8902ac966a153a2365948272805e1131"
+    },
+    "logs/benchmark.log": {
+      "bytes": 141988,
+      "sha256": "ceebab2674b4658a236c61207ce78f99f5e965f6bfc36a97d617ef8bb38eca32"
+    },
+    "logs/isKeyed.log": {
+      "bytes": 1588,
+      "sha256": "b8d5b6cb0ee26339a60a2b60db44140ac88564839dcd653dfafa0fa67754377c"
+    },
+    "results/goose-compare-after-v0.0.1-prototype-after-keyed_03_update10th1k_x16.json": {
+      "bytes": 563,
+      "sha256": "c2ba718c821eece5eb3bd2a841535b565b5d695ea57ddcbd741d9c2914d0bfe3"
+    },
+    "results/goose-compare-after-v0.0.1-prototype-after-keyed_04_select1k.json": {
+      "bytes": 646,
+      "sha256": "9afcbf7c0d88e66212a69d4f5e0690aed0aa5daa9d8763a97d2a4ffee4cfca37"
+    },
+    "results/goose-compare-after-v0.0.1-prototype-after-keyed_05_swap1k.json": {
+      "bytes": 549,
+      "sha256": "5105ec708374266bc211bf9ffdc94ca8a8d8768612aa0af8568b66e742450254"
+    },
+    "results/goose-compare-after-v0.0.1-prototype-after-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 560,
+      "sha256": "4bd6e8b19a9e939fd5098f8ab60c05a4acf2a89ffefcd662145a42fa4f9d83a4"
+    },
+    "results/goose-compare-before-v0.0.1-prototype-before-keyed_03_update10th1k_x16.json": {
+      "bytes": 546,
+      "sha256": "58bf82716dbabed70d7a4a818344441b07ea0c62678c1e7644afb747578662bc"
+    },
+    "results/goose-compare-before-v0.0.1-prototype-before-keyed_04_select1k.json": {
+      "bytes": 640,
+      "sha256": "f0a32aab972907ba81217f4cc119270b83d5922369b30ef5f4a4bd4b2e5c5623"
+    },
+    "results/goose-compare-before-v0.0.1-prototype-before-keyed_05_swap1k.json": {
+      "bytes": 548,
+      "sha256": "03dc25a4104e1c8f423ef254a9612393a4f3ddc8a706c8b927d216c3d1738235"
+    },
+    "results/goose-compare-before-v0.0.1-prototype-before-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 570,
+      "sha256": "8e37105f0ea9655f1bb9d489a1b7c72f3ae8376970555acc30524d188dcd37e1"
+    },
+    "server-package-lock.json": {
+      "bytes": 52129,
+      "sha256": "1550569ccb18d61851d1ad6412ca43d0f71c1cd9097ef40db3924ebb195b6179"
+    },
+    "source.zip": {
+      "bytes": 160162,
+      "sha256": "c6f4ed7be142d8e0915d953b26196139d7d8fa1ac41971fdef1b3e73f04b6445"
+    },
+    "summary.json": {
+      "bytes": 11241,
+      "sha256": "0b82559d1b51cb0b92f826d6595030e3f96028239ca35174fec7d8732167619a"
+    },
+    "traces/goose-compare-after-v0.0.1-prototype-after-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 225302,
+      "sha256": "82f23a1d50db383e802688e4432fb34a42a6e0eb4c17f1f7ea0c497f90e15c73"
+    },
+    "traces/goose-compare-after-v0.0.1-prototype-after-keyed_04_select1k_0.json": {
+      "bytes": 243811,
+      "sha256": "beaa3ecaa6fd02e39d952a68a71e91454d8a741252e0403711eea6756ff68b82"
+    },
+    "traces/goose-compare-after-v0.0.1-prototype-after-keyed_05_swap1k_0.json": {
+      "bytes": 233035,
+      "sha256": "77ba3550e65e909bcee2edc4c95997f9afeee593481aafb494d875d40094de3b"
+    },
+    "traces/goose-compare-after-v0.0.1-prototype-after-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 337428,
+      "sha256": "6efd0dce66aeb783fba158e658fa319361ed9a9a39be41209e157d09761c93e3"
+    },
+    "traces/goose-compare-before-v0.0.1-prototype-before-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 230316,
+      "sha256": "2d59952345a2ad8cc4fbad08e2178518250dc400a023b42e02fbca63d9b4038a"
+    },
+    "traces/goose-compare-before-v0.0.1-prototype-before-keyed_04_select1k_0.json": {
+      "bytes": 251548,
+      "sha256": "7bad8ec8ffe53904dc8fb539e09241ac6105fbf47a4be8fde567b6359b290bc0"
+    },
+    "traces/goose-compare-before-v0.0.1-prototype-before-keyed_05_swap1k_0.json": {
+      "bytes": 245020,
+      "sha256": "c4d52aa5d5427267fe190251413caadae733321a4b208e4e2c0d5b2152574191"
+    },
+    "traces/goose-compare-before-v0.0.1-prototype-before-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 305670,
+      "sha256": "aadb91c167974d7b6ab4e7f3221c6d77edc6d1e1801ae4f9024edd9aaeb0e55e"
+    },
+    "upstream.patch": {
+      "bytes": 2310,
+      "sha256": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666"
+    },
+    "webdriver-ts-package-lock.json": {
+      "bytes": 176174,
+      "sha256": "a6b63e4e96f84ee0ccddcb5c6f27da5b448d709ffaed70ea9856ee7cfd8d8bb5"
+    }
+  }
+}

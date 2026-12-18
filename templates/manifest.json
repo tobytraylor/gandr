@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "templates": [
+    {
+      "id": "minimal",
+      "profile": "resumable",
+      "path": "templates/minimal",
+      "default": true,
+      "extensions": ["ui"]
+    },
+    {
+      "id": "filesystem-site",
+      "profile": "filesystem-site",
+      "path": "templates/filesystem-site",
+      "default": false,
+      "extensions": ["filesystem-site"]
+    }
+  ]
+}

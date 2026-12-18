@@ -1,0 +1,6 @@
+// Synthetic conformance interface, not a browser API catalog entry.
+interface Probe {
+  double sum(double left, double right);
+  boolean negate(boolean value);
+  unsigned long next(unsigned long value);
+};

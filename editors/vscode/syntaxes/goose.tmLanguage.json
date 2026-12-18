@@ -1,0 +1,216 @@
+{
+  "name": "Goose",
+  "scopeName": "source.goose",
+  "patterns": [
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "include": "#line-comment"
+        },
+        {
+          "include": "#block-comment"
+        }
+      ]
+    },
+    "line-comment": {
+      "name": "comment.line.double-slash.goose",
+      "begin": "//",
+      "end": "$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.goose"
+        }
+      }
+    },
+    "block-comment": {
+      "name": "comment.block.goose",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [
+        {
+          "include": "#block-comment"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.goose",
+          "begin": "\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "string.quoted.double.goose",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.goose",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        }
+      ]
+    },
+    "escape": {
+      "name": "constant.character.escape.goose",
+      "match": "\\\\(?:u\\{[0-9A-Fa-f]+\\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|.)"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.goose"
+            },
+            "2": {
+              "name": "entity.name.function.goose"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|enum)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.goose"
+            },
+            "2": {
+              "name": "entity.name.type.goose"
+            }
+          }
+        },
+        {
+          "match": "\\b(namespace)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.namespace.goose"
+            },
+            "2": {
+              "name": "entity.name.namespace.goose"
+            }
+          }
+        },
+        {
+          "match": "\\b(signal)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.signal.gsx"
+            },
+            "2": {
+              "name": "variable.other.gsx"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.goose",
+          "match": "\\b(?:return|from|if|else|for|in|while|loop|break|continue|match|case|default|guard|defer|yield|await)\\b"
+        },
+        {
+          "name": "storage.modifier.goose",
+          "match": "\\b(?:let|var|const|extern|recursive|inline|simd|checkfree|reusable|deprecated|async|server|action)\\b"
+        },
+        {
+          "name": "keyword.other.import.goose",
+          "match": "\\b(?:import|namespace)\\b"
+        },
+        {
+          "name": "keyword.operator.word.goose",
+          "match": "\\b(?:as|is|typeof|sizeof|alignof)\\b"
+        },
+        {
+          "name": "support.function.reactive.gsx",
+          "match": "\\b(?:effect|cleanup|untrack|flush|latest)(?=\\s*\\()"
+        },
+        {
+          "name": "constant.language.goose",
+          "match": "\\b(?:true|false|null)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.goose",
+          "match": "\\b(?:bool|[ui](?:8|16|32|64)|f(?:16|32|64)|void|string)\\b"
+        },
+        {
+          "name": "entity.name.type.goose",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.goose",
+      "match": "\\b(?:0[xX][0-9A-Fa-f_]+|0[bB][01_]+|(?:[0-9][0-9_]*\\.[0-9_]+|[0-9][0-9_]*)(?:[eE][+-]?[0-9_]+)?)(?:[ui](?:8|16|32|64)|f(?:32|64))?\\b"
+    },
+    "functions": {
+      "name": "entity.name.function.goose",
+      "match": "\\b[A-Za-z_]\\w*(?=\\s*(?:<[^<>\\n]*>)?\\s*\\()"
+    },
+    "operators": {
+      "name": "keyword.operator.goose",
+      "match": "::|=>|\\.\\.=|\\.\\.|[+*/%=!<>|&^~-]+"
+    },
+    "punctuation": {
+      "name": "punctuation.separator.goose",
+      "match": "[{}\\[\\]();,.:?]"
+    },
+    "names": {
+      "name": "variable.other.goose",
+      "match": "\\b[A-Za-z_]\\w*\\b"
+    },
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#declarations"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#types"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#functions"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#punctuation"
+        },
+        {
+          "include": "#names"
+        }
+      ]
+    }
+  }
+}

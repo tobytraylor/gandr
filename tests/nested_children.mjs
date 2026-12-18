@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const dir=new URL('../build/async-core-batch/children/',import.meta.url);
+let output='';const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const instance=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL('nested_conformance.wasm',dir))),{goose,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{throw Error('unexpected argument');},gs_os_write_file:()=>{throw Error('unexpected file write');}}});
+memory.memory=instance.exports.memory;memory.reserve=instance.exports['goose.reserve'];instance.exports._start();
+assert.equal(output,readFileSync(new URL('nested-native-output.txt',dir),'utf8'));
+console.log('nested async-child native/Wasm lifecycle outputs match');

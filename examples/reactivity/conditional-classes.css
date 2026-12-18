@@ -1,0 +1,12 @@
+.base {
+    padding: .8rem 1.2rem;
+    border: 2px solid #667085;
+    border-radius: .6rem;
+    background: #182230;
+    color: #f8fafc;
+    cursor: pointer;
+}
+
+.base.disabled { opacity: .65; }
+.base.active { background: #234f39; }
+.base.highlighted { border-color: #6ce9a6; }

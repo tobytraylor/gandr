@@ -1,0 +1,59 @@
+{
+  "measuredFromExistingArtifacts": true,
+  "gooseBuildRun": "20261209T214100Z-e8e5f2d2",
+  "leptosBuildRun": "20261209T090313Z-4d338aa2",
+  "gzip": "Python gzip.compress, default level 9, mtime=0; calculated size, not observed HTTP compression",
+  "scope": "Wasm and statically imported application JS. Excludes HTML, shared CSS/fonts, headers, caches and protocol costs. Uses saved, validated artifacts; no reference rebuilds or reference timing reruns. Not a language-wide comparison.",
+  "goose": [
+    {
+      "path": "app.wasm",
+      "rawBytes": 116278,
+      "gzipBytes": 32663,
+      "sha256": "4f7678b8480181bef2f12e7ff8d1f3ea63800eaa7dfbbbc283719b54bdb7254b"
+    },
+    {
+      "path": "collection-bridge.js",
+      "rawBytes": 12310,
+      "gzipBytes": 3706,
+      "sha256": "d872f2469e1585fa9988d93caf3ef72e20e8dc6b4f7a3032126825d78f5cbe1a"
+    },
+    {
+      "path": "main.js",
+      "rawBytes": 214,
+      "gzipBytes": 153,
+      "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+    },
+    {
+      "path": "vendor/float.js",
+      "rawBytes": 6154,
+      "gzipBytes": 2212,
+      "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+    },
+    {
+      "path": "vendor/memory.js",
+      "rawBytes": 6861,
+      "gzipBytes": 2008,
+      "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+    },
+    {
+      "path": "vendor/runtime.js",
+      "rawBytes": 1818,
+      "gzipBytes": 694,
+      "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+    }
+  ],
+  "leptos": [
+    {
+      "path": "bundled-dist/js-framework-benchmark-leptos.js",
+      "rawBytes": 14756,
+      "gzipBytes": 4810,
+      "sha256": "850bcc8dc3ac9b958ce07b77d2ccf277d5f81e5060f678d26207ec13f2ce75d3"
+    },
+    {
+      "path": "bundled-dist/js-framework-benchmark-leptos_bg.wasm",
+      "rawBytes": 203686,
+      "gzipBytes": 72599,
+      "sha256": "e54ef9deb7b0d83675fd80103ba2798cce3a9e55debbf1acc210a4ee2a4bdb9c"
+    }
+  ]
+}

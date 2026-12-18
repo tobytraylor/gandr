@@ -1,0 +1,6 @@
+{
+  "name": "gandr-website",
+  "profile": "filesystem-site",
+  "routes": "routes",
+  "shared": "components.gsx"
+}

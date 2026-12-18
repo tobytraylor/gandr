@@ -1,0 +1,41 @@
+.tools/
+.goose-home/
+__pycache__/
+node_modules/
+editors/vscode/node_modules/
+build/
+tools/environments/pixi/.pixi/
+.DS_Store
+*.swp
+*.swo
+*.py[cod]
+*.egg-info/
+*.Zone.Identifier
+
+# Local secrets/configuration; documented examples remain source files.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+/plan.json
+
+# Historical testing output stays local/backed up, not in the source repository.
+/results/*
+!/results/framework-benchmark/
+/results/framework-benchmark/*
+!/results/framework-benchmark/runs/
+/results/framework-benchmark/runs/*
+!/results/framework-benchmark/runs/*/
+/results/framework-benchmark/runs/*/*
+!/results/framework-benchmark/runs/*/manifest.json
+!/results/framework-benchmark/runs/*/summary.json
+!/results/framework-benchmark/runs/*/results/
+/results/framework-benchmark/runs/*/results/*
+!/results/framework-benchmark/runs/*/results/*.json
+
+# SVG tracing/layer studies are retained locally. The live logo is logo.png.
+/website/public/logo*.svg
+
+# Historical domain/branding research captures are not application source.
+/docs/research/

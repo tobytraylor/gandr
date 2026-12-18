@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+let output='';const state={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b)});
+const wasm=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('build/community-adoption/utf8.wasm')),{goose});
+state.memory=wasm.exports.memory;state.reserve=wasm.exports['goose.reserve'];wasm.exports._start();
+assert.equal(output,readFileSync('build/community-adoption/utf8.stdout','utf8'));
+console.log('Community UTF-8 native/Wasm agreement passed');

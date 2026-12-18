@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Mixed route build/export and actual native cached-versus-live rendering."""
+from pathlib import Path
+import subprocess,json,shutil,os,time,urllib.request
+ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/ssg-lsp/ssg';OUT.mkdir(parents=True,exist_ok=True);project=OUT/'project'
+if project.exists():shutil.rmtree(project)
+shutil.copytree(ROOT/'examples/apps/filesystem-site',project,ignore=shutil.ignore_patterns('build'))
+config=project/'build.goose';original=(ROOT/'examples/routing/prerender/build.goose').read_text();config.write_text(original.replace('["/about", "/counter"]','["/about", "/counter", "/fixed"]'))
+for name in ['fixed','live']:(project/'routes'/f'{name}.gsx').write_text('fn Page() { return <p>42</p>; }\n')
+env={**os.environ,'GANDR_TEST_RESULTS_DIR':'build'}
+def run(label,*args,ok=True,cwd=ROOT):
+ r=subprocess.run(list(map(str,args)),cwd=cwd,env=env,capture_output=True,text=True);(OUT/(label+'.log')).write_text(r.stdout+r.stderr);assert (r.returncode==0) if ok else (r.returncode!=0),(label,r.stdout,r.stderr);return r
+checks=[];run('build',ROOT/'scripts/gandr','build',project);build=project/'build/gandr';manifest=json.loads((build/'prerender/hosting.json').read_text());static={r['path'] for r in manifest['routes'] if r['mode']=='static'};assert static=={'/about','/counter','/fixed'};assert (build/'prerender/counter/index.html').is_file() and not (build/'prerender/live/index.html').exists();checks.append('Goose configuration selects static URLs while other routes remain server rendered')
+run('export',ROOT/'scripts/gandr','export',project);exported=build/'static';mixed=OUT/'mixed-static';shutil.rmtree(mixed,ignore_errors=True);shutil.copytree(exported,mixed);assert (exported/'fixed/index.html').is_file() and not (exported/'live/index.html').exists();assert list((exported/'_pages').glob('*.wasm'));checks.append('mixed export emits selected HTML, hosting manifest and interactive browser assets')
+# Native serving must use built HTML for fixed routes, with live request-time execution elsewhere.
+# Test-only tracing in the actual generated host: no model or policy is replaced.
+host=(build/'site_application.goose').read_text();anchor='fn document(id:i64,out:u8[>..]&) {';assert host.count(anchor)==1
+(build/'instrumented.goose').write_text(host.replace(anchor,anchor+'\n    write_stderr(str("RENDER:",id,"\\n"));'))
+(build/'instrumented.build').write_text((build/'site_application.build').read_text())
+run('instrument-native',ROOT/'scripts/goose','build','--debug','-o',build/'proof-native',build/'instrumented.goose')
+stale=run('stale-renderer',build/'proof-native','5588','128',ok=False,cwd=build);assert 'renderer changed' in stale.stdout+stale.stderr;checks.append('a changed native renderer cannot serve stale prerender state')
+run('instrument-prerender',build/'proof-native','--prerender',build/'proof-prerender',cwd=build);shutil.rmtree(build/'prerender');(build/'proof-prerender').rename(build/'prerender')
+with (OUT/'server.log').open('wb') as log:
+ server=subprocess.Popen([str(build/'proof-native'),'5588','128'],cwd=build,env=env,stdout=log,stderr=subprocess.STDOUT)
+ try:
+  for _ in range(60):
+   if server.poll() is not None:raise AssertionError((OUT/'server.log').read_text())
+   try:urllib.request.urlopen('http://127.0.0.1:5588/health',timeout=.2);break
+   except OSError:time.sleep(.1)
+  def get(route):return urllib.request.urlopen('http://127.0.0.1:5588'+route,timeout=3).read()
+  fixed=(build/'prerender/fixed/index.html').read_bytes();assert get('/fixed')==fixed;live1=get('/live');live2=get('/live');(OUT/'live-first.html').write_bytes(live1);(OUT/'live-second.html').write_bytes(live2);assert b'42' in live1 and live1==live2,(live1,live2);assert get('/fixed')==fixed;assert (OUT/'server.log').read_text().count('RENDER:')==2;checks.append('static requests bypass component execution; server requests still render on every request')
+ finally:server.terminate();server.wait(timeout=5)
+# Re-selecting a route retires its old generated static file on next success.
+config.write_text(config.read_text().replace('["/about", "/counter", "/fixed"]','["/counter"]'));run('reselect',ROOT/'scripts/gandr','build',project);assert not (build/'prerender/fixed/index.html').exists();checks.append('successful rebuild removes retired prerender output')
+config.write_text(config.read_text().replace('["/counter"]','["/not-a-route"]'));before=(build/'prerender/hosting.json').read_bytes();bad=run('unknown',ROOT/'scripts/gandr','check',project,ok=False);assert 'not a discovered route' in bad.stdout+bad.stderr;assert (build/'prerender/hosting.json').read_bytes()==before;checks.append('unknown selection fails check and retains published static tree')
+config.write_text(config.read_text().replace('["/not-a-route"]','["/counter", "/counter"]'));bad=run('duplicate',ROOT/'scripts/gandr','check',project,ok=False);assert 'duplicate' in bad.stdout+bad.stderr;checks.append('duplicate route selection rejects')
+# The existing no-selection export remains available; * also marks server delivery static.
+legacy=(ROOT/'examples/apps/filesystem-site/build.goose').read_text();config.write_text(legacy);run('legacy-export',ROOT/'scripts/gandr','export',project)
+legacy_manifest=json.loads((build/'static/hosting.json').read_text());assert all(r['mode']=='static' for r in legacy_manifest['routes']) and legacy_manifest['serverFallback'] is False;checks.append('legacy whole-site export retains all supported routes without a backend fallback')
+config.write_text(original.replace('["/about", "/counter"]','["*"]'));run('all-static',ROOT/'scripts/gandr','build',project);all_manifest=json.loads((build/'prerender/hosting.json').read_text());assert all(r['mode']=='static' for r in all_manifest['routes']) and not all_manifest['serverFallback'];checks.append('wildcard selection prerenders every discovered route for native static delivery')
+(OUT/'report.json').write_text(json.dumps({'checks':checks,'project':str(project),'fullSuiteRun':False},indent=2)+'\n');print(len(checks),'per-route prerender checks passed')

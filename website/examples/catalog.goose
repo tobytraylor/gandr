@@ -1,0 +1,673 @@
+// Authoring source for the website's capability examples. No copied code snippets.
+namespace example_catalog;
+import std;
+import common from "../../packages/compiler";
+
+struct Entry {
+    slug:    gs::Text, component: gs::Text, title: gs::Text, group: gs::Text,
+    source:  gs::Text, preview: gs::Text, summary: gs::Text, limits: gs::Text, capability: gs::Text,
+    section: gs::Text, download: gs::Text = gs::Text {},
+    credit:  gs::Text                     = gs::Text {},
+    output:  gs::Text                     = gs::Text {},
+    project: gs::Text                     = gs::Text {},
+    suite:   gs::Text                     = gs::Text {},
+    receipt: gs::Text                     = gs::Text {}, target: gs::Text = gs::Text {}, profile: gs::Text = gs::Text {},
+    files:   gs::Text[16]                 = [gs::Text {}; 16], file_count: i64 = 0,
+}
+fn add_sample(slug: const u8[:], component: const u8[:], title: const u8[:], group: const u8[:],
+       source: const u8[:], preview: const u8[:], summary: const u8[:], limits: const u8[:], capability: const u8[:], output: const u8[:] = "", project: const u8[:] = "", suite: const u8[:] = "", receipt: const u8[:] = "", target: const u8[:] = "", profile: const u8[:] = "") {
+    add(slug, component, title, group, source, preview, summary, limits, capability, output, project, suite, receipt, target, profile);
+    entries[entries.len - 1].section = gs::store("samples");
+}
+var entries: Entry[>..] = [];
+fn add(slug: const u8[:], component: const u8[:], title: const u8[:], group: const u8[:],
+       source: const u8[:], preview: const u8[:], summary: const u8[:], limits: const u8[:], capability: const u8[:], output: const u8[:] = "", project: const u8[:] = "", suite: const u8[:] = "", receipt: const u8[:] = "", target: const u8[:] = "", profile: const u8[:] = "") {
+    entries.push(Entry { slug: gs::store(slug), component: gs::store(component), title: gs::store(title),
+        group: gs::store(group), source: gs::store(source), preview: gs::store(preview),
+        summary: gs::store(summary), limits: gs::store(limits), capability: gs::store(capability), section: gs::store("examples"), output: gs::store(output), project: gs::store(project), suite: gs::store(suite), receipt: gs::store(receipt), target: gs::store(target), profile: gs::store(profile) });
+}
+fn load() {
+    add("goose-basics", "ExampleGooseBasics", "Goose values and functions", "Goose foundations",
+        "website/snippets/GooseBasics.goose", "",
+        "Start with ordinary Goose functions, typed parameters, let bindings and mutable var bindings before learning Gandr signals.",
+        "Native example adapted from Goose by example, with upstream credit in the documentation. This exact source is compiled and run during the site build; its verified output is shown under Getting started with Goose in /docs. No browser app preview is supplied.", "B091, B001", "doc-goose-basics");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("goose-inline", "ExampleGooseInline", "Goose inline strings and scopes", "Goose foundations",
+        "website/snippets/GooseInline.goose", "",
+        "Build an inline array of byte strings and see where its owning scope ends.",
+        "Ordinary Goose, adapted from its tutorial. The site build checks exact native stdout and generates the getting-started code/output from the same source. Compiler-managed data stacks differ from the function-call stack; this is not a GSX collection feature.", "B091, B001", "doc-goose-inline");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("goose-references", "ExampleGooseReferences", "Goose references and growth", "Goose foundations",
+        "website/snippets/GooseReferences.goose", "",
+        "Retain a typed reference to an element while its growable array receives more records.",
+        "Ordinary Goose native example with source-backed verified output in /docs. Adapted from Goose by example; no manual lifetime annotations are needed. This does not expand Gandr's current bounded GSX parser or store API.", "B091, B001", "doc-goose-references");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("goose-records", "ExampleGooseRecords", "Goose records and enums", "Goose foundations",
+        "website/snippets/GooseRecords.goose", "",
+        "Group typed fields and choose from a fieldless enum in an ordinary Goose program.",
+        "Original native Goose example with exact verified terminal output. Its bounded byte-array field is ordinary Goose, not the GSX string type.", "B091, B001", "doc-goose-records");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("goose-blocks", "ExampleGooseBlocks", "Goose function blocks", "Goose foundations",
+        "website/snippets/GooseBlocks.goose", "",
+        "Pass a compile-time function block and return from the enclosing function.",
+        "Original native Goose example with exact verified terminal output. It illustrates ordinary Goose trailing blocks rather than adding general callbacks to the GSX profile.", "B091, B001", "doc-goose-blocks");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("goose-results", "ExampleGooseResults", "Goose owned text results", "Goose foundations",
+        "website/snippets/GooseResults.goose", "",
+        "Build and return an owned text buffer through an ordinary Goose function.",
+        "Original native Goose example with exact verified terminal output. The compiler manages the returned storage; this does not make arbitrary growable arrays valid GSX signal values.", "B091, B001", "doc-goose-results");
+    entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
+    add("cli-prompts", "ExampleCliPrompts", "Native CLI questions", "Optional extensions",
+        "extensions/prompts/examples/Basic.goose", "",
+        "Ask typed text, confirmation and single-select questions with a deterministic test backend.",
+        "Native Goose package. init_native selects flushed stdin/stdout input; the shown program uses fixture bytes for reproducible terminal output. No browser terminal preview or raw-mode TUI.", "B303", "doc-prompts-basic");
+    add("typed-query", "ExampleTypedQuery", "Typed URL query values", "Routing",
+        "examples/routing/query/Basic.goose", "",
+        "Read typed query values and replace owned keys while retaining unrelated parameters.",
+        "Shared native/Wasm codec built on goose-url and goose-text. The exact native example output is verified; automatic URL/signal/history synchronization remains separate.", "B306", "doc-router-query");
+    add("database-mutations", "ExampleDatabaseMutations", "Typed database mutations", "Optional extensions",
+        "extensions/db/async/MutationExample.goose", "",
+        "Update and delete rows through the generated database API and its bounded async worker.",
+        "Native SQLite CLI example. finish waits for tasks in this standalone tool; request handlers instead return to their event loop and service/read tasks without blocking.", "B304", "doc-database-mutations");
+    add("transitive-helpers", "ExampleTransitiveHelpers", "Transitive Goose helpers", "Composition",
+        "examples/modules/transitive/App.gsx", "",
+        "A signal drives a helper that calls another relative Goose package.",
+        "Source-backed native/Wasm proof in tests/module_transitive.py. A checked portable closure records every input; native capabilities, mutable globals and general package imports are rejected. This explorer entry is code-only.", "B307", "", "examples/modules/transitive", "tests/module_transitive.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("App.gsx");
+    entries[entries.len - 1].files[1] = gs::store("helpers/math.goose");
+    entries[entries.len - 1].files[2] = gs::store("helpers/detail/detail.goose");
+    add("server-enums", "ExampleServerEnums", "Typed enum server calls", "Async and data",
+        "examples/server_enums/Component.gsx", "",
+        "Use the same imported fieldless enum in component state, async functions and server-call signatures.",
+        "Bounded async-view/server-function profile. Declared enum members participate in endpoint identity and strict decoding. Focused native/Wasm proof; no live browser/RPC preview is supplied here.", "B305", "", "examples/server_enums", "tests/server_enums.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("Server.gsx");
+    entries[entries.len - 1].files[3] = gs::store("messages.goose");
+    add("prerender", "ExampleRoutePrerender", "Static and server routes", "Developer tools",
+        "examples/routing/prerender/build.goose", "",
+        "Select prerender URLs in an ordinary Goose build configuration; other routes remain server rendered.",
+        "Code-only filesystem-site configuration. Use it as build.goose in a filesystem-site starter; native render-call and mixed-export proofs run in tests/route_prerender.py. No browser preview for the build command.", "B100, B313", "", "", "tests/route_prerender.py");
+    add("public-assets", "ExamplePublicAssets", "Public files in a filesystem site", "Routing",
+        "examples/routing/public-assets/build.goose", "",
+        "Capture a public directory during the build, serve its files through the native host and include the same bytes in static export.",
+        "A complete bounded filesystem-site fixture, checked by its native build and HTTP/export tests. This code view shows the build, route and public inputs; run the project locally for its interface. URL-safe ASCII paths, 128 files, 256 KiB per file and 4 MiB total; no request-time directory mounts or deployment adapter.", "B100", "", "examples/routing/public-assets", "tests/site_public_assets.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("build.goose");
+    entries[entries.len - 1].files[1] = gs::store("routes/index.gsx");
+    entries[entries.len - 1].files[2] = gs::store("public/hello.txt");
+    entries[entries.len - 1].files[3] = gs::store("public/assets/icon.svg");
+    add("language-server", "ExampleLanguageServer", "Editor diagnostics", "Developer tools",
+        "examples/tooling/lsp/Invalid.gsx", "",
+        "An intentionally rejected component followed by a corrected component, checked through the actual compiler and native LSP.",
+        "Code-only editor example. Invalid.gsx intentionally reports unknown component; Correct.gsx compiles. The native stdio endpoint is exercised by tests/lsp.py, not a browser editor.", "B312, B314", "", "examples/tooling/lsp", "tests/lsp.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("Invalid.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Correct.gsx");
+    add("interactive-scaffold", "ExampleInteractiveScaffold", "Interactive project creation", "Developer tools",
+        "packages/cli/scaffold_questions.goose", "",
+        "Use the native prompts package to choose a project template and supported extension before copying sources.",
+        "Source-only native CLI implementation. Run gandr new --interactive in a terminal; browser preview is not supplied. Its pipe/PTY and installed consumer proofs live in tests/interactive_scaffold.py.", "B296, B310", "", "packages/cli", "tests/interactive_scaffold.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("scaffold_questions.goose");
+    entries[entries.len - 1].files[1] = gs::store("scaffolding.goose");
+    add("starter", "ExampleStarter", "Minimal Gandr starter", "Goose foundations",
+        "examples/reactivity/Minimal.gsx", "",
+        "The smallest source-backed Gandr component used by the starter project verification fixture.",
+        "Code-only starter source. Its native/Wasm project receipt records the browser-resumption fixture; this page does not claim a live application preview.", "B082, B001", "", "", "tests/starter-browser.mjs", "build/example-verification/starter.json", "starter", "wasm-browser");
+    add("intro-counter", "ExampleIntroCounter", "The introductory counter", "Reactivity",
+        "website/snippets/Counter.gsx", "/demos/counter",
+        "The same small counter used on the landing page and in the introductory documentation.",
+        "Exact verified Counter.gsx source; browser preview adds only its presentation shell.", "B148, B001");
+    add("counter", "ExampleCounter", "Signals and derived values", "Reactivity",
+        "examples/reactivity/Counter.gsx", "/solid",
+        "Two independent counters: signal declarations, bare reads, derived values and ordinary event writes.",
+        "Runnable GSX. Scalar state and static component instances; writes publish at the scheduling boundary.", "B042, B046, B049");
+    add("flush-scopes", "ExampleFlushScopes", "Synchronous flush scopes", "Reactivity",
+        "examples/reactivity/FlushScopes.gsx", "/solid/examples/flush",
+        "Goose trailing blocks publish staged writes synchronously; nested scopes drain before their outer continuation.",
+        "Runnable synchronous GSX slice with committed reads, latest previews and DOM-before-effect publication. Async-view and collection scopes, callback return values and onFlush remain unsupported.", "B002, B049", "", "", "tests/flush_scopes.mjs");
+    add("shipping", "ExampleShipping", "Shipping estimate", "Reactivity",
+        "examples/reactivity/examples/ShippingEstimate.gsx", "/solid/examples/shipping",
+        "Quantity drives subtotal, a shipping threshold and a total without an effect synchronizing the values.",
+        "Runnable adaptation of the Solid reactivity example, using integer prices and conditional text.", "B042, B046", "", "", "tests/solid_examples.mjs", "build/example-verification/shipping.json", "shipping", "wasm-browser");
+    add("cart", "ExampleCart", "Derived cart and discount", "Reactivity",
+        "examples/reactivity/examples/DerivedCart.gsx", "/solid/examples/cart",
+        "Derive a cart total from quantity, price and a discount toggle.",
+        "Runnable Solid-inspired GSX adaptation. This is a scalar cart, not a general store or server action.", "B042, B046", "", "", "tests/solid_examples.mjs", "build/example-verification/cart.json", "cart", "wasm-browser");
+    add("route-layouts", "ExampleRouteLayouts", "Filesystem route layouts", "Composition",
+        "website/routes/demos/route-layouts.gsx", "/demos/route-layouts/details",
+        "Apply matching sibling layouts automatically, with independent layout/page signals and nested Children slots.",
+        "The four real website route files are shown together. Full document navigation initializes a fresh page; persistent layouts, async route configuration and dynamic parameters are not supported.", "B200, B017, B011", "", "website/routes/demos", "tests/route_layouts_browser.mjs");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("route-layouts.gsx");
+    entries[entries.len - 1].files[1] = gs::store("route-layouts/(route-layouts).gsx");
+    entries[entries.len - 1].files[2] = gs::store("route-layouts/details.gsx");
+    entries[entries.len - 1].files[3] = gs::store("route-layouts/details/(details).gsx");
+    add("conditional-classes", "ExampleConditionalClasses", "Conditional CSS classes", "Styling",
+        "examples/reactivity/ConditionalClasses.gsx", "/conditional-classes",
+        "Use a class object to select semantic CSS classes from boolean signals and combine it with base classes.",
+        "Solid2-style class values in the default synchronous profile. Native HTML and resumed Wasm use the same resolved classes; this does not implement stylesheet class-name or required-token validation.", "B204, B012, B092", "", "examples/reactivity", "tests/core_examples.mjs", "build/example-verification/conditional-classes.json", "conditional-classes", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("ConditionalClasses.gsx");
+    entries[entries.len - 1].files[1] = gs::store("conditional-classes.css");
+    add("ui-primitives", "ExampleUiPrimitives", "Native UI controls", "Styling",
+        "extensions/ui/examples/Buttons.gsx", "/ui-primitives",
+        "Use optional typed buttons, Switch, Checkbox, ToggleButton, Accordion, Progress and TextField with ordinary package CSS.",
+        "Bounded synchronous GSX composed through compiler includes. Activation callbacks receive integer 1; controlled inputs use typed boolean/text callbacks. No arbitrary attribute forwarding, package import resolver or complete headless suite.", "B092, B155", "", "extensions/ui", "extensions/ui/tests/browser.mjs");
+    entries[entries.len - 1].file_count = 10;
+    entries[entries.len - 1].files[5] = gs::store("src/ToggleButton.gsx");
+    entries[entries.len - 1].files[6] = gs::store("src/Switch.gsx");
+    entries[entries.len - 1].files[7] = gs::store("src/Progress.gsx");
+    entries[entries.len - 1].files[8] = gs::store("src/TextField.gsx");
+    entries[entries.len - 1].files[9] = gs::store("src/Checkbox.gsx");
+    entries[entries.len - 1].files[0] = gs::store("examples/Buttons.gsx");
+    entries[entries.len - 1].files[1] = gs::store("src/Button.gsx");
+    entries[entries.len - 1].files[2] = gs::store("src/IconButton.gsx");
+    entries[entries.len - 1].files[3] = gs::store("src/Accordion.gsx");
+    entries[entries.len - 1].files[4] = gs::store("styles/ui.css");
+    add("string-effects", "ExampleStringEffects", "String effect triggers", "Reactivity",
+        "examples/reactivity/StringEffects.gsx", "/string-effects",
+        "Trigger an ordinary Goose helper from a bounded string signal; equal text suppresses repeat effects.",
+        "Default synchronous profile. Helper output goes to the browser console after DOM publication. Bounded owned text is compared by bytes; general async effects and escaping captures are not supplied.", "B212, B008", "", "examples/reactivity", "tests/core_examples.mjs", "build/example-verification/string-effects.json", "string-effects", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("StringEffects.gsx");
+    entries[entries.len - 1].files[1] = gs::store("effect-string-support.goose");
+    add("custom-attributes", "ExampleCustomAttributes", "ARIA and data attributes", "DOM and forms",
+        "examples/reactivity/CustomAttributes.gsx", "/custom-attributes",
+        "Use standard aria-* and data-* attributes with live booleans, text and numeric values.",
+        "Escaped native output and retained reactive attribute updates. Generated data-gs-* identities are reserved. This validates supported spelling and value types, not the complete ARIA vocabulary or accessibility of a whole page.", "B213, B012", "", "", "tests/core_examples.mjs", "build/example-verification/custom-attributes.json", "custom-attributes", "wasm-browser");
+    add("hidden-panel", "ExampleHiddenPanel", "Hide while retaining state", "DOM and forms",
+        "examples/reactivity/HiddenPanel.gsx", "/hidden-panel",
+        "Use native hidden visibility while a panel's signal state remains mounted and continues updating.",
+        "Strict boolean hidden attribute in the default profile. Hiding does not dispose work or recreate state; Show controls lifecycle separately.", "B216, B012", "", "", "tests/core_examples.mjs", "build/example-verification/hidden-panel.json", "hidden-panel", "wasm-browser");
+    add("string-callbacks", "ExampleStringCallbacks", "Typed text callbacks", "Composition",
+        "examples/reactivity/StringCallbacks.gsx", "/string-callbacks",
+        "Pass a literal or live text value from a child to its caller through fn(string).",
+        "Bounded synchronous callbacks preserve caller authority and owned UTF-8 text. Static non-escaping handlers only; this is not general closure support.", "B217, B011", "", "", "tests/core_examples.mjs", "build/example-verification/string-callbacks.json", "string-callbacks", "wasm-browser");
+    add("named-users", "ExampleNamedUsers", "Keyed rows with text fields", "Collections",
+        "examples/reactivity/NamedUsers.gsx", "/named-users",
+        "Rename Unicode text and reorder keyed records while retaining the same row DOM nodes.",
+        "Eight bounded slots, integer keys and owned string fields in synchronous whole-record tracked rows. No nested or async lists and no general field-level tracking.", "B220, B010", "", "", "tests/core_examples.mjs", "build/example-verification/named-users.json", "named-users", "wasm-browser");
+    add("keyboard", "ExampleKeyboard", "Read native keyboard keys", "DOM and forms",
+        "examples/reactivity/Keyboard.gsx", "/keyboard",
+        "Read event.key into a text signal while preserving normal text-field keyboard behavior.",
+        "Default synchronous text/search/email/password inputs and textarea, using the existing bounded UTF-8 event channel. No preventDefault/modifier/code API or keyed/async/collection keyboard handlers in this slice.", "B231, B012", "", "", "tests/core_examples.mjs", "build/example-verification/keyboard.json", "keyboard", "wasm-browser");
+    add("textarea", "ExampleTextArea", "Controlled multiline text", "DOM and forms",
+        "examples/reactivity/TextArea.gsx", "/textarea",
+        "Keep multiline Unicode text in a signal, accept native input and reset the same control programmatically.",
+        "Default synchronous controlled textarea. Native HTML preserves escaped text and newlines; resumed Wasm updates the live value without replacing the element. General dynamic forms and arbitrary event objects are outside this example.", "B224, B012", "", "", "tests/core_examples.mjs", "build/example-verification/textarea.json", "textarea", "wasm-browser");
+    add("children-slots", "ExampleChildren", "Children and forwarding", "Reactivity",
+        "examples/reactivity/Children.gsx", "/children-slots",
+        "Pass nested GSX through a required typed slot without losing live signals or child-local state.",
+        "One Children parameter, placed exactly once or forwarded through nested markup. Statically expanded children retain the receiving component's existing ownership. Named/optional slots and render factories are not supported.", "B199, B011", "", "", "tests/core_examples.mjs", "build/example-verification/children-slots.json", "children-slots", "wasm-browser");
+    add("async-children-slots", "ExampleAsyncChildren", "Async work through children slots", "Async",
+        "examples/async/Children.gsx", "",
+        "Forward async siblings through wrappers while preserving their existing task ownership.",
+        "Runtime-checked GSX, source-only on this page. The native/Wasm fixture proves eager dispatch, independent updates and receiving-wrapper disposal; this is not a streaming renderer or a separate interactive preview.", "B199, B011", "", "", "tests/children_slots.py");
+    add("fragments", "ExampleFragments", "Fragments and sibling returns", "Reactivity",
+        "examples/reactivity/Fragment.gsx", "/fragments",
+        "Group sibling elements with <>...</> and return the group directly without adding a wrapper node.",
+        "Anonymous fragments in supported GSX rendering paths, including nested and parenthesized forms. This example compares native/Wasm state and verifies sibling DOM structure; no keyed or attributed Fragment API is supplied.", "B198", "", "", "tests/core_examples.mjs", "build/example-verification/fragments.json", "fragments", "wasm-browser");
+    add("effect-cleanup", "ExampleEffectCleanup", "Effect calls and cleanup", "Reactivity",
+        "examples/reactivity/EffectCleanup.gsx", "/effect-cleanup",
+        "Call ordinary Goose helpers from an effect and retain a scalar handle for cleanup before rerun or disposal.",
+        "Synchronous triggers support multiple explicit scalar-handle cleanup registrations. They run in reverse registration order before a changed apply or disposal; equal writes retain the active resources. Effects run after DOM publication, not during native SSR. Async cleanup, general captures and dynamic ownership remain separate.", "B194, B294, B008", "", "", "tests/core_examples.mjs", "build/example-verification/effect-cleanup.json", "effect-cleanup", "wasm-browser");
+    add("effect-support", "ExampleEffectSupport", "Goose effect support module", "Reactivity",
+        "examples/reactivity/effect-support.goose", "",
+        "The ordinary Goose resource table used by the effect cleanup example.",
+        "Supporting module, not a standalone application. It is compiled and exercised by the effect-cleanup example's native/Wasm/browser proof; this page displays the exact shared file rather than a second copy.", "B194, B008");
+    add("conditional-memo", "ExampleConditionalMemo", "Selected memo dependencies", "Reactivity",
+        "examples/reactivity/ConditionalMemo.gsx", "/conditional-memo",
+        "A synchronous conditional memo observes its selector and selected branch; inactive edits leave that memo unevaluated.",
+        "Direct and directly nested conditional masks retain conservative unions for schemas. Wrapped, opaque and async expressions keep their existing conservative path. This is not a general dynamic reactive graph.", "B195, B006", "", "", "tests/core_examples.mjs", "build/example-verification/conditional-memo.json", "conditional-memo", "wasm-browser");
+    add("string-store", "ExampleStringStore", "Strings in record stores", "Reactivity",
+        "examples/reactivity/StringStore.gsx", "/string-store",
+        "Update owned UTF-8 fields in a flat record draft and pass the live record to a typed child component.",
+        "Default resumable flat records with bounded strings, integers and booleans; committed reads and whole-record publication remain. No nested stores, field-level tracking or general collection drafts.", "B196, B009, B013", "", "", "tests/core_examples.mjs", "build/example-verification/string-store.json", "string-store", "wasm-browser");
+    add("props", "ExampleProps", "Live component props", "Composition",
+        "examples/reactivity/examples/ReactiveProps.gsx", "/solid/examples/props",
+        "A parent signal stays live through nested components and expression props.",
+        "Runnable GSX with read-only integer props. Static synchronous fn(i64) owner callbacks are covered by the callbacks example; keyed-row, async, dynamic and general inherited/context APIs are outside this example.", "B042, B011", "", "", "tests/solid_examples.mjs", "build/example-verification/props.json", "props", "wasm-browser");
+    add("callbacks", "ExampleCallbacks", "Typed callback props", "Composition",
+        "examples/reactivity/examples/Callbacks.gsx", "/solid/examples/callbacks",
+        "A typed callback prop is specialized into the owning component's event graph.",
+        "Static callback props forward through the owning component and are covered by native/Wasm host checks. Keyed, async and collection callback forwarding remain rejected in this bounded slice.", "B011", "", "", "tests/component_callbacks.mjs", "build/example-verification/callbacks.json", "callbacks", "wasm-host");
+    add("keyed", "ExampleKeyed", "Keyed records and local state", "Composition",
+        "examples/reactivity/examples/KeyedUsers.gsx", "/solid/examples/keyed",
+        "Edit and reorder records while retaining keyed child state and browser input.",
+        "Runnable bounded GSX slice: eight slots per list, scalar records and whole-item tracking. No nested lists or general async row ownership.", "B009, B010", "", "", "tests/keyed.mjs", "build/example-verification/keyed.json", "keyed", "wasm-browser");
+    add("stores", "ExampleStores", "Owner-controlled draft updates", "Composition",
+        "examples/reactivity/StoreUpdate.gsx", "/solid/examples/stores",
+        "Edit a source through a scoped working draft while normal readers retain committed values until publication.",
+        "First bounded default-backend draft-update slice. Supported edits are checked by the compiler; this is not general nested stores, field-level tracking, asynchronous draft work or arbitrary helper ownership analysis.", "B013, B009, B010", "", "", "tests/store_updates_runtime.mjs", "build/example-verification/store.json", "store", "wasm-host");
+    add("forms", "ExampleForms", "Select, radio and submission", "Composition",
+        "examples/forms/Preferences.gsx", "/forms",
+        "Edit text, select a plan and choose a radio option, then submit the current signal values without navigating away.",
+        "Default static profile with owned strings, direct static options, named radio groups and native required validation. Submit saves local signal state; this is not a server mutation, persistence layer, FormData API or general async/keyed form system.", "B151, B152, B153, B012", "", "", "tests/forms_browser.mjs", "build/example-verification/forms.json", "forms", "wasm-browser");
+    add("focus-events", "ExampleFocusEvents", "Focus and blur state", "DOM and forms",
+        "examples/forms/Focus.gsx", "/focus-events",
+        "Track a focused field and touched state with no-argument onFocus/onBlur handlers.",
+        "Bounded synchronous DOM-events increment: focus and blur stage ordinary signal writes, publish through the existing microtask commit, and retain the input DOM node. Typed event payloads, async owners, keyed rows and collections remain unsupported.", "B323, B012", "", "", "tests/focus.mjs", "build/focus-events/checks.json", "focus-events", "wasm-browser");
+    add("checkbox", "ExampleCheckbox", "Typed checkbox events", "Composition",
+        "examples/reactivity/examples/Checkbox.gsx", "/solid/examples/checkbox",
+        "A native checkbox passes a typed checked value to Goose; staged source writes update the checked property and dependent text.",
+        "First default-profile checkbox slice, not general forms. Static checkbox types and checked property bindings only; text inputs, submit handling, async/collection events and general browser event objects remain unsupported.", "B012", "", "", "tests/checkbox_events.mjs");
+    add("bool-callbacks", "ExampleBoolCallbacks", "Boolean props and callbacks", "Composition",
+        "examples/reactivity/examples/BoolCallbacks.gsx", "/solid/examples/bool-callbacks",
+        "A reusable checkbox reads a boolean prop and passes typed changes back to its owning component.",
+        "Static read-only bool props and compiler-specialized fn(bool) callbacks. No escaping closures, keyed-row, async or collection callbacks are supplied.", "B009, B011, B012", "", "", "tests/bool_callbacks.mjs", "build/example-verification/bool-callbacks.json", "bool-callbacks", "wasm-browser");
+    add("modules", "ExampleApplicationModules", "Shared components and Goose helpers", "Composition",
+        "examples/modules/app.gsx", "/demos/modules",
+        "Import a shared component, its record type and an ordinary Goose arithmetic helper.",
+        "Local GSX imports share components and record types; ordinary Goose package imports expose checked scalar, enum and bounded text helpers on native and Wasm. The example renders an imported Card and a helper result. Relative pure Goose helper closures are checked transitively; native capabilities and richer signatures remain outside this slice.", "B099", "", "examples/modules", "tests/application_features_browser.mjs", "build/example-verification/modules.json", "modules", "wasm-browser");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("app.gsx");
+    entries[entries.len - 1].files[1] = gs::store("shared/card.gsx");
+    entries[entries.len - 1].files[2] = gs::store("helpers/math.goose");
+    add("imported-record", "ExampleImportedRecord", "Goose helpers returning records", "Composition",
+        "examples/modules/record-result/App.gsx", "/demos/imported-record",
+        "Return related values from an ordinary Goose helper and use the result as a live readonly component prop.",
+        "The compiler calls the helper once and copies its flat integer/boolean result into normal GSX record storage. Module-qualified record identities remain distinct. Text/nested result fields and native/transitive package capabilities are outside this slice. The record-arguments example demonstrates passing these values back to Goose helpers.", "B099, B009", "", "examples/modules/record-result", "tests/application_features_browser.mjs", "build/example-verification/imported-record.json", "imported-record", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("App.gsx");
+    entries[entries.len - 1].files[1] = gs::store("helpers/metrics.goose");
+    add("imported-record-text", "ExampleImportedRecordText", "Goose records with text results", "Composition",
+        "examples/modules/record-text/App.gsx", "/imported-record-text",
+        "Return a bounded UTF-8 name with scalar fields from an ordinary Goose helper.",
+        "Literal u8[..N] fields with N from 1 through 256 copy their live bytes into owned Gander strings after capacity and UTF-8 checks. The default synchronous bridge preserves nominal record identity and calls the helper once. Text-bearing record parameters, nested fields, raw arrays and slices are unsupported.", "B099, B009", "", "examples/modules/record-text", "tests/imported_record_text_browser.mjs", "", "", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("App.gsx");
+    entries[entries.len - 1].files[1] = gs::store("helpers/people.goose");
+    add("record-arguments", "ExampleRecordArguments", "Goose helpers accepting records", "Composition",
+        "examples/modules/record-args/App.gsx", "/demos/record-arguments",
+        "Pass typed records to ordinary Goose helpers and use their record or scalar results in reactive expressions.",
+        "Flat integer/boolean records preserve module-qualified nominal identity. Generated adapters construct owned foreign values and invoke each helper once; ordinary memo equality retains unchanged work. Mixed scalar, enum and text signatures remain supported. Imported record fields containing text, nested values or collections remain outside this slice.", "B293, B099, B009", "", "examples/modules/record-args", "tests/application_features_browser.mjs", "build/example-verification/record-arguments.json", "record-arguments", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("App.gsx");
+    entries[entries.len - 1].files[1] = gs::store("helpers/summaries.goose");
+    add("keyed-checkbox", "ExampleKeyedCheckbox", "Checkbox state in keyed rows", "Composition",
+        "examples/reactivity/examples/KeyedCheckbox.gsx", "/demos/keyed-checkbox",
+        "Keep checkbox state with each task key while rows move, disappear and return.",
+        "A row owns its boolean signal and receives checked events with generation validation. Reordering retains its state and DOM; a removed row rejects late events. This is the bounded default keyed profile, with flat records and up to eight rows. Async/keyed and experimental collection form events remain unsupported.", "B012, B010", "", "", "tests/application_features_browser.mjs", "build/example-verification/keyed-checkbox.json", "keyed-checkbox", "wasm-browser");
+    add("nested-records", "ExampleNestedRecords", "Nested record values", "Composition",
+        "examples/records/NestedProfile.gsx", "/demos/nested-records",
+        "Pass a nested record as a live readonly prop and replace a nested member through an owner draft.",
+        "Default synchronous value records support previously declared nested types, whole-object dependencies and whole-member replacement. Nesting and expanded shape are bounded. Recursive/reference graphs and nested async/RPC/keyed collections are unsupported.", "B009, B013", "", "", "tests/application_features_browser.mjs", "build/example-verification/nested-records.json", "nested-records", "wasm-browser");
+    add("nested-draft", "ExampleNestedDraft", "Nested record draft updates", "Composition",
+        "examples/records/NestedDraft.gsx", "/nested-draft",
+        "Update nested text, boolean and integer fields in one synchronous record draft.",
+        "Declared nested record paths preserve current-draft reads and stage one whole-record replacement. Dependency tracking stays whole-record. Indexed nested list paths and async drafts are unsupported.", "B009, B013", "", "", "tests/nested_draft_browser.mjs", "", "", "wasm-browser");
+    add("indexed-draft", "ExampleIndexedDraft", "Indexed draft edits", "Composition",
+        "examples/stores/IndexedDraft.gsx", "/demos/indexed-draft",
+        "Edit a selected record field through an indexed draft while keyed rows retain their identity and local state.",
+        "Bounded flat-record store slice with checked indexed draft access and keyed reconciliation. Draft edits are checked before publication; invalid indexes trap. Nested paths, arbitrary collection shapes and async collection producers remain unsupported.", "B013", "", "", "tests/application_features_browser.mjs", "build/example-verification/indexed-draft.json", "indexed-draft", "wasm-browser");
+    add("zero-argument-callbacks", "ExampleZeroArgCallbacks", "Zero-argument component callbacks", "Composition",
+        "examples/callbacks/ResetButton.gsx", "/demos/callback-reset",
+        "A reusable ResetButton invokes a typed callback while the parent owns the count signal.",
+        "Synchronous fn() callbacks need no dummy argument. The same parent-owned staged-update and lifetime rules apply as typed scalar/text callbacks. Async callbacks and general effect bodies remain unsupported.", "B011", "", "", "tests/application_features_browser.mjs", "build/example-verification/callback-reset.json", "callback-reset", "wasm-browser");
+    add("nested-record-effect", "ExampleNestedRecordEffect", "Nested record effect values", "Reactivity",
+        "examples/reactivity/NestedRecordEffect.gsx", "/nested-record-effect",
+        "Compare a whole nested record effect with an effect on one integer field.",
+        "Nested semantic equality compares live UTF-8, boolean and integer leaves. Effects run after DOM publication and suppress equal triggers. Field expressions retain whole-record dependencies; this does not add property-level subscriptions. Output appears in the browser console.", "B008, B009", "", "", "tests/nested_record_effect_browser.mjs", "", "", "wasm-browser");
+    add("record-effect", "ExampleRecordEffect", "Whole-record effects", "Reactivity",
+        "examples/reactivity/RecordEffect.gsx", "/demos/record-effect",
+        "Observe committed profile records, suppress equal replacements and react when only a text field changes.",
+        "Synchronous effects compare semantic flat-record fields and run after DOM publication. The console shows the effect. Nested records, async effects and record arguments to ordinary support helpers remain unsupported.", "B008", "", "", "tests/application_features_browser.mjs", "build/example-verification/record-effect.json", "record-effect", "wasm-browser");
+    add("nested-record-callback", "ExampleNestedRecordCallback", "Nested record callbacks", "Composition",
+        "examples/components/NestedRecordCallback.gsx", "/nested-record-callback",
+        "Send an owned nested value from a typed child callback into its parent-owned signal.",
+        "Static synchronous fn(Profile) callbacks preserve declared nested string, boolean and integer fields with exact nominal types. Writes stage until commit and equal values suppress publication. Async, keyed-row and escaping callbacks remain unsupported.", "B011, B009", "", "", "tests/nested_record_callback_browser.mjs", "", "", "wasm-browser");
+    add("record-callback", "ExampleRecordCallback", "Typed record callbacks", "Composition",
+        "examples/components/RecordCallback.gsx", "/demos/record-callback",
+        "A child sends a complete typed profile to its parent-owned signal through fn(Profile).",
+        "Synchronous flat-record callbacks preserve exact type identity and owned text. Async handlers, keyed-row callbacks and escaping functions remain unsupported.", "B011", "", "", "tests/application_features_browser.mjs", "build/example-verification/record-callback.json", "record-callback", "wasm-browser");
+    add("enum-callback", "ExampleEnumCallback", "Typed enum callbacks", "Composition",
+        "examples/components/EnumCallback.gsx", "/demos/enum-callback",
+        "A reusable locale picker reports a generated Goose enum without converting it to an integer.",
+        "Synchronous callbacks use the exact imported enum type for both child and parent. The generated message package supplies the same enum on native and Wasm. Different enum types and scalar handlers are rejected.", "B011, B099", "", "", "tests/application_features_browser.mjs", "build/example-verification/enum-callback.json", "enum-callback", "wasm-browser");
+    add("async-signals", "ExampleAsyncSignals", "Async signals in a component", "Async and streams",
+        "examples/async/Signals.gsx", "/async-signals",
+        "A changing signal starts independent async computations. The component retains its previous view until the new results and derived values are ready together.",
+        "Bounded scalar async-view profile: one static component owner, completed native SSR/resumption and owned refresh. Functions come from Parallel.gsx with a separate Goose capability adapter. Dynamic children, Loading/Errored boundaries and richer values are outside this example.", "B004, B002, B007");
+    add("async-capacity", "ExampleAsyncCapacity", "Bounded async signal capacity", "Async and streams",
+        "examples/async/WideSignals.gsx", "",
+        "Keep eight independent async signals in one static owner and publish their completed values coherently.",
+        "Source-backed capacity proof for the current async-view profile. The static page and generated job table remain bounded by the 63-field limit; this is code-only until a live preview route is published.", "", "", "", "tests/async_capacity_browser.mjs");
+    add("async-record-args", "ExampleAsyncRecordArgs", "Flat records as async arguments", "Async and streams",
+        "examples/async_record_args/Component.gsx", "",
+        "Pass one declared flat record through local async functions and read the forwarded fields after suspension.",
+        "Source-backed bounded record-argument proof. It uses the existing numeric external capability through local async calls; collections, nested records and rich codecs remain outside this slice.", "", "", "examples/async_record_args", "scripts/build-async-record-args.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("support.goose");
+    entries[entries.len - 1].files[3] = gs::store("conformance.goose");
+    add("streaming-output", "ExampleStreamingOutput", "Compiler-generated streaming", "Async and streams",
+        "examples/streaming/Component.gsx", "/demos/compiler-streaming",
+        "Stream static HTML immediately, fill pending slots as results arrive, then resume completed state in browser Wasm.",
+        "Actual GSX-generated typed producers and native HTTP. This initial read-only profile supports six static intrinsic tags, scalar values and at most 32 output regions. Dynamic children, streaming UI boundaries and partial-state activation remain unsupported.", "", "", "examples", "tests/streaming_http.mjs");
+    entries[entries.len - 1].file_count = 7;
+    entries[entries.len - 1].files[0] = gs::store("streaming/Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async/Parallel.gsx");
+    entries[entries.len - 1].files[2] = gs::store("streaming/support.goose");
+    entries[entries.len - 1].files[3] = gs::store("streaming/conformance.goose");
+    entries[entries.len - 1].files[4] = gs::store("streaming/native-main.build");
+    entries[entries.len - 1].files[5] = gs::store("streaming/native-main.goose");
+    entries[entries.len - 1].files[6] = gs::store("streaming/native-server.goose");
+    add("streaming-loading", "ExampleStreamingLoading", "Loading in a streamed boundary", "Async and streams",
+        "examples/streaming/LoadingComponent.gsx", "/demos/loading-streaming",
+        "Keep a static Loading fallback in its output position while the compiled stream continues and later fills that same boundary.",
+        "Bounded compiler-generated stream integration: one static Loading child, a static intrinsic fallback and the shared initial deadline. Nested Loading, Show, Errored, dynamic children, partial activation and richer fallback values remain unsupported; direct Reveal ordering is a separate streaming example.", "B005, B020, B026");
+    add("streaming-reveal", "ExampleStreamingReveal", "Ordering streamed boundaries", "Async and streams",
+        "examples/streaming/RevealComponent.gsx", "",
+        "Start sibling requests together while controlling when their streamed content becomes visible.",
+        "Direct static Loading slots support sequential, together and natural ordering with visible pending fallbacks. Nested groups, collapsed fallbacks, dynamic membership and partial activation are unsupported.", "B005, B020, B026", "", "", "tests/stream_reveal.mjs");
+    add("static-components", "ExampleStaticAsyncComponents", "Static async component composition", "Async and streams",
+        "examples/async/StaticComponents.gsx", "/static-components",
+        "A parent-driven async child and an independent sibling start requests as soon as their inputs are ready.",
+        "Static instances have separate lifetimes; shared-input changes still publish coherently. Four total async signals and 63 fields. Completed SSR resumes without refetch; dynamic mounting, DOM removal, streaming and Loading/Reveal remain unsupported.", "B004, B007", "", "", "tests/static_async_components.mjs");
+    add("independent-children", "ExampleIndependentChildren", "Independent async children", "Async and streams",
+        "examples/async/IndependentChildren.gsx", "/independent-children",
+        "Two instances of the same component start requests independently. Separate updates can publish independently; one shared change stays coherent.",
+        "Bounded static child lifetimes: four total async signals, 63 fields and 64 instances. Compiler-generated cancellation and retired-event guards are exercised through lifecycle interop. No dynamic mounting, DOM removal, slot reuse, shared-task cache, Loading/Errored/Reveal or streaming SSR yet.", "B007, B004", "", "", "tests/independent_children.mjs");
+    add("conditional-children", "ExampleConditionalChildren", "Conditional async children", "Async and streams",
+        "examples/async/ConditionalChildren.gsx", "/conditional-children",
+        "Mount one async child only when a synchronous Show condition is true while an independent sibling remains live.",
+        "First bounded Show slice: one component child, up to eight nonnested branches, fresh generations on remount and cancellation plus DOM removal on hide. No fallback or render-function child; literal keyed Show replay is a separate extension. This example uses one Show level; nested boolean branches have their own example. Errored/Reveal and streaming combinations remain outside this example. Native/Wasm lifecycle and focused browser evidence are tracked separately from canonical documentation receipts.", "B007, B010, B011", "", "", "tests/conditional_children.mjs");
+    add("nested-children", "ExampleNestedChildren", "Nested conditional async children", "Async and streams",
+        "examples/async/NestedChildren.gsx", "/nested-children",
+        "A conditional child can own another conditional child while the parent branch controls the nested lifetime.",
+        "Nested unkeyed boolean Show uses always-live selectors and reserved child slots. Native/Wasm and browser checks cover fresh lifetimes, cancellation and late-result rejection; keyed nested branches, branch-local selectors and arbitrary dynamic component types are unsupported.", "B007, B010, B011");
+    add("failure-runtime", "ExampleFailureRuntime", "Owned failure and retry state", "Async and streams",
+        "examples/async/FailureRecovery.goose", "",
+        "Ordinary Goose retains a safe failure across a retry and rejects a reset capability after recovery.",
+        "Internal runtime foundation, not Errored GSX syntax or error rendering. The demonstration completes scope-owned tasks manually; a real adapter would settle them on later event-loop turns. The exact native output is checked during the site build. Generated async owners use the same per-job state, with native/Wasm lifecycle coverage.", "B052, B124", "doc-failure-runtime");
+    add("loading", "ExampleLoading", "First readiness and retained refresh", "Async and streams",
+        "examples/async/Loading.gsx", "/loading-boundaries",
+        "Loading gives a new async child a fallback, then retains its ready content through input changes and refresh. Independent siblings keep progressing.",
+        "First bounded nonnested Loading slice: one child owning its async values, static intrinsic fallback, conditional remount reset and completed-only SSR resumption. No nested Loading, reactive/component fallback, external async props, on/reset, Errored/Reveal, pending indicators or streaming SSR. Focused native/Wasm/browser evidence is separate from documentation receipt coverage.", "B005, B004, B007", "", "", "tests/loading.mjs");
+    add("boundary-children", "ExampleBoundaryChildren", "Direct built-in boundary children", "Async and streams",
+        "examples/async/BoundaryChildren.gsx", "/boundary-children",
+        "Nest Loading and Reveal directly, without empty helper components. Zero-field wrappers expose the nearest pending leaf fallback.",
+        "Static boundary normalization over existing task ownership, nearest readiness and coherent refresh. Initial native SSR still waits for completed state; pending work is not resumed or streamed.", "B129, B005", "", "", "tests/boundaries_browser.mjs", "build/example-verification/boundary-children.json", "boundary-children", "wasm-browser");
+    add("loading-errored", "ExampleLoadingErrored", "Loading around handled errors", "Async and streams",
+        "examples/async/LoadingErrored.gsx", "/loading-errored",
+        "A handled error is output: Loading reveals the typed error fallback. Retry preserves the fallback and guarded local state; independent siblings continue.",
+        "One static Errored; safe completed-error/success resumption, scoped reset and ancestor-gated ranges. No nested errors, Show/For on the page, server-function errors or streaming SSR.", "B130, B005, B052", "", "", "tests/boundaries_browser.mjs", "build/example-verification/loading-errored.json", "loading-errored", "wasm-browser");
+    add("reveal-errored", "ExampleRevealErrored", "Reveal with handled errors", "Async and streams",
+        "examples/async/RevealErrored.gsx", "/reveal-errored",
+        "A handled failure counts as ready output for its Loading slot. Reveal still controls first visibility, then retains released output through retry.",
+        "One static Errored can compose with Loading/Reveal, including an outer error guard. Direct Reveal members remain Loading/Reveal; Errored severs membership. First pending-slot ordering is tested in native/Wasm owners; native HTTP resumes completed state only. No Show/For, nested error escalation or streaming.", "B131, B005, B052", "", "", "tests/boundaries_browser.mjs", "build/example-verification/reveal-errored.json", "reveal-errored", "wasm-browser");
+    add("nested-reveal", "ExampleNestedReveal", "Nested Reveal groups", "Async and streams",
+        "examples/async/NestedReveal.gsx", "/nested-reveal",
+        "Three matching four-item sections: sequential shows 1 then 2/3/4, together reveals all four, and natural reveals each as it arrives. Reset each independently.",
+        "Bounded direct Loading/Reveal children, eight total groups and sixteen async signals/Loading boundaries. Every request starts eagerly; ancestor holds, collapsed tails, retained refresh and keyed reset remain compiler controlled. Loading severs group membership. No arbitrary component discovery, dynamic slots or streaming SSR. Single-error composition is demonstrated separately.", "B005, B128", "", "", "tests/nested_reveal.mjs");
+    add("reveal", "ExampleReveal", "Concurrent work and Reveal ordering", "Async and streams",
+        "examples/async/Reveal.gsx", "/reveal-boundaries",
+        "Compare together, sequential and natural with four identical items and delays. Reset each group independently; the fast third item exposes the difference.",
+        "Bounded Reveal: static sequential/together/natural order, collapsed sequential tails, direct Loading slots, nested Loading readiness and keyed whole-group replay. Sixteen async signals/Loading boundaries; non-Reveal limits remain four/eight. Direct nested Reveal is shown separately; keyed/dynamic slots and streaming SSR are outside this example. Single-error composition has a separate example. Completed images resume without refetch; focused evidence is separate from documentation receipt coverage.", "B005, B126, B127", "", "", "tests/reveal.mjs");
+    add("nested-errored", "ExampleNestedErrored", "Nested error recovery", "Async and streams",
+        "examples/async/NestedErrored.gsx", "/nested-errored",
+        "Inner, outer and sibling failures recover independently. Parent retries retain their fallback and revoke hidden descendant reset authority.",
+        "Up to eight static Errored scopes with named pure fallbacks and safe FailureInfo values. Input changes follow dependencies; parent reset retries failed or unfinished descendants. Loading/Reveal and completed-only SSR compose. No failing fallback code, Show/For, rich domain errors or streaming. The nested demo uses local HTTP capabilities; multi-error RPC composition is not validated.", "B145, B146, B147, B005, B052", "", "", "tests/nested_errors_browser.mjs", "build/example-verification/nested-errored.json", "nested-errored", "wasm-browser");
+    add("errored", "ExampleErrored", "Typed async failure recovery", "Async and streams",
+        "examples/async/Errored.gsx", "/errored-boundaries",
+        "A typed Errored boundary replaces a failed async subtree with a safe fallback and retries it through an explicit scoped reset.",
+        "First bounded Errored slice: one named pure Failure(error: FailureInfo, reset: fn()) fallback, safe error projection, retained content during refresh and generation-checked retry. No Show/For, arbitrary fallback components, rich RPC errors or streaming SSR. A separate nested-error example covers multiple static boundaries.", "B005, B052, B007", "", "", "tests/errored.mjs");
+    add("nested-loading", "ExampleNestedLoading", "Nested async readiness", "Async and streams",
+        "examples/async/NestedLoading.gsx", "/nested-loading",
+        "Outer and inner work starts together. The outer content can reveal with an inner fallback, or include an inner result that is already ready.",
+        "Nearest-boundary readiness in the bounded async-view profile. Four async signals, eight total boundaries; static fallbacks and one component child per boundary. Completed SSR resumes without refetch. No external async props, on/reset, Errored/Reveal or streaming SSR.", "B005, B004, B007", "", "", "tests/nested_loading.mjs");
+    add("branch-dependencies", "ExampleBranchDependencies", "Selected async dependencies", "Async and streams",
+        "examples/branch_dependencies/App.gsx", "/branch-dependencies",
+        "A tracked boolean chooses one async call. Inactive source changes do not fetch or restart the selected pending work.",
+        "One static owner and one conditional async signal, with source/constant selector and argument expressions. Branch switches retire old exclusive work and reject late completion; refresh targets only the selected branch. Completed SSR resumes without refetch. Nested/UI boundaries, memo/async selector inputs and a general dynamic graph remain unsupported; no implicit branch cache.", "B184, B006, B004", "", "examples/branch_dependencies", "tests/branch_dependencies_browser.mjs", "build/example-verification/branch-dependencies.json", "branch-dependencies", "wasm-browser");
+    add("independent-branches", "ExampleIndependentBranches", "Independent selected requests", "Async and streams",
+        "examples/branch_dependencies/Independent.gsx", "/independent-branches",
+        "Price and stock independently select an async request. Switching one selection cancels its obsolete request while the other keeps running.",
+        "Two conditional async signals in one static component, with synchronous source selectors and arguments. Inactive edits do not fetch; simultaneous changes publish coherently and completed SSR resumes without refetch. Nested selectors, UI boundaries and a general dynamic dependency graph remain unsupported.", "B006, B004", "", "examples/branch_dependencies", "tests/independent_branches.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("Independent.gsx");
+    entries[entries.len - 1].files[1] = gs::store("IndependentFunctions.gsx");
+    add("async-refresh", "ExampleAsyncRefresh", "Async refresh and retry", "Async and streams",
+        "examples/async/Refresh.gsx", "/refresh-async",
+        "Retry an async signal with unchanged inputs while retaining the last coherent view, including a zero-argument request.",
+        "Bounded fire-and-forget refresh(target) action under one page owner. Transitive dependent work is invalidated; unrelated work is retained. Returned refresh promises, general async UI boundaries and dynamic children remain unsupported.", "B004", "", "", "tests/refresh_async.mjs", "build/example-verification/async-refresh.json", "async-refresh", "wasm-host");
+    add("async-string-args", "ExampleAsyncStringArgs", "Text arguments through async work", "Async and streams",
+        "examples/async_string_args/Component.gsx", "/async-string-args",
+        "A text signal calls an async function that retains its owned UTF-8 argument across two independent requests.",
+        "Defined async functions and async-view owners support bounded text arguments. Completed native output resumes without refetch and refresh retains the previous view. External adapters and the standalone diagnostic entry remain integer-only.", "B219, B004", "", "examples/async_string_args", "tests/async_string_args_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("capabilities.goose");
+    add("async-checkbox", "ExampleAsyncCheckbox", "Checkbox-driven async reads", "Async and streams",
+        "examples/async_checkbox/Component.gsx", "/async-checkbox",
+        "A typed checked event updates a boolean source and starts its dependent async read.",
+        "The static async-view profile retains coherent source/result publication and resumes completed SSR without refetch. Checked payloads are strict booleans. Static select/radio controls have a separate example; keyed/collection async checkbox events remain outside this slice.", "B012", "", "examples/async_checkbox", "tests/application_features_browser.mjs", "build/example-verification/async-checkbox.json", "async-checkbox", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    add("async-choice", "ExampleAsyncChoice", "Select-driven async choices", "Async and streams",
+        "examples/async_choice/Choice.gsx", "/async-choice",
+        "A controlled string select and radio group update one source and its dependent async confirmation.",
+        "The bounded async-view profile uses a validated string value and resumes completed SSR without refetch. This slice covers static select/radio controls only; dynamic options, collections and richer async boundaries remain outside it.", "B012, B004", "", "examples/async_choice", "tests/application_features_browser.mjs", "build/example-verification/async-choice.json", "async-choice", "wasm-browser");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("Choice.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    add("async-functions", "ExampleAsyncFunctions", "Compiled async functions", "Async and streams",
+        "examples/async/Parallel.gsx", "/compiled-async",
+        "Ordinary async functions start independent requests and resume dependent computations through compiler-generated Goose frames.",
+        "First scalar async-function profile, compiled for native and Wasm. The extern declaration is a provisional capability-binding form; its ordinary-Goose adapter and the diagnostic host harness are separate. Async signals use the separate async-view example; richer values and local recovery are outside this example.", "B004, B003");
+    add("server-record-parameters", "ExampleServerRecordParameters", "Typed record server arguments", "Async and streams",
+        "examples/server_functions/RecordParametersComponent.gsx", "",
+        "Pass a shared flat record through a generated browser request and a server-only implementation.",
+        "Code-only source with a controlled generated serializer/decoder/dispatch/completion proof on native and Wasm. Flat integer, boolean and bounded UTF-8 fields use owned request storage. This entry does not provide a live HTTP preview; nested records, collections and rich error codecs are unsupported.", "B016, B009", "", "examples/server_functions", "tests/server_record_parameters.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("RecordParametersComponent.gsx");
+    entries[entries.len - 1].files[1] = gs::store("RecordParameters.gsx");
+    entries[entries.len - 1].files[2] = gs::store("RecordParametersServer.gsx");
+    add("async-dependencies", "ExampleAsyncDependencies", "Async dependency ordering", "Async and streams",
+        "examples/async_dependencies/Wrapped.gsx", "",
+        "A synchronous helper waits for its arguments while independent work continues; dependent pipelines advance without waiting for unrelated siblings.",
+        "Code-only examples with controlled native/Wasm execution checks, not a timed HTTP trace or interactive preview. Six standalone GSX programs and matching executable JavaScript files show helper arguments, pipelines, multi-argument joins, explicit await, selected branches and owned completion. Synchronous helpers receive resolved values; their bodies do not suspend at parameter reads.", "B256, B004", "", "examples/async_dependencies", "tests/async_dependencies.py");
+    entries[entries.len - 1].file_count = 12;
+    entries[entries.len - 1].files[0] = gs::store("Wrapped.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Pipeline.gsx");
+    entries[entries.len - 1].files[2] = gs::store("Arguments.gsx");
+    entries[entries.len - 1].files[3] = gs::store("Sequenced.gsx");
+    entries[entries.len - 1].files[4] = gs::store("Branch.gsx");
+    entries[entries.len - 1].files[5] = gs::store("Joined.gsx");
+    entries[entries.len - 1].files[6] = gs::store("Wrapped.js");
+    entries[entries.len - 1].files[7] = gs::store("Pipeline.js");
+    entries[entries.len - 1].files[8] = gs::store("Arguments.js");
+    entries[entries.len - 1].files[9] = gs::store("Sequenced.js");
+    entries[entries.len - 1].files[10] = gs::store("Branch.js");
+    entries[entries.len - 1].files[11] = gs::store("Joined.js");
+
+    add("tasks", "ExampleTasks", "Typed parallel tasks", "Async and streams",
+        "packages/runtime/tasks/job_model.goose", "/typed-tasks",
+        "The shared Goose job model starts independent work and handles typed outcomes, joins, failure and deadlines.",
+        "Runtime-library demo with explicit job state and host adapters. This is not compiler-generated async GSX. The preview also includes controls supplied by the demo harness.", "B003");
+    add("streams", "ExampleStreams", "Time and event streams", "Async and streams",
+        "packages/runtime/streams/demo.goose", "/streams",
+        "Explore interval, debounce, per-event delay, sampling, latest-value joins, bounded zip and latest-only work.",
+        "Ordinary Goose runtime-library demo with explicit wiring. Event occurrences differ from signal values; general Stream<T> and automatic GSX wiring are not implemented.", "B047, B048");
+    add("output", "ExampleOutput", "Progressive component output", "Async and streams",
+        "packages/runtime/output/demo.goose", "/regions",
+        "Owned producers publish early content, defer pending children and respect bounded output and I/O admission.",
+        "Runtime demo with handwritten producer frames. Output scopes are distinct from Goose memory regions; general compiled output producers and native streaming SSR are outside this example.", "B054, B004, B020");
+    add("server-functions", "ExampleServerFunctions", "Typed server functions", "Full-stack",
+        "examples/server_functions/Server.gsx", "/server-functions",
+        "One server-only function body becomes a native call during SSR and a generated typed POST reference in browser Wasm.",
+        "Public bounded prototype. Component.gsx calls these functions through async signals; Functions.gsx supplies shared composition and a separate native Goose capability adapter supplies controlled backend lookups. Zero to four i64/bool arguments and scalar/bounded string/flat record results are supported. The zero-argument application name runs once per owner and resumes without refetch; ID, multiplier and include-all signals drive the other results. No real database, auth integration, mutations, nested values or rich parameter codecs yet.", "B016, B004, B023");
+    add("async-records", "ExampleAsyncRecords", "Async records and strings", "Full-stack",
+        "examples/async_records/Component.gsx", "/async-records",
+        "An ordinary async signal receives a shared typed User record with Unicode text from a generated server call.",
+        "Bounded flat records (up to eight scalar fields) and owned UTF-8 strings (256 bytes). Shared declarations and wrappers are in Functions.gsx; native implementations are in Server.gsx. Completed SSR resumes without refetch. Collections, nested records, rich parameters/errors, database and auth integrations are outside this example.", "B009, B004, B016");
+    add("database-reads", "ExampleDatabaseReads", "SQLite server reads", "Extensions · Database",
+        "examples/database_reads/DatabaseReads.gsx", "/database-reads",
+        "Use a typed native SQLite lookup for server-rendered content and browser refresh through the same generated server function.",
+        "Bounded in-memory demo: one SQLite connection and two native jobs attached to the shared reactor loop. Completed SSR resumes without refetch; browser requests contain only the public ID and receive copied UTF-8/flat-record values. Missing rows are explicit data. No durable storage, pooling, migrations, authorization policy, write rollback or complete ORM.", "B180, B181, B182, B025, B016", "", "examples/database_reads", "tests/database_reads_browser.mjs", "build/example-verification/database-reads.json", "database-reads", "wasm-browser");
+    add("authenticated-reads", "ExampleAuthenticatedReads", "Authenticated async reads", "Extensions · Authentication",
+        "examples/auth_reads/AuthReads.gsx", "/auth-reads",
+        "Use trusted request identity in the same async reads during native SSR and browser refresh, including ordinary shared wrappers.",
+        "Bounded loopback proof. Sign in at /auth-app, then reload this example. Context is native-only and absent from public calls; direct and wrapped reads deliberately suspend. Personalized SSR is no-store and completed state resumes without refetch. No cross-tab identity synchronization, permission framework, production deployment or streaming SSR.", "B178, B173, B169, B016", "", "examples/auth_reads", "tests/context_reads_browser.mjs", "build/example-verification/auth-reads.json", "auth-reads", "wasm-browser");
+    add("auth-application", "ExampleAuthApplication", "Authenticated application", "Extensions · Authentication",
+        "examples/auth_app/AuthApp.gsx", "/auth-app",
+        "Enroll a local account, sign in through a generated action, read protected server data and sign out with reactive public session state.",
+        "Loopback HTTP developer-preview proof. Actual password verification runs on bounded native workers attached to the reactor. An HttpOnly development cookie holds the private ticket; browser state contains only public values. Personalized SSR is no-store and resume does not sign in. The protected action declares a native-only RequestContext supplied by generated dispatch. Login/signup/logout retain the provider adapter. Process-memory accounts, no email ownership verification or production TLS/proxy profile; the separate authenticated-read example covers request-owned async SSR.", "B169, B172, B177, B176, B168, B170", "", "examples/auth_app", "extensions/auth/tests/http_browser.mjs", "build/example-verification/auth-application.json", "auth-application", "wasm-browser");
+    add("email-password", "ExampleEmailPassword", "Native email and password", "Extensions · Authentication",
+        "extensions/auth/examples/email/EmailPassword.goose", "",
+        "Enroll a local account, verify its password with libsodium Argon2id on bounded workers, issue a session and sign out.",
+        "Real native credential verification in an ephemeral store. Demonstration credentials stay local; email inbox ownership is not verified. The same source runs during the documentation build and its verified output is shown. Goose owns account/task logic; a small C capability uses libsodium/libuv. The worker loop is standalone, not the HTTP reactor. There is no browser login, cookie/CSRF middleware, durable account database or production auth claim.", "B168, B171, B169, B170", "doc-auth-email-password", "extensions/auth/examples/email", "extensions/auth/check_email.py");
+    add("auth-sessions", "ExampleAuthSessions", "Typed native sessions", "Extensions · Authentication",
+        "extensions/auth/examples/Sessions.goose", "",
+        "Create, inspect, expire and revoke an opaque session after a trusted-identity fixture. Public user/session data is separate from native bearer tokens.",
+        "Native session foundation, not real sign-in. The example explicitly supplies an already-verified identity fixture and deterministic test times; no password, OAuth or passkey provider runs. Source tabs expose the actual model and server module; the documentation build executes this exact program and verifies stdout without displaying tokens. No HTTP authentication, cookie/CSRF middleware, persistent store or reactive login UI is supplied.", "B167, B168, B169, B170", "doc-auth-sessions", "extensions/auth", "extensions/auth/check.py");
+    add("i18n-variants", "ExampleI18nVariants", "Typed plural and select messages", "Extensions · Internationalization",
+        "extensions/i18n/examples/Variants.goose", "",
+        "Generate typed Goose calls for exact counts, English/Spanish integer plurals and string selects from one message contract.",
+        "Native and executed-Wasm library proof. This exact source runs during the documentation build; the displayed output is verified. Bounded ICU-style syntax, explicit locale and raw integer # substitution; no fractional/ordinal plurals, nested choices, general locale formatting or reactive GSX locale integration.", "B174, B164, B165, B166", "doc-i18n-variants", "extensions/i18n/examples", "extensions/i18n/check.py");
+    add("database-tasks", "ExampleDatabaseTasks", "Owned async database tasks", "Extensions · Database",
+        "extensions/db/async/AsyncSQLite.goose", "",
+        "Start bounded native SQLite work and receive owned typed results through the common task model.",
+        "Native-only package proof using generated SQL/schema metadata and libuv workers. The documentation build runs this actual program and verifies terminal output. Delivery cancellation does not roll back an already running write. General HTTP/GSX integration, durable application storage, migrations, pooling and a full query builder remain open.", "B175, B025, B162", "doc-database-tasks", "extensions/db/async", "extensions/db/check_async.py");
+    add("i18n-messages", "ExampleI18nGsx", "Reactive translated messages", "Extensions · Internationalization",
+        "examples/i18n_gsx/Component.gsx", "/demos/i18n",
+        "Switch locale and update plural messages with ordinary generated Goose function calls.",
+        "App owns a typed locale and count; MessagePanel receives readonly live props. Messages come from the same generated Goose package used by the native library examples. Native SSR, Wasm resumption and browser updates are checked. Text is bounded to 256 UTF-8 bytes; automatic locale negotiation, localized routing and general locale formatting are outside this slice.", "B229, B099", "", "", "tests/application_features_browser.mjs", "build/example-verification/i18n-gsx.json", "i18n-gsx", "wasm-browser");
+    add("i18n", "ExampleI18n", "Typed translated messages", "Extensions · Internationalization",
+        "extensions/i18n/examples/Messages.goose", "",
+        "Call generated Goose functions with typed locale, text and integer arguments. English and Spanish share one message contract.",
+        "Native/Wasm package proof. The website compiles and executes this exact source and shows its verified terminal output. The source tabs expose the actual declaration and locale catalogs. No browser UI preview, plural rules, locale-aware formatting, implicit locale context or reactive GSX integration is supplied.", "B163, B164, B165, B166", "doc-i18n-messages", "extensions/i18n", "extensions/i18n/check.py");
+    add("database", "ExampleDatabase", "Typed database queries", "Extensions · Database",
+        "extensions/db/smoke.goose", "",
+        "A native Goose example uses generated schema types, a checked predicate, a parameterized SQLite insert and a typed result projection.",
+        "Native-only package proof. Run python3 extensions/db/check.py to generate the API and execute this exact source with its SQLite adapter. The example prints typed sqlite proof passed. This explorer is source-only: there is no browser preview or linked native-output receipt. The adapter is synchronous, uses an in-memory database and is not connected to the HTTP reactor. General query composition and Gom integration are outside this example.", "B162, B025", "", "", "extensions/db/check.py");
+    add("bindings", "ExampleBindings", "Generated browser bindings", "Browser integration",
+        "bindings/examples/dom.goose", "",
+        "Ordinary Goose calls generated browser bindings using checked outcomes and scoped host handles.",
+        "Code only in this explorer. The raw SDK fixture executes in the dedicated bindings test harness, not a standalone site preview. It requires generated bindings and its host adapter.", "B080");
+    add("async-animation", "ExampleAsyncAnimation", "Async execution illustration", "Async and streams",
+        "website/routes/demos/async-execution.gsx", "/demos/async-execution",
+        "Follow a vertical component tree, named responses and a separate rendering cursor. Play, pause or step through the timeline.",
+        "Educational simulation authored in GSX. No real requests or timing claims. The optional slot/patch scene is a streaming-design illustration, not completed compiler-driven streaming SSR.", "B210", "", "website", "tests/async_animation.mjs");
+    entries[entries.len - 1].file_count = 5;
+    entries[entries.len - 1].files[4] = gs::store("routes/demos/async-execution.css");
+    entries[entries.len - 1].files[0] = gs::store("routes/demos/async-execution.gsx");
+    entries[entries.len - 1].files[1] = gs::store("site.css");
+    entries[entries.len - 1].files[2] = gs::store("visualizations/async-player.gsx");
+    entries[entries.len - 1].files[3] = gs::store("public/document-clock.js");
+    add("async-comparison", "ExampleAsyncComparison", "JavaScript and GSX concurrency", "Async and streams",
+        "examples/compilation/Requests.gsx", "",
+        "Compare sequential await, explicit Promise.all and automatic GSX async let scheduling using actual tested source files.",
+        "The JS cases use controlled deferred requests; the GSX function is compiled and executed by the native/Wasm dispatch fixture. Solid2 can also parallelize with eager memos; this is a language authoring comparison, not a speed claim.", "B211", "", "examples/compilation", "tests/compilation_requests.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("Requests.gsx");
+    entries[entries.len - 1].files[1] = gs::store("sequential.js");
+    entries[entries.len - 1].files[2] = gs::store("parallel.js");
+    add("compiler-output", "ExampleCompilerOutput", "From GSX to Goose", "Tooling",
+        "build/compilation/sync/project/src/App.gsx", "",
+        "Read a counter beside the actual generated Goose model and browser entry emitted from it.",
+        "Generated during the site build from the canonical counter. Native execution checks count3 and doubled6; generated source is not a separately maintained translation. Code-only compiler walkthrough.", "B208, B001", "", "build/compilation/sync/project", "scripts/check-compilation-examples.py");
+    add("async-dispatch", "ExampleAsyncDispatch", "How async requests start", "Tooling",
+        "build/compilation/async-static/project/src/App.gsx", "",
+        "Follow a parent, two Metric instances and a Profile from GSX to generated task setup and request dispatch before rendering.",
+        "Actual generated Goose and controlled execution traces. Ready inputs enable independent requests; dependent calls and branch decisions still wait. This static four-signal walkthrough is code-only, not a general streaming renderer.", "B208, B004, B007", "", "build/compilation/async-static/project", "scripts/check-compilation-examples.py");
+    add("development-reload", "ExampleDevelopmentReload", "Automatic development rebuilds", "Tooling",
+        "examples/development-reload/src/App.gsx", "",
+        "Keep a scalar counter while local component and imported-helper edits rebuild automatically.",
+        "Local CLI workflow: GANDR_DEV_STATE=1 enables rebuild coordination and the existing typed scalar browser replacement. Failed builds retain the previous backend and values; app.css uses its independent refresh path. The actual browser proof checks repeated edits, failures, repairs and one final click. Code-only here because editing and rebuilding requires a local Gandr process. Async, effects, keyed/rich state and backend-resource migration are outside this slice.", "B292, B120", "", "examples/development-reload", "tests/dev_coordinator_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("src/App.gsx");
+    entries[entries.len - 1].files[1] = gs::store("helpers/scales.goose");
+    entries[entries.len - 1].files[2] = gs::store("README.md");
+    add("formatting", "ExampleFormatting", "Formatting GSX", "Tooling",
+        "examples/formatting/Readable.gsx", "",
+        "The Goose-written gsxfmt tool and VS Code Format Document keep GSX markup and code readable without changing rendered text.",
+        "Code-only tooling example. Run scripts/gsxfmt on this actual file or use Format Document in a trusted VS Code workspace. Formatter checks verify token/text preservation, stable layout and equivalent generated native/Wasm application code; there is no browser formatter or live preview for this tool.", "B059");
+    add("documentation", "ExampleDocumentation", "Executable documentation", "Tooling",
+        "examples/documentation/Samples.goose", "",
+        "Fenced examples in these real Goose documentation comments are extracted, compiled and checked by the Goose-written documentation tool.",
+        "Code-only tooling example. Selected Markdown/comment sources and the site's shared snippet files are verified during the site build. Run cases can assert exact native output; GSX cases build native and Wasm artifacts. This does not execute every historical document or replace browser UI tests.", "B001");
+    add("diagnostics", "ExampleDiagnostics", "Structured compiler diagnostics", "Tooling",
+        "tests/diagnostics.py", "",
+        "The source-backed CLI checks show how agents can consume precise errors, supported repair hints and profile-aware compiler feedback.",
+        "Code-only tooling example. The test invokes gsxc with --diagnostics json and validates the actual format-1 output, locations, hints and quiet profile builds. It is not GSX syntax and does not claim an editor/LSP or complete semantic source provenance.", "B084");
+    add("async-cycles", "ExampleAsyncCycles", "Named async cycle diagnostics", "Tooling",
+        "tests/async_cycles.py", "",
+        "The actual CLI checks exercise named direct, mutual and helper call-cycle errors in the Goose-written async compiler.",
+        "Code-only Python test orchestration. The embedded GSX cases are the real compiler inputs; no browser UI applies. This covers static async call graphs, not runtime reactive cycles, deadlock freedom or complete scheduler safety.", "B051", "", "", "tests/async_cycles.py");
+    add("typed-frontmatter", "ExampleTypedMeta", "Typed Markdown metadata", "Content",
+        "examples/content/typed-meta.md", "/demos/typed-content",
+        "Pass required string, boolean and integer frontmatter into an ordinary typed GSX layout.",
+        "Actual native static content output from these two files. Missing or mismatched required fields fail during compilation. No runtime YAML parser, optional/default fields or rich nested metadata.", "B227, B098", "", "examples/content", "tests/typed_frontmatter.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("typed-meta.md");
+    entries[entries.len - 1].files[1] = gs::store("TypedMeta.gsx");
+    add("markdown", "ExampleMarkdown", "Markdown pages and layouts", "Tooling",
+        "docs/learn/routing.md", "/learn/routing",
+        "A real Markdown page supplies typed frontmatter and content to its matching GSX layout.",
+        "Native rendered preview of the exact authored source. Required string metadata and static layout slots work; general YAML, reactive/async children, automatic content catalogs and SSG export are outside this example. Use Source in the preview to inspect Markdown and its template.", "B098, B017, B011");
+
+    add("zero-arguments", "ExampleZeroArguments", "Async functions without arguments", "Tooling",
+        "examples/async/ZeroArguments.gsx", "",
+        "Zero-argument helpers and async calls compose with keyed I/O through the existing owned task frames.",
+        "Compiled native/Wasm parity fixture. The standalone diagnostic entry still takes one integer; internal calls and typed server functions accept zero arguments. The live server-functions example also shows a source-less async signal restored without refetch.", "B004, B016");
+
+    add("server-actions", "ExampleServerActions", "Explicit server actions", "DOM and forms",
+        "examples/actions/Component.gsx", "/server-actions",
+        "Edit local field signals, then explicitly submit a typed native backend write. isPending(response) follows the owned request; only the confirmed result updates the response.",
+        "One static component, up to four scalar action result targets and bounded integer/boolean/string arguments. The public demo stores preferences in process memory. No database durability, auth, optimistic updates, automatic retry or general async handlers.", "B157, B158, B159, B016, B014", "", "examples/actions", "tests/actions_browser.mjs", "build/example-verification/server-actions.json", "server-actions", "wasm-browser");
+    add("owned-text", "ExampleOwnedText", "Owned text signals", "Reactivity",
+        "examples/text/OwnedText.gsx", "/owned-text", "Writable text, a derived value and a live read-only string prop use ordinary signal reads and staged writes.",
+        "Bounded 256-byte UTF-8 values with canonical pointer-free storage. Equality, conditional selection and byte len are supported; general string operators and string collections remain open.", "B137, B009", "", "", "tests/text_browser.mjs", "build/example-verification/owned-text.json", "owned-text", "wasm-browser");
+    add("text-inputs", "ExampleTextInputs", "Text input and textarea", "DOM and forms",
+        "examples/text/TextInputs.gsx", "/text-inputs", "Bind value and use a typed onInput event. Equal values preserve selection, composition waits until it finishes, and text is checked before publication.",
+        "Static text/search inputs and textarea in this preview. Values are bounded to 256 UTF-8 bytes; overflow is rejected rather than truncated. Keyed/collection controls, other input types, general forms and preactivation event replay remain open.", "B138, B012", "", "", "tests/text_browser.mjs", "build/example-verification/text-inputs.json", "text-inputs", "wasm-browser");
+    add("server-loading", "ExampleServerLoading", "Loading server functions", "Async and streams",
+        "examples/server_boundaries/LoadingServer.gsx", "/server-loading",
+        "Independent server reads start together. Native SSR calls in process; browser refresh uses typed RPC and retains the previous coherent panel.",
+        "Completed-only SSR, static Loading scopes and scalar arguments/results in this teaching example. Source-backed server/shared files are included in the dashboard sample; no database, auth or streaming.", "B133, B005, B016", "", "", "tests/server_boundaries_browser.mjs", "build/example-verification/server-loading.json", "server-loading", "wasm-browser");
+    add("server-errored", "ExampleServerErrored", "Recovering server-function failures", "Async and streams",
+        "examples/server_boundaries/ErroredServer.gsx", "/server-errored",
+        "A native backend or browser RPC failure selects the safe Errored fallback; explicit scoped retry retains output and source repair recovers.",
+        "One static error scope. Failed retries renew reset authority; unrelated panels retain their DOM. No rich/domain error codec, nested errors, Show/For error pages, auth or streaming.", "B134, B052, B016", "", "", "tests/server_boundaries_browser.mjs", "build/example-verification/server-errored.json", "server-errored", "wasm-browser");
+    add("server-reveal", "ExampleServerReveal", "Reveal over server functions", "Async and streams",
+        "examples/server_boundaries/RevealServer.gsx", "/server-reveal",
+        "Eager server calls and handled failure output use the same Reveal ordering and ownership as local async functions.",
+        "Static sequential/together/natural policies are checked with the error in either slot. This preview resumes completed native SSR; first-pending ordering is native/Wasm-tested, not a pending-work browser handoff.", "B135, B005, B016", "", "", "tests/server_boundaries_browser.mjs", "build/example-verification/server-reveal.json", "server-reveal", "wasm-browser");
+    add_sample("filesystem-site", "ExampleFilesystemSite", "Filesystem website", "Applications",
+        "examples/apps/filesystem-site/build.goose", "",
+        "Build a complete website with Goose configuration, filesystem routes, nested layouts, typed Markdown, shared GSX and interactive counters.",
+        "Downloadable installed-CLI project. Source tabs show every authored file. Run gandr check, build or dev with this project directory. The seven-route native host, Markdown/layout chains and counter Wasm are executed in focused checks; this explorer is source-only and does not launch a second website inside its Preview tab. Synchronous GSX/Markdown layouts and one shared stylesheet are supported; dynamic routes, server functions and streaming are outside this sample.", "B082, B017", "", "examples/apps/filesystem-site", "tests/site_filesystem_browser.mjs");
+    entries[entries.len - 1].download = gs::store("/downloads/samples/filesystem-site-source.zip");
+    entries[entries.len - 1].file_count = 13;
+    entries[entries.len - 1].files[0] = gs::store("build.goose");
+    entries[entries.len - 1].files[1] = gs::store("routes/index.gsx");
+    entries[entries.len - 1].files[2] = gs::store("routes/about.gsx");
+    entries[entries.len - 1].files[3] = gs::store("routes/blog/(blog).gsx");
+    entries[entries.len - 1].files[4] = gs::store("routes/counter.gsx");
+    entries[entries.len - 1].files[5] = gs::store("components.gsx");
+    entries[entries.len - 1].files[6] = gs::store("app.css");
+    entries[entries.len - 1].files[7] = gs::store("README.md");
+    entries[entries.len - 1].files[8] = gs::store("routes/learn.gsx");
+    entries[entries.len - 1].files[9] = gs::store("routes/learn/(learn).gsx");
+    entries[entries.len - 1].files[10] = gs::store("routes/learn/counter.gsx");
+    entries[entries.len - 1].files[11] = gs::store("routes/learn/article.gsx");
+    entries[entries.len - 1].files[12] = gs::store("routes/learn/article/(article).md");
+    add_sample("dashboard", "ExampleDashboard", "Operations dashboard", "Applications",
+        "examples/apps/dashboard/App.gsx", "/apps/dashboard/",
+        "A complete native-SSR/browser-Wasm dashboard with concurrent server functions, retained refresh, safe error/retry and independent panels.",
+        "An editable metric lookup uses owned UTF-8 arguments, cancellable server RPC and stale-response guards. All authored application files, configuration, standalone native host and CSS are shown. Build inside a Gandr checkout; the deterministic HTTP service is not a database or authenticated production API. No persistence, mutations, streaming or pending resumption.", "B136, B140, B022, B001, B104", "", "examples/apps/dashboard", "tests/server_boundaries_browser.mjs", "build/example-verification/dashboard.json", "dashboard", "wasm-browser");
+    entries[entries.len - 1].download = gs::store("/downloads/samples/dashboard-source.zip");
+    add_sample("todo", "ExampleTodo", "Gandr Todo application", "Applications",
+        "examples/apps/todo/App.gsx", "/apps/todo/",
+        "A complete browser-persistent Todo application built from the experimental client collection profile.",
+        "Runnable client-only application. The Code view includes the actual App.gsx plus its helpers, configuration, build script, README and stylesheet. Persistence uses browser storage. The source archive builds inside a Gandr checkout using its Goose toolchain. There is no SSR, database, backend or general store claim.", "B009, B010, B013, B022", "", "examples/apps/todo");
+    entries[entries.len - 1].download = gs::store("/downloads/samples/todo-source.zip");
+}

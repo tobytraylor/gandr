@@ -1,0 +1,132 @@
+--- /home/toby/dev/toby/data/local-port-inventory.json
++++ /home/toby/dev/toby/data/local-port-inventory.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 2,
+-  "reviewedAt": "2026-12-01",
++  "reviewedAt": "2026-12-07",
+   "description": "Local development ports for project folders under ~/dev and ~/ideas. Configuration inventory, not a live listener scan or automatic allocation policy.",
+   "maintenance": "Edit this file as the single source of truth. Reserve ranges only with explicit project instructions/configuration, otherwise use null. Keep ports, purpose, sources and notes current; update reviewedAt after verification. Port 0 is not a fixed allocation. serverLaunch.status distinguishes configured launch commands from not-found. Empty ports with a configured launch means no pinned port was found; do not treat it as absence of a server.",
+   "projects": [
+@@ -997,6 +997,121 @@
+           }
+         ]
+       }
++    },
++    {
++      "project": "goose",
++      "path": "~/dev/goose",
++      "scope": "dev",
++      "reservedRange": {
++        "start": 5575,
++        "end": 5599
++      },
++      "ports": [
++        {
++          "port": 5575,
++          "purpose": "Goose+ native reactor, landing site and documentation",
++          "status": "configured"
++        },
++        {
++          "port": 5576,
++          "purpose": "Original Goose/Wasm prototype server",
++          "status": "configured"
++        },
++        {
++          "port": 5577,
++          "purpose": "Browser concurrency integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5578,
++          "purpose": "Binary resumption integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5579,
++          "purpose": "Reactive async integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5580,
++          "purpose": "Dependency graph integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5581,
++          "purpose": "Generated GSX component tests",
++          "status": "configured"
++        },
++        {
++          "port": 5582,
++          "purpose": "Solid-to-GSX example tests",
++          "status": "configured"
++        },
++        {
++          "port": 5583,
++          "purpose": "Native reactor integration/load tests",
++          "status": "configured"
++        },
++        {
++          "port": 5584,
++          "purpose": "Native reactor overload tests",
++          "status": "configured"
++        },
++        {
++          "port": 5585,
++          "purpose": "Native reactor shutdown tests",
++          "status": "configured"
++        },
++        {
++          "port": 5586,
++          "purpose": "Event-stream integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5587,
++          "purpose": "Typed-task integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5588,
++          "purpose": "Component output-stream integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5589,
++          "purpose": "Landing/docs site integration tests",
++          "status": "configured"
++        },
++        {
++          "port": 5590,
++          "purpose": "Documented alternate prototype preview",
++          "status": "documented"
++        }
++      ],
++      "sources": [
++        "AGENTS.md",
++        "ports.json",
++        "prototype/ports.goose",
++        "prototype/package.json",
++        "prototype/tests/ports.mjs",
++        "site/README.md"
++      ],
++      "note": "Goose+ reserves 5575\u20135599. Native development servers use strict configured ports; integration/load tests stay within the block instead of arbitrary ephemeral listeners. Replaces 8877/8765 development defaults and 18765\u201318775 test defaults. Historical listeners are not automatically stopped.",
++      "serverLaunch": {
++        "status": "configured",
++        "commands": [
++          {
++            "file": "prototype/package.json",
++            "script": "start:reactor",
++            "command": "npm run start:reactor --prefix prototype"
++          },
++          {
++            "file": "prototype/package.json",
++            "script": "start",
++            "command": "npm start --prefix prototype"
++          }
++        ]
++      }
+     }
+   ]
+ }

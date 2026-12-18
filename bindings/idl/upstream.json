@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/w3c/webref",
+  "revision": "1fba1bebc523233fce8c7228a6c6f7c03e42ebef",
+  "files": [
+    {
+      "file": "dom.idl",
+      "sourcePath": "ed/idl/dom.idl",
+      "url": "https://raw.githubusercontent.com/w3c/webref/1fba1bebc523233fce8c7228a6c6f7c03e42ebef/ed/idl/dom.idl",
+      "sha256": "9301a216367ddeb88d8503886a1ab9d6082128c1b24b2f0056bdb7ecc4d15ac2",
+      "gitBlob": "198be09917d97f7434422fae2f7429f6aa49aa64"
+    },
+    {
+      "file": "fetch.idl",
+      "sourcePath": "ed/idl/fetch.idl",
+      "url": "https://raw.githubusercontent.com/w3c/webref/1fba1bebc523233fce8c7228a6c6f7c03e42ebef/ed/idl/fetch.idl",
+      "sha256": "92a1f0f5273cd4244f1f4f25b445bc4dab995d93f00f17d1a6190c2f0f29635e",
+      "gitBlob": "29056f1bf0999657669accaf7544b53d0d464955"
+    },
+    {
+      "file": "LICENSE.webref",
+      "sourcePath": "LICENSE",
+      "url": "https://raw.githubusercontent.com/w3c/webref/1fba1bebc523233fce8c7228a6c6f7c03e42ebef/LICENSE",
+      "sha256": "0c858684c0cd758f3bc5198c1f5d5684aecbece0713a0e9b17d740ba5bf8db1a",
+      "gitBlob": "88ec2671afb8dbfe79694a0058f3aae5e40007b9"
+    }
+  ],
+  "notes": "Unmodified standard WebIDL extracts. browser.json selects a subset; union narrowing is explicit policy and never edits these inputs."
+}

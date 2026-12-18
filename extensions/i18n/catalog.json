@@ -1,0 +1,12 @@
+{
+  "baseLocale": "en",
+  "locales": ["en", "es"],
+  "messages": {
+    "ready": {},
+    "welcome": { "name": "string" },
+    "item_count": { "count": "i64" },
+    "summary": { "name": "string", "count": "i64" },
+    "inbox": { "count": "i64" },
+    "member_status": { "role": "string" }
+  }
+}

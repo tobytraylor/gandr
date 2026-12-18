@@ -1,0 +1,457 @@
+# Gandr ecosystem integration review
+
+Research review: December 10, 2026. This document asks what a full-stack
+Gandr developer preview must provide around the language, rather than proposing
+to reproduce the JavaScript ecosystem. The existing [Svelte tooling and add-on
+review](svelte-tooling-review.md) is the inventory of the official `sv add`
+catalog; this document turns the relevant lessons into integration priorities.
+It is not an adoption decision and it is not a claim that every JavaScript
+application uses any particular package.
+
+Gandr's constraints are important: Goose-native compilation, Goose-written
+compiler tooling, native and browser-Wasm targets, ordinary CSS, one canonical
+API where possible, and fast compiler feedback for people and LLMs. A package
+that is useful because it is TypeScript code is not automatically useful as a
+Gandr dependency. A useful integration may instead be a protocol, a standards
+contract, a native driver, a generated binding, a build adapter, or a source
+example.
+
+## Standing Goose library discovery and reuse direction
+
+Toby explicitly requests this workflow December 16, 2026: consult both
+directories whenever discussing, planning or implementing a capability. Reuse
+existing Goose work where it fits, including reconsidering equivalent Gandr
+implementations when those areas are revisited.
+
+- [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and its
+  [searchable directory](https://carabistouflette.github.io/awesome-goose/).
+- [Goose Index](https://github.com/safdafang/goose-index) and its
+  [searchable directory](https://safdafang.github.io/goose-index/).
+
+Treat the directories as discovery sources. Review candidate source/API,
+compiler pin, license, supported hosts, native dependencies and actual evidence
+before choosing reuse, adaptation or a first-party implementation. Record the
+reason with the feature. Distinguish the index's build observations from our
+own runtime qualification. Use current listings; earlier research is a starting
+point, not a permanent inventory.
+
+Consider existing implementations incrementally as related work is picked up;
+this direction does not start a wholesale replacement pass. Preserve existing
+contracts, provenance and the consumer toolchain requirements. The first
+concrete review is [native CLI prompts](cli-prompts.md): terminal/input
+libraries exist even though no complete questionnaire API was found.
+
+## Existing Gandr implementations with ecosystem overlap — December16
+
+Initial capability comparison, not a compatibility test or migration decision.
+Both directory inventories were consulted, and local source confirms the
+Gandr implementations below. Community projects are candidates for reducing
+owned infrastructure; none has been adopted by this review.
+
+| Gandr-owned area | Our source | Community candidates | Reuse boundary |
+| --- | --- | --- | --- |
+| Native HTTP transport, request handling and streaming delivery | packages/server/transport.c, packages/server/application.goose, packages/runtime/output/http.goose | [kaitk/goose-http](https://github.com/kaitk/goose-http) | Evaluate an HTTP-host adapter while preserving generated rendering/RPC, cancellation, disconnect draining and backpressure. Current upstream v0.7.0 requires Goose v2026.6; Gandr remains pinned to v2026.5. The repository website composition is under website/host and is not part of this reusable transport row. |
+| SQLite bindings and job admission | extensions/db/sqlite_adapter.c, extensions/db/async, extensions/db/reactor | [kaitk/goose-sqlite](https://github.com/kaitk/goose-sqlite), [jon-edward/goose-sqlite](https://github.com/jon-edward/goose-sqlite) | Existing SQLite packages overlap driver work. The schema-generated typed API and request/task integration are separate responsibilities; compare owned rows, connection lifecycle and cancellation before replacing anything. |
+| CLI, project creation, process execution and development polling | packages/cli/gandr.goose, packages/cli/gandr_exec.c, tools/site_build.goose | [Honk](https://github.com/carabistouflette/honk), [goose-process](https://github.com/carabistouflette/goose-process), [goose-watch](https://github.com/carabistouflette/goose-watch), [goose-argparse](https://github.com/carabistouflette/goose-argparse) | Generic process/flag/watcher components may simplify the CLI. Content-verified invalidation, Goose build configuration, generated native/Wasm outputs and state transfer remain Gandr contracts. Honk's project manager is not automatically a replacement for those build stages. |
+| Markdown parsing and content handling | packages/compiler/content.goose | [rekanalar/goose-markdown](https://github.com/rekanalar/goose-markdown) | Compare ordinary Markdown coverage. Gandr currently lowers content into its shared GSX AST with typed frontmatter, layouts and executable example directives; an HTML renderer alone does not replace that integration. |
+| UTF-8 validation and text operations | packages/runtime/tasks/owned_text.goose, packages/formatting/formatter.goose and related compiler helpers | [goose-text](https://github.com/carabistouflette/goose-text), [rekanalar/goose-unicode](https://github.com/rekanalar/goose-unicode) | Potential reusable primitive layer. Preserve context-specific control-byte restrictions, bounded owned text, serialized-state validation and browser-Wasm compatibility; broader Unicode APIs are not all needed by each caller. |
+
+### Community migration direction and ease ranking
+
+December16 follow-up: Toby requests migration of suitable shared infrastructure
+to community implementations so Gandr participates in the Goose ecosystem.
+This accepts the migration direction; preserve framework contracts while
+qualifying exact upstream libraries and pins. Compiler upgrades and wholesale
+replacement of the application build/configuration model are separate choices.
+No runtime migration has been performed by this review.
+
+Ease estimate: 1 is easiest, 5 hardest. These are relative engineering ratings,
+not measured durations or proof that a dependency is already compatible.
+
+| Order | Migration | Difficulty | Main work |
+| --- | --- | --- | --- |
+| 1 | UTF-8 primitives to goose-text | 1/5 | Replace narrow validators/decoders while retaining Gandr's length, tail-byte and display rules. Qualify native/Wasm execution and dependency distribution. A const-slice call typechecks with our pinned compiler. |
+| 2 | CLI option parsing to goose-argparse | 2/5 | Use the library for flags/values; preserve Gandr command dispatch, diagnostics and Goose configuration. It does not provide subcommands or required-option policy. Module typechecking passed; command behavior is not yet qualified. |
+| 3 | Development notifications to goose-watch | 3/5 | Maintain the watched source/import directory set, handle loss/overflow and retain content-hash validation/rescan. The current candidate is Linux-specific and nonrecursive, so events are hints rather than a replacement for dependency correctness. |
+| 4 | SQLite driver bindings to a community SQLite package | 3/5 initially, 4/5 with the complete async bridge | Adapt typed generated queries, owned result copies and error handling; preserve worker-thread connection ownership, nonblocking request handling and cancellation/draining. A synchronous demo migration alone does not finish the database integration. |
+| 5 | Process execution to goose-process | 4/5 | Convert appropriate shell commands to argv and preserve execution/streaming/error behavior. Upstream currently supervises direct children only; Gandr's build cleanup owns process groups. Preserve that contract through a qualified adapter or prepared upstream extension. |
+| 6 | General Markdown handling to goose-markdown | 4/5 | Preserve GSX AST/layout lowering, typed frontmatter, source positions and executable-example directives. The candidate's HTML rendering API does not directly replace compiler-integrated content handling. |
+| 7 | HTTP host/transport to goose-http | 5/5 | Preserve request-owned tasks, RPC/auth boundaries, deferred responses, disconnect handling, streaming slots/patches and backpressure. Current upstream requires Goose v2026.6; native/browser compiler compatibility and packaging need qualification first. |
+
+Honk remains a separate 5/5 architectural evaluation if used as the complete
+project/build manager. Reusing process, watch and argument packages does not
+require adopting its manifest, lockfile or command model. Preserve build.goose
+and the current consumer tooling contract unless a broader change is agreed.
+
+Toby's subsequent scope decision authorizes only UTF-8 (B297) and argument
+parsing (B298) now. SQLite bindings stay unchanged. Development watching (B301)
+and build subprocess execution (B302) join HTTP hosting (B299) and Markdown
+parsing (B300) as explicitly deferred post-launch reviews. The ranking above
+is historical research, not a queue authorizing those migrations.
+
+Development watching detects source edits and schedules rebuilds; it must retain
+dependency discovery, content validation and the last working application when
+a build fails. Process execution here means spawning and supervising compiler
+and build subprocesses, capturing their output/status and retiring their process
+groups. It does not mean replacing the application's async or HTTP event loop.
+
+Any missing shared functionality
+can be prepared as an upstream contribution instead of retaining a permanent
+private fork. External publication still requires its normal authorization.
+
+Pinned source/API review: build/research/community-migrations. Reviewed
+goose-text 2e0081bd24be3f0e913bd709a642e955c43f61cb, goose-argparse
+b1f7cfeeacedbfb934d64ab89036129303f73116, goose-process
+4cf1f13302ad5b42f3ca94f3c7a829c44b7ee60e and goose-watch
+db39c02739bc6e5301e1deedad0caba0e2f11188. initial-typechecks.json records
+the two passing typechecks and the preserved initial local-import-path mistake.
+No community package was installed into the framework or executed by this pass.
+
+Gandr already reuses libuv, SQLite, libsodium and upstream Goose JSON support.
+We did not implement new versions of those engines or cryptographic primitives.
+The GSX compiler, reactive graph/publication, async frames, resumable state,
+typed RPC schemas and GSX formatter remain framework-specific responsibilities
+even if community libraries supply more underlying infrastructure. General
+task-DAG libraries and desktop terminal/GUI widgets should not be treated as
+equivalent to those mechanisms or to HTML component libraries merely because
+their category names overlap.
+
+## Executive recommendation
+
+For the self-hosted developer preview, work in this order:
+
+1. **One project CLI and check contract (B082/B084/B106).** `gandr new`,
+   `build`, `dev`, `fmt`, `check`, `test` and `doctor` should produce stable,
+   source-located diagnostics and machine-readable results. Reuse `gsxfmt`,
+   executable docs and the existing native/Wasm/browser checks rather than
+   adding ESLint, Prettier and a JavaScript language server as competing
+   authorities.
+2. **Server boundary, sessions and authentication (B016/B083/B027).** Define
+   authenticated request context, cookies/session lifecycle, CSRF/origin rules,
+   authorization checks and failure handling. Support standards and an
+   external identity provider before embedding a TypeScript auth runtime.
+3. **A small SQL/database adapter plus migrations (B025/B016).** The first
+   complete app needs a real server database. Define a typed query/transaction
+   boundary, parameterized SQL, connection ownership, migration discovery and
+   secrets configuration; keep the driver server-only.
+4. **Forms and boundary validation (B012/B086/B084).** HTML forms should work
+   without Wasm where possible, with one shared schema/diagnostic model for
+   browser hints and authoritative server validation. Use JSON/standard-schema
+   or generated Goose validators at the boundary; do not make Zod a runtime
+   dependency.
+5. **Typed routing and data loading (B017/B098/B099).** Finish file routes,
+   named indexes/groups/layouts, params/search decoding, links/navigation and
+   route-scoped loading/error boundaries. TanStack Router is a design reference,
+   not a JavaScript dependency.
+6. **Accessible, unstyled component primitives (B086/B092/B093).** Supply a
+   small Goose component layer for dialog, menu, tabs, form controls and focus
+   behavior, backed by WAI-ARIA tests and ordinary CSS. Do not default to
+   Tailwind, Sass, CSS-in-JS or a React component runtime.
+7. **Static content/search and deployment profiles (B098/B100/B109/B027).**
+   Complete Markdown collections/frontmatter and static generation, then add a
+   build-time search index and explicit Cloudflare/server-Wasm/native manifests.
+   Keep search static and host capability differences visible.
+
+Payments, email, image processing, analytics, observability, i18n and a
+component workshop are valuable, but should be adapters or later milestones,
+not preview blockers. The current release proposal still requires choosing a
+database and auth integration; it does not select one here.
+
+## What the ecosystem is actually showing
+
+### Auth, sessions, OAuth and passkeys
+
+[Better Auth](https://better-auth.com/docs/introduction) is a framework-agnostic
+TypeScript authentication/authorization framework with account/session,
+rate-limiting, OAuth, organizations, 2FA and plugin features. Its
+[OAuth documentation](https://better-auth.com/docs/concepts/oauth) includes
+OAuth 2.0 and OpenID Connect, and its [passkey plugin](https://better-auth.com/docs/plugins/passkey)
+delegates the cryptographic ceremony to WebAuthn/FIDO2-compatible tooling.
+
+**Recommendation for discussion:** do not port Better Auth or write cryptography. The reusable
+contract is HTTP cookies/headers, OAuth/OIDC, WebAuthn, CSRF/origin checks,
+session storage and authorization policy. A first adapter could call an
+external Better Auth service or another OIDC provider, while a later native
+implementation uses audited libraries and the same wire contract. The server
+function boundary must never accidentally ship secrets or server-only code to
+Wasm. B083 should define session/auth context and security acceptance tests;
+B016 supplies the RPC boundary. Better Auth can be a documented integration
+example only after those contracts exist.
+
+Primary standards references: [OpenID Connect](https://openid.net/developers/how-connect-works/),
+[WebAuthn](https://www.w3.org/TR/webauthn-3/) and the [OWASP Authentication
+cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+
+### SQL, data access and migrations
+
+[Drizzle](https://orm.drizzle.team/docs/overview) is a TypeScript SQL-like
+data framework with schema, relational/SQL query APIs and opt-in tooling;
+its [migration guide](https://orm.drizzle.team/docs/migrations) explicitly
+supports database-first or code-first migration workflows. [Prisma's migration
+model](https://www.prisma.io/docs/orm/migrations/how-migrations-work) records a
+contract, plans changes, reviews generated operations and applies them with
+state/signature checks. These are useful workflow references, not portable
+Gandr libraries: their query builders, code generation and runtimes are
+TypeScript/Node-oriented.
+
+**Recommendation for discussion:** implement a small Goose-native server database boundary
+around parameterized SQL, transactions, typed rows and cancellation. Decide
+whether migration files are SQL-first or generated from a Goose schema, and
+make migration review/apply explicit. A C driver or a separate database
+service may be reused behind an adapter; browser Wasm must receive only the
+server-function result. Do not force users to install Node or adopt a JS ORM.
+
+### Forms and validation
+
+[Zod](https://zod.dev/) provides TypeScript-first runtime schemas with static
+type inference. [Valibot's schema model](https://valibot.dev/guides/schemas/)
+is modular, and its integration guide recommends the vendor-neutral
+[Standard Schema](https://valibot.dev/guides/integrate-valibot/) interface for
+libraries that should accept multiple validators. These are evidence that a
+shared runtime validation contract matters at untrusted boundaries, not a
+reason to duplicate JavaScript APIs.
+
+**Recommendation for discussion:** Goose types and compiler checks handle trusted internal
+values; generated validators handle HTTP/form/JSON boundaries and return
+source-located field errors. Consider JSON Schema or Standard Schema as an
+interchange format for external tools, but keep the canonical authoring API
+Goose-native. B012/B084 should specify coercion, unknown fields, async checks,
+error paths and server authority before a form library is declared complete.
+
+### Accessible UI and styling
+
+[Radix Primitives](https://www.radix-ui.com/primitives/docs/overview/introduction)
+demonstrates a low-level, unstyled, composable component model. Its
+[accessibility guidance](https://www.radix-ui.com/primitives/docs/overview/accessibility)
+covers WAI-ARIA semantics, keyboard navigation, screen-reader behavior and
+focus management. Stateful components expose data attributes for styling, and
+Radix explicitly keeps styling under the application’s control
+([styling guide](https://www.radix-ui.com/primitives/docs/guides/styling)).
+Svelte's [Bits UI](https://bits-ui.com/) is a comparable headless Svelte
+ecosystem reference; shadcn's [component docs](https://ui.shadcn.com/docs)
+are a reference for source-owned component customization, not a runtime to
+embed.
+
+**Recommendation for discussion:** build a small first-party Goose primitive set only after
+the DOM/event and ownership contracts are stable. Treat accessibility behavior
+and tests as the reusable asset; implement the output in GSX/Goose and use
+ordinary CSS, semantic classes, cascade and tokens. Do not generate long
+utility-class strings or add React/Svelte component runtimes. B086/B092/B093
+should select the first primitives and their conformance tests.
+
+### Routing, loading and server functions
+
+[TanStack Router](https://tanstack.com/router/latest/docs/overview) combines
+file/code routes, nested and pathless layouts, typed navigation, search-param
+validation, route context, loaders, parallel data loading and prefetching.
+Its [type-safety guide](https://tanstack.com/router/latest/docs/guide/type-safety)
+shows why route ancestry and a `from` context are needed for safe params and
+search state. Gandr's existing Solid-style named indexes, groups and layout
+design already points in this direction.
+
+[Leptos server functions](https://book.leptos.dev/server/25_server_functions.html)
+are a particularly relevant Wasm precedent: a server-only function becomes a
+server endpoint and a browser stub, with serializable arguments/results and
+explicit security caveats. Gandr's B016 server-function slice follows this
+general shape while keeping Goose's generated codecs and capability boundaries.
+SolidStart remains a high-level inspiration for full-stack Solid behavior; it
+does not change the recommendation to keep Gandr's router/compiler native.
+
+**Recommendation for discussion:** finish the route manifest and typed navigation contract,
+then add route-scoped load/error/cancellation ownership. Reuse HTTP and the
+existing generated RPC machinery; do not expose a second legacy resource API.
+
+### Content, search and static output
+
+[Pagefind](https://pagefind.app/docs/) runs after a static generator and writes
+a chunked static search bundle into the generated site; it has no search
+server. This directly matches B109's initial static-search direction and the
+existing content/SSG work. A native Goose implementation or a pinned binary
+adapter can index generated HTML, while a browser component loads only the
+needed chunks. It should not become a runtime database or require a server API.
+
+Svelte's official [`sv add`](https://svelte.dev/docs/cli/sv-add) catalog and
+the existing [Svelte tooling review](svelte-tooling-review.md) show the wider
+pattern: Markdown transforms, image processing, i18n, testing, formatting,
+devtools, adapters and Tailwind are installed as composable project changes.
+Gandr should retain the useful capability boundaries while using its own
+source-backed Markdown/GSX pipeline and build hooks.
+
+### Testing, diagnostics and editor workflow
+
+Official [Playwright guidance](https://playwright.dev/docs/best-practices)
+emphasizes locators, traces/reports and running only the needed browsers in CI;
+[Vitest](https://vitest.dev/guide/) and [ESLint](https://eslint.org/docs/latest/use/core-concepts/)
+are JavaScript-specific unit/lint ecosystems. [Prettier](https://prettier.io/docs/)
+is a general formatter. Gandr already has Goose-owned formatting, executable
+docs, compiler diagnostics, fixed-port browser tests and a VS Code TextMate
+grammar. The missing product is a single `gandr check` contract and structured
+diagnostic output, not four overlapping JS tools.
+
+The official Svelte model—[language tools](https://github.com/sveltejs/language-tools)
+and [Svelte for VS Code](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode)—
+is a useful completeness benchmark for semantic editor support. It is not a
+dependency plan. B084/B106 should decide diagnostics codes, JSON output,
+formatter ownership, editor protocol scope and agent repair guidance.
+
+## Integration policy
+
+Prefer the following order when a popular package is requested:
+
+1. standards and wire protocols (HTTP, SQL, OIDC, WebAuthn, JSON Schema);
+2. a mature native/C library or external service behind a narrow Goose adapter;
+3. generated Goose/browser bindings when the browser API is the real boundary;
+4. a Gandr-native implementation when the behavior is central and the API can
+   remain small and testable;
+5. a JavaScript package only for a clearly isolated build/dev tool, never as an
+   accidental server or browser runtime dependency.
+
+Every integration proposal should name its target (native, server Wasm,
+browser Wasm, build-time, or docs-only), serialization/error contract,
+secret/security boundary, versioning policy, reproducible test evidence and
+whether it is required for the preview. This avoids turning a list of popular
+packages into an unbounded compatibility promise.
+
+## Deferred candidates
+
+After the preview’s core app works, evaluate i18n (Svelte’s Paraglide model is
+an interesting compiler/tree-shaking reference), image transforms, email
+providers, payments, object storage, background jobs, observability/tracing,
+analytics, Storybook-like component workbenches and devtools. They should use
+provider protocols or host adapters and should not enlarge the core language.
+Cloudflare, server-Wasm and native deployment adapters remain B027 work;
+SvelteKit adapters are a reference for the shape of the problem, not a reason
+to copy Vite configuration.
+
+## Proposed backlog follow-ups (parent should record, not this document)
+
+- B106: turn this review into a bounded integration policy and compatibility
+  matrix; maintain the separate Svelte add-on inventory.
+- B084/B082: define one structured diagnostics/check/format/test CLI contract,
+  editor adapter and agent-oriented repair output.
+- B083/B016: define session/auth context, security checks and an OIDC/WebAuthn
+  adapter boundary before selecting Better Auth or another provider.
+- B025: choose SQL driver, schema/migration workflow and first database for the
+  ToDo reference app; keep ORM compatibility out of the initial promise.
+- B012/B086: define shared boundary validation and the first accessible Goose
+  primitives with WAI-ARIA/browser evidence.
+- B017/B099: complete typed route/search/navigation and route-scoped load/error
+  contracts using TanStack/Leptos as design references.
+- B109/B100/B098: build static search after generated HTML/Markdown output and
+  add content collection metadata without rendering every page.
+
+These are recommendations for discussion and batching. They do not authorize
+implementation or package installation.
+
+## Follow-up: c-orm candidate research
+
+Toby requests a dedicated B160 evaluation of
+[c-orm](https://github.com/SamuelMarks/c-orm) as a reusable C-facing database
+foundation. Its documented async callback path currently has synchronous fallback;
+source inspection must establish which operations block and how an adapter would
+fit the reactor/worker boundary. This is a research candidate, not an adopted
+ORM or a promise to recreate one. Compare binding effort, ownership, query binding,
+transactions and migrations with direct SQLite/libpq integration before selecting
+an architecture. The Svelte integration discussion and DB/auth priorities remain
+proposals pending Toby's decisions.
+
+
+## Auth follow-up — December 14
+
+Toby chooses Better Auth as the main API reference and native Goose sessions as
+the first foundation; login providers are the next decision. Better Auth is a
+strong self-hosted TypeScript reference, not a universal winner across every
+identity-provider/service category. Its stewardship of Auth.js supports the
+assessment of ecosystem momentum
+([announcement](https://better-auth.com/blog/authjs-joins-better-auth)). Typed
+user/session contracts and backend/provider separation are useful; a TypeScript
+runtime or Better Auth useSession client store is not adopted. Integrate through
+Gandr's existing async model when that work is implemented.
+
+B167's separate [packages/auth](../../extensions/auth/README.md) proof supplies native
+opaque session lifecycle and public model types. Identity is explicitly simulated
+before session creation; no sign-in provider, authenticated HTTP/RPC, cookie/CSRF
+handling or durable account system is implemented. B168–B170 finish those areas,
+while B083 remains open. Reuse maintained credential/OIDC/WebAuthn primitives or
+provider services rather than writing cryptography. The first slice uses Goose's
+existing OS CSPRNG interface and adds no external dependency.
+
+
+### December 14 — B171 native credential proof
+
+The optional auth package now verifies actual local email/password credentials
+before issuing its existing sessions. Goose owns account and canonical B003 task
+logic; libsodium supplies Argon2id through bounded libuv worker glue. This does
+not embed Better Auth/TypeScript or establish a hosted login flow. The native
+process-memory proof and verified source/output are separate from upcoming HTTP/
+cookie/reactive integration (B169), durable storage/security review (B170), and
+broader provider/account lifecycle (B168). See
+[provider contract](../../extensions/auth/providers/email/README.md).
+
+
+### December 14 — B172 local authenticated application
+
+The auth package now has an explicit loopback HTTP adapter, a GSX/Wasm form and
+a safe per-request SSR session projection. Native password work attaches to the
+reactor; scoped HttpOnly cookies select authoritative identity for protected
+reads and logout. The application dispatcher reuses generated action codecs;
+its private code-generation stubs fail closed. General typed request-context
+authoring without this explicit dispatch adapter is B173, not completed here.
+Production hosting, durable stores and permission policy remain B170/B169. See
+[local contract](auth-http.md).
+
+## Qualified community adoption — December16
+
+B297/B298 are now complete: goose-text supplies the shared UTF-8 validator in
+the compiler, formatter and owned-text runtime; goose-argparse supplies public
+CLI flags. Both are vendored unchanged at the reviewed pins with licenses and
+hashes in [third_party/dependencies.json](../../third_party/dependencies.json).
+Generated models use the same UTF-8 bodies; Gandr retains bounded state and
+command/argument policy. Installed consumer builds need no new tooling.
+
+Focused native/Wasm/ASan/UBSan, formatter, compiler diagnostics and CLI checks
+pass. A relocated bundle with no Python/Node on PATH passes both template
+workflows, static export and dependency-byte invalidation; six real
+Chromium/Firefox app observations pass. Evidence: build/community-adoption.
+This supersedes the earlier review-only status, not its historical ease ratings.
+SQLite stays unchanged; B299–B302 remain post-launch reviews. No full-suite,
+benchmark or main-site publication claim is made by this adoption.
+
+
+December17 website-build follow-up (B045/B326/B327): rechecked both community
+directories. The include planner reuses Gandr's existing Goose AST/module parser,
+SHA-256 and pinned goose-text dependency; it adds no alternative language parser.
+The website's bounded child-process orchestration uses Python's standard library.
+The earlier source/API review of goose-process remains relevant to B302, but its
+direct-child contract does not replace owned process-group cancellation here.
+Recommendation: reuse the existing parsing primitives and standard orchestration,
+keep the narrow website planner separate, and preserve the deferred community
+process migration rather than adding a new runtime dependency.
+
+December17 persistent-prerequisite follow-up: rechecked Awesome Goose and Goose
+Index before implementation. Reuse recommendation is the existing
+`scripts/gandr_build_cache.py`, extended with explicit checked directory outputs
+and a forced-run option, plus standard-library POSIX locking in website-only
+orchestration. No promising directory entry supplies the existing Gandr artifact/
+source-provenance contracts as a replacement. No new dependency or broad
+migration was introduced; goose-process remains the separately deferred B302
+review. Native/Wasm generic-cache checks,30 separate-process prerequisite checks
+and real website/browser reuse qualify this bounded adaptation.
+
+
+December17 B096/B325 review: consulted Awesome Goose and Goose Index. Reuse the
+existing Goose presentation lexer, compiler-captured source closure, checked
+example catalog and repository-relative Markdown link renderer. The source-view
+addition extends those contracts rather than introducing another parser or live
+filesystem resolver; documentation lint stays website-only contributor tooling.
+The prior goose-markdown source/API review remains B300 (post-launch); its HTML
+renderer does not replace executable fences, route mapping or this API registry.
+No new dependency or broad migration was selected.
+
+
+December18 shared-build measurement review: consulted Awesome Goose and Goose
+Index again. Reuse existing native GANDR_TRACE_BUILD phases, compiled CLI/cache
+contracts and standard-library subprocess/monotonic timing in contributor-only
+profiling. This introduces no consumer dependency or replacement library; the
+separately reviewed community watcher/process APIs remain B301/B302 follow-ups.
+Directory listings alone are not treated as API compatibility evidence.

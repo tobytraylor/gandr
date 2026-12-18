@@ -1,0 +1,19 @@
+namespace __SERVER_NAMESPACE__;
+import std;
+import base64;
+import __MODEL_NAMESPACE__;
+import __OWNER_NAMESPACE__;
+import auth_app_support;
+import auth_http;
+import async_tasks;
+namespace model = __MODEL_NAMESPACE__; namespace view = __OWNER_NAMESPACE__; namespace q = async_tasks;
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
+var wasm: u8[>..] = [];
+fn load_assets() { assert(read_file("build/public/auth-app.wasm", wasm)); }
+fn handle(id: i64, port: i32, path: const u8[:]) -> bool {
+    if path == "/auth-app.wasm" { r_reply_type(id, 200, 3, wasm); return true; }
+    if path != "/auth-app" { return false; }
+    var state: __MODEL_NAMESPACE__::State[1] = [__MODEL_NAMESPACE__::initial()]; state[0].v2 = auth_http::user_id(id); assert(__MODEL_NAMESPACE__::valid(state[0])); var out: u8[>..] = [];
+    out.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Authenticated request</title><link rel=\"stylesheet\" href=\"/customer.css\"></head><body><main><header><span id=\"solid-boot\">Server rendered</span></header><div id=\"solid-view\">");
+    __MODEL_NAMESPACE__::html(out, state[0]); out.append("</div><p>Identity comes from the verified server cookie. The private ticket stays in an HttpOnly development cookie. The password starts empty on SSR.</p></main><script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/auth-app.wasm\">"); base64::encode(out, bytes_of(state)); out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script></body></html>"); r_reply_type(id, 200, 1, out); return true;
+}

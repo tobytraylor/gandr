@@ -1,0 +1,608 @@
+{
+  "schema": 1,
+  "id": "20261208T223134Z-276e6fc6",
+  "startedAt": "2026-12-08T22:31:34.465989+00:00",
+  "status": "failed",
+  "mode": "cpu",
+  "launchMode": "headless",
+  "upstreamRevision": "c821254606a2450de0d90f5c95042ab4ab862e0b",
+  "runner": "puppeteer",
+  "frameworks": [
+    "keyed/goose-plus",
+    "keyed/vanillajs"
+  ],
+  "cases": [
+    "01_run1k",
+    "02_replace1k",
+    "03_update10th1k_x16",
+    "04_select1k",
+    "05_swap1k",
+    "06_remove-one-1k",
+    "07_create10k",
+    "08_create1k-after1k_x2",
+    "09_clear1k_x8"
+  ],
+  "count": 3,
+  "sourceHashes": {
+    "compiler/collections.goose": "3ff2ed422b0db5efefe5b339068d7674799957eb02ed3b508b63a164c4a2ca22",
+    "compiler/common.goose": "b8dfb88326bc9908734b9eeb6695b11064ae7bcded5eb41810de63583835db0d",
+    "compiler/emit.goose": "a4c829f7f105cc2a520581299fea0014317e647b9b044e3d3c355244921c9d39",
+    "compiler/gsxc.goose": "7dd40837bb418d3062d984d770420c9a48a4938b09e1c09ec96db9f9feac129f",
+    "compiler/head.goose": "22eaed0f9cfb5ae3349721f3527150a22e364ba33f4d697cc8faedbbe7336449",
+    "compiler/keyed_emit.goose": "de9b6b3f885eae5eca006a473d91c7225ebf4f33dcf85a0e5f975983f917c7c4",
+    "compiler/lower.goose": "0853a32de78724c68aaa339c78d6520d5ba83236109d3f2ebd729f287f99179b",
+    "compiler/parser.goose": "c5fbe20d210265da7c5880f919d690f566888368151c0f8fbfb6c5d28e02ebd2",
+    "compiler/routes.goose": "2cae6188cbe16d0cd8889c2aa2dcdced2e2ebd99db76549c15d414a2ab9907a3",
+    "compiler/sha256.goose": "674725a007450086b07365f157f9e38b7ff34e575bcc7cf8ff9cda3bb31d5eb8",
+    "benchmarks/js-framework/App.gsx": "4e8edf4ef56b09f01c623305e10c0a3a0b9631968e0cc671c48fcde9e9b7c356",
+    "benchmarks/js-framework/LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "benchmarks/js-framework/data.goose": "c33f339a9c30b467e6e4c883bf90cfb81e3a7672bf07c709e11d8c3f304572b4",
+    "benchmarks/js-framework/upstream.json": "a9911abec87d300c7ad7585d2c5d87b03b1297ad0ef0bb535de1625700d6b7fe",
+    "benchmarks/js-framework/upstream.patch": "37125af608c6a8520dfecef5545ef5f270b77ffa3f9543e03201ca7989cef21f",
+    "scripts/gsxc": "1667f7c999ad313b0e706110688828da29cf692e92135450416c4a037d4dbfeb",
+    "scripts/build-framework-benchmark.py": "04521336d8e2493ec3178d66647bc45e363bba9b2f7d931aa443160dee2c6838",
+    "scripts/run-framework-benchmark.py": "0c6ac13d850f1ac3e1d71242c962f2cc2c1570f33fdc8667ffde028a60b449c6",
+    "prototype/collections/collections_runtime.goose": "1dd056f1a038516ac3ac4b4edc460b291f2694c63d58608666efdf48637264bb",
+    "prototype/public/collection-bridge.js": "b71fe99f9f3a294789a3aca6a1257efd80a35be73b0d2221904ae00a28d5a878"
+  },
+  "browser": {
+    "version": "Google Chrome for Testing 149.0.7827.55",
+    "binary": "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+    "sha256": "2d18db9d8608b052b6a552ee00ec1e830f93692e928b65ecc67d693bd33fe801"
+  },
+  "system": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "logicalCPUs": 32,
+    "cpuInfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: Intel(R) Core(TM) i9-14900HX\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2419.199\ncache size\t: 36864 KB\nphysical id\t: 0\nsiblings\t: 32\ncore id\t\t: 0\ncpu cores\t: 16\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni vnmi umip waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities\nvmx flags\t: vnmi invvpid ept_x_only ept_ad ept_1gb tsc_offset vtpr ept vpid unrestricted_guest ept_mode_based_exec tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed eibrs_pbrsb rfds bhi\nbogomips\t: 4838.39\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:",
+    "memoryInfo": [
+      "MemTotal:       20476028 kB",
+      "MemFree:         7740412 kB",
+      "MemAvailable:    8915276 kB"
+    ],
+    "governors": {},
+    "loadAverage": [
+      0.18017578125,
+      0.1708984375,
+      0.1240234375
+    ],
+    "isolation": "Shared development machine; no CPU pinning/power control or display isolation."
+  },
+  "toolchain": {
+    "node": "v24.11.0",
+    "nativeGoose": "5b70aa8b6304ce4625af89f3038a5b1e85007dd284de13238ae2bae6d1d48b59",
+    "wasmGoose": "a5f2ad7bdf460773933c70815f5b98fab2964ed9d775adfa6685e602ed21ede7"
+  },
+  "ports": {
+    "server": 5591,
+    "chrome": 5592,
+    "driver": 5593
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/isKeyed.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/vanillajs",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261208T223134Z-276e6fc6"
+    },
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/benchmarkRunner.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/vanillajs",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless",
+        "--runner",
+        "puppeteer",
+        "--count",
+        "3",
+        "--benchmark",
+        "01_run1k",
+        "02_replace1k",
+        "03_update10th1k_x16",
+        "04_select1k",
+        "05_swap1k",
+        "06_remove-one-1k",
+        "07_create10k",
+        "08_create1k-after1k_x2",
+        "09_clear1k_x8"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261208T223134Z-276e6fc6"
+    }
+  ],
+  "warnings": [
+    "Exploratory local data; not an upstream official result.",
+    "Headless Chrome; rendering trace checks still apply. Do not compare with unrelated headful/official-machine results."
+  ],
+  "failures": [
+    "benchmark.log exited 1"
+  ],
+  "build": {
+    "gsxSeconds": 0.017313994001597166,
+    "wasmSeconds": 0.017718755989335477,
+    "flags": [
+      "-O2",
+      "--wasm-max-pages",
+      "2048"
+    ],
+    "assets": {
+      "LICENSE.upstream": {
+        "bytes": 11358,
+        "gzipBytes": 3967,
+        "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+      },
+      "app.wasm": {
+        "bytes": 102752,
+        "gzipBytes": 30825,
+        "sha256": "f2d75d5c3e2dd2257ba08e7f6be8f8bdb0e419964008fe83fb680e1b08e2d18e"
+      },
+      "collection-bridge.js": {
+        "bytes": 4937,
+        "gzipBytes": 1786,
+        "sha256": "b71fe99f9f3a294789a3aca6a1257efd80a35be73b0d2221904ae00a28d5a878"
+      },
+      "index.html": {
+        "bytes": 237,
+        "gzipBytes": 187,
+        "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+      },
+      "main.js": {
+        "bytes": 214,
+        "gzipBytes": 153,
+        "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+      },
+      "package-lock.json": {
+        "bytes": 229,
+        "gzipBytes": 141,
+        "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+      },
+      "package.json": {
+        "bytes": 284,
+        "gzipBytes": 189,
+        "sha256": "d4790e64c8da9b26e2ba70572542dc55f0bf7915505f2c81f7aaa0ce5b942bd5"
+      },
+      "vendor/LICENSE": {
+        "bytes": 11358,
+        "gzipBytes": 3968,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "vendor/float.js": {
+        "bytes": 6154,
+        "gzipBytes": 2212,
+        "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+      },
+      "vendor/math.js": {
+        "bytes": 3786,
+        "gzipBytes": 1320,
+        "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+      },
+      "vendor/memory.js": {
+        "bytes": 6861,
+        "gzipBytes": 2008,
+        "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+      },
+      "vendor/runtime.js": {
+        "bytes": 1818,
+        "gzipBytes": 694,
+        "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+      },
+      "vendor/std.js": {
+        "bytes": 1614,
+        "gzipBytes": 536,
+        "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+      }
+    }
+  },
+  "frameworkMetadata": [
+    {
+      "type": "keyed",
+      "directory": "goose-plus",
+      "version": "0.0.1-prototype",
+      "frameworkVersionString": "goose-plus-v0.0.1-prototype-keyed",
+      "issues": [],
+      "language": "Goose / GSX",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "vanillajs",
+      "version": "",
+      "frameworkVersionString": "vanillajs-keyed",
+      "issues": [
+        772
+      ],
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    }
+  ],
+  "keyedChecks": "passed",
+  "finishedAt": "2026-12-08T22:34:44.773570+00:00",
+  "artifacts": {
+    "LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "logs/benchmark.log": {
+      "bytes": 162231,
+      "sha256": "433b00e9865cc440267898d5ad9334c5981ca0862ee1866f7569b8074057e90d"
+    },
+    "logs/isKeyed.log": {
+      "bytes": 1448,
+      "sha256": "813ccfdf50241cc0386ddaebcef4eabe953ac86a996f1a4bf6001e1d97131d31"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_01_run1k.json": {
+      "bytes": 483,
+      "sha256": "d4c5616ae6b9a42225ae8228d0784fb11f3d8a308ca98d6b9b7df6e4e1b9b848"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_02_replace1k.json": {
+      "bytes": 475,
+      "sha256": "248dcbb37927045caf11a987beb3e5d3d70b876e9ec2d0a52fc0b1907d355a10"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16.json": {
+      "bytes": 473,
+      "sha256": "9777963f66b3729c15b2f5a1c65b6f0850f0a5fc48f56e1567825c241c6b3746"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_04_select1k.json": {
+      "bytes": 583,
+      "sha256": "dae2aa31ec3cbf19876391f7008e954dc58732dbcb5170c4fa98d1e10359010f"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_05_swap1k.json": {
+      "bytes": 453,
+      "sha256": "5587d5ec92e58e4b60eee2b7ae8099d0aa37416ac0506c80b14e814e2898cbcb"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k.json": {
+      "bytes": 473,
+      "sha256": "c83054f8404ff4ab21f046ded79abc80a904ad39543e1d9027010c657ea6990d"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 502,
+      "sha256": "b8735b4ddda3722b9354537b5ab688caa3c668780e3871003ca70c0353ed0b99"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8.json": {
+      "bytes": 485,
+      "sha256": "29303a420cd0efe87127fd20a8ac09f9a0aee76754ae4643220a54fbec857502"
+    },
+    "results/vanillajs-keyed_01_run1k.json": {
+      "bytes": 460,
+      "sha256": "16941b277d9b0fb798c82dff901cbb78cd1cfaf93eabf098eb2dc3f27a83c5ab"
+    },
+    "results/vanillajs-keyed_02_replace1k.json": {
+      "bytes": 462,
+      "sha256": "6bf31e7c27f4fb53822dbc8a8688a820fd3b3670c3f527c5b9d56a37d3aa3d02"
+    },
+    "results/vanillajs-keyed_03_update10th1k_x16.json": {
+      "bytes": 456,
+      "sha256": "5f2c9c64d726ecae22060bb5670e027a65b65c3b3037fe472761520269236924"
+    },
+    "results/vanillajs-keyed_04_select1k.json": {
+      "bytes": 568,
+      "sha256": "dfc91aedb0e9a4105b0beb679fa00cac07ad9196f2959ace8123f9ee6df11ba7"
+    },
+    "results/vanillajs-keyed_05_swap1k.json": {
+      "bytes": 465,
+      "sha256": "1893db917c2d4ee87a89eb0445ac057f692e4848c440595747b7aeeb619384bf"
+    },
+    "results/vanillajs-keyed_06_remove-one-1k.json": {
+      "bytes": 466,
+      "sha256": "e0b2e6a5f4a1fd7835a00bd342906aa586e2534b5b4f96eaf309b86bd250f0eb"
+    },
+    "results/vanillajs-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 471,
+      "sha256": "b53bdcef720f0195a4827a68b3c19ae9fe7f3652ca3e630cd20b9d36846a95bf"
+    },
+    "results/vanillajs-keyed_09_clear1k_x8.json": {
+      "bytes": 452,
+      "sha256": "a306eb4fec5fad56a5a91a814fe3b2821a76ba4f41ddcb5fdb95983cfbe28c1c"
+    },
+    "server-package-lock.json": {
+      "bytes": 52129,
+      "sha256": "1550569ccb18d61851d1ad6412ca43d0f71c1cd9097ef40db3924ebb195b6179"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_01_run1k_0.json": {
+      "bytes": 1364633,
+      "sha256": "52adbf45a12dd6213c1bb197403e53c42d1d99c4ba911e08beb9e346725e8b19"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_01_run1k_1.json": {
+      "bytes": 1371980,
+      "sha256": "0e448413dd1bdb00ce2a7944056d9048f89e172db50df109310ed5145d2fefbf"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_01_run1k_2.json": {
+      "bytes": 1364663,
+      "sha256": "3081bd4028dfb2816c11e5ae9fe4ef3d9981a51464742675e38461089d134792"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_02_replace1k_0.json": {
+      "bytes": 1419766,
+      "sha256": "1b7ec5379a5a8f9a07d51328310c9c0190670fcbdb6e05d24622f91d02b208c6"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_02_replace1k_1.json": {
+      "bytes": 1431278,
+      "sha256": "67ec227c174bfff991d94994f429ca62e6b02ca00600325823968fe1fc8b0b1b"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_02_replace1k_2.json": {
+      "bytes": 1405925,
+      "sha256": "99cbf9d3224b52ffdacfcb9142df2793310694801ee74b4d1012b30ab73c2a0e"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 255780,
+      "sha256": "28abcb9c290bea9ec5793a3116a0594e4f4b43854f583c358e98ede4f878a7e3"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16_1.json": {
+      "bytes": 252163,
+      "sha256": "1f0b8b6c9fce68884be31ba89554b73035180c6bd707ad8049a7156dde97b844"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16_2.json": {
+      "bytes": 262178,
+      "sha256": "1c20a7c513c3c835b80cf40b144587fcd83384aee5a19cbdf50884c053abeaaf"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_0.json": {
+      "bytes": 263231,
+      "sha256": "ce5484e65adb99894ee95644c0de2ac2b5851dc4efc180f54194beeef4f51fb6"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_1.json": {
+      "bytes": 250512,
+      "sha256": "3b22b5515631d84bb724f098872be22c34a232ed4aee2a628be6083582f12abf"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_10.json": {
+      "bytes": 312049,
+      "sha256": "a3a4473ef8c2314626ad1d42336ee2cc9bd20994b0da8beee56dd69dfd0f83d1"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_11.json": {
+      "bytes": 272364,
+      "sha256": "98aa2fc2fa4c453391aeb3a6b322202ae7eb41769c33528c831f3ace52c035b1"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_12.json": {
+      "bytes": 262522,
+      "sha256": "7dabde4a7b9286801120b7b4668f0bf08a956ede7d1fdf32b5941eedf179d581"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_2.json": {
+      "bytes": 259233,
+      "sha256": "f8af24588ad0fac056219eac183b0e9cbeedbc24ef2e72bc87d7fa521a3ded6a"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_3.json": {
+      "bytes": 260001,
+      "sha256": "a33eb0a6e937df240646b094bd9ff6a1bd1b2b9e66ebf6e706583536558891ca"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_4.json": {
+      "bytes": 285142,
+      "sha256": "7f0378d1ca4667e8359e92b9d3dcdc72bf2ea5ba77a777943e9e3f3673820a06"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_5.json": {
+      "bytes": 261657,
+      "sha256": "06a8da11e6c698a51c7d95935a660cceac229c8170863cce6d4265132519c725"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_6.json": {
+      "bytes": 265941,
+      "sha256": "e4b185b29642ba9561fa9973ed37f3cad4026b3fd93ffae5334e23022accbe79"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_7.json": {
+      "bytes": 268959,
+      "sha256": "a82d301fbbeaceac261159ab2abbae7bcb2ef6ce3d59c4ad784d1e9c23868953"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_8.json": {
+      "bytes": 275295,
+      "sha256": "8e8e182457d15b9539dc054adc92c1d9f45242d7a13a2c56954082fbe77c000b"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_9.json": {
+      "bytes": 279005,
+      "sha256": "cbeb0a04cc14e00d9b096134779105823f6be84adecfdd7961c444a5c857b52c"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_05_swap1k_0.json": {
+      "bytes": 280735,
+      "sha256": "34c1b5534be8dfb4b5e2c0bcabda4a8a74a20ae02535f90a0f75f3be2f8eefd5"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_05_swap1k_1.json": {
+      "bytes": 263038,
+      "sha256": "2ba5b55d829d4aadf16a992cff28da71eeb725c0a783bcf997937b0247416bad"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_05_swap1k_2.json": {
+      "bytes": 263126,
+      "sha256": "06c6c8f4a272c93491462c5db4981b09adc3a2cf7e5fbb2ce929f0c7b85d3764"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k_0.json": {
+      "bytes": 291291,
+      "sha256": "9e28684022aefe899829939b116d7a679ebed2904609fed5a58cf61983e2d0f7"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k_1.json": {
+      "bytes": 288479,
+      "sha256": "bf1c617b5883b4e29b19cd43ff8c9f6b932c39b7c277e22ba88b27f162ed42bc"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k_2.json": {
+      "bytes": 275222,
+      "sha256": "76ea529b5c7d6a1921dc6ef091cb1fa7e715c1197152724c0fe3b573d1439e57"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_07_create10k_0.json": {
+      "bytes": 11694164,
+      "sha256": "182d316983642187181722e93da1584009452a05fbd75a1c445095594bc9ccf2"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_07_create10k_1.json": {
+      "bytes": 17848945,
+      "sha256": "3583a6430b90cf2f30625b63f5713c6d4b89d895abd484fa1ccb7c935d5b2b85"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 1462808,
+      "sha256": "d16a49c79e6feeb6535d56fdb7b84c73efd448525a79686cfb4ff6d88b831009"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2_1.json": {
+      "bytes": 1473585,
+      "sha256": "8962067a8b48d4f1906339f087f5b8d5294b7c5c4d4f9c1f8cea4f5795aad1b0"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2_2.json": {
+      "bytes": 1471680,
+      "sha256": "d9a81bf44c559a071f16eb2b5bf4ea132e6a868ecd04c15276f99a49b5b92172"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8_0.json": {
+      "bytes": 316005,
+      "sha256": "cdaa24a32349a4b198d55b300ce811d73ada182269f837a0738bfd54ed9eeb14"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8_1.json": {
+      "bytes": 323283,
+      "sha256": "8b8cc3b0e45ffdc868bafacac45b28d4ca5053de843d50f90c2be8759289c7b4"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8_2.json": {
+      "bytes": 314870,
+      "sha256": "9b0b6e1bfcebafce19de7e642e04b824097910ab5dbb237873be73b95c76d5f6"
+    },
+    "traces/vanillajs-keyed_01_run1k_0.json": {
+      "bytes": 280366,
+      "sha256": "8f48ee3459cdb5c91adc4cda639d02a17b84b1edd8f40b73c6701adcef5d7c83"
+    },
+    "traces/vanillajs-keyed_01_run1k_1.json": {
+      "bytes": 288238,
+      "sha256": "15a6f1cf14edd9d0b45523bcaef426943461c42e0d698240c5cec6923ea305f5"
+    },
+    "traces/vanillajs-keyed_01_run1k_2.json": {
+      "bytes": 282960,
+      "sha256": "ba3f27ee91d1b96b0a151a34c146d9ee840d23acae10a576d2765c1138ad59e2"
+    },
+    "traces/vanillajs-keyed_02_replace1k_0.json": {
+      "bytes": 321815,
+      "sha256": "00e8225d232b75f0921f350bc681d2433d3d29da2996438d2dc095355a557712"
+    },
+    "traces/vanillajs-keyed_02_replace1k_1.json": {
+      "bytes": 339142,
+      "sha256": "80e2bf9ca9db311026be34597ba69a49569eb550528fef3441805769df05fb58"
+    },
+    "traces/vanillajs-keyed_02_replace1k_2.json": {
+      "bytes": 331517,
+      "sha256": "1bf83ed9938a02c80cc51ed1a6f65f797f330f94e4dcb515d88ff2f58ce11850"
+    },
+    "traces/vanillajs-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 280767,
+      "sha256": "d8f76187c0bf97cd8c0e4b205480e0c4d477f6d1176909111bb4b14a012f806b"
+    },
+    "traces/vanillajs-keyed_03_update10th1k_x16_1.json": {
+      "bytes": 273022,
+      "sha256": "8ddb38746524203111a4b013dffc42d4cf79ce561202596ef9fe501cf6187801"
+    },
+    "traces/vanillajs-keyed_03_update10th1k_x16_2.json": {
+      "bytes": 289180,
+      "sha256": "b805639125d97bd764348b70cc3f3009c75319689cdaf95ef60366c26062f893"
+    },
+    "traces/vanillajs-keyed_04_select1k_0.json": {
+      "bytes": 280243,
+      "sha256": "04c78985d49625176d0743126398c54916aa1264e6995d70b0565bbd84fba06b"
+    },
+    "traces/vanillajs-keyed_04_select1k_1.json": {
+      "bytes": 301862,
+      "sha256": "de6d55269211dc4a610b2c6140cf485fef9bd50ec5982460bdd74fe50a978fdd"
+    },
+    "traces/vanillajs-keyed_04_select1k_10.json": {
+      "bytes": 291583,
+      "sha256": "05d3ad0a209e8648d71929338c2a5f722a019ab5a748160df5a121de08af81fa"
+    },
+    "traces/vanillajs-keyed_04_select1k_11.json": {
+      "bytes": 400985,
+      "sha256": "c1122f06aa785897803277f566cf6739d07244faeef4c54f2936f08c80c3a263"
+    },
+    "traces/vanillajs-keyed_04_select1k_12.json": {
+      "bytes": 534135,
+      "sha256": "5059fba6d6c8fb9a4c7114d45960420305d7e368c64426a06479cbe75b4dfb85"
+    },
+    "traces/vanillajs-keyed_04_select1k_2.json": {
+      "bytes": 295568,
+      "sha256": "a0e852acf2120500689ebf5d6af563ab3478fec28a824eefc39f09c6e2ba5510"
+    },
+    "traces/vanillajs-keyed_04_select1k_3.json": {
+      "bytes": 291498,
+      "sha256": "0a356c03438d144874a47fda0e7f1cb9acceaec08ca8825250c489455eda95ee"
+    },
+    "traces/vanillajs-keyed_04_select1k_4.json": {
+      "bytes": 285191,
+      "sha256": "3df14ac40ae8ec1b1edebc6668f5c6386db173cd56e982237f49cff6a057ed43"
+    },
+    "traces/vanillajs-keyed_04_select1k_5.json": {
+      "bytes": 289522,
+      "sha256": "fcc1a9e3c5920c29324e2b4a8ba3c670567573dfabe31d435850faf64dd05dc4"
+    },
+    "traces/vanillajs-keyed_04_select1k_6.json": {
+      "bytes": 304130,
+      "sha256": "e6b55fbd00c5e1a4e04bd86037223c3dc94af0a3fe76c6fa5a27ae06bb7015dd"
+    },
+    "traces/vanillajs-keyed_04_select1k_7.json": {
+      "bytes": 302213,
+      "sha256": "3a3bfb44625045291e9e00b1e502718dcff5ae138d4710b4851b466c09956708"
+    },
+    "traces/vanillajs-keyed_04_select1k_8.json": {
+      "bytes": 294590,
+      "sha256": "85ed0254f0a6723cf0cafd37fff4ae5b5c7d5eb79c57069791de93a53547d2eb"
+    },
+    "traces/vanillajs-keyed_04_select1k_9.json": {
+      "bytes": 291862,
+      "sha256": "b7d391b8c53a560aba9ced3156cf8339ec8fb0cb5697725b4e55aef5211c2914"
+    },
+    "traces/vanillajs-keyed_05_swap1k_0.json": {
+      "bytes": 286121,
+      "sha256": "4dd571f16d6b837fddc19cd63e6180a9745822c2d42a7e1992aba657358dce20"
+    },
+    "traces/vanillajs-keyed_05_swap1k_1.json": {
+      "bytes": 295533,
+      "sha256": "dd1d293235fc21e75c1bc0d2a0f3f77d463815e5c8e27adbb64d14e6da128b8f"
+    },
+    "traces/vanillajs-keyed_05_swap1k_2.json": {
+      "bytes": 279605,
+      "sha256": "267c1cfa68138431a7c5b3a7c0698832c9e2cc0d932d20e14ef833c689d9514b"
+    },
+    "traces/vanillajs-keyed_06_remove-one-1k_0.json": {
+      "bytes": 289478,
+      "sha256": "b16d7b7d1c78c27bf3124a9c1678e7cd8885804889dd93bf13a5d05e1d8e7ab5"
+    },
+    "traces/vanillajs-keyed_06_remove-one-1k_1.json": {
+      "bytes": 331513,
+      "sha256": "87c1fcdb384c2ff7dc6bc365003528c26f7109bfeb6f5f57224ddd6c7f00e66a"
+    },
+    "traces/vanillajs-keyed_06_remove-one-1k_2.json": {
+      "bytes": 327749,
+      "sha256": "6e3ec1d7e89aec6cceef31588bc31562f416713538547007f438e640631bb1b6"
+    },
+    "traces/vanillajs-keyed_07_create10k_0.json": {
+      "bytes": 546543,
+      "sha256": "b48e84762ad91cb40e00b980a6656d86f586ac6c71442c47c543b4e20491c9e7"
+    },
+    "traces/vanillajs-keyed_07_create10k_1.json": {
+      "bytes": 1194101,
+      "sha256": "a796b1ec9831e7f273e5484f8a82402edfb33d57dc7f50d7dc9b4c9f52b330a7"
+    },
+    "traces/vanillajs-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 373165,
+      "sha256": "c505bc62f52423fbae377e96a125b0312f19cf750b03121989dd176c151263d3"
+    },
+    "traces/vanillajs-keyed_08_create1k-after1k_x2_1.json": {
+      "bytes": 313708,
+      "sha256": "06504dc3a866fc27a445430e09e2972b65abb146413fa3a9f4151e6bb9add567"
+    },
+    "traces/vanillajs-keyed_08_create1k-after1k_x2_2.json": {
+      "bytes": 356800,
+      "sha256": "28907c6ef889f35ef2bfd7bc701949b47be8bd8366c6a9c935862e7d4d7db44b"
+    },
+    "traces/vanillajs-keyed_09_clear1k_x8_0.json": {
+      "bytes": 263533,
+      "sha256": "6b0c962e3aa92bac7bb5b241687c3a211f21325c3c966f75383c62597ba1771e"
+    },
+    "traces/vanillajs-keyed_09_clear1k_x8_1.json": {
+      "bytes": 263481,
+      "sha256": "06330a6004565fe807d33e67cfca1cbcde62ed22ca595fec961fabf4f8e08a93"
+    },
+    "traces/vanillajs-keyed_09_clear1k_x8_2.json": {
+      "bytes": 255612,
+      "sha256": "097be1fcbf6d74710fb194ea4eeb0bf0734784d0cd2e7c03a203cd3b33b21c42"
+    },
+    "upstream.patch": {
+      "bytes": 1798,
+      "sha256": "37125af608c6a8520dfecef5545ef5f270b77ffa3f9543e03201ca7989cef21f"
+    },
+    "webdriver-ts-package-lock.json": {
+      "bytes": 176174,
+      "sha256": "a6b63e4e96f84ee0ccddcb5c6f27da5b448d709ffaed70ea9856ee7cfd8d8bb5"
+    }
+  }
+}

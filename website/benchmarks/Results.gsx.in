@@ -1,0 +1,8 @@
+// Layout is authored here; the build embeds only validated run data.
+fn BenchmarkResults() {
+    return (
+        <div class="benchmark-history">
+            @@RUNS@@
+        </div>
+    );
+}

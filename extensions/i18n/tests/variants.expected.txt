@@ -1,0 +1,7 @@
+No messages
+Exactly one message
+-1 message
+2 messages
+1000000 mensajes (millón)
+Administrator
+Miembro

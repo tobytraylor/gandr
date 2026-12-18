@@ -1,0 +1,17 @@
+{
+  "name": "gandr-todo",
+  "profile": "collections",
+  "source": "App.gsx",
+  "support": "helpers.goose",
+  "namespace": "todo_model",
+  "output": "build/apps/todo",
+  "exampleFiles": [
+    "App.gsx",
+    "helpers.goose",
+    "app.json",
+    "build.py",
+    "README.md",
+    "style.css"
+  ],
+  "maxWasmPages": 2048
+}

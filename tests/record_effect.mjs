@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createSolid} from '../packages/browser/solid-bridge.js';
+const root=new URL('../build/record-effect/',import.meta.url),writes=[];
+const dom={querySelector(){return {textContent:'',setAttribute(){},removeAttribute(){},remove(){}};}};
+let app;
+app=await createSolid(new WebAssembly.Module(readFileSync(new URL('client.wasm',root))),readFileSync(new URL('state.bin',root)),{document:dom,writeStdout:b=>writes.push(new TextDecoder().decode(b))});
+assert(app.accepted); assert.equal(writes.join(''),'profile-age=37\n');
+let count=writes.length; app.exports.event(0); app.exports.flush(); assert.equal(writes.slice(count).join(''),'profile-age=38\n');
+count=writes.length; app.exports.event(1); app.exports.flush(); assert.equal(writes.length,count);
+app.exports.event(2); app.exports.flush(); assert.equal(writes.slice(count).join(''),'profile-age=38\n');
+app.dispose(); console.log('PASS flat-record effect runs after commit and suppresses semantically equal records');

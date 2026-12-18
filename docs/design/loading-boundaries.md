@@ -1,0 +1,142 @@
+# Loading boundaries
+
+B005's first slice adds first-readiness visibility to existing B003/B004
+component owners. It supplies no new fetch primitive or task scheduler.
+
+```gsx
+<Loading fallback={<p role="status">Loading details…</p>}>
+    <Panel input={input} />
+</Loading>
+```
+
+The child owns its async signals. Synchronous props may come from its parent.
+The compiler starts eligible child/sibling work eagerly, holds the child's
+initial content until all its bounded fields are ready and publishes its
+static fallback meanwhile. Revealing content retains the same child owner,
+generation and source state. Synchronous/zero-field children need no fallback.
+
+After first readiness, input changes and `refresh(result)` retain the last
+coherent content. Related writes and results publish together. Independent
+siblings and shell state can continue. Loading is not an error handler: a
+failed refresh retains ready content with the existing diagnostic outcome;
+first failure leaves fallback until its owner is removed/recreated. The
+already-supported explicit retry works for a visible ready async signal.
+
+## Conditional ownership
+
+A Show child may return Loading. Opening it publishes a ready shell/fallback
+and starts the child work. Closing it cancels exclusive tasks and removes the
+whole DOM range. Reopening creates a new generation, resets local state and
+first readiness, and rejects old results/events. Reveal itself does not create
+a new generation. Event dispatch, bindings and effects cannot target hidden
+content; the DOM range is placed before its first effect.
+
+The current slice accepts up to eight Loading boundaries, including nested scopes, each with
+exactly one component child and static intrinsic HTML as fallback. Child-owned
+async values can feed static descendants. Async values read from outside the
+boundary, reactive/component/async fallbacks, Show/For inside
+Loading, dynamic heads and `on`/reset controls are explicitly rejected. This
+conservative readiness scope includes all child fields, not only expressions
+currently read by the DOM. Bounds remain four async signals, 63 fields and 64
+reserved component instances per page. Each field belongs to its nearest Loading scope; nested fields do not hold the outer first reveal.
+
+## State and publication
+
+The generated owner retains canonical typed jobs, cancellation/draining and
+coherent lanes. Initial lanes separate the boundary fields from the shell.
+A new boundary's unfinished fields can remain held while its shell/fallback
+publishes; a ready boundary remains part of ordinary coherent refresh lanes.
+Hidden first reveals also check queued source dependencies before publication.
+The job-draining code services an earlier newly reusable slot before returning
+a later sibling's work, preserving its wakeup in both existing owner profiles.
+
+Manifest format 7, `async-view-loading-v1`, componentOwnership 3 and the
+`loading-boundaries-v1` schema marker distinguish the image contract. Metadata
+records range/branch/instance IDs, fields and dependencies. Loading range IDs
+follow Show range IDs; generated Goose selects replacement, while the existing
+browser bridge performs only mechanical range operations. Older non-Loading
+profiles retain formats 5/6.
+
+`renderable(state)` permits a well-formed fallback view. `valid(state)` requires
+every active field and active boundary's content to be complete. Native SSR
+still waits for completed data and only completed images can resume. Completed
+hidden/visible states resume without refetch or DOM rewrites. A pending fallback
+image cannot resume; this does not implement streaming SSR, socket transfer or
+a pending-work handoff. B020 remains separate.
+
+## Review and verification
+
+Source: [Loading.gsx](../../examples/async/Loading.gsx).
+Build: `python3 scripts/build-loading.py`.
+Focused checks: `npm test -- --loading-only`.
+Publication checks: `node tests/loading_browser.mjs` against the preview on 5575.
+The full suite and broad integration sweeps remain deferred for user review.
+Native ASan/UBSan uses disabled LeakSanitizer, with no leak-free claim.
+
+The [Learn guide](http://localhost:5575/docs/concepts/loading),
+[Reference](http://localhost:5575/docs/reference/loading) and
+[live example](http://localhost:5575/examples/loading) form one review increment.
+
+Solid's [Loading reference](https://docs.solidjs.com/reference/solid-js/components-jsx/loading/)
+and [2.0 migration guide](https://github.com/solidjs/solid/blob/main/documentation/solid-2.0/MIGRATION.md)
+were rechecked December 11. They inform first readiness and retained refresh;
+the prose and bounded Goose implementation here are Gandr's, not copied Solid
+implementation. `on`, `isPending`, Errored and Reveal are not
+implied by this slice.
+
+Focused review evidence: [source/artifact/test packet](../../results/batches/loading-20261212T043233Z/manifest.json).
+Twenty-three lifecycle cases pass on native/Wasm and under ASan/UBSan; 15 CLI
+checks, nine Wasm/resumption checks and 18 Chromium/Firefox publication checks
+pass. Existing conditional/static ownership checks also pass. The markup-valued
+fallback formatter correction has 30 native/sanitized checks and seven compiler
+equivalence profiles; editor checks pass. Full suite remains deferred.
+
+## Nested readiness
+
+[NestedLoading.gsx](../../examples/async/NestedLoading.gsx) is the actual compiled
+source for `/examples/nested-loading`. Outer and inner requests start eagerly,
+even while only the outer fallback exists. Outer fields belong to the outer
+scope; inner fields belong to the nearest inner scope. When outer work finishes
+first, it reveals its shell with the inner fallback. If the inner finishes first,
+its result is retained behind the outer fallback and appears directly when the
+outer reveals. No extra lifetime or refetch is created by either reveal.
+
+Event/binding/effect visibility requires every enclosing boundary to be visible.
+A hidden inner completion therefore produces no DOM writes or effects. Range
+materialization is tracked separately from logical readiness: an inner range
+does not exist until its ancestors' content is visible. Revealing the outer
+serializes its current subtree once; it does not issue a second inner placement.
+Zero-field synchronous wrappers reveal immediately. Scope membership is restored
+after lowering a nested child, including for later siblings.
+
+Initial publication lanes use disjoint nearest-scope field masks. Once ready,
+shared-source refresh still holds all related fields/results coherently. Show
+removal cancels both scopes; remount resets readiness and generations. Bounds,
+static fallback restrictions and native completed-only resumption still apply.
+
+Nested programs use manifest format 8, `async-view-loading-v2`, ownership 4 and
+the additional `nested-loading-v1` schema marker. Boundary metadata includes
+`parent` and the enclosing `ancestors` bitmask. Flat programs keep format 7;
+non-Loading programs keep formats 5/6. Images are not interchangeable.
+
+Focused checks: `python3 tests/nested_loading.py --sanitize`, followed by
+`node tests/nested_loading.mjs`. This adds 13 lifecycle cases on native/Wasm and
+ASan/UBSan, including three levels, zero-field wrappers, both completion orders,
+independent siblings, queued inputs, retained refresh and cancellation. Browser
+publication verifies materialized ranges and DOM-before-effects.
+
+Further B005 work remains partial: external async props, richer fallback
+ownership, on/reset/pending indicators and Errored/Reveal. B020 streaming is
+separate. Full suite remains deferred.
+
+Current nested/CSS review evidence: [source, artifacts and focused checks](../../results/batches/nested-loading-css-20261212T061942Z/manifest.json). Sixteen nested browser checks and four CSS Source checks pass in Chromium/Firefox; the existing 18 flat browser checks also pass.
+
+## B129–B132 composition extension
+
+The restrictions above describe the original increment. Direct Loading/Loading,
+Loading/Reveal, Loading/Errored and Errored/Reveal composition now follow
+[the checked composition contract](boundary-composition.md). A handled error
+counts as output only within its scope; unrelated data still gates readiness.
+One Errored per page, static membership, completed-only SSR and existing bounds
+remain. Nested errors, Show/For error pages, server-function errors and streaming
+are still unsupported. Error composition uses format 13 / ownership 9.

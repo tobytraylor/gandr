@@ -1,0 +1,3 @@
+Session active: true
+Expired session rejected
+Signed out: true

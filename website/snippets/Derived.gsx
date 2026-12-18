@@ -1,0 +1,1 @@
+signal total = price * quantity;

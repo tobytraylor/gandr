@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root = new URL('../', import.meta.url);
+const native = readFileSync(new URL('build/imported-record-calls/native.stdout', root), 'utf8');
+assert.equal((native.match(/foreign-call/g)||[]).length, 3, 'native helper call count');
+let output=''; const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('build/imported-record-calls/conformance.wasm',root)),{goose});
+memory.memory=instance.exports.memory; memory.reserve=instance.exports['goose.reserve']; instance.exports._start();
+assert.equal(output,native);
+assert.equal((output.match(/foreign-call/g)||[]).length, 3, 'Wasm helper call count');
+console.log('PASS imported record helper executes once per changed computation in native/Wasm');

@@ -1,0 +1,11 @@
+body > main { max-width: 76rem; }
+main { padding: 0; margin: 1.5rem auto; }
+main > h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 1rem; }
+main > section { display: block; margin-top: 1.25rem; padding: 1rem; }
+main section > header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+main [role="group"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+main article { min-height: 7rem; padding: .8rem; border: 1px solid #93bc9d; border-radius: .6rem; background: #e6f5eb; }
+main article:has([role="status"]) { border-color: #b8c0cd; background: #f0f2f5; }
+main article > p { margin: .5rem 0; }
+main h3 { margin: 0 0 .7rem; font-size: 1rem; }
+@media (max-width: 600px) { main [role="group"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

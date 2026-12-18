@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root = new URL('../', import.meta.url);
+const native = readFileSync(new URL('build/record-arguments/native.stdout', root), 'utf8');
+assert.match(native, /initial:.*>3<.*>true.*summary/s);
+assert.match(native, /increment:.*>4</s);
+assert.match(native, /zero:.*>1</s);
+assert.match(native, /repeat:.*>1</s);
+let output=''; const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('build/record-arguments/conformance.wasm',root)),{goose});
+memory.memory=instance.exports.memory; memory.reserve=instance.exports['goose.reserve']; instance.exports._start();
+assert.equal(output,native);
+console.log('PASS imported flat-record argument native/Wasm parity');

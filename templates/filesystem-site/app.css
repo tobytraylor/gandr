@@ -1,0 +1,32 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #202020;
+    background: #fafafa;
+}
+body {
+    max-width: 56rem;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+}
+button {
+    padding: 0.5rem 1rem;
+    font: inherit;
+    cursor: pointer;
+}
+.learn-shell > nav {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 1px solid #d4d4d4;
+    padding-bottom: 1rem;
+}
+.learn-shell article {
+    max-width: 44rem;
+}
+.eyebrow {
+    font-size: 0.8em;
+    font-weight: 700;
+    text-transform: uppercase;
+}

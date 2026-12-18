@@ -1,0 +1,26 @@
+# Authored source uses LF. Preserve pinned inputs and historical evidence bytes.
+* text=auto
+*.goose text eol=lf
+*.gsx text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.png binary
+*.svg text eol=lf
+*.wasm binary
+*.zip binary
+*.gz binary
+/results/** -text
+**/third_party/** -text
+/packages/browser/vendor/** -text
+/bindings/idl/** -text
+
+# Parser/formatter fixtures can deliberately contain CRLF or unusual bytes.
+/tests/fixtures/** -text

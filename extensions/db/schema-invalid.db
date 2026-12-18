@@ -1,0 +1,5 @@
+table users
+column id i64 primary
+column name json required
+column active bool required
+projection user_id_name id name

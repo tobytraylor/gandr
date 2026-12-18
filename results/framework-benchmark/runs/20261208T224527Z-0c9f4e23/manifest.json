@@ -1,0 +1,566 @@
+{
+  "schema": 1,
+  "id": "20261208T224527Z-0c9f4e23",
+  "startedAt": "2026-12-08T22:45:27.038339+00:00",
+  "status": "passed",
+  "mode": "cpu",
+  "launchMode": "headless",
+  "upstreamRevision": "c821254606a2450de0d90f5c95042ab4ab862e0b",
+  "runner": "puppeteer",
+  "frameworks": [
+    "keyed/goose-plus",
+    "keyed/vanillajs"
+  ],
+  "cases": [
+    "01_run1k",
+    "02_replace1k",
+    "03_update10th1k_x16",
+    "04_select1k",
+    "05_swap1k",
+    "06_remove-one-1k",
+    "07_create10k",
+    "08_create1k-after1k_x2",
+    "09_clear1k_x8"
+  ],
+  "count": 3,
+  "batching": false,
+  "cpuThrottling": "Upstream per-case factors enabled",
+  "browserViewport": [
+    1280,
+    800
+  ],
+  "cdpTransport": "pipe",
+  "sourceHashes": {
+    "compiler/collections.goose": "41afa7bb6f385a890c3aee2ea9856f7053534da77abd4b4eccf812b523c3c4b4",
+    "compiler/common.goose": "b8dfb88326bc9908734b9eeb6695b11064ae7bcded5eb41810de63583835db0d",
+    "compiler/emit.goose": "a4c829f7f105cc2a520581299fea0014317e647b9b044e3d3c355244921c9d39",
+    "compiler/gsxc.goose": "7dd40837bb418d3062d984d770420c9a48a4938b09e1c09ec96db9f9feac129f",
+    "compiler/head.goose": "22eaed0f9cfb5ae3349721f3527150a22e364ba33f4d697cc8faedbbe7336449",
+    "compiler/keyed_emit.goose": "de9b6b3f885eae5eca006a473d91c7225ebf4f33dcf85a0e5f975983f917c7c4",
+    "compiler/lower.goose": "0853a32de78724c68aaa339c78d6520d5ba83236109d3f2ebd729f287f99179b",
+    "compiler/parser.goose": "c5fbe20d210265da7c5880f919d690f566888368151c0f8fbfb6c5d28e02ebd2",
+    "compiler/routes.goose": "2cae6188cbe16d0cd8889c2aa2dcdced2e2ebd99db76549c15d414a2ab9907a3",
+    "compiler/sha256.goose": "674725a007450086b07365f157f9e38b7ff34e575bcc7cf8ff9cda3bb31d5eb8",
+    "lib/router/routing.goose": "a5c6d5a6e720c11b6dd48265c49bc2f0371edd042c132d0e1b0befcedb45dac1",
+    "lib/syntax.goose": "a1358fe112e097e19c03f8ac44d21ea31e1e1d600d2443b3dd9888ac4490e5a6",
+    "benchmarks/js-framework/App.gsx": "4e8edf4ef56b09f01c623305e10c0a3a0b9631968e0cc671c48fcde9e9b7c356",
+    "benchmarks/js-framework/LICENSE.upstream": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "benchmarks/js-framework/data.goose": "c33f339a9c30b467e6e4c883bf90cfb81e3a7672bf07c709e11d8c3f304572b4",
+    "benchmarks/js-framework/upstream.json": "c0a549882acc103e757a66a2eaa52cd09c928c7d4eeb2eeb3fb17fc44e796a04",
+    "benchmarks/js-framework/upstream.patch": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666",
+    "scripts/gsxc": "1667f7c999ad313b0e706110688828da29cf692e92135450416c4a037d4dbfeb",
+    "scripts/build-framework-benchmark.py": "04521336d8e2493ec3178d66647bc45e363bba9b2f7d931aa443160dee2c6838",
+    "scripts/run-framework-benchmark.py": "833754e3096b4a78f0844f2e210898a93caa047b4fc83b495b863e8896557576",
+    "prototype/collections/collections_runtime.goose": "1dd056f1a038516ac3ac4b4edc460b291f2694c63d58608666efdf48637264bb",
+    "prototype/public/collection-bridge.js": "aa687f46ced438ac7108fcc3bdb4e8e4f4a53cde4c1c27351915469d2439e936"
+  },
+  "browser": {
+    "version": "Google Chrome for Testing 149.0.7827.55",
+    "binary": "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+    "sha256": "2d18db9d8608b052b6a552ee00ec1e830f93692e928b65ecc67d693bd33fe801"
+  },
+  "system": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "logicalCPUs": 32,
+    "cpuInfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: Intel(R) Core(TM) i9-14900HX\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2419.199\ncache size\t: 36864 KB\nphysical id\t: 0\nsiblings\t: 32\ncore id\t\t: 0\ncpu cores\t: 16\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni vnmi umip waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities\nvmx flags\t: vnmi invvpid ept_x_only ept_ad ept_1gb tsc_offset vtpr ept vpid unrestricted_guest ept_mode_based_exec tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed eibrs_pbrsb rfds bhi\nbogomips\t: 4838.39\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:",
+    "memoryInfo": [
+      "MemTotal:       20476028 kB",
+      "MemFree:         7597788 kB",
+      "MemAvailable:    9490800 kB"
+    ],
+    "governors": {},
+    "loadAverage": [
+      0.67529296875,
+      0.7265625,
+      0.4951171875
+    ],
+    "isolation": "Shared development machine; no CPU pinning/power control or display isolation."
+  },
+  "toolchain": {
+    "node": "v24.11.0",
+    "nativeGooseVersion": "v2026.5",
+    "wasmGooseVersion": "v2026.5-2",
+    "nativeGoose": "5b70aa8b6304ce4625af89f3038a5b1e85007dd284de13238ae2bae6d1d48b59",
+    "wasmGoose": "a5f2ad7bdf460773933c70815f5b98fab2964ed9d775adfa6685e602ed21ede7",
+    "wasmStdlibSha256": "e57ce78f293945b0e41b2ed3d6e3b43c80cfd31f396f6f915309ada500d47fa7"
+  },
+  "ports": {
+    "server": 5591,
+    "chrome": 5592,
+    "driver": 5593
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/isKeyed.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/vanillajs",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261208T224527Z-0c9f4e23"
+    },
+    {
+      "argv": [
+        "node",
+        "/home/toby/dev/goose/.tools/js-framework-benchmark/webdriver-ts/dist/benchmarkRunner.js",
+        "--framework",
+        "keyed/goose-plus",
+        "keyed/vanillajs",
+        "--chromeBinary",
+        "/home/toby/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
+        "--headless",
+        "--runner",
+        "puppeteer",
+        "--count",
+        "3",
+        "--benchmark",
+        "01_run1k",
+        "02_replace1k",
+        "03_update10th1k_x16",
+        "04_select1k",
+        "05_swap1k",
+        "06_remove-one-1k",
+        "07_create10k",
+        "08_create1k-after1k_x2",
+        "09_clear1k_x8"
+      ],
+      "cwd": "/home/toby/dev/goose/results/framework-benchmark/runs/20261208T224527Z-0c9f4e23"
+    }
+  ],
+  "warnings": [
+    "Exploratory local data; not an upstream official result.",
+    "Headless Chrome; rendering trace checks still apply. Do not compare with unrelated headful/official-machine results."
+  ],
+  "failures": [],
+  "build": {
+    "gsxSeconds": 0.010572958970442414,
+    "wasmSeconds": 0.008739241980947554,
+    "flags": [
+      "-O2",
+      "--wasm-max-pages",
+      "2048"
+    ],
+    "assets": {
+      "LICENSE.upstream": {
+        "bytes": 11358,
+        "gzipBytes": 3967,
+        "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+      },
+      "app.wasm": {
+        "bytes": 102810,
+        "gzipBytes": 30835,
+        "sha256": "092392314750efb478d4eaf4a0ea77ef91df161ac93180fee76ff642dcc842fe"
+      },
+      "collection-bridge.js": {
+        "bytes": 5006,
+        "gzipBytes": 1806,
+        "sha256": "aa687f46ced438ac7108fcc3bdb4e8e4f4a53cde4c1c27351915469d2439e936"
+      },
+      "index.html": {
+        "bytes": 237,
+        "gzipBytes": 187,
+        "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+      },
+      "main.js": {
+        "bytes": 214,
+        "gzipBytes": 153,
+        "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+      },
+      "package-lock.json": {
+        "bytes": 229,
+        "gzipBytes": 141,
+        "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+      },
+      "package.json": {
+        "bytes": 284,
+        "gzipBytes": 189,
+        "sha256": "d4790e64c8da9b26e2ba70572542dc55f0bf7915505f2c81f7aaa0ce5b942bd5"
+      },
+      "vendor/LICENSE": {
+        "bytes": 11358,
+        "gzipBytes": 3968,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "vendor/float.js": {
+        "bytes": 6154,
+        "gzipBytes": 2212,
+        "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+      },
+      "vendor/math.js": {
+        "bytes": 3786,
+        "gzipBytes": 1320,
+        "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+      },
+      "vendor/memory.js": {
+        "bytes": 6861,
+        "gzipBytes": 2008,
+        "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+      },
+      "vendor/runtime.js": {
+        "bytes": 1818,
+        "gzipBytes": 694,
+        "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+      },
+      "vendor/std.js": {
+        "bytes": 1614,
+        "gzipBytes": 536,
+        "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+      }
+    }
+  },
+  "caseDefinitions": [
+    {
+      "id": "01_run1k",
+      "label": "create rows",
+      "warmupCount": 5,
+      "description": "creating 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "02_replace1k",
+      "label": "replace all rows",
+      "warmupCount": 5,
+      "description": "updating all 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "03_update10th1k_x16",
+      "label": "partial update",
+      "warmupCount": 3,
+      "description": "updating every 10th row for 1,000 row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "04_select1k",
+      "label": "select row",
+      "warmupCount": 5,
+      "description": "highlighting a selected row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": false,
+      "additionalNumberOfRuns": 10
+    },
+    {
+      "id": "05_swap1k",
+      "label": "swap rows",
+      "warmupCount": 5,
+      "description": "swap 2 rows for table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "06_remove-one-1k",
+      "label": "remove row",
+      "warmupCount": 5,
+      "description": "removing one row.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "07_create10k",
+      "label": "create many rows",
+      "warmupCount": 5,
+      "description": "creating 10,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "08_create1k-after1k_x2",
+      "label": "append rows to large table",
+      "warmupCount": 5,
+      "description": "appending 1,000 to a table of 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    },
+    {
+      "id": "09_clear1k_x8",
+      "label": "clear rows",
+      "warmupCount": 5,
+      "description": "clearing a table with 1,000 rows.",
+      "type": 0,
+      "allowBatching": true,
+      "layoutEventRequired": true,
+      "additionalNumberOfRuns": 0
+    }
+  ],
+  "frameworkMetadata": [
+    {
+      "type": "keyed",
+      "directory": "goose-plus",
+      "version": "0.0.1-prototype",
+      "frameworkVersionString": "goose-plus-v0.0.1-prototype-keyed",
+      "issues": [],
+      "language": "Goose / GSX",
+      "startLogicEventName": "click"
+    },
+    {
+      "type": "keyed",
+      "directory": "vanillajs",
+      "version": "",
+      "frameworkVersionString": "vanillajs-keyed",
+      "issues": [
+        772
+      ],
+      "language": "JavaScript",
+      "startLogicEventName": "click"
+    }
+  ],
+  "keyedChecks": "passed",
+  "finishedAt": "2026-12-08T22:48:48.532334+00:00",
+  "artifacts": {
+    "LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "collections-checks.json": {
+      "bytes": 1811,
+      "sha256": "4876a816b0a014ac4baee0ff6dfeb42232bf7af3e69b2a3fcb3e6593b95f07a1"
+    },
+    "entry/LICENSE.upstream": {
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "entry/app.wasm": {
+      "bytes": 102810,
+      "sha256": "092392314750efb478d4eaf4a0ea77ef91df161ac93180fee76ff642dcc842fe"
+    },
+    "entry/collection-bridge.js": {
+      "bytes": 5006,
+      "sha256": "aa687f46ced438ac7108fcc3bdb4e8e4f4a53cde4c1c27351915469d2439e936"
+    },
+    "entry/index.html": {
+      "bytes": 237,
+      "sha256": "79d1ac478d74d9e5ab623a53d168b1e293bbf0f15c2109c6c1218bec3c6a4108"
+    },
+    "entry/main.js": {
+      "bytes": 214,
+      "sha256": "fb572fdb2be57abc9ee4c223147ffc47c09cdb9715dab51781859086a8e6bf07"
+    },
+    "entry/package-lock.json": {
+      "bytes": 229,
+      "sha256": "3b488cc5d3e0b3345981481874254fda36499dd35ff20c9cb3f44ada29b8808d"
+    },
+    "entry/package.json": {
+      "bytes": 284,
+      "sha256": "d4790e64c8da9b26e2ba70572542dc55f0bf7915505f2c81f7aaa0ce5b942bd5"
+    },
+    "entry/vendor/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "entry/vendor/float.js": {
+      "bytes": 6154,
+      "sha256": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b"
+    },
+    "entry/vendor/math.js": {
+      "bytes": 3786,
+      "sha256": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198"
+    },
+    "entry/vendor/memory.js": {
+      "bytes": 6861,
+      "sha256": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9"
+    },
+    "entry/vendor/runtime.js": {
+      "bytes": 1818,
+      "sha256": "bf2293f4ebf50a2db0f7d1aa8cb759dd6fc7c898b2c616f9de1de12fe5453c1d"
+    },
+    "entry/vendor/std.js": {
+      "bytes": 1614,
+      "sha256": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59"
+    },
+    "logs/benchmark.log": {
+      "bytes": 140259,
+      "sha256": "5227911cbf1862228a39fa473af6696f1d770c2246398ee976814064c8726905"
+    },
+    "logs/isKeyed.log": {
+      "bytes": 1448,
+      "sha256": "813ccfdf50241cc0386ddaebcef4eabe953ac86a996f1a4bf6001e1d97131d31"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_01_run1k.json": {
+      "bytes": 465,
+      "sha256": "2632cbe11e0f0fb260b4304df74a42cec1012c847a37a7a1c52e532c2abd1284"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_02_replace1k.json": {
+      "bytes": 481,
+      "sha256": "7f372a974a70b13169834e8383b90e88b908cc99d7234096055d5eb85923cec2"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16.json": {
+      "bytes": 488,
+      "sha256": "30a9ec8906be927af593d34e80f027f625e9f37bd078f5d02e912efc8297f1aa"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_04_select1k.json": {
+      "bytes": 584,
+      "sha256": "ca31c065f0f0ed222c26a3d430eaeb653a3d88ff73f387750ba9824c453c768e"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_05_swap1k.json": {
+      "bytes": 468,
+      "sha256": "3620ae45ceb10784f5ff66b39664fd3ca905f5b7fa9462ff19be9a85d5fc1f08"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k.json": {
+      "bytes": 462,
+      "sha256": "f8f4f127cac9adca766b4efddc0479d1c1ebcc890486369d8a27a6ea829e1c7e"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_07_create10k.json": {
+      "bytes": 513,
+      "sha256": "33bc245007ff7b3218dcf0b410739093d326dc82728cb264508f686a6c4061ee"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 501,
+      "sha256": "7d5ac92e5325aac8d5f22001c7e5bfe62636402667d49316227485e8f7ae3439"
+    },
+    "results/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8.json": {
+      "bytes": 480,
+      "sha256": "c65b5cf5b4334a88090ff7916792a093bb7c78c9eed0bdcc26c576ff9525ad35"
+    },
+    "results/vanillajs-keyed_01_run1k.json": {
+      "bytes": 462,
+      "sha256": "d72ded16d655b6c25c5112272b98f233b24a134a9648ef990256ea70efe00a4a"
+    },
+    "results/vanillajs-keyed_02_replace1k.json": {
+      "bytes": 439,
+      "sha256": "5b1fb824a63f215e660679f51ffcb2ef7b3402f2f114af159defd44eb67a7e9c"
+    },
+    "results/vanillajs-keyed_03_update10th1k_x16.json": {
+      "bytes": 469,
+      "sha256": "71c7d1288233a68b9b45b02ff43bb5cd19fae99d540111fc96d4fef0ed008aca"
+    },
+    "results/vanillajs-keyed_04_select1k.json": {
+      "bytes": 559,
+      "sha256": "2e34f4db33b034542df2b9e531f25e71eecfccad79be10ce256fd677daf61475"
+    },
+    "results/vanillajs-keyed_05_swap1k.json": {
+      "bytes": 456,
+      "sha256": "7b47c8ee7e005965213b80a0a7d5724806134d8bce1a69d07a5268c13821524d"
+    },
+    "results/vanillajs-keyed_06_remove-one-1k.json": {
+      "bytes": 440,
+      "sha256": "81edc2523ff9526011d10a4de1d8eac1d3cb28fe11661f46d3db0e78896132a1"
+    },
+    "results/vanillajs-keyed_07_create10k.json": {
+      "bytes": 475,
+      "sha256": "e80c8feb9c323dd404296a0341526bc9ebe192061913aa80946285d37c2193ee"
+    },
+    "results/vanillajs-keyed_08_create1k-after1k_x2.json": {
+      "bytes": 477,
+      "sha256": "c45fb2988107d2d6e7ee28c57bad827995b876f4bcbc7a4d58cc124aed76913d"
+    },
+    "results/vanillajs-keyed_09_clear1k_x8.json": {
+      "bytes": 459,
+      "sha256": "7189c48507e8e3fa32a43cab68c9731314f0dfbd8444ca61bff56fb3ca1202ca"
+    },
+    "server-package-lock.json": {
+      "bytes": 52129,
+      "sha256": "1550569ccb18d61851d1ad6412ca43d0f71c1cd9097ef40db3924ebb195b6179"
+    },
+    "source.zip": {
+      "bytes": 57633,
+      "sha256": "68b3dfd913a3a56bfcf1e8869073dd4ff1a2b6a85a18c362b4fd286952567a72"
+    },
+    "summary.json": {
+      "bytes": 19261,
+      "sha256": "33ef1e7665f7ddf51b0bcf92063703a8ed6447a21761d7866761b039addb597e"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_01_run1k_0.json": {
+      "bytes": 1369336,
+      "sha256": "7d74d97ff862e5707105e7220f0050e3c0d59f2e29ee2fbe507f821bf166ff5e"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_02_replace1k_0.json": {
+      "bytes": 1381813,
+      "sha256": "c4c30b5e9d8a93bbf941dfe35eeb1c1e651e32c8712f6c65269f734f84fdfe3d"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 237362,
+      "sha256": "94a21164167c2530654f14a9ac80e024a1cb1b180e233270e26eb3fd312af2c2"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_04_select1k_0.json": {
+      "bytes": 262324,
+      "sha256": "5b18fc8a50ba1ea6bd6882a4022972b6374b81562583a942a463a1be13c9c35c"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_05_swap1k_0.json": {
+      "bytes": 257149,
+      "sha256": "6add17771e9cdbf209745985adcaacf0bd3bf846cadb680731953328b143a026"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k_0.json": {
+      "bytes": 279635,
+      "sha256": "1e9bbb75af7141cbb7d877ed9e340645682eac74218e8188db1de3d9f110d8ef"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_07_create10k_0.json": {
+      "bytes": 11716782,
+      "sha256": "bb9eaf23aaadcec9275bb522dbd53ccdcc35712d915e9e05ef5a5191c81e27da"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 1459347,
+      "sha256": "eb009a23f6f7e99907d1b772b624150d95e1d170d3aa2d93fb5c17881977edc5"
+    },
+    "traces/goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8_0.json": {
+      "bytes": 250855,
+      "sha256": "ca05c08229502a008966b3b1777144903a1d2684e4a8da20845199d08f7b0888"
+    },
+    "traces/vanillajs-keyed_01_run1k_0.json": {
+      "bytes": 269681,
+      "sha256": "93d4e0317ad7bd10d1ea1c8bf0a2a8a81830088404c0ca75aa17858257aa519e"
+    },
+    "traces/vanillajs-keyed_02_replace1k_0.json": {
+      "bytes": 326879,
+      "sha256": "365a18ad6f0f151d50b7b58961c708f1d566e26eb5a63c4e915c68adc361cfa3"
+    },
+    "traces/vanillajs-keyed_03_update10th1k_x16_0.json": {
+      "bytes": 254801,
+      "sha256": "423344c25bb26dd8541640049ee8c72649344b608adc1c2689551d206e156a1f"
+    },
+    "traces/vanillajs-keyed_04_select1k_0.json": {
+      "bytes": 305786,
+      "sha256": "0b01d0b73f9ef6e80ba906938f23728fba9f3b630a70fd704ad979bd48fecbe9"
+    },
+    "traces/vanillajs-keyed_05_swap1k_0.json": {
+      "bytes": 300026,
+      "sha256": "952863f436379d0f2ea70b637693451ec7c711d64ff229935c1ff9c2319f467c"
+    },
+    "traces/vanillajs-keyed_06_remove-one-1k_0.json": {
+      "bytes": 284371,
+      "sha256": "9cdbb4b57afcb04d55459e2dfc8e7bc571c1432ad131c0fd15ea3766b62a9813"
+    },
+    "traces/vanillajs-keyed_07_create10k_0.json": {
+      "bytes": 552225,
+      "sha256": "aed025e4abecc78815e214509ad9a7fad4eee71fb0d57b9d2a42a04b5c7a7761"
+    },
+    "traces/vanillajs-keyed_08_create1k-after1k_x2_0.json": {
+      "bytes": 361104,
+      "sha256": "ba410325dea4483b7564a31980b1cc53769ce4a1105cb1f540582903c59174f3"
+    },
+    "traces/vanillajs-keyed_09_clear1k_x8_0.json": {
+      "bytes": 258946,
+      "sha256": "3ddf28322049795e45a9da74320fd82eff5ebc2f7e197170fec1c67348f4ca8d"
+    },
+    "upstream.patch": {
+      "bytes": 2310,
+      "sha256": "852d2be3080efb3e453e5612dfa0ffa4fe710608787c8885f237a43047295666"
+    },
+    "webdriver-ts-package-lock.json": {
+      "bytes": 176174,
+      "sha256": "a6b63e4e96f84ee0ccddcb5c6f27da5b448d709ffaed70ea9856ee7cfd8d8bb5"
+    }
+  }
+}

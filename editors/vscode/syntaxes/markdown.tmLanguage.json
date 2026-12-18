@@ -1,0 +1,51 @@
+{
+  "name": "Goose and GSX Markdown fences",
+  "scopeName": "markdown.goose-gsx.codeblock",
+  "injectionSelector": "L:text.html.markdown -markup.fenced_code.block",
+  "patterns": [
+    {
+      "name": "markup.fenced_code.block.markdown",
+      "begin": "(^|\\G)([ \\t]{0,3})(`|~)(\\3{2,})([ \\t]*)(gsx|gandr|g\\+)(?=[ \\t]|$).*$",
+      "end": "^[ \\t]{0,3}\\3\\4\\3*[ \\t]*$",
+      "beginCaptures": {
+        "3": {
+          "name": "punctuation.definition.markdown"
+        },
+        "4": {
+          "name": "punctuation.definition.markdown"
+        },
+        "6": {
+          "name": "fenced_code.block.language.markdown"
+        }
+      },
+      "contentName": "meta.embedded.block.gsx",
+      "patterns": [
+        {
+          "include": "source.gsx"
+        }
+      ]
+    },
+    {
+      "name": "markup.fenced_code.block.markdown",
+      "begin": "(^|\\G)([ \\t]{0,3})(`|~)(\\3{2,})([ \\t]*)(goose)(?=[ \\t]|$).*$",
+      "end": "^[ \\t]{0,3}\\3\\4\\3*[ \\t]*$",
+      "beginCaptures": {
+        "3": {
+          "name": "punctuation.definition.markdown"
+        },
+        "4": {
+          "name": "punctuation.definition.markdown"
+        },
+        "6": {
+          "name": "fenced_code.block.language.markdown"
+        }
+      },
+      "contentName": "meta.embedded.block.goose",
+      "patterns": [
+        {
+          "include": "source.goose"
+        }
+      ]
+    }
+  ]
+}

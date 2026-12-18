@@ -1,0 +1,13 @@
+{
+  "name": "gandr-dashboard",
+  "profile": "server-boundaries",
+  "source": "App.gsx",
+  "functions": "Functions.gsx",
+  "serverFunctions": "Server.gsx",
+  "support": "capabilities.goose",
+  "namespace": "dashboard_model",
+  "output": "build/apps/dashboard",
+  "publicWasm": "build/public/apps/dashboard/app.wasm",
+  "maxWasmPages": 256,
+  "exampleFiles": ["App.gsx", "Functions.gsx", "Server.gsx", "capabilities.goose", "Backend.goose", "Main.goose", "Main.build", "app.json", "build.py", "README.md", "style.css"]
+}

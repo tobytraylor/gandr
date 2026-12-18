@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+export GOOSE_HOME="$project_dir/.goose-home"
+exec "$project_dir/.tools/goose-v2026.5-linux-x64/goose" "$@"

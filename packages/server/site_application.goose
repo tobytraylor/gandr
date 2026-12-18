@@ -1,0 +1,210 @@
+// Generic native shell for a generated filesystem-site route bundle.
+// The site-build helper supplies page_routes; this host deliberately has no
+// application-specific route or component imports.
+import std;
+import application_dev from "./development";
+import os;
+import base64;
+import json;
+import routes;
+import ports;
+import rendering;
+import sha256;
+import public_assets;
+
+extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -> i32;
+extern fn r_next() -> i32;
+extern fn r_id() -> i64;
+extern fn r_data(out: u8[>..]&);
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
+extern fn r_finish() -> i32;
+extern fn gandr_is_symlink(path: const u8[:], length: i64) -> i32;
+
+var bridge:      u8[>..] = [];
+var css:         u8[>..] = [];
+var has_css:     bool    = false;
+var runtime:     u8[>..] = [];
+var memory:      u8[>..] = [];
+var floats:      u8[>..] = [];
+var math:        u8[>..] = [];
+var task_bridge: u8[>..] = [];
+struct StaticPage { id: i64, start: i64, length: i64 }
+var static_pages: StaticPage[>..] = [];
+var static_bytes: u8[>..]         = [];
+struct PublicItem { path_start: i64, path_length: i64, data_start: i64, data_length: i64, mime: i64 }
+var public_items: PublicItem[>..] = [];
+var public_paths: u8[>..]         = [];
+var public_data:  u8[>..]         = [];
+fn cached_document(id: i64, out: u8[>..]&) -> bool {
+    for page in static_pages { if page.id == id { out.append(static_bytes[page.start..page.start + page.length]); return true; } }
+    return false;
+}
+fn static_file(path: const u8[:]) -> u8[>..] { return str(if path == "/" { "" } else { path[1..] }, if path == "/" { "index.html" } else { "/index.html" }); }
+fn renderer_identity() -> u8[64] {
+    let argv = args(); var executable: u8[>..] = [];
+    if argv.len == 0 || !read_file(argv[0], executable) { abort("cannot read native renderer identity"); }
+    return sha256::hex(executable);
+}
+fn load_prerendered() {
+    if !route_rendering::configured() { return; }
+    var raw:   u8[>..]         = []; if !read_file("prerender/hosting.json", raw) { abort("prerender cache is missing; run gandr build"); }
+    var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let manifest, error = json::parse(raw, nodes, scratch); assert(error.len == 0);
+    let identity, valid = json::as_string(json::member(manifest, "policy")); if !valid || identity != route_rendering::identity() { abort("prerender policy changed; run gandr build"); }
+    let renderer, renderer_ok = json::as_string(json::member(manifest, "renderer")); if !renderer_ok || renderer != renderer_identity() { abort("prerender renderer changed; run gandr build"); }
+    let entries = json::member(manifest, "routes"); assert(entries); var route = entries.first;
+    while route {
+        let path, path_ok = json::as_string(json::member(route, "path")); assert(path_ok); let id = page_routes::find(path); assert(id >= 0);
+        if route_rendering::selected(path) {
+            let file, file_ok = json::as_string(json::member(route, "file")); let expected = static_file(path); assert(file_ok && file == expected);
+            let hash, hash_ok = json::as_string(json::member(route, "sha256")); assert(hash_ok); var bytes: u8[>..] = [];
+            if !read_file(str("prerender/", expected), bytes) || sha256::hex(bytes) != hash { abort("prerender bytes changed; run gandr build"); }
+            assert(static_bytes.len + bytes.len <= 16777216); let start = static_bytes.len; static_bytes.append(bytes); static_pages.push(StaticPage { id: id, start: start, length: bytes.len });
+        }
+        route .= route.next;
+    }
+    // Required routes come from the current compiled discovery, never the cache.
+    var plan: u8[>..] = []; assert(read_file("manifest.json", plan)); var plan_nodes: json::Node[>..] = []; var plan_text: u8[>..] = []; let root, plan_error = json::parse(plan, plan_nodes, plan_text); assert(plan_error.len == 0);
+    let discovered = json::member(root, "routes"); assert(discovered); route .= discovered.first;
+    while route { let path, ok = json::as_string(json::member(route, "path")); assert(ok); if route_rendering::selected(path) { var found = false; for page in static_pages { if page.id == page_routes::find(path) { found = true; } } if !found { abort("prerender route missing; run gandr build"); } } route .= route.next; }
+}
+
+fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
+    if !r_reply_type(id, status, mime, body) { r_reply_type(id, 500, 0, "response exceeds server capacity"); }
+}
+fn load_public_assets() {
+    public_items.clear(); public_paths.clear(); public_data.clear(); var total: i64 = 0; var count = public_assets::count(); assert(count >= 0 && count <= 128);
+    for index in 0..count {
+        var bytes: u8[>..] = []; assert(public_assets::read(index, bytes)); assert(bytes.len <= 262144); total += bytes.len; assert(total <= 4194304);
+        let path = public_assets::path(index); let expected = public_assets::expected(index); assert(path.len > 1 && path[0] == '/' && expected.len == 64); assert(sha256::hex(bytes) == expected);
+        let path_start = public_paths.len; public_paths.append(path); let path_length = path.len; let data_start = public_data.len; public_data.append(bytes); public_items.push(PublicItem { path_start: path_start, path_length: path_length, data_start: data_start, data_length: bytes.len, mime: public_assets::mime(index) });
+    }
+}
+fn public_asset(path: const u8[:], out: u8[>..]&) -> i64 {
+    for item in public_items { if public_paths[item.path_start..item.path_start + item.path_length] == path { out.append(public_data[item.data_start..item.data_start + item.data_length]); return item.mime; } }
+    return -1;
+}
+fn public_mime_name(mime: i64) -> const u8[:] {
+    if mime == 0 { return "text/plain; charset=utf-8"; }
+    if mime == 1 { return "text/html; charset=utf-8"; } if mime == 2 { return "text/javascript; charset=utf-8"; }
+    if mime == 3 { return "application/wasm"; } if mime == 4 { return "text/css; charset=utf-8"; }
+    if mime == 6 { return "application/json"; } if mime == 7 { return "image/png"; }
+    if mime == 8 { return "image/jpeg"; } if mime == 9 { return "image/svg+xml"; }
+    if mime == 10 { return "image/gif"; } if mime == 11 { return "image/x-icon"; }
+    if mime == 12 { return "font/woff2"; } return "application/octet-stream";
+}
+fn load_assets(precomputed: bool = true) {
+    application_dev::load();
+    page_routes::load_assets();
+    assert(read_file("application-bridge.js", bridge));
+    let stylesheet_total = page_routes::stylesheet_count();
+    if stylesheet_total > 1 { abort("filesystem-site first slice supports one shared stylesheet; route-specific CSS is not implemented"); }
+    for i in 0..stylesheet_total {
+        let file = page_routes::stylesheet_file(i); let bytes = page_routes::stylesheet_bytes(file);
+        if bytes.len > 0 { css.append(bytes); css.append("\n"); }
+    }
+    has_css = css.len > 0;
+    assert(read_file("vendor/runtime.js", runtime));
+    assert(read_file("vendor/memory.js", memory));
+    assert(read_file("vendor/float.js", floats));
+    assert(read_file("vendor/math.js", math));
+    if file_exists("vendor/task-bridge.js") { assert(read_file("vendor/task-bridge.js", task_bridge)); }
+    assert(!has_css || css.len <= 262144);
+    load_public_assets();
+    if precomputed { load_prerendered(); }
+}
+fn document(id: i64, out: u8[>..]&) {
+    var state: u8[>..] = [];
+    out.append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
+    page_routes::head(id, out);
+    if has_css { out.append("<link rel=\"stylesheet\" href=\"/app.css\" data-gandr-dev-css=\"true\">"); }
+    application_dev::head(out);
+    out.append("<main><div id=\"solid-view\">");
+    page_routes::html(id, out, state);
+    out.append("</div>"); let wasm = page_routes::wasm(id);
+    if wasm.len > 0 { out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\""); out.append(wasm); out.append("\" data-gs-replay-clicks=\"1\">"); base64::encode(out, state); out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>"); }
+    out.append("</main></html>");
+}
+fn request(id: i64, target: const u8[:]) {
+    let q = find(target, "?"); let path = if q >= 0 { target[..q] } else { target };
+    var development: u8[>..] = []; let development_mime = application_dev::asset(path, development);
+    if development_mime >= 0 { reply(id, 200, development_mime, development); return; }
+    if path == "/health" { reply(id, 200, 0, "ok"); return; }
+    if path == "/application-bridge.js" { reply(id, 200, 2, bridge); return; }
+    if path == "/app.css" && has_css { reply(id, 200, 4, css); return; }
+    if path == "/vendor/runtime.js" { reply(id, 200, 2, runtime); return; }
+    if path == "/vendor/memory.js" { reply(id, 200, 2, memory); return; }
+    if path == "/vendor/float.js" { reply(id, 200, 2, floats); return; }
+    if path == "/vendor/math.js" { reply(id, 200, 2, math); return; }
+    if path == "/vendor/task-bridge.js" && task_bridge.len > 0 { reply(id, 200, 2, task_bridge); return; }
+    var asset: u8[>..] = []; let public_mime = public_asset(path, asset); if public_mime >= 0 { reply(id, 200, public_mime as i32, asset); return; }
+    asset.clear(); if page_routes::asset(path, asset) { reply(id, 200, 3, asset); return; }
+    let route = page_routes::find(path); if route < 0 { reply(id, 404, 0, "not found"); return; }
+    var html: u8[>..] = []; if application_dev::enabled || !cached_document(route, html) { document(route, html); } reply(id, 200, 1, html);
+}
+fn make_dirs(path: const u8[:]) {
+    var i: i64 = 1; while i < path.len { if path[i] == '/' && !is_dir(path[..i]) { assert(make_dir(path[..i])); } i++; }
+    if !is_dir(path) { assert(make_dir(path)); }
+}
+fn export_public(destination: const u8[:]) {
+    for item in public_items { var path = public_paths[item.path_start..item.path_start + item.path_length]; var folder: u8[>..] = []; var last: i64 = 0; for c, i in path { if c == '/' { last = i; } } if last > 0 { format(folder, destination, path[..last]); make_dirs(folder); } var target: u8[>..] = []; format(target, destination, path); assert(write_file_atomic(target, public_data[item.data_start..item.data_start + item.data_length])); }
+}
+fn reject_symlink_segments(path: const u8[:]) {
+    if path.len == 0 || path[0] != '/' { abort("export destination must be an absolute path"); }
+    var i: i64 = 1; while i <= path.len { if i == path.len || path[i] == '/' { if gandr_is_symlink(path[..i], i) != 0 { abort("export destination contains a symlink segment"); } } i++; }
+}
+fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
+    var folder:    u8[>..] = []; format(folder, destination, if route == "/" { "" } else { route }); make_dirs(folder);
+    var html_path: u8[>..] = []; format(html_path, folder, "/index.html");
+    var html:      u8[>..] = []; if !cached_document(id, html) { document(id, html); } assert(write_file_atomic(html_path, html));
+    let wasm = page_routes::wasm(id); if wasm.len > 0 {
+        var asset_path: u8[>..] = []; format(asset_path, destination, wasm); var asset: u8[>..] = []; assert(page_routes::asset(wasm, asset));
+        var asset_dir:  u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset));
+    }
+}
+fn export_static(destination: const u8[:], selected_only: bool) {
+    if destination.len == 0 || destination[0] != '/' || find(destination, "..") >= 0 { abort("export destination must be a canonical absolute path"); }
+    // Standalone export never owns an existing directory.  The CLI may stage
+    // and atomically promote its build/gandr/static destination separately.
+    reject_symlink_segments(destination);
+    if file_exists(destination) || is_dir(destination) { abort("export destination already exists; use a fresh directory"); }
+    make_dirs(destination);
+    var raw: u8[>..] = []; assert(read_file("manifest.json", raw)); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let root, error = json::parse(raw, nodes, scratch); assert(error.len == 0);
+    let routes = json::member(root, "routes"); assert(routes && routes.first); var item = routes.first; var interactive: bool = false;
+    var hosting: u8[>..] = []; format(hosting, "{\"format\":", if public_items.len > 0 { 2 } else { 1 }, ",\"policy\":"); json::format_string(hosting, route_rendering::identity()); hosting.append(",\"renderer\":"); json::format_string(hosting, renderer_identity()); hosting.append(",\"routes\":["); var first = true; var server_required = false;
+    while item {
+        let path, ok = json::as_string(json::member(item, "path")); assert(ok && path.len > 0); let id = page_routes::find(path); assert(id >= 0);
+        let selected = !selected_only || route_rendering::selected(path);
+        if !first { hosting.push(','); } first = false; hosting.append("{\"path\":"); json::format_string(hosting, path);
+        if selected {
+            if page_routes::wasm(id).len > 0 { interactive = true; } export_file(destination, path, id);
+            hosting.append(",\"mode\":\"static\",\"file\":"); let file = static_file(path); json::format_string(hosting, file);
+            var html: u8[>..] = []; assert(read_file(str(destination, "/", file), html)); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(html));
+        } else { server_required = true; hosting.append(",\"mode\":\"server\""); }
+        hosting.push('}'); item .= item.next;
+    }
+    hosting.push(']'); if public_items.len > 0 { hosting.append(",\"assets\":["); var asset_first = true; for item in public_items { if !asset_first { hosting.push(','); } asset_first = false; hosting.append("{\"path\":"); json::format_string(hosting, public_paths[item.path_start..item.path_start + item.path_length]); hosting.append(",\"bytes\":"); format(hosting, item.data_length, ",\"mime\":"); json::format_string(hosting, public_mime_name(item.mime)); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(public_data[item.data_start..item.data_start + item.data_length])); hosting.push('}'); } hosting.push(']'); }
+    format(hosting, ",\"serverFallback\":", server_required, "}\n");
+    export_public(destination); assert(write_file_atomic(str(destination, "/hosting.json"), hosting));
+    if has_css { var css_path: u8[>..] = []; format(css_path, destination, "/app.css"); assert(write_file_atomic(css_path, css)); }
+    if interactive {
+        var bridge_path:  u8[>..] = []; format(bridge_path, destination, "/application-bridge.js"); assert(write_file_atomic(bridge_path, bridge));
+        var vendor_dir:   u8[>..] = []; format(vendor_dir, destination, "/vendor"); make_dirs(vendor_dir);
+        var path_runtime: u8[>..] = []; format(path_runtime, vendor_dir, "/runtime.js"); assert(write_file_atomic(path_runtime, runtime));
+        var path_memory:  u8[>..] = []; format(path_memory, vendor_dir, "/memory.js"); assert(write_file_atomic(path_memory, memory));
+        var path_float:   u8[>..] = []; format(path_float, vendor_dir, "/float.js"); assert(write_file_atomic(path_float, floats));
+        var path_math:    u8[>..] = []; format(path_math, vendor_dir, "/math.js"); assert(write_file_atomic(path_math, math));
+        if task_bridge.len > 0 { var path_task: u8[>..] = []; format(path_task, vendor_dir, "/task-bridge.js"); assert(write_file_atomic(path_task, task_bridge)); }
+    }
+}
+fn main() {
+    let argv = args(); if argv.len == 3 && (argv[1] == "--export" || argv[1] == "--prerender") {
+        let building = argv[1] == "--prerender"; load_assets(!building); export_static(argv[2], building || route_rendering::configured()); print("Gandr static files written to ", argv[2]); return;
+    }
+    var port: i64 = 5590; var capacity: i64 = 8192;
+    if argv.len > 1 { let n, ok = parse_int(argv[1]); assert(ok); port = n; }
+    if argv.len > 2 { let n, ok = parse_int(argv[2]); assert(ok); capacity = n; }
+    assert(local_ports::valid(port) && capacity > 0 && capacity <= 8192); load_assets();
+    assert(r_start(port as i32, capacity as i32, 1500, 16) == 0); print("Gandr site on http://127.0.0.1:", port);
+    var data: u8[>..] = []; loop { let event = r_next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { request(id, data); } }
+    assert(r_finish() == 0);
+}

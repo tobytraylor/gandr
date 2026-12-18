@@ -1,0 +1,41 @@
+import std;
+import async_tasks from "__TASKS__";
+import async_tasks.async_values;
+import record_rpc_model_rpc;
+import record_rpc_model_tasks;
+import record_rpc_model_browser_tasks;
+namespace q=async_tasks; namespace av=async_values; namespace rpc=record_rpc_model_rpc;
+namespace native=record_rpc_model_tasks; namespace remote=record_rpc_model_browser_tasks;
+
+fn decode_check(body:const u8[:],valid:bool) {
+    let args,payloads,ok=rpc::decode_owned(body,__FUNCTION__);
+    assert(ok==valid);
+    if valid {
+        assert(args[0]>0);
+        assert(av::member(payloads,args[0],__RECORD_TYPE__,0)==17);
+        assert(av::member(payloads,args[0],__RECORD_TYPE__,1)==1);
+        let text=av::get_text(payloads,av::member(payloads,args[0],__RECORD_TYPE__,2)); assert(av::view(text)=="standard");
+    }
+}
+fn main() {
+    var payloads=av::Store{}; let label=av::put_text(payloads,"standard");
+    let profile=av::object(payloads,__RECORD_TYPE__,[17,1,label]);
+    var invocation=remote::begin_arguments(__FUNCTION__,[profile],0,30000,payloads);
+    let request,ready=q::take_work(invocation.scope);
+    assert(ready && request.kind==q::START && request.request.operation==2);
+    let packet=request.request.bytes[..request.request.size]; let separator=find(packet,"\n");
+    assert(separator>0 && packet[separator+1..separator+7]=="GSXA1\n");
+    let path=packet[..separator]; let body=packet[separator+1..];
+    assert(rpc::select(path)==__FUNCTION__);
+    let args,decoded,valid=rpc::decode_owned(body,__FUNCTION__); assert(valid);
+    let server=native::begin_arguments(__FUNCTION__,args[..1],0,30000,decoded);
+    assert(server.outcome.status==q::SUCCEEDED);
+    var result:u8[>..]=[]; assert(native::encode_result(result,server,__FUNCTION__)); assert(result=="17");
+    assert(remote::complete(invocation,request.ticket,200,result));
+    assert(invocation.outcome.status==q::SUCCEEDED && invocation.outcome.value==17);
+    print("PASS generated browser serialization, RPC decode, native dispatch and completion return the record result");
+    decode_check("GSXA1\nR\n17\nmaybe\n8:standard\n",false);
+    print("PASS malformed boolean record fields reject before dispatch");
+    var invalid:u8[>..]=[]; invalid.append("GSXA1\nR\n17\ntrue\n1:"); invalid.push(255); invalid.push('\n'); decode_check(invalid,false);
+    print("PASS invalid UTF-8 record text rejects before dispatch");
+}

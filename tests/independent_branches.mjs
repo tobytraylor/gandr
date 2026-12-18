@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const dir=new URL('../build/independent-branches/',import.meta.url);
+const expected=readFileSync(new URL('native-output.txt',dir),'utf8'); let output='';
+const memory={memory:null,memory64:false,reserve:null};
+const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('conformance.wasm',dir)),{goose,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{throw Error('unexpected argument');},gs_os_write_file:()=>1}});
+memory.memory=instance.exports.memory;memory.reserve=instance.exports['goose.reserve'];instance.exports._start();
+assert.equal(output,expected);assert.match(output,/both selected branches start independently/);assert.match(output,/pending sibling/);
+writeFileSync(new URL('wasm-checks.json',dir),JSON.stringify({nativeOutput:true,wasmExecution:true,checks:5},null,2)+'\n');
+console.log('5 independent conditional Wasm observations passed');

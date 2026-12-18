@@ -1,0 +1,5 @@
+table members
+column member_id i64 primary
+column label text required
+column enabled bool required
+projection member_label member_id label

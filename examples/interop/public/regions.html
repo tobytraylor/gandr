@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scoped region streams</title>
+<style>body{font:16px system-ui;background:#f5f7fa;color:#18324a;max-width:1050px;margin:32px auto;padding:0 20px}h1{letter-spacing:-.04em}button{background:white;border:1px solid #b9c9d8;border-radius:7px;padding:10px 14px;margin:0 6px 8px 0;cursor:pointer}iframe{width:100%;height:310px;border:1px solid #b9c9d8;border-radius:10px;background:white}pre{padding:16px;background:#142637;color:#e1edf7;max-height:330px;overflow:auto;font-size:12px;white-space:pre-wrap}#region-stats{margin:14px 0;color:#415e77}</style>
+</head><body>
+<h1>Scoped region streams</h1>
+<p>A static shell appears first. Independent child regions fetch data and fill their slots later.</p>
+<div><button data-region-mode="0">Concurrent requests</button><button data-region-mode="3">One I/O permit</button><button data-region-mode="4">Slow consumer</button><button data-region-mode="1">Child failure</button><button data-region-mode="2">Task timeout</button><button id="region-dispose">Dispose</button></div>
+<div id="region-stats" role="status">Starting…</div>
+<iframe id="region-preview" title="Progressive component output" sandbox="allow-same-origin"></iframe>
+<details><summary>Output trace</summary><pre id="region-log"></pre></details>
+<script type="module" src="/region-view.js"></script>
+</body></html>

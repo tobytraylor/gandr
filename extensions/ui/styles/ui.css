@@ -1,0 +1,61 @@
+/* Gandr UI primitives use ordinary CSS and semantic class names. */
+.gandr-button,
+.gandr-icon-button {
+    border: 1px solid var(--gandr-control-border, #c8ccd2);
+    border-radius: .45rem;
+    background: var(--gandr-control-background, #fff);
+    color: var(--gandr-control-foreground, #1d232b);
+    cursor: pointer;
+    font: inherit;
+}
+
+.gandr-button { padding: .55rem .9rem; }
+.gandr-icon-button { display: inline-grid; padding: .55rem; place-items: center; }
+.gandr-button:hover:not(:disabled),
+.gandr-icon-button:hover:not(:disabled) { background: var(--gandr-control-hover, #eef1f4); }
+.gandr-button:focus-visible,
+.gandr-icon-button:focus-visible { outline: 2px solid var(--gandr-focus, #6b5cff); outline-offset: 2px; }
+.gandr-button:disabled,
+.gandr-icon-button:disabled { cursor: not-allowed; opacity: .55; }
+
+.gandr-accordion {
+    border: 1px solid var(--gandr-control-border, #c8ccd2);
+    border-radius: .45rem;
+    margin-block: .75rem;
+    max-width: 32rem;
+}
+.gandr-accordion summary { cursor: pointer; font-weight: 600; padding: .65rem .8rem; }
+.gandr-accordion-content { padding: 0 .8rem .8rem; }
+
+.gandr-toggle-button,
+.gandr-switch {
+    border: 1px solid var(--gandr-control-border, #c8ccd2);
+    border-radius: .45rem;
+    background: var(--gandr-control-background, #fff);
+    color: var(--gandr-control-foreground, #1d232b);
+    cursor: pointer;
+    font: inherit;
+}
+.gandr-toggle-button { padding: .55rem .9rem; }
+.gandr-toggle-button[aria-pressed="true"] { background: var(--gandr-control-hover, #eef1f4); }
+.gandr-switch { display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .65rem; }
+.gandr-switch-track { width: 2.2rem; height: 1.2rem; border-radius: 1rem; background: #aeb5bb; padding: .15rem; }
+.gandr-switch-thumb { display: block; width: .9rem; height: .9rem; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.gandr-switch[aria-checked="true"] .gandr-switch-track { background: var(--gandr-focus, #6b5cff); }
+.gandr-switch[aria-checked="true"] .gandr-switch-thumb { transform: translateX(1rem); }
+.gandr-toggle-button:focus-visible,
+.gandr-switch:focus-visible { outline: 2px solid var(--gandr-focus, #6b5cff); outline-offset: 2px; }
+.gandr-toggle-button:disabled,
+.gandr-switch:disabled { cursor: not-allowed; opacity: .55; }
+
+.gandr-checkbox { display: inline-flex; align-items: center; gap: .5rem; color: var(--gandr-control-foreground, #1d232b); cursor: pointer; }
+.gandr-checkbox input { accent-color: var(--gandr-focus, #6b5cff); }
+.gandr-checkbox:has(input:disabled) { cursor: not-allowed; opacity: .55; }
+
+.gandr-progress {
+    display: block;
+    width: min(100%, 20rem);
+    height: .6rem;
+    margin-block: .75rem;
+    accent-color: var(--gandr-focus, #6b5cff);
+}

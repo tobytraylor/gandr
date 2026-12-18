@@ -1,0 +1,8 @@
+// The normal GSX compiler renders this validated data with no browser runtime.
+fn PerformanceResults() {
+    return (
+        <section class="performance-results">
+            @@BODY@@
+        </section>
+    );
+}

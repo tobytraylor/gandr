@@ -1,0 +1,6 @@
+Ready
+Hello, Ada!
+¡Hola, Ada!
+Items: 3
+Artículos: 3
+3 artículos para Ada

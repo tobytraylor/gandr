@@ -1,0 +1,8 @@
+{
+  "exampleFiles": [
+    "examples/Messages.goose",
+    "catalog.json",
+    "messages/en.json",
+    "messages/es.json"
+  ]
+}

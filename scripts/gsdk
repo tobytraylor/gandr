@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+export GOOSE_HOME="$project_dir/.goose-home"
+python3 "$project_dir/scripts/compiler_bootstrap.py" --output "$project_dir/build/sdk-manager" \
+  --input "$project_dir/packages/cli/sdk_manager.goose" --input "$project_dir/packages/cli/sdk_manager.build" \
+  --input "$project_dir/packages/cli/sdk_exec.c" --input "$project_dir/packages/cli/gandr_exec.c" \
+  --input "$project_dir/packages/compiler/sha256.goose" --input "$project_dir/scripts/gsdk" \
+  --input "$project_dir/scripts/goose" --input "$project_dir/scripts/compiler_bootstrap.py" \
+  --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
+  -- "$project_dir/scripts/goose" build --debug -o '{output}' "$project_dir/packages/cli/sdk_manager.goose" >&2
+exec "$project_dir/build/sdk-manager" "$@"

@@ -1,0 +1,1 @@
+Collection compiler/runtime correctness fixture, retained from the original table source. It is not a benchmark runner or a timing workload. The executable benchmark entry is maintained in the separate js-framework-benchmark fork. Upstream-derived word lists retain LICENSE.upstream.

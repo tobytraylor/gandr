@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "namespace": "probe",
+  "roots": [{"name": "probe_root", "interface": "Probe", "path": "probeObject"}],
+  "bindings": [
+    {"interface": "Probe", "member": "sum", "kind": "call", "arity": 2},
+    {"interface": "Probe", "member": "negate", "kind": "call", "arity": 1},
+    {"interface": "Probe", "member": "next", "kind": "call", "arity": 1}
+  ]
+}

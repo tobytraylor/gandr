@@ -1,0 +1,5 @@
+fn Page() {
+    return
+    <ExampleTransitiveHelpers />
+    ;
+}

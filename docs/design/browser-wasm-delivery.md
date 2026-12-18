@@ -1,0 +1,72 @@
+# Browser Wasm delivery across routes
+
+Recorded December17. B029 owns delivery measurements in0.5 Benchmarks and
+Optimization; B035 retains separately loaded libraries/islands as a feasibility
+review. Current builds emit one client module per interactive route. This is an
+initial implementation, not a permanent network-packaging requirement.
+
+Per-route state, validation and incremental outputs can remain separate even if
+several routes eventually share a browser download. Repeated runtime/helpers in
+different Wasm files may increase the bytes transferred during multi-page use.
+Caching each file does not by itself deduplicate common functions across distinct
+files. Do not assume one app-wide binary is always smaller for the first visit.
+
+## Compare three packaging shapes
+
+| Shape | Potential benefit | Cost to measure |
+| --- | --- | --- |
+| One module per route | Fetch only the visited route; small update/invalidation units | Repeated shared code across different visited routes |
+| One app-wide or route-group module | Include common support once within a bundle; reuse the same downloaded asset across its routes | Larger first load; a route edit may invalidate more downloaded code |
+| Shared code module plus route modules | Cache common code separately while retaining lazy route delivery | Toolchain/linking, memory/table ABI, loader and extra-request costs |
+
+Evaluate actual static app-wide or grouped bundles before committing to dynamic
+shared-library infrastructure. This changes browser entry/dispatch generation and
+packaging; it is not concatenating existing Wasm files. Generated clients currently
+export the same entry names and own route-specific state. A grouped implementation
+must preserve per-page schema checks, instance/event lifetimes, cleanup, routing,
+server-code exclusion and native-to-browser state compatibility.
+
+## Measurement requirements
+
+Use representative normal apps as well as the documentation site. Compare:
+
+- Raw, gzip and Brotli sizes of all delivered Wasm, JavaScript and state.
+- Cold first-page load, realistic sequences of distinct routes, repeat visits,
+  and a new release where one route or a common dependency changed.
+- Transfer bytes under explicit asset URLs, cache headers, compression and cache
+  state; distinguish network reuse from Wasm compilation/instantiation reuse.
+- Startup/first interaction, memory, extra requests, and build/incremental costs.
+- Correctness with each bundle/bridge/state schema combination.
+
+Preserve route-specific logical build outputs and dependency tracking while
+experimenting with grouping; bundle boundaries need not match compiler process
+boundaries. Choose a default only after those measurements. No new bundling mode,
+shared-library ABI or caching policy is implemented by this note.
+
+## Reuse and reference notes
+
+Awesome Goose and Goose Index were rechecked. Continue with the already pinned
+Goose-to-Wasm toolchain and existing compiler/bridge contracts for measurement;
+no new library was selected or adopted. Actual pinned `goosew --help` exposes
+`--wasm-stats`, `--wasm-deps` and `--jobs N|auto` (auto by default). B328 should
+account for those existing downstream threads when evaluating compiler parallelism
+and avoid assuming every tool is single-threaded. Existence of these options does
+not establish Gandr shared-module or multi-route client support.
+
+Leptos's [binary-size guidance](https://book.leptos.dev/deployment/binary_size.html)
+reinforces measuring production/compressed delivery. The WebAssembly
+[dynamic-linking convention](https://github.com/WebAssembly/tool-conventions/blob/main/DynamicLinking.md)
+describes Emscripten/LLVM-specific machinery and labels its ABI unfinished; do not
+assume it is supplied by our direct-Wasm compiler.
+
+
+Read-only starting inventory: the saved successful258-route website build has
+173 filesystem-route client modules (172 distinct byte hashes), totaling
+6,789,796 raw bytes or2,930,731 bytes when each is gzip-compressed separately at
+level9. Median route module:27,390 raw /16,243 gzip bytes. Separate demo/sample
+Wasm, JS and serialized state are excluded. These totals do not describe a typical
+visit, actual HTTP transfers, or the size of an app-wide bundle. The two identical
+modules are aliases for the ToDo source/preview page; most cross-route sharing
+would require actual code analysis and a qualified grouped build, not whole-file
+hash matching. Inventory: build/website-coordination-dec17/wasm-delivery-inventory.json.
+No delivery timing or new bundling implementation was performed.

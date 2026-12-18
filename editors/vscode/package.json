@@ -1,0 +1,135 @@
+{
+  "name": "gsx",
+  "displayName": "Gandr (GSX)",
+  "description": "Goose/GSX highlighting, native compiler diagnostics and Goose-written GSX formatting.",
+  "version": "0.0.8",
+  "publisher": "gandr",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "goose",
+    "gsx",
+    "signals",
+    "syntax highlighting"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "scripts": {
+    "test": "node test.mjs && node formatting.test.cjs && node lsp.test.cjs",
+    "package": "python3 ../../scripts/package-vscode.py"
+  },
+  "devDependencies": {
+    "vscode-textmate": "9.4.0",
+    "vscode-oniguruma": "1.7.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "gsx",
+        "aliases": [
+          "Gandr (GSX)",
+          "GSX",
+          "gsx"
+        ],
+        "extensions": [
+          ".gsx"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "goose",
+        "aliases": [
+          "Goose",
+          "goose"
+        ],
+        "extensions": [
+          ".goose"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "goose",
+        "scopeName": "source.goose",
+        "path": "./syntaxes/goose.tmLanguage.json"
+      },
+      {
+        "language": "gsx",
+        "scopeName": "source.gsx",
+        "path": "./syntaxes/gsx.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.expression.gsx": "gsx"
+        },
+        "tokenTypes": {
+          "meta.embedded.expression.gsx": "other"
+        }
+      },
+      {
+        "scopeName": "markdown.goose-gsx.codeblock",
+        "path": "./syntaxes/markdown.tmLanguage.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.gsx": "gsx",
+          "meta.embedded.block.goose": "goose"
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Gandr",
+      "properties": {
+        "gsx.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable GSX Format Document."
+        },
+        "gsx.formatter.path": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Path to the Goose-written gsxfmt executable or scripts/gsxfmt. Empty finds scripts/gsxfmt inside the trusted workspace."
+        },
+        "gsx.format.printWidth": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 40,
+          "maximum": 240,
+          "description": "Preferred GSX line width. Literal and rendered text may exceed it when wrapping would change content."
+        },
+        "gsx.languageServer.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run compiler-owned diagnostics for the supported synchronous GSX profile in trusted workspaces."
+        },
+        "gsx.languageServer.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to gsxc. Defaults to workspace scripts/gsxc or installed gandr lsp."
+        }
+      }
+    }
+  },
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "onLanguage:gsx"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Syntax highlighting works; native compiler diagnostics and formatting require workspace trust.",
+      "restrictedConfigurations": [
+        "gsx.formatter.path",
+        "gsx.languageServer.path"
+      ]
+    }
+  }
+}

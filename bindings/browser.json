@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "namespace": "web",
+  "roots": [{"name": "document", "interface": "Document", "path": "document"}],
+  "bindings": [
+    {"interface": "Document", "member": "createElement", "kind": "call", "arity": 1},
+    {"interface": "Document", "member": "createTextNode", "kind": "call", "arity": 1},
+    {"interface": "Document", "member": "querySelector", "kind": "call", "arity": 1},
+    {"interface": "Node", "member": "cloneNode", "kind": "call", "arity": 1},
+    {"interface": "Node", "member": "appendChild", "kind": "call", "arity": 1},
+    {"interface": "Node", "member": "removeChild", "kind": "call", "arity": 1},
+    {"interface": "Node", "member": "nodeType", "kind": "get"},
+    {"interface": "Node", "member": "isConnected", "kind": "get"},
+    {"interface": "Node", "member": "textContent", "kind": "get"},
+    {"interface": "Node", "member": "textContent", "kind": "set"},
+    {"interface": "Element", "member": "setAttribute", "kind": "call", "arity": 2, "narrow": {"1": "DOMString"}},
+    {"interface": "Element", "member": "getAttribute", "kind": "call", "arity": 1},
+    {"interface": "EventTarget", "member": "addEventListener", "kind": "call", "arity": 2, "cleanup": "removeEventListener"},
+    {"interface": "EventTarget", "member": "removeEventListener", "kind": "call", "arity": 2},
+    {"interface": "Event", "member": "type", "kind": "get"},
+    {"interface": "Event", "member": "eventPhase", "kind": "get"},
+    {"interface": "Event", "member": "preventDefault", "kind": "call", "arity": 0},
+    {"interface": "Headers", "member": "constructor", "kind": "construct", "arity": 0, "name": "new_Headers"},
+    {"interface": "Headers", "member": "set", "kind": "call", "arity": 2},
+    {"interface": "Headers", "member": "get", "kind": "call", "arity": 1},
+    {"interface": "Response", "member": "constructor", "kind": "construct", "arity": 0, "name": "new_Response"},
+    {"interface": "Response", "member": "text", "kind": "call", "arity": 0}
+  ]
+}

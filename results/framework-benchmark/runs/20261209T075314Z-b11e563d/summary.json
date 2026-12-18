@@ -1,0 +1,2615 @@
+{
+  "schema": 1,
+  "results": [
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_01_run1k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 41.3,
+          "max": 43.4,
+          "median": 42.5,
+          "mean": 42.4,
+          "stddev": 1.0535653752852747,
+          "values": [
+            41.3,
+            42.5,
+            43.4
+          ]
+        },
+        "script": {
+          "min": 7.8,
+          "max": 9.7,
+          "median": 7.9,
+          "mean": 8.466666666666667,
+          "stddev": 1.0692676621563622,
+          "values": [
+            7.9,
+            7.8,
+            9.7
+          ]
+        },
+        "paint": {
+          "min": 32.9,
+          "max": 34.2,
+          "median": 33.2,
+          "mean": 33.43333333333333,
+          "stddev": 0.6806859285554062,
+          "values": [
+            32.9,
+            34.2,
+            33.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_02_replace1k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 46.1,
+          "max": 46.4,
+          "median": 46.1,
+          "mean": 46.199999999999996,
+          "stddev": 0.1732050807568861,
+          "values": [
+            46.1,
+            46.1,
+            46.4
+          ]
+        },
+        "script": {
+          "min": 11.5,
+          "max": 12,
+          "median": 11.7,
+          "mean": 11.733333333333334,
+          "stddev": 0.2516611478423584,
+          "values": [
+            11.5,
+            12,
+            11.7
+          ]
+        },
+        "paint": {
+          "min": 33.5,
+          "max": 34.1,
+          "median": 33.9,
+          "mean": 33.833333333333336,
+          "stddev": 0.30550504633038983,
+          "values": [
+            33.9,
+            33.5,
+            34.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_03_update10th1k_x16.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 23.7,
+          "max": 26.6,
+          "median": 25.6,
+          "mean": 25.3,
+          "stddev": 1.4730919862656247,
+          "values": [
+            23.7,
+            25.6,
+            26.6
+          ]
+        },
+        "script": {
+          "min": 3.7,
+          "max": 4.2,
+          "median": 3.9,
+          "mean": 3.9333333333333336,
+          "stddev": 0.2516611478423583,
+          "values": [
+            3.7,
+            3.9,
+            4.2
+          ]
+        },
+        "paint": {
+          "min": 18.1,
+          "max": 19.6,
+          "median": 19,
+          "mean": 18.900000000000002,
+          "stddev": 0.7549834435270749,
+          "values": [
+            18.1,
+            19,
+            19.6
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_04_select1k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 4.1,
+          "max": 6.8,
+          "median": 5.6,
+          "mean": 5.507692307692308,
+          "stddev": 0.7353701318174616,
+          "values": [
+            5.9,
+            5.7,
+            5.1,
+            4.1,
+            5.5,
+            4.8,
+            5.6,
+            6.4,
+            5.8,
+            4.9,
+            6.8,
+            4.9,
+            6.1
+          ]
+        },
+        "script": {
+          "min": 0.3,
+          "max": 1.5,
+          "median": 1.1,
+          "mean": 1.0384615384615385,
+          "stddev": 0.3927222545651943,
+          "values": [
+            1.4,
+            1.1,
+            1.4,
+            1.1,
+            1.3,
+            0.8,
+            1.2,
+            0.3,
+            0.8,
+            1,
+            0.3,
+            1.3,
+            1.5
+          ]
+        },
+        "paint": {
+          "min": 2.2,
+          "max": 6.2,
+          "median": 3.2,
+          "mean": 3.392307692307693,
+          "stddev": 0.9750739616917431,
+          "values": [
+            3.2,
+            3.9,
+            3,
+            2.2,
+            3.2,
+            2.9,
+            3.1,
+            2.9,
+            3.3,
+            3.2,
+            6.2,
+            2.8,
+            4.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_05_swap1k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 24.3,
+          "max": 26.3,
+          "median": 24.4,
+          "mean": 25,
+          "stddev": 1.126942766958465,
+          "values": [
+            24.4,
+            24.3,
+            26.3
+          ]
+        },
+        "script": {
+          "min": 2.4,
+          "max": 2.6,
+          "median": 2.5,
+          "mean": 2.5,
+          "stddev": 0.10000000000000009,
+          "values": [
+            2.4,
+            2.5,
+            2.6
+          ]
+        },
+        "paint": {
+          "min": 19,
+          "max": 21.8,
+          "median": 20.1,
+          "mean": 20.3,
+          "stddev": 1.4106735979665888,
+          "values": [
+            20.1,
+            19,
+            21.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_06_remove-one-1k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.3,
+          "max": 20,
+          "median": 18.7,
+          "mean": 19,
+          "stddev": 0.8888194417315587,
+          "values": [
+            20,
+            18.7,
+            18.3
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 1.3,
+          "median": 1.2,
+          "mean": 1.2,
+          "stddev": 0.09999999999999998,
+          "values": [
+            1.2,
+            1.1,
+            1.3
+          ]
+        },
+        "paint": {
+          "min": 16,
+          "max": 17.7,
+          "median": 16.6,
+          "mean": 16.766666666666666,
+          "stddev": 0.8621678104251703,
+          "values": [
+            17.7,
+            16.6,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_07_create10k.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 461.3,
+          "max": 466.4,
+          "median": 462.5,
+          "mean": 463.3999999999999,
+          "stddev": 2.666458325194659,
+          "values": [
+            461.3,
+            462.5,
+            466.4
+          ]
+        },
+        "script": {
+          "min": 73.8,
+          "max": 76.2,
+          "median": 75.4,
+          "mean": 75.13333333333333,
+          "stddev": 1.2220201853215606,
+          "values": [
+            73.8,
+            76.2,
+            75.4
+          ]
+        },
+        "paint": {
+          "min": 381.5,
+          "max": 386.2,
+          "median": 382.9,
+          "mean": 383.5333333333333,
+          "stddev": 2.4131583730317656,
+          "values": [
+            382.9,
+            381.5,
+            386.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_08_create1k-after1k_x2.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 48.1,
+          "max": 49.7,
+          "median": 48.4,
+          "mean": 48.73333333333333,
+          "stddev": 0.8504900548115396,
+          "values": [
+            49.7,
+            48.4,
+            48.1
+          ]
+        },
+        "script": {
+          "min": 8.9,
+          "max": 9.1,
+          "median": 9.1,
+          "mean": 9.033333333333333,
+          "stddev": 0.11547005383792475,
+          "values": [
+            9.1,
+            9.1,
+            8.9
+          ]
+        },
+        "paint": {
+          "min": 38.3,
+          "max": 39.5,
+          "median": 38.4,
+          "mean": 38.73333333333333,
+          "stddev": 0.6658328118479405,
+          "values": [
+            39.5,
+            38.4,
+            38.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "goose-plus-v0.0.1-prototype-keyed_09_clear1k_x8.json",
+      "framework": "goose-plus-v0.0.1-prototype-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 16.8,
+          "max": 18.1,
+          "median": 18,
+          "mean": 17.633333333333333,
+          "stddev": 0.7234178138070235,
+          "values": [
+            18,
+            16.8,
+            18.1
+          ]
+        },
+        "script": {
+          "min": 13.6,
+          "max": 15,
+          "median": 14.8,
+          "mean": 14.466666666666667,
+          "stddev": 0.7571877794400369,
+          "values": [
+            15,
+            13.6,
+            14.8
+          ]
+        },
+        "paint": {
+          "min": 1.9,
+          "max": 2.2,
+          "median": 2.2,
+          "mean": 2.1,
+          "stddev": 0.17320508075688787,
+          "values": [
+            2.2,
+            1.9,
+            2.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_01_run1k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 49.1,
+          "max": 51.2,
+          "median": 49.5,
+          "mean": 49.93333333333334,
+          "stddev": 1.1150485789118498,
+          "values": [
+            51.2,
+            49.5,
+            49.1
+          ]
+        },
+        "script": {
+          "min": 15.7,
+          "max": 16.5,
+          "median": 15.8,
+          "mean": 16,
+          "stddev": 0.43588989435406744,
+          "values": [
+            16.5,
+            15.7,
+            15.8
+          ]
+        },
+        "paint": {
+          "min": 32.8,
+          "max": 34.1,
+          "median": 33.2,
+          "mean": 33.36666666666667,
+          "stddev": 0.6658328118479409,
+          "values": [
+            34.1,
+            33.2,
+            32.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_02_replace1k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 56.6,
+          "max": 57.5,
+          "median": 56.8,
+          "mean": 56.96666666666667,
+          "stddev": 0.4725815626252608,
+          "values": [
+            57.5,
+            56.8,
+            56.6
+          ]
+        },
+        "script": {
+          "min": 22.4,
+          "max": 22.7,
+          "median": 22.6,
+          "mean": 22.566666666666666,
+          "stddev": 0.1527525231651953,
+          "values": [
+            22.7,
+            22.4,
+            22.6
+          ]
+        },
+        "paint": {
+          "min": 33.4,
+          "max": 34.2,
+          "median": 33.8,
+          "mean": 33.8,
+          "stddev": 0.40000000000000213,
+          "values": [
+            34.2,
+            33.8,
+            33.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_03_update10th1k_x16.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 23.2,
+          "max": 24.2,
+          "median": 23.5,
+          "mean": 23.633333333333336,
+          "stddev": 0.5131601439446882,
+          "values": [
+            24.2,
+            23.2,
+            23.5
+          ]
+        },
+        "script": {
+          "min": 2.2,
+          "max": 2.5,
+          "median": 2.3,
+          "mean": 2.3333333333333335,
+          "stddev": 0.1527525231651946,
+          "values": [
+            2.2,
+            2.3,
+            2.5
+          ]
+        },
+        "paint": {
+          "min": 19.1,
+          "max": 19.7,
+          "median": 19.2,
+          "mean": 19.333333333333332,
+          "stddev": 0.32145502536643106,
+          "values": [
+            19.7,
+            19.2,
+            19.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_04_select1k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 2.1,
+          "max": 9.1,
+          "median": 6,
+          "mean": 5.753846153846154,
+          "stddev": 1.5751271824921442,
+          "values": [
+            6.1,
+            6,
+            5.9,
+            6.2,
+            6.2,
+            5.5,
+            5.4,
+            2.1,
+            9.1,
+            6.3,
+            3.8,
+            5.9,
+            6.3
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 2,
+          "median": 1.6,
+          "mean": 1.5692307692307692,
+          "stddev": 0.30925883276153265,
+          "values": [
+            2,
+            1.9,
+            1.5,
+            1.9,
+            1.8,
+            1.3,
+            1.4,
+            1.1,
+            1.7,
+            1.3,
+            1.6,
+            1.8,
+            1.1
+          ]
+        },
+        "paint": {
+          "min": 0.8,
+          "max": 4.8,
+          "median": 3.5,
+          "mean": 3.261538461538462,
+          "stddev": 1.0766757957856994,
+          "values": [
+            3.6,
+            3.3,
+            3.8,
+            3,
+            3.7,
+            3.2,
+            3.2,
+            0.8,
+            3.9,
+            4.8,
+            1.4,
+            3.5,
+            4.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_05_swap1k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 25.1,
+          "max": 25.9,
+          "median": 25.8,
+          "mean": 25.600000000000005,
+          "stddev": 0.4358898943540662,
+          "values": [
+            25.1,
+            25.8,
+            25.9
+          ]
+        },
+        "script": {
+          "min": 1.7,
+          "max": 1.8,
+          "median": 1.8,
+          "mean": 1.7666666666666666,
+          "stddev": 0.05773502691896263,
+          "values": [
+            1.8,
+            1.7,
+            1.8
+          ]
+        },
+        "paint": {
+          "min": 21.2,
+          "max": 22,
+          "median": 21.5,
+          "mean": 21.566666666666666,
+          "stddev": 0.4041451884327384,
+          "values": [
+            21.5,
+            22,
+            21.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_06_remove-one-1k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.6,
+          "max": 19.5,
+          "median": 19.3,
+          "mean": 19.133333333333336,
+          "stddev": 0.4725815626252602,
+          "values": [
+            19.3,
+            18.6,
+            19.5
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 1.3,
+          "median": 1.2,
+          "mean": 1.2,
+          "stddev": 0.09999999999999998,
+          "values": [
+            1.2,
+            1.1,
+            1.3
+          ]
+        },
+        "paint": {
+          "min": 16.3,
+          "max": 17.1,
+          "median": 16.9,
+          "mean": 16.76666666666667,
+          "stddev": 0.4163331998932265,
+          "values": [
+            16.9,
+            16.3,
+            17.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_07_create10k.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 533.6,
+          "max": 543.7,
+          "median": 541.8,
+          "mean": 539.7,
+          "stddev": 5.367494760127852,
+          "values": [
+            543.7,
+            541.8,
+            533.6
+          ]
+        },
+        "script": {
+          "min": 151.2,
+          "max": 153.2,
+          "median": 151.9,
+          "mean": 152.1,
+          "stddev": 1.0148891565092204,
+          "values": [
+            151.9,
+            151.2,
+            153.2
+          ]
+        },
+        "paint": {
+          "min": 375.9,
+          "max": 387,
+          "median": 385.6,
+          "mean": 382.8333333333333,
+          "stddev": 6.045108215188009,
+          "values": [
+            387,
+            385.6,
+            375.9
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_08_create1k-after1k_x2.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 55.2,
+          "max": 57.1,
+          "median": 57,
+          "mean": 56.43333333333334,
+          "stddev": 1.0692676621563615,
+          "values": [
+            57.1,
+            55.2,
+            57
+          ]
+        },
+        "script": {
+          "min": 16.7,
+          "max": 17.3,
+          "median": 16.9,
+          "mean": 16.966666666666665,
+          "stddev": 0.30550504633039016,
+          "values": [
+            17.3,
+            16.7,
+            16.9
+          ]
+        },
+        "paint": {
+          "min": 37.5,
+          "max": 39,
+          "median": 38.8,
+          "mean": 38.43333333333333,
+          "stddev": 0.8144527815247071,
+          "values": [
+            38.8,
+            37.5,
+            39
+          ]
+        }
+      }
+    },
+    {
+      "file": "leptos-latest-v0.8.23-keyed_09_clear1k_x8.json",
+      "framework": "leptos-latest-v0.8.23-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 30.7,
+          "max": 38.5,
+          "median": 35.1,
+          "mean": 34.766666666666666,
+          "stddev": 3.910669166949991,
+          "values": [
+            35.1,
+            38.5,
+            30.7
+          ]
+        },
+        "script": {
+          "min": 27.4,
+          "max": 34.1,
+          "median": 31.2,
+          "mean": 30.899999999999995,
+          "stddev": 3.36005952328229,
+          "values": [
+            31.2,
+            34.1,
+            27.4
+          ]
+        },
+        "paint": {
+          "min": 2.3,
+          "max": 2.9,
+          "median": 2.7,
+          "mean": 2.6333333333333333,
+          "stddev": 0.3055050463303894,
+          "values": [
+            2.9,
+            2.7,
+            2.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_01_run1k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 46,
+          "max": 47.6,
+          "median": 46.1,
+          "mean": 46.56666666666666,
+          "stddev": 0.8962886439832506,
+          "values": [
+            47.6,
+            46,
+            46.1
+          ]
+        },
+        "script": {
+          "min": 11.8,
+          "max": 12.2,
+          "median": 11.9,
+          "mean": 11.966666666666669,
+          "stddev": 0.20816659994661252,
+          "values": [
+            11.9,
+            12.2,
+            11.8
+          ]
+        },
+        "paint": {
+          "min": 33.3,
+          "max": 35.2,
+          "median": 33.8,
+          "mean": 34.1,
+          "stddev": 0.9848857801796136,
+          "values": [
+            35.2,
+            33.3,
+            33.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_02_replace1k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 53.6,
+          "max": 55.4,
+          "median": 54.1,
+          "mean": 54.36666666666667,
+          "stddev": 0.9291573243177553,
+          "values": [
+            55.4,
+            53.6,
+            54.1
+          ]
+        },
+        "script": {
+          "min": 18.8,
+          "max": 20.6,
+          "median": 19.1,
+          "mean": 19.500000000000004,
+          "stddev": 0.9643650760992958,
+          "values": [
+            20.6,
+            18.8,
+            19.1
+          ]
+        },
+        "paint": {
+          "min": 34.2,
+          "max": 34.4,
+          "median": 34.2,
+          "mean": 34.26666666666667,
+          "stddev": 0.11547005383792268,
+          "values": [
+            34.2,
+            34.2,
+            34.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_03_update10th1k_x16.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 26,
+          "max": 28.9,
+          "median": 27,
+          "mean": 27.3,
+          "stddev": 1.4730919862656229,
+          "values": [
+            27,
+            26,
+            28.9
+          ]
+        },
+        "script": {
+          "min": 5.2,
+          "max": 7.3,
+          "median": 6.8,
+          "mean": 6.433333333333334,
+          "stddev": 1.0969655114602888,
+          "values": [
+            6.8,
+            5.2,
+            7.3
+          ]
+        },
+        "paint": {
+          "min": 18.1,
+          "max": 19.5,
+          "median": 18.6,
+          "mean": 18.733333333333334,
+          "stddev": 0.709459888459758,
+          "values": [
+            18.1,
+            18.6,
+            19.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_04_select1k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 5.9,
+          "max": 14,
+          "median": 8.4,
+          "mean": 8.761538461538462,
+          "stddev": 2.0143396194693937,
+          "values": [
+            7.8,
+            8.9,
+            8.5,
+            8.5,
+            8.4,
+            7.4,
+            11.7,
+            14,
+            5.9,
+            8.1,
+            8,
+            8.3,
+            8.4
+          ]
+        },
+        "script": {
+          "min": 0.9,
+          "max": 5,
+          "median": 3.5,
+          "mean": 3.376923076923077,
+          "stddev": 1.0009610766273966,
+          "values": [
+            3.2,
+            3.9,
+            3.5,
+            3.5,
+            4.1,
+            2.8,
+            5,
+            4,
+            0.9,
+            2.2,
+            3.4,
+            3.5,
+            3.9
+          ]
+        },
+        "paint": {
+          "min": 2.7,
+          "max": 6,
+          "median": 3.9,
+          "mean": 4.1000000000000005,
+          "stddev": 0.8784455968736293,
+          "values": [
+            3.8,
+            4.3,
+            4,
+            4.7,
+            3.5,
+            3.4,
+            6,
+            5.2,
+            4.7,
+            3.3,
+            2.7,
+            3.9,
+            3.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_05_swap1k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 164.7,
+          "max": 185.9,
+          "median": 165.7,
+          "mean": 172.1,
+          "stddev": 11.961605243444554,
+          "values": [
+            164.7,
+            165.7,
+            185.9
+          ]
+        },
+        "script": {
+          "min": 24.4,
+          "max": 25.4,
+          "median": 24.8,
+          "mean": 24.866666666666664,
+          "stddev": 0.5033222956847165,
+          "values": [
+            24.4,
+            25.4,
+            24.8
+          ]
+        },
+        "paint": {
+          "min": 137.6,
+          "max": 157.4,
+          "median": 138.2,
+          "mean": 144.39999999999998,
+          "stddev": 11.262326580240877,
+          "values": [
+            137.6,
+            138.2,
+            157.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_06_remove-one-1k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.9,
+          "max": 19.4,
+          "median": 19.2,
+          "mean": 19.166666666666664,
+          "stddev": 0.2516611478423584,
+          "values": [
+            18.9,
+            19.2,
+            19.4
+          ]
+        },
+        "script": {
+          "min": 1.8,
+          "max": 2,
+          "median": 1.8,
+          "mean": 1.8666666666666665,
+          "stddev": 0.11547005383792514,
+          "values": [
+            2,
+            1.8,
+            1.8
+          ]
+        },
+        "paint": {
+          "min": 15.6,
+          "max": 16.5,
+          "median": 16.4,
+          "mean": 16.166666666666668,
+          "stddev": 0.49328828623162463,
+          "values": [
+            15.6,
+            16.5,
+            16.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_07_create10k.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 566.5,
+          "max": 572.6,
+          "median": 570.4,
+          "mean": 569.8333333333334,
+          "stddev": 3.089228598426051,
+          "values": [
+            566.5,
+            572.6,
+            570.4
+          ]
+        },
+        "script": {
+          "min": 180.3,
+          "max": 187.1,
+          "median": 183.9,
+          "mean": 183.76666666666668,
+          "stddev": 3.4019602192461447,
+          "values": [
+            183.9,
+            187.1,
+            180.3
+          ]
+        },
+        "paint": {
+          "min": 377.9,
+          "max": 385.5,
+          "median": 381.1,
+          "mean": 381.5,
+          "stddev": 3.8157568056677924,
+          "values": [
+            377.9,
+            381.1,
+            385.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_08_create1k-after1k_x2.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 53.2,
+          "max": 58.8,
+          "median": 56.5,
+          "mean": 56.166666666666664,
+          "stddev": 2.8148416178061098,
+          "values": [
+            53.2,
+            58.8,
+            56.5
+          ]
+        },
+        "script": {
+          "min": 13,
+          "max": 14.2,
+          "median": 14,
+          "mean": 13.733333333333334,
+          "stddev": 0.6429100507328634,
+          "values": [
+            13,
+            14,
+            14.2
+          ]
+        },
+        "paint": {
+          "min": 39,
+          "max": 42.7,
+          "median": 41.3,
+          "mean": 41,
+          "stddev": 1.8681541692269414,
+          "values": [
+            39,
+            42.7,
+            41.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "react-latest-v19.3.1-keyed_09_clear1k_x8.json",
+      "framework": "react-latest-v19.3.1-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 26.5,
+          "max": 31.7,
+          "median": 31,
+          "mean": 29.733333333333334,
+          "stddev": 2.8219378684395817,
+          "values": [
+            31,
+            31.7,
+            26.5
+          ]
+        },
+        "script": {
+          "min": 23.1,
+          "max": 28.1,
+          "median": 27,
+          "mean": 26.066666666666666,
+          "stddev": 2.6274195198584738,
+          "values": [
+            27,
+            28.1,
+            23.1
+          ]
+        },
+        "paint": {
+          "min": 1.8,
+          "max": 2.5,
+          "median": 2.3,
+          "mean": 2.1999999999999997,
+          "stddev": 0.36055512754639885,
+          "values": [
+            1.8,
+            2.5,
+            2.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_01_run1k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 38.8,
+          "max": 39.9,
+          "median": 39,
+          "mean": 39.23333333333333,
+          "stddev": 0.5859465277082317,
+          "values": [
+            39,
+            39.9,
+            38.8
+          ]
+        },
+        "script": {
+          "min": 5.2,
+          "max": 5.4,
+          "median": 5.4,
+          "mean": 5.333333333333333,
+          "stddev": 0.11547005383792526,
+          "values": [
+            5.2,
+            5.4,
+            5.4
+          ]
+        },
+        "paint": {
+          "min": 33,
+          "max": 33.8,
+          "median": 33.1,
+          "mean": 33.3,
+          "stddev": 0.4358898943540654,
+          "values": [
+            33.1,
+            33.8,
+            33
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_02_replace1k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 43,
+          "max": 43.4,
+          "median": 43.1,
+          "mean": 43.166666666666664,
+          "stddev": 0.20816659994661224,
+          "values": [
+            43,
+            43.4,
+            43.1
+          ]
+        },
+        "script": {
+          "min": 9.3,
+          "max": 9.4,
+          "median": 9.3,
+          "mean": 9.333333333333334,
+          "stddev": 0.05773502691896237,
+          "values": [
+            9.3,
+            9.3,
+            9.4
+          ]
+        },
+        "paint": {
+          "min": 32.8,
+          "max": 33.1,
+          "median": 32.9,
+          "mean": 32.93333333333333,
+          "stddev": 0.15275252316519683,
+          "values": [
+            32.9,
+            33.1,
+            32.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_03_update10th1k_x16.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.9,
+          "max": 26.2,
+          "median": 24.7,
+          "mean": 23.266666666666666,
+          "stddev": 3.855299383100272,
+          "values": [
+            24.7,
+            26.2,
+            18.9
+          ]
+        },
+        "script": {
+          "min": 2.1,
+          "max": 3.3,
+          "median": 3,
+          "mean": 2.7999999999999994,
+          "stddev": 0.6244997998398397,
+          "values": [
+            3,
+            3.3,
+            2.1
+          ]
+        },
+        "paint": {
+          "min": 14.2,
+          "max": 21.2,
+          "median": 18.6,
+          "mean": 18,
+          "stddev": 3.5383612025908264,
+          "values": [
+            18.6,
+            21.2,
+            14.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_04_select1k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 3.6,
+          "max": 12.9,
+          "median": 5.1,
+          "mean": 6.423076923076923,
+          "stddev": 2.5820385506268253,
+          "values": [
+            9.5,
+            6,
+            4.9,
+            12.9,
+            7.1,
+            6.3,
+            4.8,
+            8.8,
+            4.9,
+            4.9,
+            5.1,
+            4.7,
+            3.6
+          ]
+        },
+        "script": {
+          "min": 0.2,
+          "max": 3.6,
+          "median": 1,
+          "mean": 1.4,
+          "stddev": 1.1993053545004013,
+          "values": [
+            1,
+            1.1,
+            0.8,
+            3.2,
+            3.5,
+            0.2,
+            0.2,
+            3.6,
+            1.1,
+            1.1,
+            0.9,
+            0.8,
+            0.7
+          ]
+        },
+        "paint": {
+          "min": 2,
+          "max": 5.9,
+          "median": 3.2,
+          "mean": 3.2692307692307687,
+          "stddev": 0.9286052402973464,
+          "values": [
+            3.2,
+            3.5,
+            3.4,
+            3.1,
+            2.7,
+            5.9,
+            3.8,
+            2.8,
+            3.6,
+            2.6,
+            3.2,
+            2.7,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_05_swap1k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 20.6,
+          "max": 23.8,
+          "median": 23.3,
+          "mean": 22.566666666666666,
+          "stddev": 1.7214335111567138,
+          "values": [
+            23.8,
+            20.6,
+            23.3
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 1.7,
+          "median": 1.4,
+          "mean": 1.4000000000000001,
+          "stddev": 0.29999999999999993,
+          "values": [
+            1.7,
+            1.1,
+            1.4
+          ]
+        },
+        "paint": {
+          "min": 16.5,
+          "max": 20.8,
+          "median": 19.9,
+          "mean": 19.066666666666666,
+          "stddev": 2.26789182575654,
+          "values": [
+            20.8,
+            16.5,
+            19.9
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_06_remove-one-1k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 18.4,
+          "max": 18.7,
+          "median": 18.4,
+          "mean": 18.5,
+          "stddev": 0.17320508075688815,
+          "values": [
+            18.7,
+            18.4,
+            18.4
+          ]
+        },
+        "script": {
+          "min": 0.9,
+          "max": 0.9,
+          "median": 0.9,
+          "mean": 0.9,
+          "stddev": 0,
+          "values": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "paint": {
+          "min": 16.1,
+          "max": 16.6,
+          "median": 16.5,
+          "mean": 16.400000000000002,
+          "stddev": 0.2645751311064588,
+          "values": [
+            16.6,
+            16.1,
+            16.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_07_create10k.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 413.2,
+          "max": 416.8,
+          "median": 416.3,
+          "mean": 415.43333333333334,
+          "stddev": 1.950213663508023,
+          "values": [
+            413.2,
+            416.3,
+            416.8
+          ]
+        },
+        "script": {
+          "min": 45.2,
+          "max": 47.7,
+          "median": 45.8,
+          "mean": 46.23333333333333,
+          "stddev": 1.305118130030127,
+          "values": [
+            45.2,
+            45.8,
+            47.7
+          ]
+        },
+        "paint": {
+          "min": 363.5,
+          "max": 365.5,
+          "median": 364.1,
+          "mean": 364.3666666666666,
+          "stddev": 1.0263202878893738,
+          "values": [
+            363.5,
+            365.5,
+            364.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_08_create1k-after1k_x2.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 52,
+          "max": 53.6,
+          "median": 52.7,
+          "mean": 52.76666666666667,
+          "stddev": 0.8020806277010649,
+          "values": [
+            52.7,
+            53.6,
+            52
+          ]
+        },
+        "script": {
+          "min": 6.9,
+          "max": 7,
+          "median": 7,
+          "mean": 6.966666666666666,
+          "stddev": 0.05773502691896237,
+          "values": [
+            7,
+            6.9,
+            7
+          ]
+        },
+        "paint": {
+          "min": 44,
+          "max": 45.1,
+          "median": 44.6,
+          "mean": 44.56666666666666,
+          "stddev": 0.5507570547286109,
+          "values": [
+            44.6,
+            45.1,
+            44
+          ]
+        }
+      }
+    },
+    {
+      "file": "solid-latest-v2.0.5-keyed_09_clear1k_x8.json",
+      "framework": "solid-latest-v2.0.5-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 14,
+          "max": 21.3,
+          "median": 17.1,
+          "mean": 17.46666666666667,
+          "stddev": 3.663786747797057,
+          "values": [
+            21.3,
+            14,
+            17.1
+          ]
+        },
+        "script": {
+          "min": 10.1,
+          "max": 16.6,
+          "median": 13.5,
+          "mean": 13.4,
+          "stddev": 3.2511536414017725,
+          "values": [
+            16.6,
+            10.1,
+            13.5
+          ]
+        },
+        "paint": {
+          "min": 1.6,
+          "max": 3.5,
+          "median": 1.9,
+          "mean": 2.3333333333333335,
+          "stddev": 1.021436896402971,
+          "values": [
+            1.6,
+            3.5,
+            1.9
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_01_run1k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 39.7,
+          "max": 40.5,
+          "median": 40.1,
+          "mean": 40.1,
+          "stddev": 0.3999999999999986,
+          "values": [
+            40.1,
+            40.5,
+            39.7
+          ]
+        },
+        "script": {
+          "min": 6.6,
+          "max": 6.8,
+          "median": 6.7,
+          "mean": 6.7,
+          "stddev": 0.10000000000000009,
+          "values": [
+            6.6,
+            6.8,
+            6.7
+          ]
+        },
+        "paint": {
+          "min": 32.5,
+          "max": 32.9,
+          "median": 32.7,
+          "mean": 32.699999999999996,
+          "stddev": 0.1999999999999993,
+          "values": [
+            32.7,
+            32.9,
+            32.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_02_replace1k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 44,
+          "max": 45.5,
+          "median": 44.3,
+          "mean": 44.6,
+          "stddev": 0.7937253933193776,
+          "values": [
+            45.5,
+            44.3,
+            44
+          ]
+        },
+        "script": {
+          "min": 11,
+          "max": 11.1,
+          "median": 11,
+          "mean": 11.033333333333333,
+          "stddev": 0.05773502691896237,
+          "values": [
+            11.1,
+            11,
+            11
+          ]
+        },
+        "paint": {
+          "min": 32.4,
+          "max": 33.8,
+          "median": 32.7,
+          "mean": 32.96666666666666,
+          "stddev": 0.7371114795831978,
+          "values": [
+            33.8,
+            32.7,
+            32.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_03_update10th1k_x16.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 17.1,
+          "max": 22,
+          "median": 21.4,
+          "mean": 20.166666666666668,
+          "stddev": 2.6727015047201452,
+          "values": [
+            22,
+            17.1,
+            21.4
+          ]
+        },
+        "script": {
+          "min": 1.2,
+          "max": 3.7,
+          "median": 2.5,
+          "mean": 2.466666666666667,
+          "stddev": 1.2503332889007368,
+          "values": [
+            3.7,
+            1.2,
+            2.5
+          ]
+        },
+        "paint": {
+          "min": 15.3,
+          "max": 16.8,
+          "median": 16.2,
+          "mean": 16.099999999999998,
+          "stddev": 0.7549834435270749,
+          "values": [
+            16.2,
+            15.3,
+            16.8
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_04_select1k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 8.1,
+          "max": 9.4,
+          "median": 8.6,
+          "mean": 8.684615384615386,
+          "stddev": 0.397588887013864,
+          "values": [
+            8.7,
+            8.6,
+            9,
+            9.4,
+            8.1,
+            9.2,
+            8.4,
+            8.5,
+            8.6,
+            9.1,
+            8.7,
+            8.1,
+            8.5
+          ]
+        },
+        "script": {
+          "min": 3.9,
+          "max": 4.8,
+          "median": 4.2,
+          "mean": 4.269230769230768,
+          "stddev": 0.2780426087988895,
+          "values": [
+            4.6,
+            4.4,
+            4.2,
+            4.5,
+            3.9,
+            4.8,
+            4.3,
+            3.9,
+            4.5,
+            4.1,
+            4.2,
+            4.1,
+            4
+          ]
+        },
+        "paint": {
+          "min": 2.5,
+          "max": 4.1,
+          "median": 3.5,
+          "mean": 3.461538461538462,
+          "stddev": 0.485692738155962,
+          "values": [
+            3.5,
+            3.3,
+            4.1,
+            3.9,
+            3.2,
+            3.4,
+            2.5,
+            3.1,
+            3.9,
+            4.1,
+            3.6,
+            2.8,
+            3.6
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_05_swap1k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 23.9,
+          "max": 25,
+          "median": 24.1,
+          "mean": 24.333333333333332,
+          "stddev": 0.5859465277082317,
+          "values": [
+            23.9,
+            24.1,
+            25
+          ]
+        },
+        "script": {
+          "min": 2.7,
+          "max": 3.7,
+          "median": 2.9,
+          "mean": 3.1,
+          "stddev": 0.5291502622129182,
+          "values": [
+            2.9,
+            2.7,
+            3.7
+          ]
+        },
+        "paint": {
+          "min": 18.9,
+          "max": 19.5,
+          "median": 19.4,
+          "mean": 19.266666666666666,
+          "stddev": 0.32145502536643233,
+          "values": [
+            19.5,
+            18.9,
+            19.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_06_remove-one-1k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 17.7,
+          "max": 18.8,
+          "median": 18.7,
+          "mean": 18.400000000000002,
+          "stddev": 0.6082762530298225,
+          "values": [
+            18.7,
+            18.8,
+            17.7
+          ]
+        },
+        "script": {
+          "min": 1.1,
+          "max": 1.3,
+          "median": 1.1,
+          "mean": 1.1666666666666667,
+          "stddev": 0.11547005383792514,
+          "values": [
+            1.3,
+            1.1,
+            1.1
+          ]
+        },
+        "paint": {
+          "min": 15.4,
+          "max": 16.6,
+          "median": 16.1,
+          "mean": 16.033333333333335,
+          "stddev": 0.6027713773341714,
+          "values": [
+            16.1,
+            16.6,
+            15.4
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_07_create10k.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 423,
+          "max": 427.5,
+          "median": 425.3,
+          "mean": 425.26666666666665,
+          "stddev": 2.250185177565023,
+          "values": [
+            427.5,
+            425.3,
+            423
+          ]
+        },
+        "script": {
+          "min": 58.4,
+          "max": 60.3,
+          "median": 59.8,
+          "mean": 59.5,
+          "stddev": 0.9848857801796097,
+          "values": [
+            60.3,
+            59.8,
+            58.4
+          ]
+        },
+        "paint": {
+          "min": 359.6,
+          "max": 362.2,
+          "median": 360.3,
+          "mean": 360.70000000000005,
+          "stddev": 1.3453624047073538,
+          "values": [
+            362.2,
+            360.3,
+            359.6
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_08_create1k-after1k_x2.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 54.4,
+          "max": 58.6,
+          "median": 56.8,
+          "mean": 56.599999999999994,
+          "stddev": 2.107130750570549,
+          "values": [
+            54.4,
+            56.8,
+            58.6
+          ]
+        },
+        "script": {
+          "min": 8.5,
+          "max": 10.9,
+          "median": 8.6,
+          "mean": 9.333333333333334,
+          "stddev": 1.3576941236277538,
+          "values": [
+            8.5,
+            8.6,
+            10.9
+          ]
+        },
+        "paint": {
+          "min": 44.6,
+          "max": 47.2,
+          "median": 46.5,
+          "mean": 46.1,
+          "stddev": 1.3453624047073713,
+          "values": [
+            44.6,
+            47.2,
+            46.5
+          ]
+        }
+      }
+    },
+    {
+      "file": "svelte-latest-v5.60.2-keyed_09_clear1k_x8.json",
+      "framework": "svelte-latest-v5.60.2-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 13.5,
+          "max": 17,
+          "median": 15.6,
+          "mean": 15.366666666666667,
+          "stddev": 1.761628034896508,
+          "values": [
+            13.5,
+            15.6,
+            17
+          ]
+        },
+        "script": {
+          "min": 10.5,
+          "max": 12.5,
+          "median": 10.7,
+          "mean": 11.233333333333334,
+          "stddev": 1.1015141094572207,
+          "values": [
+            12.5,
+            10.7,
+            10.5
+          ]
+        },
+        "paint": {
+          "min": 0.6,
+          "max": 4.2,
+          "median": 3.7,
+          "mean": 2.8333333333333335,
+          "stddev": 1.9502136635080098,
+          "values": [
+            0.6,
+            3.7,
+            4.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_01_run1k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "01_run1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 44.8,
+          "max": 48.4,
+          "median": 45.1,
+          "mean": 46.1,
+          "stddev": 1.9974984355438177,
+          "values": [
+            48.4,
+            44.8,
+            45.1
+          ]
+        },
+        "script": {
+          "min": 11,
+          "max": 11.2,
+          "median": 11.1,
+          "mean": 11.1,
+          "stddev": 0.09999999999999964,
+          "values": [
+            11.1,
+            11,
+            11.2
+          ]
+        },
+        "paint": {
+          "min": 33.2,
+          "max": 36.7,
+          "median": 33.3,
+          "mean": 34.4,
+          "stddev": 1.992485884517129,
+          "values": [
+            36.7,
+            33.3,
+            33.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_02_replace1k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "02_replace1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 49.4,
+          "max": 50.1,
+          "median": 50.1,
+          "mean": 49.86666666666667,
+          "stddev": 0.40414518843273967,
+          "values": [
+            49.4,
+            50.1,
+            50.1
+          ]
+        },
+        "script": {
+          "min": 14,
+          "max": 14.7,
+          "median": 14.4,
+          "mean": 14.366666666666665,
+          "stddev": 0.3511884584284243,
+          "values": [
+            14,
+            14.7,
+            14.4
+          ]
+        },
+        "paint": {
+          "min": 34.5,
+          "max": 35.1,
+          "median": 34.6,
+          "mean": 34.73333333333333,
+          "stddev": 0.32145502536643233,
+          "values": [
+            34.6,
+            34.5,
+            35.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_03_update10th1k_x16.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "03_update10th1k_x16",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 19.9,
+          "max": 22.3,
+          "median": 21.9,
+          "mean": 21.366666666666664,
+          "stddev": 1.285820101465728,
+          "values": [
+            21.9,
+            19.9,
+            22.3
+          ]
+        },
+        "script": {
+          "min": 0.9,
+          "max": 3.3,
+          "median": 3,
+          "mean": 2.4,
+          "stddev": 1.307669683062202,
+          "values": [
+            0.9,
+            3.3,
+            3
+          ]
+        },
+        "paint": {
+          "min": 15.9,
+          "max": 19.4,
+          "median": 17,
+          "mean": 17.433333333333334,
+          "stddev": 1.789785834487839,
+          "values": [
+            19.4,
+            15.9,
+            17
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_04_select1k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "04_select1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 3.2,
+          "max": 10.1,
+          "median": 6.1,
+          "mean": 6.430769230769231,
+          "stddev": 1.711424657697311,
+          "values": [
+            5.9,
+            6.1,
+            6,
+            5.8,
+            3.2,
+            6.2,
+            10.1,
+            7.1,
+            7.3,
+            8.7,
+            7,
+            5.1,
+            5.1
+          ]
+        },
+        "script": {
+          "min": 0.6,
+          "max": 2.2,
+          "median": 1.8,
+          "mean": 1.7000000000000002,
+          "stddev": 0.4490731195102493,
+          "values": [
+            1.5,
+            2.1,
+            2.1,
+            0.6,
+            2.2,
+            1.4,
+            1.9,
+            1.8,
+            1.6,
+            1.9,
+            2.1,
+            1.2,
+            1.7
+          ]
+        },
+        "paint": {
+          "min": 0.8,
+          "max": 7.4,
+          "median": 3.4,
+          "mean": 3.469230769230769,
+          "stddev": 1.4890626891799057,
+          "values": [
+            3.6,
+            2.8,
+            2.8,
+            4.3,
+            0.8,
+            4,
+            7.4,
+            3.5,
+            3.3,
+            3,
+            4,
+            3.4,
+            2.2
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_05_swap1k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "05_swap1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 20.8,
+          "max": 25.8,
+          "median": 24.5,
+          "mean": 23.7,
+          "stddev": 2.5942243542145693,
+          "values": [
+            24.5,
+            20.8,
+            25.8
+          ]
+        },
+        "script": {
+          "min": 1.8,
+          "max": 2.2,
+          "median": 2.1,
+          "mean": 2.0333333333333337,
+          "stddev": 0.20816659994661332,
+          "values": [
+            2.2,
+            1.8,
+            2.1
+          ]
+        },
+        "paint": {
+          "min": 17.2,
+          "max": 22,
+          "median": 20.3,
+          "mean": 19.833333333333332,
+          "stddev": 2.4337899115029087,
+          "values": [
+            20.3,
+            17.2,
+            22
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_06_remove-one-1k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "06_remove-one-1k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 20.9,
+          "max": 22.4,
+          "median": 21.5,
+          "mean": 21.599999999999998,
+          "stddev": 0.7549834435270749,
+          "values": [
+            22.4,
+            21.5,
+            20.9
+          ]
+        },
+        "script": {
+          "min": 4.1,
+          "max": 4.4,
+          "median": 4.3,
+          "mean": 4.266666666666667,
+          "stddev": 0.152752523165195,
+          "values": [
+            4.4,
+            4.3,
+            4.1
+          ]
+        },
+        "paint": {
+          "min": 15.7,
+          "max": 16.9,
+          "median": 16.5,
+          "mean": 16.366666666666667,
+          "stddev": 0.6110100926607784,
+          "values": [
+            16.9,
+            16.5,
+            15.7
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_07_create10k.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "07_create10k",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 466.5,
+          "max": 477.8,
+          "median": 476.1,
+          "mean": 473.4666666666667,
+          "stddev": 6.092892033618637,
+          "values": [
+            466.5,
+            476.1,
+            477.8
+          ]
+        },
+        "script": {
+          "min": 89.2,
+          "max": 93.3,
+          "median": 92.7,
+          "mean": 91.73333333333333,
+          "stddev": 2.2143471573656477,
+          "values": [
+            89.2,
+            92.7,
+            93.3
+          ]
+        },
+        "paint": {
+          "min": 372.6,
+          "max": 380.1,
+          "median": 378.7,
+          "mean": 377.1333333333334,
+          "stddev": 3.9878983604567053,
+          "values": [
+            372.6,
+            378.7,
+            380.1
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_08_create1k-after1k_x2.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "08_create1k-after1k_x2",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 58.4,
+          "max": 65.4,
+          "median": 58.7,
+          "mean": 60.833333333333336,
+          "stddev": 3.9576929306520685,
+          "values": [
+            65.4,
+            58.4,
+            58.7
+          ]
+        },
+        "script": {
+          "min": 11.4,
+          "max": 13.9,
+          "median": 12.8,
+          "mean": 12.700000000000001,
+          "stddev": 1.252996408614167,
+          "values": [
+            13.9,
+            12.8,
+            11.4
+          ]
+        },
+        "paint": {
+          "min": 44.4,
+          "max": 50.3,
+          "median": 46.3,
+          "mean": 47,
+          "stddev": 3.011644069275119,
+          "values": [
+            50.3,
+            44.4,
+            46.3
+          ]
+        }
+      }
+    },
+    {
+      "file": "vue-latest-v3.5.47-keyed_09_clear1k_x8.json",
+      "framework": "vue-latest-v3.5.47-keyed",
+      "keyed": true,
+      "benchmark": "09_clear1k_x8",
+      "type": "cpu",
+      "values": {
+        "total": {
+          "min": 20.2,
+          "max": 21.4,
+          "median": 20.4,
+          "mean": 20.666666666666664,
+          "stddev": 0.6429100507328634,
+          "values": [
+            20.4,
+            20.2,
+            21.4
+          ]
+        },
+        "script": {
+          "min": 14.8,
+          "max": 17.9,
+          "median": 17.2,
+          "mean": 16.633333333333333,
+          "stddev": 1.6258331197676255,
+          "values": [
+            17.2,
+            14.8,
+            17.9
+          ]
+        },
+        "paint": {
+          "min": 1.3,
+          "max": 4.8,
+          "median": 3.3,
+          "mean": 3.133333333333333,
+          "stddev": 1.755942292142123,
+          "values": [
+            1.3,
+            4.8,
+            3.3
+          ]
+        }
+      }
+    }
+  ]
+}

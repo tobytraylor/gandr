@@ -1,0 +1,9 @@
+{
+  "exampleFiles": [
+    "App.gsx",
+    "Functions.gsx",
+    "Capabilities.goose",
+    "page.goose.in",
+    "build.py"
+  ]
+}

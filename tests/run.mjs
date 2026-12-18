@@ -1,0 +1,246 @@
+import { spawnSync } from 'node:child_process';
+
+const args = process.argv.slice(2);
+const addedChecks={
+  '--native-watch-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/native_watch_cli.py']],['python3',['tests/site_gsx_cache.py']],['node',['tests/native_watch.mjs']]],
+  '--static-html-only':[['python3',['tests/static_html.py']]],
+  '--route-prerender-only':[['python3',['tests/route_prerender.py']],['node',['tests/route_prerender_browser.mjs']]],
+  '--lsp-only':[['python3',['tests/lsp.py']],['node',['editors/vscode/lsp.test.cjs']]],
+  '--standalone-docs-only':[['python3',['tests/standalone_docs.py']]],
+  '--interactive-scaffold-only':[['python3',['tests/interactive_scaffold.py']]],
+  '--prompts-only':[['python3',['tests/prompts.py']]],
+  '--database-mutations-only':[['python3',['extensions/db/check_mutations.py']],['python3',['extensions/db/check_async.py']]],
+  '--server-enums-only':[['python3',['tests/server_enums.py']]],
+  '--query-codecs-only':[['python3',['tests/router_query.py']]],
+  '--transitive-helpers-only':[['python3',['tests/module_source_loading.py']],['python3',['tests/module_transitive.py']]],
+  '--diagnostic-guides-only':[['python3',['tests/diagnostic_context.py']],['python3',['tests/diagnostic_guides.py']]],
+  '--community-primitives-only':[['python3',['tests/community_dependencies.py']]],
+  '--async-frame-layout-only':[['python3',['tests/async_frame_layout.py']]],
+  '--stream-boundaries-only':[['python3',['scripts/build-stream-loading-http.py']],['python3',['scripts/build-stream-reveal.py','--verify']],['python3',['tests/stream_loading_dependencies.py']],['node',['tests/streaming_fallback.mjs']],['node',['tests/stream_loading_http.mjs','--no-build']]],
+  '--nested-children-only':[['python3',['tests/nested_children.py']],['node',['tests/nested_children_browser.mjs','--fixture']]],
+  '--stream-fallback-only':[['node',['tests/streaming_fallback.mjs']]],
+  '--async-capacity-only':[['python3',['tests/async_capacity.py']],['node',['tests/async_capacity_browser.mjs']]],
+  '--async-record-args-only':[['python3',['scripts/build-async-record-args.py']]],
+  '--stream-transport-only':[['python3',['tests/stream_transport.py']]],
+  '--stream-output-only':[['python3',['scripts/build-streaming-http.py']],['node',['tests/stream_output.mjs']],['node',['tests/streaming_http.mjs','--no-build']]],
+  '--conditional-classes-only':[['python3',['tests/conditional_classes.py']],['node',['tests/core_examples.mjs','--native-only']]],
+  '--ui-primitives-only':[['python3',['extensions/ui/tests/check.py']],['node',['extensions/ui/tests/browser.mjs']]],
+  '--route-preload-only':[['node',['tests/route_preload.mjs']],['node',['tests/route_preload_browser.mjs']]],
+  '--source-navigation-only':[['node',['tests/source_components_lexer.mjs']],['node',['tests/source_components_browser.mjs']]],
+  '--consumer-build-only':[['python3',['tests/consumer_plan.py']],['python3',['tests/consumer_build.py']],['node',['tests/consumer_build_browser.mjs']]],
+};
+if(args.length===1&&addedChecks[args[0]]){
+  for(const[command,argv]of addedChecks[args[0]]){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--route-layouts-only'){const r=spawnSync('python3',['tests/route_layouts.py'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
+if(args.length===1&&args[0]==='--children-only'){const result=spawnSync('python3',['tests/children_slots.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);}
+if(args.length===1&&args[0]==='--core-increments-only') {
+ for(const[cmd,argv]of [['node',['tests/effect_cleanup.mjs']],['python3',['tests/conditional_memo.py']],['node',['tests/string_record_values.mjs']],['node',['tests/fragments.mjs']],['python3',['tests/children_slots.py']]]) {
+  const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+ }process.exit(0);
+}
+
+if(args.length===1&&args[0]==='--branch-dependencies-only'){const r=spawnSync('python3',['tests/branch_dependencies.py'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
+if(args.length===1&&args[0]==='--actions-only'){
+ for(const[command,argv]of [['python3',['tests/actions.py']],['node',['tests/actions.mjs']],['python3',['tests/actions_cli.py']]]){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--forms-only'){
+ for(const[command,argv]of [['python3',['tests/forms.py']],['node',['tests/forms.mjs']]]){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+
+if(args.length===1&&args[0]==='--nested-errors-only'){
+ for(const[command,argv]of [['python3',['tests/nested_errors.py']],['python3',['tests/nested_errors_variants.py']],['node',['tests/nested_errors.mjs']],['python3',['tests/nested_errors_cli.py']]]){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--text-only') {
+ for(const[command,argv]of [['python3',['tests/text_values.py']],['node',['tests/text_values.mjs']],['python3',['tests/text_arguments.py']],['node',['tests/text_arguments.mjs']],['python3',['tests/text_cli.py']]]) {
+  const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);
+ }process.exit(0);
+}
+if(args.length===1&&args[0]==='--server-boundaries-only') {
+  for(const[command,argv]of [
+    ...['loading','errored','reveal','dashboard'].map(profile=>['python3',['tests/server_boundaries.py','--profile',profile]]),
+    ['python3',['tests/server_boundary_policies.py']],['python3',['examples/apps/dashboard/build.py']],['node',['tests/server_boundaries.mjs']],['python3',['tests/server_functions.py']]
+  ]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--boundary-composition-only') {
+  for(const[command,argv]of [
+    ...['children','loading-error','reveal-error'].map(profile=>['python3',['tests/boundaries.py','--profile',profile]]),
+    ['python3',['tests/boundary_variants.py']],['python3',['tests/boundary_edges.py']],
+    ['node',['tests/boundaries.mjs']],['python3',['tests/boundaries_cli.py']],['python3',['tests/reveal_cli.py']]
+  ]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--nested-reveal-only') {
+  for(const[command,argv]of[['python3',['scripts/build-reveal.py']],['python3',['scripts/build-nested-reveal.py']],['python3',['tests/nested_reveal.py']],['node',['tests/nested_reveal.mjs']],['python3',['tests/reveal_cli.py']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--reveal-only') {
+  for(const[command,argv]of[['python3',['tests/async_timeout.py']],['node',['tests/async_timeout.mjs']],['python3',['tests/reveal_comparison.py']],['node',['tests/reveal_comparison.mjs']],['python3',['tests/reveal.py','--sanitize']],['node',['tests/reveal.mjs']],['python3',['tests/reveal_cli.py']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--errored-only') {
+  for(const[command,argv]of[['python3',['tests/errored.py','--sanitize']],['node',['tests/errored.mjs']],['python3',['tests/errored_cli.py']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--failures-only') {
+  for(const[command,argv]of[['python3',['tests/failure_scopes.py','--sanitize']],['node',['tests/failure_scopes.mjs']],['python3',['tests/failure_owners.py','--sanitize']],['node',['tests/failure_owners.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--css-sources-only') {
+  const result=spawnSync('python3',['tests/css_sources.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if(args.length===1&&args[0]==='--loading-only') {
+  for(const[command,argv]of[['python3',['tests/loading.py','--sanitize']],['python3',['tests/loading_cli.py']],['node',['tests/loading.mjs']],['python3',['tests/nested_loading.py','--sanitize']],['node',['tests/nested_loading.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&['--source-inputs-only','--diagnostics-only'].includes(args[0])) {
+  const files=args[0]==='--diagnostics-only' ? ['tests/diagnostics.py'] : ['tests/source_input_profiles.py','tests/example_profile_build.py','tests/source_input_receipts.py'];
+  for(const file of files) {
+    const result=spawnSync('python3',[file],{stdio:'inherit'});
+    if(result.error)throw result.error;
+    if(result.status!==0)process.exit(result.status??1);
+  }
+  process.exit(0);
+}
+if(args.length===1&&args[0]==='--bootstrap-only') {
+  for(const file of ['tests/bootstrap.py','tests/tool_bootstrap_wrappers.py']) {
+    const result=spawnSync('python3',[file],{stdio:'inherit'});
+    if(result.error)throw result.error;
+    if(result.status!==0)process.exit(result.status??1);
+  }
+  process.exit(0);
+}
+if(args.length===1&&args[0]==='--conditional-children-only') {
+  for(const [command,argv] of [['python3',['tests/conditional_children.py','--sanitize']],['python3',['tests/conditional_children_cli.py']],['node',['tests/conditional_children.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--independent-children-only') {
+  for(const [command,argv] of [['python3',['tests/independent_children.py','--sanitize']],['node',['tests/independent_children.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--refresh-only') {
+  for(const [command,argv] of [['python3',['scripts/build-refresh-async.py']],['node',['tests/refresh_async.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});
+    if(result.error)throw result.error;
+    if(result.status!==0)process.exit(result.status??1);
+  }
+  process.exit(0);
+}
+if(args.length===1&&args[0]==='--bool-callbacks-only') {
+  for(const [command,argv] of [['python3',['tests/bool_callbacks.py']],['node',['tests/bool_callbacks.mjs']]]) {
+    const result=spawnSync(command,argv,{stdio:'inherit'});
+    if(result.error)throw result.error;
+    if(result.status!==0)process.exit(result.status??1);
+  }
+  process.exit(0);
+}
+if(args.length===1&&['--checkbox-only','--static-components-only'].includes(args[0])) {
+  const group=args[0]==='--checkbox-only' ? [['python3',['tests/checkbox_events.py']],['node',['tests/checkbox_events.mjs']]] : [['python3',['tests/static_async_components.py']],['node',['tests/static_async_components.mjs']]];
+  for(const [command,argv] of group){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--flush-scopes-only') {
+  for(const [command,argv] of [['python3',['tests/flush_scopes.py']],['node',['tests/flush_scopes.mjs']]]) {const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&['--callbacks-only','--starter-only','--verification-only'].includes(args[0])) {
+  const selected = args[0]==='--callbacks-only'
+    ? [['python3',['tests/component_callbacks.py']],['node',['tests/component_callbacks.mjs']]]
+    : args[0]==='--starter-only'
+      ? [['python3',['tests/starter.py']],['python3',['scripts/check-starter-browser.py']]]
+      : [['node',['tests/example_verification_validator.mjs']],['python3',['tests/example_publication.py']],['node',['tests/example_verification.mjs']],['node',['tests/example_publication.mjs']]];
+  for(const [cmd,argv] of selected) {const r=spawnSync(cmd,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--stores-only') {
+  for(const[command,argv]of[['python3',['tests/store_updates.py']],['node',['tests/store_updates_runtime.mjs']]]){const result=spawnSync(command,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--public-copy-only') {
+  const result=spawnSync('python3',['tests/public_copy.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if(args.length===1&&args[0]==='--site-structure-only') {
+  for(const file of ['persistent_docs_navigation','site_structure','features_site','extensions_site','current_site']) {
+    const result=spawnSync('node',['tests/'+file+'.mjs'],{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+  }process.exit(0);
+}
+if(args.length===1&&args[0]==='--docs-navigation-only') {
+  for(const[cmd,argv]of[['python3',['scripts/check-docs-navigation.py']],['node',['tests/docs_navigation.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--history-only') { const r=spawnSync('node',['tests/history.mjs'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1); }
+
+if(args.length===1&&args[0]==='--docs-only') {
+  const result=spawnSync('python3',['scripts/check-doc-examples.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if(args.length===1&&args[0]==='--formatter-only') {
+  const result=spawnSync('python3',['scripts/check-formatter.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if (args.length === 1 && args[0] === '--compiler-only') {
+  const result = spawnSync('python3', ['tests/goose_compiler.py'], { stdio: 'inherit' });
+  if (result.error) throw result.error;
+  process.exit(result.status ?? 1);
+}
+if(args.length===1&&args[0]==='--async-only') {
+  for(const[cmd,argv]of[['python3',['tests/async_compiler.py']],['node',['tests/async_compiler.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--record-functions-only') {
+  for(const[cmd,argv]of[['python3',['tests/record_functions.py']],['node',['tests/record_functions.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--record-functions-sanitize') {
+  const result=spawnSync('node',['tests/record_functions.mjs','--sanitize'],{stdio:'inherit',env:{...process.env,ASAN_OPTIONS:'detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS:'halt_on_error=1:print_stacktrace=1'}});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if(args.length===1&&args[0]==='--server-functions-sanitize') {
+  const result=spawnSync('node',['tests/server_functions.mjs','--sanitize'],{stdio:'inherit',env:{...process.env,ASAN_OPTIONS:'detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS:'halt_on_error=1:print_stacktrace=1'}});if(result.error)throw result.error;process.exit(result.status??1);
+}
+if(args.length===1&&args[0]==='--server-functions-only') {
+  for(const[cmd,argv]of[['python3',['tests/server_functions.py']],['node',['tests/server_functions.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if(args.length===1&&args[0]==='--async-signals-only') {
+  for(const[cmd,argv]of[['python3',['tests/async_signals.py']],['node',['tests/async_signals.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
+}
+if (args.some(arg => !['--keyed-only', '--site-only', '--regions-only', '--tasks-only', '--streams-only', '--reactor-only', '--reactor-sanitize', '--reactive-only', '--reactive-sanitize', '--graph-only', '--graph-sanitize', '--solid-only', '--solid-sanitize', '--examples-only', '--examples-sanitize'].includes(arg))) throw new Error('Unsupported suite option');
+const suites = args.includes('--keyed-only') ? [['node', ['tests/keyed.mjs']]] : args.includes('--site-only') ? [['node', ['tests/site.mjs']]] : args.includes('--regions-only') ? [['node', ['tests/regions.mjs']]] : args.includes('--tasks-only') ? [['node', ['tests/tasks.mjs']]] : args.includes('--streams-only') ? [['node', ['tests/streams.mjs']]] : args.includes('--reactor-sanitize')
+  ? [['python3', ['tests/reactor.py', 'build/reactor-asan']]]
+  : args.includes('--reactive-sanitize') ? [['node', ['tests/reactive.mjs', 'build/reactor-asan']]]
+  : args.includes('--graph-only') ? [['node', ['tests/graph.mjs']]]
+  : args.includes('--graph-sanitize') ? [['node', ['tests/graph.mjs', 'build/reactor-asan']]]
+  : args.includes('--solid-only') ? [['python3', ['tests/solid_compiler.py']], ['node', ['tests/solid.mjs']]]
+  : args.includes('--solid-sanitize') ? [['python3', ['tests/solid_compiler.py']], ['node', ['tests/solid.mjs', 'build/reactor-asan']]]
+  : args.includes('--examples-only') ? [['python3', ['tests/solid_compiler.py']], ['node', ['tests/solid_examples.mjs']]]
+  : args.includes('--examples-sanitize') ? [['python3', ['tests/solid_compiler.py']], ['node', ['tests/solid_examples.mjs', 'build/reactor-asan']]]
+  : args.includes('--reactor-only') ? [['python3', ['tests/reactor.py']]]
+  : args.includes('--reactive-only') ? [['node', ['tests/reactive.mjs']]]
+  : [['node', ['tests/browser.mjs']], ['node', ['tests/resumption.mjs']], ['python3', ['tests/reactor.py']], ['node', ['tests/reactive.mjs']], ['node', ['tests/graph.mjs']], ['python3', ['tests/solid_compiler.py']], ['node', ['tests/solid.mjs']], ['node', ['tests/solid_examples.mjs']]];
+if (args.length === 0) suites.unshift(['python3',['tests/bootstrap.py']],['python3',['tests/tool_bootstrap_wrappers.py']],['python3',['tests/build_cache.py']],['python3',['tests/starter.py']],['python3',['scripts/check-starter-browser.py']],['python3',['tests/component_callbacks.py']],['node',['tests/component_callbacks.mjs']],['node',['tests/example_verification_validator.mjs']]);
+if (args.length === 0) suites.unshift(['python3',['tests/diagnostics.py']],['python3',['tests/source_input_profiles.py']],['python3',['tests/example_profile_build.py']],['python3',['tests/source_input_receipts.py']]);
+if (args.length === 0) suites.unshift(['python3', ['tests/doctor.py']], ['python3', ['scripts/check-content.py']], ['python3', ['scripts/check-doc-examples.py']], ['python3', ['scripts/check-formatter.py']], ['python3', ['tests/ports.py']], ['python3', ['tests/goose_compiler.py']], ['python3', ['tests/highlight.py']], ['python3', ['tests/head.py']], ['python3', ['tests/routes.py']]);
+if (args.length === 0) suites.push(['python3',['tests/reveal.py','--sanitize']],['node',['tests/reveal.mjs']],['python3',['tests/reveal_cli.py']],['python3',['tests/errored.py','--sanitize']],['node',['tests/errored.mjs']],['python3',['tests/errored_cli.py']],['python3',['tests/conditional_children.py','--sanitize']],['python3',['tests/conditional_children_cli.py']],['node',['tests/conditional_children.mjs']],['python3',['tests/independent_children.py','--sanitize']],['node',['tests/independent_children.mjs']],['python3',['tests/async_cycles.py']],['python3',['tests/checkbox_events.py']],['node',['tests/checkbox_events.mjs']],['python3',['tests/static_async_components.py']],['node',['tests/static_async_components.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/failure_scopes.py','--sanitize']],['node',['tests/failure_scopes.mjs']],['python3',['tests/failure_owners.py','--sanitize']],['node',['tests/failure_owners.mjs']],['python3',['tests/css_sources.py']],['python3',['tests/loading.py','--sanitize']],['python3',['tests/loading_cli.py']],['node',['tests/loading.mjs']],['python3',['tests/nested_loading.py','--sanitize']],['node',['tests/nested_loading.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/flush_scopes.py']],['node',['tests/flush_scopes.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/bool_callbacks.py']],['node',['tests/bool_callbacks.mjs']],['python3',['tests/vscode_downloads.py']]);
+if (args.length === 0) suites.push(['python3',['scripts/build-refresh-async.py']],['node',['tests/refresh_async.mjs']]);
+if (args.length === 0) suites.push(['node', ['tests/streams.mjs']]);
+if (args.length === 0) suites.push(['node', ['tests/tasks.mjs']]);
+if (args.length === 0) suites.push(['node', ['tests/regions.mjs']]);
+if (args.length === 0) suites.push(['node',['tests/effect_cleanup.mjs']],['python3',['tests/conditional_memo.py']],['node',['tests/string_record_values.mjs']],['node',['tests/fragments.mjs']],['python3',['tests/children_slots.py']],['python3',['tests/route_layouts.py']],['python3',['tests/public_copy.py']],['node',['tests/persistent_docs_navigation.mjs']],['node',['tests/site_structure.mjs']],['node',['tests/features_site.mjs']],['node',['tests/extensions_site.mjs']],['node',['tests/current_site.mjs']],['node', ['tests/site.mjs']], ['python3',['scripts/check-docs-navigation.py']], ['node',['tests/docs_navigation.mjs']], ['node', ['tests/history.mjs']]);
+if (args.length === 0) suites.push(['python3', ['tests/async_compiler.py']],['node', ['tests/async_compiler.mjs']]);
+if (args.length === 0) suites.push(['python3', ['tests/async_signals.py']],['node', ['tests/async_signals.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/server_functions.py']],['node',['tests/server_functions.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/record_functions.py']],['node',['tests/record_functions.mjs']]);
+if (args.length === 0) suites.push(['python3', ['tests/capability_generator.py']],['python3', ['tests/store_updates.py']],['node',['tests/store_updates_runtime.mjs']],['node', ['tests/keyed.mjs']],['node',['tests/example_output.mjs']],['node',['tests/project_examples.mjs']],['node',['tests/todo_capabilities.mjs']],['node',['tests/todo.mjs']]);
+if (args.length === 0 || args.some(arg => ['--solid-only', '--solid-sanitize', '--examples-only', '--examples-sanitize'].includes(arg))) suites.push(['node', ['tests/signal_effects.mjs']]);
+if (args.length === 0 || args.some(arg => ['--solid-only', '--solid-sanitize', '--examples-only', '--examples-sanitize'].includes(arg))) suites.push(['node', ['tests/reactive_scheduling.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/example_publication.py']],['node',['tests/example_verification.mjs']],['node',['tests/example_publication.mjs']]);
+if (args.length === 0) suites.push(['python3',['tests/native_results.py']],['python3',['extensions/db/check_reactor.py']],['python3',['tests/branch_dependencies.py']]);
+if(args.length===0)for(const checks of Object.values(addedChecks))suites.push(...checks);
+for (const [command, argv] of suites) {
+  const result = spawnSync(command, argv, { stdio: 'inherit' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}

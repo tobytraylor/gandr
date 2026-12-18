@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goose Wasm proof of concept</title>
+<link rel="stylesheet" href="/style.css">
+<main data-goose-app>
+  <header><span class="eyebrow">GOOSE / BROWSER PROTOTYPE</span><span id="boot" class="badge">Loading Wasm…</span></header>
+  <h1>Goose on both sides.</h1>
+  <p class="intro">A native Goose server. A Goose WebAssembly client. Two independent requests, one joined result.</p>
+  <section class="panel counter"><div><h2>Persistent state</h2><p>Each click calls an exported Goose function.</p></div><div class="counter-control"><strong id="count">0</strong><button data-call="increment" disabled>Increment</button></div></section>
+  <section class="panel">
+    <div class="heading"><div><h2>Concurrent data loading</h2><p>300 ms + 500 ms of backend work, started together.</p></div></div>
+    <div class="actions">
+      <button class="primary" data-call="start" data-arg="0" disabled>Load both sources</button>
+      <button data-call="start" data-arg="2" disabled>Load larger responses</button>
+      <button data-call="start" data-arg="1" disabled>Try a failed request</button>
+      <button data-call="cancel" disabled>Cancel</button>
+    </div>
+    <p id="status" role="status">Initializing…</p>
+    <div class="sources"><article><span class="eyebrow">SOURCE A</span><p id="first">Not loaded</p></article><article><span class="eyebrow">SOURCE B</span><p id="second">Not loaded</p></article></div>
+    <div class="result"><div><span>Joined value</span><strong id="total">—</strong></div><div><span>Elapsed milliseconds</span><strong id="elapsed">—</strong></div></div>
+  </section>
+  <footer>UI state, response parsing, generation checks, and joining run in Goose. JavaScript supplies browser APIs.</footer>
+</main>
+<script type="module" src="/bridge.js"></script>
+</html>

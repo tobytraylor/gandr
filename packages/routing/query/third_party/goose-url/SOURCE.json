@@ -1,0 +1,9 @@
+{
+  "name": "carabistouflette/goose-url",
+  "sourceCommit": "52cc3c9c810f8c413eaf1fd64661cc0c865fbd0",
+  "compilerRevision": "eadca409f68210893f366e60d0c2f0dc29a339be",
+  "license": "Apache-2.0",
+  "upstream": "https://github.com/carabistouflette/goose-url",
+  "scope": "Unchanged url.goose and address.goose source; Gandr uses parse_query, format_query, and query_set.",
+  "apiDocumentation": "API.md is the upstream goose-url document, vendored unchanged; it is not the Gandr query API."
+}

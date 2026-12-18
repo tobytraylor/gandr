@@ -1,0 +1,7 @@
+<div class="benchmark-table-scroll" role="region" tabindex="0" aria-label="Benchmark results; scroll horizontally for all columns">
+    <table class="benchmark-table">
+        <caption>Total duration in milliseconds. Compare within this run.</caption>
+        <thead><tr><th>Case</th><th>Build</th><th>Median</th><th>Mean</th><th>Std. dev.</th><th>Samples</th><th>Raw JSON</th></tr></thead>
+        <tbody>@@ROWS@@</tbody>
+    </table>
+</div>

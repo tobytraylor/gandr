@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {execFileSync} from 'node:child_process';
+import {profilePlan, writeProfileEvidence} from './profile_evidence.mjs';
+import {readFileSync} from 'node:fs';
+import {chromium, firefox} from 'playwright';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {ports,testPort} from './ports.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)), out=path.join(root,'build/focus-events');
+execFileSync('python3', [path.join(root, 'tests/focus.py')], {cwd: root, stdio: 'inherit', env: {...process.env, GANDR_TEST_RESULTS_DIR: 'build'}});
+const captured = profilePlan(root, 'focus-events');
+const passed = ['native-focus-blur'];
+const html=readFileSync(path.join(out,'initial.html'),'utf8'), wasm=readFileSync(path.join(out,'focus.wasm')), state=Buffer.from(readFileSync(path.join(out,'state.b64'),'utf8').trim(),'base64');
+const bridge=readFileSync(path.join(root,'packages/browser/solid-bridge.js'),'utf8');
+const server=http.createServer((req,res)=>{if(req.url==='/'){res.end(`<!doctype html>${html}<script id="solid-state" type="application/octet-stream" data-wasm="/focus.wasm">${state.toString('base64')}</script><script type="module" src="/solid-bridge.js"></script>`);}else if(req.url==='/focus.wasm'){res.writeHead(200,{'content-type':'application/wasm'});res.end(wasm);}else if(req.url==='/solid-bridge.js'){res.writeHead(200,{'content-type':'text/javascript'});res.end(bridge);}else if(req.url.startsWith('/vendor/')){const file=path.join(root,'packages/browser',req.url);res.writeHead(200,{'content-type':'text/javascript'});res.end(readFileSync(file));}else{res.writeHead(404);res.end();}});
+const port=testPort(process.env.GANDR_FOCUS_TEST_PORT,ports.site), origin=`http://127.0.0.1:${port}`;
+server.listen(port,'127.0.0.1'); await new Promise(r=>server.once('listening',r));
+const checks=[];
+try { for(const [name,type] of [['chromium',chromium],['firefox',firefox]]){const browser=await type.launch({headless:true});try{const page=await browser.newPage();await page.goto(origin+'/');await page.waitForFunction(()=>globalThis.gooseSolid?.accepted);const input=page.locator('input'), paragraphs=page.locator('p');assert.equal(await paragraphs.nth(0).textContent(),'Focused: false');await input.focus();await page.waitForFunction(()=>document.querySelectorAll('p')[0].textContent==='Focused: true');assert.equal(await paragraphs.nth(1).textContent(),'Touched: false');await input.evaluate(el=>el.blur());await page.waitForFunction(()=>document.querySelectorAll('p')[1].textContent==='Touched: true');assert.equal(await paragraphs.nth(0).textContent(),'Focused: false');checks.push(`${name}: focus/blur handlers stage and commit form state`);passed.push(`${name}-focus-controls`);}finally{await browser.close();}} } finally { server.close(); await new Promise(resolve=>server.once('close',resolve)); }
+writeProfileEvidence(root, captured, passed, ['build/focus-events/checks.json', 'build/focus-events/fixture', 'build/focus-events/fixture.goose', 'build/focus-events/initial.html', 'build/focus-events/state.b64']);
+console.log(`${checks.length} Chromium/Firefox focus/blur checks passed`);

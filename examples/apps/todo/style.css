@@ -1,0 +1,21 @@
+#todo-app { max-width: 48rem; margin: 2rem auto; padding: 1rem; font: 1rem system-ui, sans-serif; }
+#todo-app form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+#todo-app input[type="text"] { min-width: 0; flex: 1; padding: .6rem; }
+#todo-app nav { display: flex; gap: .5rem; margin: 1rem 0; }
+#todo-app ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
+#todo-app li { display: flex; gap: .5rem; align-items: center; }
+#todo-app li[hidden] { display: none; }
+#todo-app li.is-hidden { display: none; }
+.is-hidden { display: none; }
+body { font: 1rem system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; }
+#todo-app { display: grid; gap: 1rem; }
+ul { display: grid; gap: .5rem; list-style: none; padding: 0; }
+li { align-items: center; display: flex; gap: .5rem; }
+li input { flex: 1; }
+#todo-app { color: #263426; background: #fafbf5; border: 1px solid #dce2d1; border-radius: 14px; padding: 28px; }
+#todo-app > div { display: flex; gap: 10px; }
+#todo-app button { padding: 9px 13px; border: 1px solid #bcc7ac; border-radius: 6px; color: inherit; background: white; cursor: pointer; }
+#todo-app button[aria-pressed="true"] { background: #dce7c7; }
+#todo-app li.is-complete input { text-decoration: line-through; color: #6e796b; }
+#todo-app > p { color: #68735e; line-height: 1.6; }
+@media(max-width:560px) { #todo-app { margin: 12px; padding: 18px; } #todo-app li { flex-wrap: wrap; } #todo-app li input { flex-basis: 100%; } }

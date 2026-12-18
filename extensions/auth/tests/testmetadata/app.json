@@ -1,0 +1,45 @@
+{
+  "id": "auth-application",
+  "source": "examples/auth_app/AuthApp.gsx",
+  "route": "/auth-app",
+  "profile": "wasm-browser",
+  "modules": {
+    "ui": [
+      "examples/auth_app/AuthApp.gsx",
+      "examples/auth_app/Functions.gsx",
+      "examples/auth_app/Server.gsx",
+      "examples/auth_app/Backend.goose",
+      "examples/auth_app/auth_app_dispatch.goose",
+      "examples/auth_app/page.goose.in"
+    ],
+    "auth": [
+      "extensions/auth/http/auth_http.goose",
+      "extensions/auth/model/session_model.goose",
+      "extensions/auth/server/auth.goose",
+      "extensions/auth/providers/email/email_provider.goose",
+      "extensions/auth/providers/email/password_worker.c"
+    ],
+    "transport": [
+      "packages/server/reactor.goose",
+      "packages/server/reactor.build",
+      "packages/server/transport.c"
+    ],
+    "typedAuthContext": [
+      "tests/auth_context.sh",
+      "tests/fixtures/auth-context/App.gsx",
+      "tests/fixtures/auth-context/Functions.gsx",
+      "tests/fixtures/auth-context/Server.gsx",
+      "tests/fixtures/auth-context/Support.goose",
+      "tests/fixtures/auth-context/main.goose",
+      "tests/fixtures/auth-context/BadClient.gsx",
+      "tests/fixtures/auth-context/BadNonFirstServer.gsx",
+      "tests/fixtures/auth-context/BadReturnServer.gsx"
+    ]
+  },
+  "verification": {
+    "native": "extensions/auth/tests/http_flow.py",
+    "nativeContext": "tests/auth_context.sh",
+    "browser": "extensions/auth/tests/http_browser.mjs",
+    "sourcePlan": "auth-application"
+  }
+}
