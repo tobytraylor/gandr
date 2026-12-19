@@ -5,7 +5,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/html-escape'; OUT.mkdir(parents=True,exist_ok=True)
-GSXC=ROOT/'scripts/gsxc'; GOOSE=ROOT/'scripts/goose'; TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+GSXC=ROOT/'scripts/gsxc'; GOOSE=ROOT/'scripts/goose'; TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(GSXC),str(ROOT/'tests/fixtures/html-escape/App.gsx'),'--out',str(OUT),'--namespace','html_escape_model'],cwd=ROOT,check=True)
 (OUT/'conformance.goose').write_text('''import std; import os; import html_escape_model;
 fn cases(out:u8[>..]&){

@@ -27,7 +27,7 @@ assert.match(rendered, /First sibling.*Nested sibling.*Another sibling/);
 assert.match(rendered, />0</);
 assert.match(readFileSync(updatedHtml, 'utf8'), />1</);
 
-const tool = path.join(root, '.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool = path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const wasm = path.join(out, 'app.wasm');
 execFileSync(path.join(tool, 'bin/goosew'), [path.join(out, 'client.goose'), '--stdlib', path.join(tool, 'stdlib-web'), '-O2', '-o', wasm], {cwd: root, stdio: 'inherit'});
 const module = new WebAssembly.Module(readFileSync(wasm));

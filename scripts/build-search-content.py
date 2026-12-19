@@ -27,7 +27,7 @@ def main() -> None:
     executable.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([
         str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-        str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(executable),
+        str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(executable),
         str(source),
     ], cwd=ROOT, check=True)
     subprocess.run([str(executable)], cwd=ROOT, check=True)

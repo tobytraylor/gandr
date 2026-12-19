@@ -180,7 +180,7 @@ before,plan=capture(ROOT,'branch-dependencies')
 OUT=ROOT/'build/branch-dependencies';OUT.mkdir(parents=True,exist_ok=True)
 subprocess.run([str(ROOT/'scripts/gsxc'),'examples/branch_dependencies/App.gsx','--root','BranchDependencies','--async-view','--async-timeout-ms','5000','--functions','examples/branch_dependencies/Functions.gsx','--support','examples/branch_dependencies/Capabilities.goose','--support-namespace','branch_support','--namespace','branch_model','--out',str(OUT)],cwd=ROOT,check=True)
 (OUT/'branch_server.goose').write_bytes((ROOT/'examples/branch_dependencies/page.goose.in').read_bytes())
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(ROOT/'build/public/branch-dependencies.wasm')],cwd=ROOT,check=True)
 finish(ROOT,'branch-dependencies',before,plan)
 ```
@@ -320,6 +320,149 @@ cancellation or a deadline retires work that is no longer relevant, and
 generation checks prevent a late result from replacing a newer value. The same
 rules apply on native and Wasm targets; the ownership details are an
 implementation contract, not a prerequisite for using the API.
+
+## Fixed arguments
+
+An async signal can start with fixed inputs. It remains a read-only async value,
+not a writable source just because its arguments have no reactive dependencies.
+Changing `count` below does not fetch settings again. The explicit
+[`refresh`](../../reference/async.md#async-signal-refresh) call repeats the request
+with the same arguments and retains the prior ready value until it completes.
+
+<!-- gandr:example {"ref":"ExampleAsyncConstantsPlayer"} -->
+
+**`Component.gsx`**
+
+```gsx
+fn App() {
+    signal count = 0;
+    signal settings = loadSettings(7, true);
+    return (
+        <section>
+            <p>Settings: {settings}</p>
+            <p>Count: {count}</p>
+            <button onClick={() => count++}>Increment</button>
+            <button onClick={() => refresh(settings)}>Reload settings</button>
+        </section>
+    );
+}
+```
+
+**`Functions.gsx`**
+
+```gsx
+extern async fn fetchNumber(id: i64) -> i64;
+
+async fn loadSettings(id: i64, enabled: bool) -> i64 {
+    let value = fetchNumber(id);
+    return enabled ? value: 0;
+}
+```
+
+**`capabilities.goose`**
+
+```goose
+namespace constant_model_support;
+import std;
+import async_tasks;
+fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
+    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
+    return async_tasks::request(1, path, argument);
+}
+```
+
+<!-- /gandr:example -->
+
+The extern declaration names a host capability; the small Goose adapter selects
+the existing numeric teaching endpoint. The preview begins with a real native
+snapshot generated at build time, so opening it does not refetch. Only the Reload
+settings button makes another request. This preview is not a fresh server query
+on every page request.
+
+## Text-returning synchronous helpers
+
+Synchronous helpers can return bounded owned UTF-8 text. A helper still receives
+ready values: in `preserveName(fetchName(id))`, the async call starts first and
+the helper runs when its argument is ready. Its body does not begin and later
+suspend on a parameter read. A helper can also produce a derived text signal.
+
+<!-- gandr:example {"ref":"ExampleAsyncTextHelpersPlayer"} -->
+
+**`examples/async_helpers/Component.gsx`**
+
+```gsx
+fn App() {
+    signal id = 1;
+    signal name = loadName(id);
+    signal label = displayName(true, name);
+
+    return
+    <section>
+        <p>Name: {label}</p>
+        <button onClick={() => id = 0}>Guest</button>
+        <button onClick={() => id = 1}>Ada</button>
+    </section>
+    ;
+}
+```
+
+**`examples/async_helpers/Functions.gsx`**
+
+```gsx
+extern async fn fetchNumber(id: i64) -> i64;
+
+fn displayName(known: bool, name: string) -> string {
+    let fallback = "Guest";
+    if known {
+        let selected = name;
+        return selected;
+    } else {
+        return fallback;
+    }
+}
+
+fn preserveName(name: string) -> string {
+    return displayName(true, name);
+}
+
+async fn fetchName(id: i64) -> string {
+    let number = fetchNumber(id);
+    return displayName(number > 0, "Ada");
+}
+
+async fn loadName(id: i64) -> string {
+    return preserveName(fetchName(id));
+}
+```
+
+**`examples/async_constants/capabilities.goose`**
+
+```goose
+namespace constant_model_support;
+import std;
+import async_tasks;
+fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
+    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
+    return async_tasks::request(1, path, argument);
+}
+```
+
+<!-- /gandr:example -->
+
+The equivalent JavaScript call needs an explicit wait at that argument:
+
+```js
+function preserveName(name) { return name; }
+async function loadName(id) {
+  return preserveName(await fetchName(id));
+}
+```
+
+A helper returns a self-contained text value.
+The existing 256-byte UTF-8 bound applies. Helpers allow ordered pure local `let` bindings and `if`/`else` branches with typed returns on every path; general string operations and rich record-returning synchronous
+helpers are outside this slice. The preview begins with a completed build-time
+native snapshot, then changes the numeric backend input through the two buttons.
+It does not perform a fresh async server render on each page request.
 
 ## Explicit limits
 Defined functions accept zero to four integer, boolean or bounded UTF-8 string arguments and scalar, bounded string or flat-record results. External capability adapters still take and return one integer. Multiple static components have compiler-assigned lifetimes and coherent update groups; the original composition slice remains four signals, while the current async-view capacity proof reaches eight. See the [static composition example](../../../examples/async/StaticComponents.gsx) and [wider capacity example](../../../examples/async/WideSignals.gsx). The separate first [Loading slice](../../reference/loading.md) and bounded [Errored slice](../../reference/errored.md) are implemented. Reveal, returned refresh promises, general async iteration and nested dynamic owners are outside this profile.

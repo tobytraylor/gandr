@@ -1,6 +1,6 @@
 # Browser Wasm delivery across routes
 
-Recorded December17. B029 owns delivery measurements in0.5 Benchmarks and
+Recorded December17. B029 owns delivery measurements in0.4 Benchmarks and
 Optimization; B035 retains separately loaded libraries/islands as a feasibility
 review. Current builds emit one client module per interactive route. This is an
 initial implementation, not a permanent network-packaging requirement.
@@ -70,3 +70,31 @@ modules are aliases for the ToDo source/preview page; most cross-route sharing
 would require actual code analysis and a qualified grouped build, not whole-file
 hash matching. Inventory: build/website-coordination-dec17/wasm-delivery-inventory.json.
 No delivery timing or new bundling implementation was performed.
+
+## Resumption, activation and update granularity — December18 clarification
+
+Current supported profiles retain server HTML and restore a validated bounded
+state image into Wasm, rather than rerunning component templates to recreate
+that initial HTML. The bridge still performs binding/activation work and selected
+initial effects. This is not zero browser execution or arbitrary suspended
+server-task migration. The default solid-bridge auto entry eagerly downloads/
+compiles the route Wasm when its script sees solid-state, then binds listeners.
+
+Interaction-triggered code download, hover/focus/visibility prefetch and
+independent island activation remain unimplemented. B289 captures a bounded
+set of static button clicks after bridge loading begins, not a general lazy
+activation loader or events arriving before its script. Route preloading is
+a separate navigation capability. Qwik combines state/listener restoration with
+lazy symbol loading and proactive prefetch; hover is a possible early-load hint,
+not the definition of resumability. See [Qwik resumability](https://qwik.dev/docs/concepts/resumable/)
+and [prefetching](https://qwik.dev/docs/advanced/modules-prefetching/).
+
+Fine-grained updates operate within our supported graph independently from
+network bundle/island boundaries. A page bundle can update one text node;
+multiple independent downloads do not inherently imply fine-grained updates.
+The December7 decision deliberately selected per-page code delivery before
+independent islands because of runtime duplication and linking/ABI complexity.
+A future page-level delayed activation experiment can precede island splitting,
+but must handle keyboard/touch/form intents, first-interaction latency, bounded
+event capture and cross-region dependencies. No such loader was implemented
+by this discussion. Include these costs when comparing route-group bundles.

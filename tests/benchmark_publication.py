@@ -50,6 +50,8 @@ with tempfile.TemporaryDirectory(prefix='goose-benchmark-checks-') as temp:
         assert source.read_text().count('<section class="benchmark-run"') == len(page['runs'])
     check('real raw samples/statistics validate and produce a complete site matrix')
     performance=index['performance'];assert performance['id']==manifest['id']
+    assert performance['gandrComparisonColumn'] is True
+    assert performance['gandrRankColumn'] is False
     samples=json.loads((directory/'summary.json').read_text())['results']
     actual={(row['benchmark'],row['framework']):row for row in samples}
     assert len(performance['matrix'])==len(manifest['cases'])
@@ -61,11 +63,23 @@ with tempfile.TemporaryDirectory(prefix='goose-benchmark-checks-') as temp:
             assert cell['samples']==len(data['values']['total']['values'])
             assert cell['raw'] in index['assets']
             assert cell['rank']==1+sum(other['median']<cell['median'] for other in row['values'])
+        gandr=next(value for value in row['values'] if value['framework'].startswith('gandr-') or value['framework'].startswith('goose-plus-'))
+        assert len(row['gandrComparisons'])==len(manifest['frameworks'])-1
+        for comparison in row['gandrComparisons']:
+            reference=next(value for value in row['values'] if value['framework']==comparison['framework'])
+            assert comparison['referenceMedian']==reference['median']
+            expected=(gandr['median']/reference['median']-1)*100
+            assert comparison['percentChange']==expected
+            assert comparison['label'].endswith('slower' if expected>0 else 'faster') if expected!=0 else comparison['label']=='Same time'
     assert performance['summary'] in index['assets']
     check('performance matrix and downloads come from one complete validated run')
     assert publisher.duration_ranks([4,1,1,2,4,3])==[5,1,1,3,5,4]
     assert publisher.duration_ranks([1.04,1.01,1.04])==[2,1,2]
     check('duration ranks share ties and use unrounded values with lower durations first')
+    assert publisher.comparison_label(50,100)=='50.0% faster'
+    assert publisher.comparison_label(100,50)=='100.0% slower'
+    assert publisher.comparison_label(50,50)=='Same time'
+    check('selectable comparisons use the reference duration for both faster and slower labels')
     newer=directory.with_name('20991231T235959Z-deadbeef')
     shutil.copytree(directory,newer)
     newer_metadata=copy.deepcopy(metadata);newer_metadata['id']=newer.name

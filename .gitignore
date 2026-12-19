@@ -39,3 +39,17 @@ tools/environments/pixi/.pixi/
 
 # Historical domain/branding research captures are not application source.
 /docs/research/
+
+# Compact validated native SSR/HTTP publication; full archives stay external.
+!/results/server-benchmark/
+/results/server-benchmark/*
+!/results/server-benchmark/runs/
+/results/server-benchmark/runs/*
+!/results/server-benchmark/runs/*/
+/results/server-benchmark/runs/*/*
+!/results/server-benchmark/runs/*/manifest.json
+!/results/server-benchmark/runs/*/summary.json
+!/results/server-benchmark/runs/*/rendering.json
+!/results/server-benchmark/runs/*/http.json
+!/results/server-benchmark/runs/*/process-summaries.json
+!/results/server-benchmark/runs/*/admission.json

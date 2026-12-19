@@ -4,7 +4,7 @@ fn Page() {
             <Title>Benchmarks / Gandr</Title>
             <Meta
                 name="description"
-                content="Same-machine performance measurements for Gandr, Solid, Leptos, React, Vue and Svelte, with raw samples and reproducible builds."
+                content="Same-machine measurements for Gandr and nine browser frameworks, with raw samples and recorded build provenance."
             />
             <SiteNav />
             <main id="content" class="container benchmark-page">
@@ -12,7 +12,7 @@ fn Page() {
                 <h1>Benchmarks</h1>
                 <p
                     class="docs-lead"
-                >Gandr, Solid, Leptos, React, Vue and Svelte. The same workload,
+                >Gandr, Solid, Leptos, React, Vue, Svelte, Vanilla JS, Vue Vapor, Dioxus and Marko. The same workload,
                     browser and machine, with every measurement kept for review.</p>
                 <PerformanceResults />
                 <section id="wasm-size" class="benchmark-method">
@@ -80,8 +80,8 @@ fn Page() {
                 <section id="optimizations" class="benchmark-method">
                     <h2>Implemented optimizations</h2>
                     <p>These mechanisms are implemented in the client collection renderer.
-                        The timing matrix above remains one complete archived six-framework run;
-                        later changes have separate Goose-only evidence.</p>
+                        The timing matrix above uses one complete ten-framework run.
+                        Earlier optimization experiments retain their separate evidence.</p>
                     <CompletedOptimizations />
                     <p>
                         <a
@@ -98,7 +98,7 @@ fn Page() {
                             href="/roadmap/optimizations"
                         >optimization roadmap</a>.
                         Iteration runs compare Gandr builds only; a full reference-framework refresh
-                        will happen separately.</p>
+                        uses the complete run above.</p>
                 </section>
                 <section class="benchmark-method">
                     <h2>How we measure</h2>
@@ -106,10 +106,13 @@ fn Page() {
                         js-framework-benchmark driver. Every implementation passes its keyed
                         correctness checks before timing. Standard warmups and per-case CPU
                         throttling are retained; each sample gets a fresh browser.</p>
+                    <p>Vue Vapor is a prerelease (3.6.0-rc.5). Dioxus 0.7.2 uses the pinned
+                        upstream committed Wasm build, rather than a local rebuild. The manifest
+                        records each entry’s source, build and artifact provenance.</p>
                     <p>These are exploratory headless measurements on a shared development
-                        machine. Small sample counts and background activity limit precision.
+                        machine. Background activity and run-to-run variation limit precision.
                         They are separate from upstream official scores.</p>
-                    <p>This first comparison covers client table operations. It does not measure
+                    <p>This comparison covers client table operations. It does not measure
                         server performance, hydration, memory use or startup. The Gandr client
                         profile currently has a 20,000-row admission limit and 256-byte UTF-8
                         labels, with no server-state resumption in this profile.</p>

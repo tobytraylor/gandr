@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/record-arguments"
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 OUT.mkdir(parents=True, exist_ok=True)
 source = ROOT / "examples/modules/record-args/App.gsx"
 subprocess.run([str(ROOT / "scripts/gsxc"), str(source), "--namespace", "record_arguments_model", "--out", str(OUT)], cwd=ROOT, check=True)

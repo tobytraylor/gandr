@@ -31,7 +31,7 @@ assert.equal(state.memory.buffer.byteLength,warm);check('repeated typed scopes a
 
 const bad=path.join(root,'build/task-type-error.goose');
 writeFileSync(bad,`import async_tasks from ${JSON.stringify(path.join(root,'packages/runtime/tasks'))};\nfn main() { var s=async_tasks::scope(); var ints=async_tasks::store(s,0 as i64); var flags=async_tasks::store(s,false); let task=async_tasks::start(s,flags,async_tasks::request(1,"x")); async_tasks::read(s,ints,task); }\n`);
-const tool=path.join(root,'.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool=path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64');
 for(const [target,command,args] of [
   ['native',path.join(root,'scripts/goose'),['check',bad]],
   ['wasm',path.join(tool,'bin/goosew'),[bad,'--stdlib',path.join(tool,'stdlib-web'),'-o',path.join(root,'build/task-type-error.wasm')]],

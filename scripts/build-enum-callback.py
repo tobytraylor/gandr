@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
 out=root/'build/enum-callback'
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/components/EnumCallback.gsx','--namespace','enum_callback','--out',str(out)],cwd=root,check=True)
 (out/'conformance.goose').write_text('''import std;
 import messages from "../../build/packages/i18n";

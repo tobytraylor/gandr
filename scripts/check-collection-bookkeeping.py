@@ -25,7 +25,7 @@ subprocess.run([str(root/'scripts/goose'),'build','--debug','--standalone','--cc
 env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
 native=subprocess.run([str(out/'checks-asan')],cwd=root,env=env,text=True,capture_output=True,check=True)
 assert not native.stderr,native.stderr
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(out/'checks.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','2048','-o',str(out/'checks.wasm')],cwd=root,check=True)
 wasm=subprocess.check_output(['node','--input-type=module','-e','''
 import fs from 'node:fs';

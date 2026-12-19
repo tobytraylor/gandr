@@ -6,7 +6,7 @@ import shutil
 
 root = Path(__file__).resolve().parents[1]
 out = root / "build/async_choice"
-tool = root / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = root / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 out.mkdir(parents=True, exist_ok=True)
 
 subprocess.run([

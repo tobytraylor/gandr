@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/independent_children'
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 def build():
     OUT.mkdir(parents=True,exist_ok=True)
     support=OUT/'capabilities.input.goose'

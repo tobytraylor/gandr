@@ -10,9 +10,10 @@ import subprocess
 from urllib.parse import urlparse
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--origin',default='http://localhost:5575');args=p.parse_args();url=urlparse(args.origin)
+    p=argparse.ArgumentParser();p.add_argument('--origin',default='http://localhost:5575');p.add_argument('--output',type=Path);args=p.parse_args();url=urlparse(args.origin)
     ports=json.loads((ROOT/'config/ports.json').read_text());assert url.hostname in ('localhost','127.0.0.1') and url.port in (ports['development']['reactor'],ports['development']['alternate'])
-    phase='main' if url.port==ports['development']['reactor'] else 'stage';out=ROOT/'build/installer-dec17'/('native-install-'+phase)
+    phase='main' if url.port==ports['development']['reactor'] else 'stage';out=args.output.resolve() if args.output else ROOT/'build/installer-dec17'/('native-install-'+phase)
+    assert out.is_relative_to(ROOT/'build') and out!=ROOT/'build','proof output must be below build/'
     assert not out.exists(),'preserve previous proof attempt';out.mkdir(parents=True)
     prereqs=out/'prerequisites';prereqs.mkdir()
     for name in ('bash','dirname','uname','pkg-config','gcc','as','ld','sed','cp','mv','mkdir','mktemp','rm','tee','curl','tar','sha256sum','chmod','gzip'):

@@ -18,7 +18,7 @@ if not out.is_relative_to(ROOT / 'build'):
     raise SystemExit('The example output must be inside build/')
 out.mkdir(parents=True, exist_ok=True)
 generated = ROOT / 'build/todo-generated'
-tool = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()

@@ -67,7 +67,7 @@ conformance.write_text(
 native = out / "conformance"
 subprocess.run([
     str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-    str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(native),
+    str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(native),
     str(conformance),
 ], cwd=out, check=True)
 run = subprocess.run([str(native)], cwd=out, text=True, capture_output=True, check=True)

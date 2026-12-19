@@ -97,7 +97,7 @@ fn main() {
     out.append("]"); print(out);
 }
 '''.replace('FIELD_COUNT', str(len(manifest['fields']))))
-    tool = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+    tool = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
     subprocess.run([str(ROOT / 'scripts/goose'), 'build', '--debug', '-o', str(out / 'fixture'), str(out / 'fixture.goose')], cwd=ROOT, check=True)
     native = subprocess.check_output([str(out / 'fixture'), str(out / 'state.bin'), str(out / 'view.html')], cwd=ROOT, text=True)
     assert json.loads(native) == expected, native

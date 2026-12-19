@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
-out=root/'build/record-effect'; tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+out=root/'build/record-effect'; tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/reactivity/RecordEffect.gsx','--namespace','record_effect_model','--out',str(out)],cwd=root,check=True)
 (out/'conformance.goose').write_text('''import std; import os;
 import record_effect_model;

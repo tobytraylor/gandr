@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='goose-async-signals-') as directory:
         ('async-dependent latest','fn App(){signal id=17;signal value=loadPair(id);return (<button onClick={() => id=latest(value)}>{value}</button>);}','latest of async-dependent'),
         ('async call in markup','fn App(){signal id=17;signal value=loadPair(id);return (<p>{loadPair(id)}</p>);}','directly initialize a signal'),
         ('external signal call','fn App(){signal id=17;signal value=fetchNumber(id);return (<p>{value}</p>);}','defined async function'),
-        ('constant async input','fn App(){signal value=loadPair(17);return (<p>{value}</p>);}','tracked argument or a zero-argument function'),
+        ('wrong constant argument type','fn App(){signal value=loadPair(true);return (<p>{value}</p>);}','argument type does not match'),
         ('refresh non-async target','fn App(){signal id=17;signal value=loadPair(id);return (<button onClick={() => refresh(id)}>{value}</button>);}','requires an async signal target'),
         ('dynamic component children','fn Child(){return (<p>Hello</p>);} fn App(){signal id=17;signal value=loadPair(id);return (<div>{value}<Child><span>bad</span></Child></div>);}','component children are not supported'),
         ('unsupported event flush','fn App(){signal id=17;signal value=loadPair(id);return (<button onClick={() => {id++;flush();}}>{value}</button>);}','event flush() inside async'),

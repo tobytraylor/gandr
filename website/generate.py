@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from buildtools.source_project import ROOT, DEFAULT, export, inputs, write_changed
+from buildtools.notifications import Changes
 
 
 def environment():
@@ -112,28 +113,43 @@ def main():
         return
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print('Watching website inputs; compiler processes and listeners are managed by gandr dev --watch.', flush=True)
+    notifications = Changes(ROOT, out)
+    notifications.update(selected)
+    scanned = time.monotonic()
+    attempted = None
     try:
         while True:
-            time.sleep(.25)
-            now = snapshot(cache, selected)
-            if now == before:
+            notified = notifications.wait(.25)
+            if not notified and time.monotonic() - scanned < 2:
                 continue
-            time.sleep(.15)
-            if snapshot(cache, selected) != now:
+            notifications.settle()
+            scanned = time.monotonic()
+            now = snapshot(cache, selected)
+            if now == before or now == attempted:
                 continue
             selected = inputs()
             now = snapshot(cache, selected)
             changed = sorted(p for p in before.keys() | now.keys() if not p.startswith('directory:') and before.get(p) != now.get(p))
+            attempted = now
             try:
                 refresh(changed)
+                after = snapshot(cache, selected)
+                authored = lambda values: {k: v for k, v in values.items() if not k.startswith(('build/', 'directory:'))}
+                if authored(after) != authored(now):
+                    print('Website inputs changed during preparation; retrying before export.', flush=True)
+                    continue
                 publish()
                 selected = inputs()
-                before = snapshot(cache, selected)
+                # Retain pre-export bytes so an edit during export is not lost.
+                before = after
+                attempted = None
+                notifications.update(selected)
             except (ValueError, OSError, subprocess.CalledProcessError) as error:
                 print(str(error)+'; retaining last generated source project.', file=sys.stderr, flush=True)
-                before = now
     except KeyboardInterrupt:
         pass
+    finally:
+        notifications.close()
 
 if __name__ == '__main__':
     main()

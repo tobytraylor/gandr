@@ -10,7 +10,7 @@ if OUT.exists(): shutil.rmtree(OUT)
 (OUT/'helpers/scales.goose').write_text('namespace scales; import std; fn identity(value:i64)->i64 {value}\n')
 (OUT/'routes/one.gsx').write_text('import scales from "../helpers"; fn Page(){signal count=0;signal doubled=scales::identity(count * 2);return <main><p>{doubled}</p><button onClick={()=>count++}>One</button></main>;}\n')
 (OUT/'routes/two.gsx').write_text('fn Page(){signal count=0;return <main><p>{count}</p><button onClick={()=>count++}>Two</button></main>;}\n')
-TOOL=ROOT/'.tools/goose-v2026.5-linux-x64';WASM=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-v2026.6-linux-x64';WASM=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 env=os.environ|{'GANDR_GSXC':str(ROOT/'build/gsxc'),'GANDR_GSROUTES':str(ROOT/'build/gsroutes'),'GANDR_GOOSE':str(TOOL/'goose'),'GANDR_NATIVE_STDLIB':str(TOOL/'stdlib'),'GANDR_WASM':str(WASM/'bin/goosew'),'GANDR_WASM_STDLIB':str(WASM/'stdlib-web'),'GANDR_TEST_RESULTS_DIR':'build'}
 def run(label):
  r=subprocess.run([str(ROOT/'build/site-build'),str(OUT),'routes','components.gsx','build/site','build/site/public/pages'],cwd=ROOT,env=env,text=True,capture_output=True)

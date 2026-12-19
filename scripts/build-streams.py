@@ -6,7 +6,7 @@ import subprocess
 root = Path(__file__).resolve().parents[1]
 out = root / 'build'
 out.mkdir(exist_ok=True)
-tool = root / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o',
                 str(out / 'streams-conformance'), 'packages/runtime/streams/conformance.goose'], cwd=root, check=True)
 for source, target in [('conformance', out / 'streams-conformance.wasm'), ('demo', root / 'build/public/streams.wasm')]:

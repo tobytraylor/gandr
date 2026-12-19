@@ -281,7 +281,7 @@ def wrapper_execution(root):
         shutil.copy2(ROOT/"scripts"/name,root/"scripts"/name)
     (root/"packages/compiler").mkdir(parents=True);(root/"packages/formatting").mkdir();(root/"packages/highlight").mkdir()
     (root/"packages/compiler/gsxc.goose").write_text("// controlled tool input\n")
-    tool=root/".tools/goose-v2026.5-linux-x64";(tool/"stdlib").mkdir(parents=True)
+    tool=root/".tools/goose-v2026.6-linux-x64";(tool/"stdlib").mkdir(parents=True)
     upstream=tool/"goose"
     upstream.write_text("""#!/usr/bin/env python3
 from pathlib import Path

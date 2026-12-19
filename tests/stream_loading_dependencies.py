@@ -8,6 +8,6 @@ code=(ROOT/'tests/fixtures/streaming/multiple-values.goose').read_text().replace
 (OUT/'conformance.goose').write_text(code)
 subprocess.run(['scripts/goose','build','--debug','-o',str(OUT/'conformance'),str(OUT/'conformance.goose')],cwd=ROOT,check=True)
 r=subprocess.run([str(OUT/'conformance')],cwd=ROOT,check=True,capture_output=True,text=True);(OUT/'native-output.txt').write_text(r.stdout);print(r.stdout,end='')
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(OUT/'conformance.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--reachable-program','--wasm-max-pages','1024','-o',str(OUT/'conformance.wasm')],cwd=ROOT,check=True)
 subprocess.run(['node','tests/stream_reveal.mjs',str(OUT/'conformance.wasm')],cwd=ROOT,check=True)

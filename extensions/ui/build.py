@@ -42,7 +42,7 @@ subprocess.run([
     "--include", str(PACKAGE / "src/TextField.gsx"),
 ], cwd=ROOT, check=True)
 
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 wasm = PUBLIC / "ui-primitives.wasm"
 subprocess.run([
     str(tool / "bin/goosew"), str(GENERATED / "client.goose"),
@@ -89,7 +89,7 @@ fn handle(id:i64,path:const u8[:]) -> bool {
 (OUT / "ui_example_page.goose").write_text(page)
 subprocess.run([
     str(ROOT / "scripts/goose"), "check", "--stdlib",
-    str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"),
+    str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"),
     str(OUT / "ui_example_page.goose"),
 ], cwd=ROOT, check=True)
 

@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]; out=root/'build/async_records'
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/async_records/Component.gsx','--async-view',
     '--functions','examples/async_records/Functions.gsx','--server-functions','examples/async_records/Server.gsx',
     '--support','examples/async_records/capabilities.goose','--namespace','record_function_model','--out',str(out)],cwd=root,check=True)

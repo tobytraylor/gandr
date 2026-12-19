@@ -5,7 +5,7 @@ import json
 import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/reveal'
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 def build(source=ROOT/'examples/async/Reveal.gsx',folder=OUT,public=None,adapter=True,comparison=None):
     if comparison is None: comparison=source.resolve()==(ROOT/'examples/async/Reveal.gsx').resolve()
     folder.mkdir(parents=True,exist_ok=True)

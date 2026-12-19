@@ -20,7 +20,12 @@ from gandr_build_cache import run_cached_stage
 
 
 # One audited declaration per shared prerequisite; both callers use its key.
-SHARED_STAGES = {'async-choice': ('scripts/build-async-choice.py',
+SHARED_STAGES = {
+ 'async-diagnostics': ('tests/async_diagnostic_locations.py', ('build/async-diagnostic-locations',)),
+ 'async-submit': ('scripts/build-async-submit.py', ('build/async-submit', 'build/public/async-submit.wasm', 'build/public/async-submit.html')),
+ 'async-keyboard': ('scripts/build-async-keyboard.py', ('build/async-keyboard', 'build/public/async-keyboard.wasm', 'build/public/async-keyboard.html')),
+ 'async-helpers': ('scripts/build-async-helpers.py', ('build/async-helpers', 'build/public/async-helpers.wasm', 'build/public/async-helpers.html')),
+ 'async-focus': ('scripts/build-async-focus.py', ('build/async-focus', 'build/public/async-focus.wasm', 'build/public/async-focus.html')), 'async-constants': ('scripts/build-async-constants.py', ('build/async-constants', 'build/public/async-constants.wasm', 'build/public/async-constants.html')), 'async-choice': ('scripts/build-async-choice.py',
                   ('build/async_choice', 'build/public/async-choice.wasm')),
  'streaming-http': ('scripts/build-streaming-http.py', ('build/stream_output',)),
  'stream-loading-http': ('scripts/build-stream-loading-http.py', ('build/async-core-batch/loading',)),
@@ -51,7 +56,7 @@ SHARED_STAGES = {'async-choice': ('scripts/build-async-choice.py',
 EXCLUDED = {".git", ".tools", ".goose-home", "node_modules", "results", "build", "__pycache__",
             ".agents", ".codex", ".aws", ".env", ".env.local", ".pixi", ".venv", ".pytest_cache"}
 # These articles are rendered after example generation and can be synchronized
-# by gsdoc. They are not inputs to the fourteen example prerequisites. Extension
+# by gsdoc. They are not inputs to these shared example prerequisites. Extension
 # guides remain included (the UI build explicitly verifies its guide).
 RENDERED_DOCS = {"design", "learn", "reference", "contributing"}
 ENVIRONMENT_KEYS = (
@@ -143,11 +148,11 @@ def _toolchain_paths(root: Path, environment: dict[str, str] | None = None) -> l
     paths = [
         Path(__file__).resolve(), Path(run_cached_stage.__code__.co_filename).resolve(),
         Path(sys.executable), root / "scripts/gsxc", root / "scripts/goose", root / "build/gsxc",
-        root / ".tools/goose-v2026.5-linux-x64/goose",
-        root / ".tools/goose-v2026.5-linux-x64/stdlib",
-        root / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew",
-        root / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web",
-        root / ".tools/goose-to-wasm-v2026.5-2-linux-x64/host/web",
+        root / ".tools/goose-v2026.6-linux-x64/goose",
+        root / ".tools/goose-v2026.6-linux-x64/stdlib",
+        root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew",
+        root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web",
+        root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/host/web",
     ]
     node = shutil.which("node", path=search_path)
     if node:

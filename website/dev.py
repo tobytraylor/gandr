@@ -16,6 +16,7 @@ from generate import environment
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=5575)
+    parser.add_argument('--project', type=Path, default=DEFAULT, help='Generated source project below build/; default build/website-source')
     parser.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1), help='Compatibility prerequisite setting; native route builds are sequential')
     parser.add_argument('--prepared', action='store_true', help='Reuse prepared specialized demo inputs')
     parser.add_argument('--once', action='store_true', help='Export source and run one normal Gandr build without listeners')
@@ -23,6 +24,9 @@ def main():
     ports = json.loads((ROOT/'config/ports.json').read_text())['reservedRange']
     if not ports['start'] <= args.port <= ports['end'] or not 1 <= args.jobs <= 16:
         parser.error('Use a reserved port and 1–16 jobs')
+    project = args.project.resolve()
+    if not project.is_relative_to(ROOT/'build') or project == ROOT/'build':
+        parser.error('Generated project must be a directory below build/')
     out = ROOT/'build/website-dev'
     out.mkdir(parents=True, exist_ok=True)
     lock = (out/'native-watch.lock').open('a+')
@@ -31,10 +35,10 @@ def main():
     env.pop('GANDR_WEBSITE_DEV', None)
     if not args.prepared:
         subprocess.run([sys.executable, str(ROOT/'website/build.py'), '--prepare-only', '--bootstrap-examples', '--sync-docs', '--jobs', str(args.jobs)], cwd=ROOT, env=env, check=True)
-    report = export()
+    report = export(project)
     tool = Path(os.environ.get('GANDR_WEBSITE_TOOL', str(ROOT/'scripts/gandr')))
     if args.once:
-        subprocess.run([str(tool), 'build', str(DEFAULT)], cwd=ROOT, env=env, check=True)
+        subprocess.run([str(tool), 'build', str(project)], cwd=ROOT, env=env, check=True)
         publish_host(report)
         return
     children = []
@@ -44,14 +48,14 @@ def main():
     signal.signal(signal.SIGINT, stopped)
     try:
         for name, command in (
-            ('producer', [sys.executable, str(ROOT/'website/generate.py'), '--watch']),
-            ('compiler', [str(tool), 'dev', '--watch', str(DEFAULT)]),
+            ('producer', [sys.executable, str(ROOT/'website/generate.py'), '--watch', '--output', str(project)]),
+            ('compiler', [str(tool), 'dev', '--watch', str(project)]),
         ):
             log = (out/(name+'.log')).open('ab')
             child = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             log.close()
             children.append(child)
-        (out/'coordinator.json').write_text(json.dumps({'supervisor': os.getpid(), 'producer': children[0].pid, 'compiler': children[1].pid, 'port': args.port, 'project': str(DEFAULT)}, indent=2)+'\n')
+        (out/'coordinator.json').write_text(json.dumps({'supervisor': os.getpid(), 'producer': children[0].pid, 'compiler': children[1].pid, 'port': args.port, 'project': str(project)}, indent=2)+'\n')
         print(f'Website source producer + native Gandr watcher: http://localhost:{args.port}', flush=True)
         while True:
             for child in children:

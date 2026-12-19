@@ -4,7 +4,7 @@ from pathlib import Path
 import glob, os, shutil, subprocess, tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOL = ROOT / ".tools/goose-v2026.5-linux-x64/goose"
+TOOL = ROOT / ".tools/goose-v2026.6-linux-x64/goose"
 OUT = ROOT / "build/six-worker/db/generated"
 
 def sqlite_prefix():

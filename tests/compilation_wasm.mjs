@@ -8,7 +8,7 @@ import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 const root='build/compilation/async-static/';
 const out='build/classes-ui-batch/';mkdirSync(out,{recursive:true});
-execFileSync('.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew',[root+'async_trace_fixture.goose','--stdlib','.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web','-O2','--wasm-max-pages','256','-o',out+'dispatch-fixture.wasm'],{stdio:'inherit',timeout:30000});
+execFileSync('.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew',[root+'async_trace_fixture.goose','--stdlib','.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web','-O2','--wasm-max-pages','256','-o',out+'dispatch-fixture.wasm'],{stdio:'inherit',timeout:30000});
 const wasmBytes=readFileSync(out+'dispatch-fixture.wasm');
 const state={memory:null,memory64:false,reserve:null},access=createMemoryAccess(state),files=new Map();
 const goose=createGooseImports(access,{writeStdout:()=>{},writeStderr:bytes=>{throw Error(new TextDecoder().decode(bytes));}});

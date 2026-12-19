@@ -1,0 +1,24 @@
+// Generated native development route. Application code remains the GSX model.
+@IMPORTS@
+import @MODEL@ from "@MODEL_DIRECTORY@";
+namespace m = @MODEL@;
+import std;
+var html: u8[>..] = [];
+var image: u8[>..] = [];
+var heading: u8[>..] = [];
+export fn route_abi() -> i64 { 2 }
+export fn route_schema() -> i64 { @SCHEMA@ }
+export fn route_identity() -> const u8[:] { "@IDENTITY@" }
+export fn route_prepare(target: const u8[:]) -> bool {
+    html.clear(); image.clear(); heading.clear();
+    let state: m::State[1] = [m::initial()];
+    m::html(html, state[0]);
+    if @INTERACTIVE@ { image.append(bytes_of(state)); }
+    return true;
+}
+export fn route_bytes(operation: i32) -> const u8[:] {
+    if operation == 0 { return html; }
+    if operation == 1 { return image; }
+    if operation == 2 { heading.clear(); m::head(heading); heading.append(@FALLBACK@); return heading; }
+    return "";
+}

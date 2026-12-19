@@ -88,9 +88,9 @@ def main() -> None:
         source.write_text('import std; fn main() { print("cache fixture one"); }\n')
         helper.write_text('// declared support input for the stage\n')
         root = Path(__file__).resolve().parents[1]
-        goose = root / ".tools/goose-v2026.5-linux-x64/goose"
-        goosew = root / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"
-        stdlib = root / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"
+        goose = root / ".tools/goose-v2026.6-linux-x64/goose"
+        goosew = root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"
+        stdlib = root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"
         tools = [goose, goosew, *stdlib.rglob("*")]
         runs = []
 

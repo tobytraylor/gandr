@@ -31,7 +31,7 @@ This starter is a bounded synchronous profile. It does not establish general app
 
 For editor feedback, [`gandr lsp`](../../reference/editor.md) exposes the compiler-owned GSX language
 server over stdio. It provides diagnostics plus bounded component-name
-completion (after `<`) and component-prop hover information from the compiler's
+completion (after `<`), a component Outline view and component-prop hover information from the compiler's
 real parser/import/lowering path. Hover is returned only for an exact component
 identifier in a declaration or tag; comments, strings and unrelated tokens
 return no result. Completion truncation is reported as incomplete. This mode
@@ -66,25 +66,37 @@ nearby edits, and runs one build at a time. Generated `build/` files do not
 trigger another build. With no changes, it does not invoke the compilers.
 
 A routed app reuses unchanged page GSX and Wasm artifacts. Changing a shared
-component or imported helper rebuilds the pages that depend on it. The native
-host still links the combined route bundle when its inputs change. The cache
+component or imported helper rebuilds the pages that depend on it. In filesystem-site watch builds, the native
+server loads changed route modules while it keeps running. Host or SDK changes
+can still require a server rebuild. Production builds link the combined route
+bundle. The cache
 checks source content and generated output bytes, rather than relying on file
 modification times.
 
 The current backend keeps serving while a replacement builds. Compilation
 failure leaves the last successful backend and browser page running. After a
-successful build, the coordinator restarts the backend and the browser reloads
-with matching HTML, state and Wasm. Ordinary reloads reset application values;
+successful build, the browser reloads with matching HTML, state and Wasm. A
+filesystem-site route edit retains the native server; the minimal single-root
+profile replaces its backend. Ordinary reloads reset application values;
 compatible scalar state transfer is a separate opt-in described below. Editing
 an existing root `app.css` replaces its stylesheet without reloading the page.
 New and removed routes are rediscovered on each rebuild.
+
+Routed projects keep one native GSX compiler service alive across watch builds.
+It reuses the parsed shared GSX include when its dependencies are unchanged,
+while each changed page gets private compilation state. Unchanged pages still
+reuse their checked outputs. A failed page compile cannot alter the retained
+shared parse. See the [compiler build model](../../reference/compiler.md#page-compilation).
 
 The installed command needs the bundled Goose tools and native build
 prerequisites, without Python or Node. The watcher is development tooling on
 port 5590, not a production deployment process. Only one app can use that port
 at a time. Stop it with Ctrl-C; its owned builder and server processes stop too.
 Hidden directories, symlinks, `build`, `dist` and `node_modules` are excluded
-from project scans. This is polling plus whole-stage reuse, not compiler
+from project scans. On the supported Linux host, filesystem notifications wake
+the watcher and a25ms quiet window groups saves. One build runs at a time; edits
+during compilation are handled afterward. Periodic recovery scans and polling
+fallback retain change detection. This is whole-stage reuse, not compiler
 function-level incremental code generation or general hot module replacement.
 Without `--watch`, the command builds and serves once.
 

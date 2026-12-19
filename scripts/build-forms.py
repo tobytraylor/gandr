@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,json
 from example_profile import capture,finish,output_path
-ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 def build():
  before,plan=capture(ROOT,'forms');out=output_path(ROOT,plan,'out');out.mkdir(parents=True,exist_ok=True)
  subprocess.run(['scripts/gsxc',plan['entry'],'--root',plan['root'],'--namespace',plan['namespace'],'--out',str(out)],cwd=ROOT,check=True)

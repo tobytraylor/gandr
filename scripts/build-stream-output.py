@@ -28,8 +28,8 @@ assert "s.v1" in text and "s.v2" in text and "s.v3" in text
 assert "active_owner" not in text
 conformance = OUT / "conformance.goose"
 shutil.copy2(ROOT / "examples/streaming/conformance.goose", conformance)
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
-subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(OUT / "conformance"), str(conformance)], cwd=OUT, check=True, env=env)
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
+subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(OUT / "conformance"), str(conformance)], cwd=OUT, check=True, env=env)
 native = subprocess.run([str(OUT / "conformance")], cwd=OUT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
 assert "PASS generated output stream" in native.stdout, native.stdout
 # This standalone fixture holds a returned Stream and temporary owner frames in

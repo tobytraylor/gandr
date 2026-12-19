@@ -1,0 +1,48 @@
+<section id="server-rendering" class="benchmark-method">
+    <h2>Server-side rendering</h2>
+    <p class="benchmark-status">{@@ID@@}</p>
+    <p>The same 32-card component page, rendered through Gandr, Go’s standard
+        html/template engine and React. Fixture data is prepared before timing;
+        each render allocates and serializes fresh owned HTML. This is a selected
+        local engineering comparison, separate from the browser table above.</p>
+    <div class="benchmark-table-scroll">
+        <table class="benchmark-table server-render-matrix">
+            <caption>Microseconds per render, lower is faster. Median of three process medians and p95s; each process performs 200 warmups and 2,000 timed renders.</caption>
+            <thead><tr><th>Renderer / runtime</th><th>Median (µs)</th><th>p95 (µs)</th><th>HTML bytes</th></tr></thead>
+            <tbody>@@SSR_ROWS@@</tbody>
+        </table>
+    </div>
+    <p>Gandr uses its normal GSX compiler, fixed component topology and dynamic
+        string signals/props. It retains its hydration attributes and text wrappers,
+        so its response is larger. The browser comparison ignores only documented
+        numeric markers and text-only wrappers; content, classes and other
+        attributes must match. Changed-input and negative-control checks pass.
+        This adaptation is local, and has not been accepted upstream.</p>
+    <p>Shared local development machine; no CPU isolation is claimed. These are
+        measurements of one workload, not general framework rankings. Routing,
+        database access, streaming and client startup are outside the render timer.</p>
+    <h2>Serving the rendered page over HTTP</h2>
+    <p>Each request renders that page afresh. The capacity test uses 64 concurrent
+        connections; a separate test schedules 2,000 requests per second. Each phase
+        has a 1-second preroll and 5-second observation window, repeated three times
+        in rotated order. Server processes are pinned to one logical CPU; client
+        workers are separate. Every response is checked against its renderer’s
+        admitted HTML bytes, with no errors or load-generator-limit failures.</p>
+    <div class="benchmark-table-scroll">
+        <table class="benchmark-table server-http-matrix">
+            <caption>Medians across three phases. Higher capacity is better; lower CPU time and fixed-rate latency are better. The latency columns use the separate 2,000 requests/s test.</caption>
+            <thead><tr><th>Server / runtime</th><th>Capacity (req/s)</th><th>CPU (ms/response)</th><th>Fixed-rate p50 (ms)</th><th>Fixed-rate p99 (ms)</th></tr></thead>
+            <tbody>@@HTTP_ROWS@@</tbody>
+        </table>
+    </div>
+    <p>Gandr’s current transport closes each response connection; Go and React
+        retain HTTP connections. Clients request keep-alive from all three.
+        This is an implementation difference included in these measurements.
+        React uses Bun for the renderer-only test and Node for HTTP; those are
+        separate results. Compression and response caching are disabled.</p>
+    <p>The harness is a local fork of
+        <a href="https://github.com/Proa-Labs/framework-benchmarks/tree/9ba5beb6a1d0dcd51ed4dcec3d9be5048bc8012e">Proa Labs framework-benchmarks</a>.
+        Full source snapshots and execution archives remain in that separate
+        checkout; only compact validated results are published here.</p>
+    <p><a href=@@SUMMARY@@>Summary</a><span> · </span><a href=@@RENDERING@@>SSR capture</a><span> · </span><a href=@@HTTP@@>HTTP capture</a><span> · </span><a href=@@ADMISSION@@>HTML-equivalence checks</a><span> · </span><a href=@@MANIFEST@@>Evidence hashes</a></p>
+</section>

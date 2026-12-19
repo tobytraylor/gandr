@@ -214,7 +214,7 @@ fn commands(out: u8[>..]&, c: Case, dir: g::Text, source: g::Text, compile_sourc
             command(out, count, "transpile", [g::store("scripts/gsxc"), source, g::store("--out"), dir, g::store("--namespace"), g::store("doctest_model"), g::store("--root"), c.root]);
             if !g::eq(c.mode, "reject") {
                 command(out, count, "build", [goose, g::store("build"), g::store("--debug"), g::store("-o"), native, path(dir, "fixture.goose")]);
-                command(out, count, "wasm", [g::store(".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"), path(dir, "client.goose"), g::store("--stdlib"), g::store(".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"), g::store("-O2"), g::store("--wasm-max-pages"), g::store("256"), g::store("-o"), path(dir, "client.wasm")]);
+                command(out, count, "wasm", [g::store(".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"), path(dir, "client.goose"), g::store("--stdlib"), g::store(".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"), g::store("-O2"), g::store("--wasm-max-pages"), g::store("256"), g::store("-o"), path(dir, "client.wasm")]);
             }
         } else if g::eq(c.mode, "reject") { command(out, count, "check", [goose, g::store("check"), compile_source]); }
         else { command(out, count, "build", [goose, g::store("build"), g::store("--debug"), g::store("-o"), native, compile_source]); }

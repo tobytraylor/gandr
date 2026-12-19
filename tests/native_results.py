@@ -9,7 +9,7 @@ subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'native
 r=subprocess.run([str(OUT/'native')],cwd=ROOT,capture_output=True,text=True,check=True)
 assert 'PASS native async records' in r.stdout
 (OUT/'native-output.txt').write_text(r.stdout)
-subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'client.wasm')],cwd=ROOT,check=True)
+subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'client.wasm')],cwd=ROOT,check=True)
 client=(OUT/'native_results_browser_tasks.goose').read_text()
 assert 'native_result_support' not in client and 'queryRow' not in client and 'native_values' not in client
 rpc=(OUT/'native_results_rpc.goose').read_text()

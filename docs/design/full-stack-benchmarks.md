@@ -4,6 +4,33 @@ Research recorded December 15, 2026 at Toby's request. B252 tracks the follow-up
 No benchmark was installed or run, no results were published, and no separate
 repository was created. Existing browser-framework scores remain separate.
 
+## December19 review and repository/publication direction
+
+The user confirms benchmark suites remain independent repositories, each to be
+forked under their GitHub account. Keep execution tooling, adapters and full
+archives outside Gandr. Gandr stores compact validated publication JSON and
+links to exact benchmark commits/manifests after the forks are published.
+Actual upstream submissions that include Gandr are deferred until Gandr is live;
+preparing or running a local comparison does not authorize submitting a PR now.
+
+Quick priority review: Proa remains first for separate SSR/HTTP/streaming and
+startup/memory experiments; hypersig's server-owned TodoMVC is the stronger
+second candidate for full-stack interactions. Its inspected Datastar backend
+remains Rust/axum, not Go. Laravel's current suite has expanded to seven MySQL
+API implementations, but its documented HTTP reproduction requires Laravel
+Cloud resources. PetClinic remains a JVM application reference, and
+benchmark-datastar a narrow DOM-morphing diagnostic.
+
+Correction to the December15 TechEmpower description below: GitHub currently
+marks `TechEmpower/FrameworkBenchmarks` archived/read-only (page checked
+December19, displaying March24,2026). Its workloads remain a useful reference,
+but do not plan an accepted upstream PR there without first finding an active
+successor or confirming maintenance. This lowers its contribution priority.
+Source: https://github.com/TechEmpower/FrameworkBenchmarks .
+
+These are research/priority findings, not authorization to implement additional
+suite adapters while the ten-entry browser benchmark is active.
+
 ## Requested adapter, upstream and publication work
 
 Preferred workflow clarified by Toby: he creates forks of the comparison
@@ -177,3 +204,62 @@ samples. Sustained load and equal-load latency matter alongside capacity.
 Precision runs require Toby's quiet-machine confirmation; separate-project
 listeners need registered approved ports. Do not launch tests against external
 demo sites or mix these results into js-framework-benchmark rankings.
+
+## December19 selected SSR/HTTP evidence
+
+The first B253 increment is now measured in the independent local Proa fork,
+`/home/toby/dev/gandr-benchmarks/framework-benchmarks`, branch `gandr`, upstream
+`9ba5beb6a1d0dcd51ed4dcec3d9be5048bc8012e`. Scope is one32-card page and
+Gandr / Go html/template / React, not the full upstream publication campaign.
+The website publishes the paired evidence at `/benchmarks#server-rendering`.
+
+Renderer capture `canonical-ssr-v1-2026-12-19T22-40-57-928Z-193dabab` passes three
+independent process rotations, each200 warmups and2,000 timed renders. Median
+of process medians: Gandr22.502µs, Go1.27.5 html/template129.6515µs,
+React19.2.4/Bun1.4.2 84.138µs. A preliminary system-Go1.22.2 attempt remains
+external and is not selected for publication. Go's standard template engine is
+one comparator, not a claim about all Go rendering libraries.
+
+Gandr uses actual normal GSX components/signals/props and its generated native
+model. The fixture's topology is fixed4×8; dynamic strings remain runtime reads.
+Its fresh39,425-byte output retains hydration markers/text wrappers, versus
+25,108bytes for Go and25,202bytes for React. Unmodified upstream DOM comparison
+rejects those wrappers. The local documented `gandr-hydration-v1` comparison
+ignores only numeric node attributes and pure numeric-marked text wrappers;
+content, classes and ordinary attributes still match. Eight real browser checks
+include strict rejection, runtime variation/escaping and negative controls.
+This is local admission, not unchanged-upstream acceptance.
+
+HTTP runs use the same fresh per-request HTML and the unmodified generic Gandr
+libuv transport. Go uses net/http, GOMAXPROCS=1; React uses Nodev24.11.0 rather
+than the renderer-only Bun process. Three rotated repeats each cover64-client
+capacity and a separate2,000rps arrival schedule,1s preroll+5s measurement.
+All18 phases pass response hashes, zero-error and generator validity checks.
+Median capacity: Gandr5,713.2rps, Go4,588.8rps, React/Node4,721.6rps.
+Fixed-rate p50 latency is1.637ms /0.839ms /0.934ms respectively: Gandr does not
+win every metric. Its current transport closes each response; the references
+retain HTTP connections. B023 already owns general keep-alive/production HTTP
+work. Server processes were pinned to logical CPU2; this shared-machine run
+makes no CPU-isolation claim. No compression, response cache, database or
+streaming workload was measured.
+
+Compact publication `20261219T225134Z-e23fcca6` contains148,177bytes in six JSON
+files under `results/server-benchmark/runs/`. Full source archives, native
+binaries, private tools and earlier attempts stay in the independent fork.
+The exporter rechecks both exact retained source archives and current native
+compiler/model/transport artifact hashes. Website publication recomputes displayed
+statistics from per-process/per-phase data; invalid/changed evidence is rejected.
+Both Chromium and Firefox verify the live browser+SSR+HTTP matrices and exact
+raw downloads. GitHub-hosted forks/authentication remain pending; no PR opened.
+
+For the next benchmark discussions: hypersig's server-backed2,000-item ToDo
+comparison adds initial-page delivery, client startup and mutation-to-visible
+update behavior across the whole stack. See its [published README](https://docs.rs/crate/hypersig/0.8.1).
+It is distinct from isolated browser operations and this one-page renderer/HTTP
+study. The formerly recorded `hypersigbench/compare` GitHub URL did not resolve
+in the December19 check; reconfirm the actual repository/commit before adoption.
+TechEmpower adds protocol/JSON serialization and database-query/update/fortune
+profiles; its [test requirements](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview)
+include keep-alive/ORM/pool responsibilities. The upstream repository is archived,
+so use it as a separately pinned local methodology/fork rather than promising
+an available upstream PR route. Neither additional suite was started here.

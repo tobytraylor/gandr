@@ -13,7 +13,7 @@ for dependency in manifest['dependencies']:
   assert hashlib.sha256((ROOT/dependency['path']/name).read_bytes()).hexdigest()==expected
 native=OUT/'utf8';source=ROOT/'tests/fixtures/community/utf8.goose'
 run([ROOT/'scripts/goose','build','--debug','-o',native,source]);observed=run([native]);(OUT/'utf8.stdout').write_bytes(observed.stdout)
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';run([tool/'bin/goosew',source,'--stdlib',tool/'stdlib-web','-O2','-o',OUT/'utf8.wasm'])
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';run([tool/'bin/goosew',source,'--stdlib',tool/'stdlib-web','-O2','-o',OUT/'utf8.wasm'])
 run(['node','tests/community_dependencies.mjs'])
 run([ROOT/'scripts/gsxc','--help']);run([ROOT/'scripts/gsxfmt','--help'])
 # Keep exact malformed-lead offset diagnostics while replacing the validator.

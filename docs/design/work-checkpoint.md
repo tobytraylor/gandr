@@ -1,3 +1,706 @@
+# Local source checkpoint — December19
+
+The user requests a local Git commit of the current Gandr work. Existing parent
+551770e is the initial source snapshot; this is its follow-up, not a new release
+or remote push. Review of the eligible tree:2509 files, approximately12.24MB,
+no compiled executable/Wasm/archive magic, no matching private-key/GitHub-token/
+AWS-key patterns; largest asset is the682KB logo. LICENSE and NOTICE included.
+Ignored build/toolchain/benchmark archives/logo SVG studies remain excluded;
+only compact validated browser/server result JSON is eligible.
+
+Precommit verification: make check passes14 compiler CLI checks; browser
+publication17 and server publication3 checks pass;166 changed/new Python files
+parse; affected JS syntax and git diff --check pass. The preceding live test
+passed all nine comparison choices in Chromium/Firefox, both server tables and
+exact data downloads. Full regression suite was not rerun. Known conditional
+memo-mask typing defect remains explicitly tracked as B345. Website5575 stays
+running. No further feature implementation or remote Git operation requested.
+
+--- Previous checkpoint ---
+
+# Current — selectable browser comparison complete, December19
+
+User asked to replace browser Gandr rank/percent-vs-fastest column with a
+framework selector showing percent faster/slower. DONE, live on5575/benchmarks.
+Default Solid; nine other framework choices; each operation computes signed
+median-duration change relative to selected framework, not throughput speedup.
+Exact ties Same time. Original run/data/downloads unchanged; no timing reruns.
+
+Website source changes: benchmark_site.py computes pairwise labels; new
+PerformanceComparison{,Header}.gsx.in replace PerformanceRank; Performance.gsx.in
+adds native GSX signal state; header controlled-select stages reference+nine
+source labels in one batch. No customJS app logic or compiler/toolchain changes.
+CSS aligns/control styles. Public index retains historical ranks as data only,
+gandrRankColumn=false, gandrComparisonColumn=true, defaultComparison and per-row
+gandrComparisons. Native model compiles/runs. tests/benchmark_publication.py
+passes17 checks; tests/benchmark_matrix_browser.mjs passes both browsers across
+all nine options and reselect-default, original90 cells/raw downloads and both
+SSR/HTTP tables. Broader intro test assertions updated, syntax-checked only.
+
+Initial derived-string nested ternary version lowered but native build failed:
+Goosev2026.6 sees dirty:u64 & dynamic branch mask:i64. Recorded B345 under core
+Compiler/editor roadmap; no workaround in compiler installed. Current UI uses
+supported explicit atomic event writes; all branch math still build-time from
+validated durations. Candidate follow-up B345 if user picks next feature.
+Backlog/design notes updated. Main producer auto-published; no full suite.
+
+Proa/browser benchmark work from prior checkpoint is complete and published;
+no new benchmark campaigns or PRs started. No active exec sessions now.
+
+--- Previous checkpoint ---
+
+# Current — browser + selected SSR/HTTP published, December19
+
+Current task is wrapping up after user narrowed Proa to a couple tests.
+User asks what remaining benchmark suites add beyond js-framework-benchmark
+(browser) and Proa (SSR/HTTP); clarified those are the two already used.
+Explain hypersig end-to-end server-backed ToDo (startup/delivery/interactive
+roundtrips) and TechEmpower protocol/JSON/DB/ORM/pool coverage. TechEmpower
+upstream archived. Hypersig old compare URL inaccessible; accessible primary
+README https://docs.rs/crate/hypersig/0.8.1 describes2,000-item server-backed
+ToDo and FCP/TBT/INP. Do not start more benchmark projects/PRs in this wrap-up.
+
+DONE: Browser ten-entry run20261219T210807Z-fa5f207d now primary on5575/benchmarks.
+B253 selected Proa tests DONE in separate independent fork:
+/home/toby/dev/gandr-benchmarks/framework-benchmarks, branchgandr,
+upstream9ba5beb6a1d0dcd51ed4dcec3d9be5048bc8012e. Private official Bun1.4.2,
+pinned Chromium149, Go1.27.5 (PATH points gandr-research TinyGo tools/go/bin).
+No Gandr framework/compiler/runtime source changes. Genuine GSX4x8 card model,
+37 components/15 dynamic string state inputs; fresh HTML from normal model.
+Explicit local hydration-only normalization; strict upstream mismatch disclosed;
+8 actual parity/negative-control checks pass. Raw HTML retains/charges wrappers.
+
+SSR capture canonical-ssr-v1-2026-12-19T22-40-57-928Z-193dabab: three processes
+x2000 renders/200warmups each, Gandr22.502us /Go129.6515us /React-Bun84.138us.
+HTTP cards: 18 phases all pass; zero errors/generator-limit failures;64clients
++2000rps separate,3repeats,1s preroll+5s window. Median capacity Gandr5713.2 /
+Go4588.8 /React-Node4721.6rps. Fixed-rate p50 Gandr1.637 /Go0.839 /React0.934ms;
+disclose current Gandr Connection: close vs persistent refs. All server ports
+5594–5596; tests stopped them at end. Logical CPU2 affinity, not isolation.
+
+Compact native publication results/server-benchmark/runs/20261219T225134Z-e23fcca6:
+6 JSON files148177bytes, Git allowlisted; no code/binaries/caches in Gandr.
+Both original capture/source archives and native artifact hashes verified by
+external gandr/export.py; full archives + preliminary systemGo1.22.2 attempt
+remain external. No future rerun needed. GitHub auth/forks pending, no PR.
+
+Website now has SSR and HTTP tables below browser comparison, exact6 raw
+JSON downloads. Python publication validates hashes and recomputes shown metrics.
+New tests/server_benchmark_publication.py passes3 focused cases;
+tests/benchmark_publication.py passes16; tests/benchmark_matrix_browser.mjs
+passes Chromium+Firefox (browser90cells +bothserver tables +raw exact files).
+No full suite/other workloads. Existing source producer/native watch auto-promoted
+5575; frozen SDK/toolchain untouched. Full-stack design/backlog notes updated.
+Need finish final small source/diff check + final answer. Do not restart old
+sessions: browser72995/SSR89123/HTTP38371 all finished; export and browser checks
+also finished. No running command sessions at this checkpoint.
+
+--- Previous checkpoint ---
+
+# Current — ten-entry website published; Proa adapter in progress, December19
+
+User says continue and update website with stats. Published ten-entry CPU run
+20261219T210807Z-fa5f207d at /benchmarks (localhost5575), original compact JSON
+retained. comparison-policy now ten; multi-word names handled explicitly;
+Vue Vapor prerelease and upstream prebuilt Dioxus identified. Focused publication
+checks pass; tests/benchmark_matrix_browser.mjs passes Chromium and Firefox
+(matrix/ranks/relative slowdowns/versions/manifest/nine raw downloads). No timing
+reruns or full site/suite. Existing native watch successfully promoted output.
+
+ACTIVE B253 Proa: independent /home/toby/dev/gandr-benchmarks/framework-benchmarks,
+upstream9ba5beb6a1d0dcd51ed4dcec3d9be5048bc8012e, branchgandr. Official checksum
+verified private Bun1.4.2 + frozen workspace dependencies installed. Native GSX
+Cards.gsx (4sections/32cards; real runtime strings/props) compiles using normal
+Gandr model + native Goose. No framework/compiler/runtime source changes.
+Hydration metadata makes unchanged upstream DOM parity reject Gandr. Local
+explicit gandr/dom.mjs only ignores numeric data-gs-node attributes and unwraps
+pure text-only data-gs-text spans; measured bytes are unmodified/charged. Full
+content/classes/ordinary attributes must still match. No unchanged-upstream
+admission/publication claim. Parity runner+negative controls authored; private
+pinned Chromium1228 being installed after expected executable absent. Need run
+parity, then cards-only selected native renderer comparison and native HTTP
+integration. Any listeners must stay5575–5599 (use5594+), never Proa defaults15720+.
+No hosted GitHub fork/PR (auth pending; PR deferred until Gandr live), no cloud.
+
+--- Previous checkpoint ---
+
+# Current — browser benchmark complete; Proa starting, December19
+
+User-directed sequence:10-entry browser comparison, record compact results,
+then Proa framework-benchmarks. Actual benchmark upstream PRs deferred until
+Gandr is live; each suite must remain its own local/GitHub fork. GitHub CLI is
+installed but user remote/browser auth pending; no hosted fork/PR claimed.
+
+Browser DONE: run20261219T210807Z-fa5f207d passed all90CPUcells,1450samples,
+all ten keyed gates, source/artifact drift guards; zero startup retries.
+Independent check verifies311artifact hashes/93source hashes. Compact original
+manifest/summary/rawJSON exported to results/framework-benchmark/runs/ID:
+92files/308753bytes, no runner/traces/binaries. Focused tests/benchmark_publication.py
+passed. Website primary six-framework policy unchanged pending user selection.
+Full archives and compact mirror remain external under
+/home/toby/dev/gandr-benchmarks/js-framework-benchmark/gandr/{results,published}.
+Verified comparison/ranks report: gandr/build/dec19/verified-comparison.json.
+First attempt20261219T195840Z-298fe29d remains failed/unpublished; do not merge
+or relabel it. Browser-startup-only timeout retry fixed and four tested cases
+passed; measured workload/statistics untouched. B144 marked locally complete.
+
+ACTIVE B253: clone/pin https://github.com/Proa-Labs/framework-benchmarks.git to
+/home/toby/dev/gandr-benchmarks/framework-benchmarks, remote upstream; clone
+exec session returned separately, log in js-framework-benchmark/gandr/build/dec19/
+proa-clone.log. Read new checkout AGENTS/CONTRIBUTING before edits, create own
+branch, reuse actual normal Gandr compiler/runtime and native host. Start native
+HTTP and supported SSR; inspect native adapter contract and streaming/B020
+limits. User explicitly says do this next; do not end at a plan. Source/API
+review and both Goose directories already checked; no broad library migration.
+Native32-card fixture may reveal bounded language limits: prove actual admission
+and input variation, no cached fixture HTML or handwritten benchmark-only
+renderer. No official complete campaign/unsupported feature claim from smoke.
+
+Main developer site5575/frozenSDK remain active. Do not modify Gandr Git or
+historical results. Native/app source pins unchanged; research/benchmark code
+stays outside Gandr. No other heavy measurement is active after browser finish.
+Ancestor /home/toby/dev/AGENTS.md only adds Cloudflare-account verification;
+no Cloudflare calls/deployment authorized or needed here. Current disk42GiB free.
+
+--- Previous checkpoint ---
+
+# Current — full browser benchmark retry, then Proa, December19
+
+The user confirms10frameworks, separate eventual GitHub forks, no actual
+benchmark PRs until Gandr is live, compact validated stats in Gandr, and explicitly
+authorizes Proa framework-benchmarks after the browser run/results are complete.
+Do not stop after the browser export: begin B253 in a separate sibling checkout.
+GitHub CLI is installed but browser auth timed out while the user is remote;
+hosted forks/push remain pending their later sign-in. No benchmark PR work now.
+
+Independent clone: /home/toby/dev/gandr-benchmarks/js-framework-benchmark,
+branch gandr, upstream remote intact. Ten-entry smoke
+20261219T195246Z-3249c1b7 passed all90 workloads plus all keyed gates.
+First CPU attempt20261219T195840Z-298fe29d FAILED: Puppeteer startup timeout
+for Vue Vapor replacement, leaving13/15samples in that cell despite90files.
+Do not export/relabelfix/merge this attempt. Full diagnostics preserved there.
+
+Fixed only the transport's puppeteer.launch phase: one retry for TimeoutError,
+before any navigation/workload/trace. Other errors/second failure still fail.
+Measured workload/statistics unchanged; expected upstream.patch updated.
+Four focused tests in gandr/tests/browser_startup.mjs pass after TS compile.
+Runner now records browserStartupRetries. Start full fresh CPU run count15;
+log gandr/build/dec19/ten-cpu-retry.log. No concurrent heavy builds/edits during
+measurements. Capture exact source and artifact integrity; no quiet/isolated
+machine claim (user is away/remote; background workloads unspecified).
+
+After passed90-cell run: validate1450 samples (15normal/25selection), full
+archive and current-byte guards. export-results.py RUN --apply appends only
+original manifest, summary, raw JSON to Gandr/results (Git allowlisted); full
+archives stay external. Keep current website framework selection pending user
+choice. Focused benchmark publication checks, not full suite. Then clone/pin
+https://github.com/Proa-Labs/framework-benchmarks.git under gandr-benchmarks,
+read its AGENTS/CONTRIBUTING, start native HTTP/supported SSR and inspect streaming
+capabilities against pending B020. Use normal Gandr code/runtime, not a special
+benchmark-only renderer. Follow its parity/admission protocol and label selected
+local runs separately from a complete publication campaign. Its contributor docs
+allow non-JS native adapters and selected runs without private Proa credentials.
+
+--- Previous checkpoint ---
+
+# Current — expanded browser benchmark refresh, December19
+
+The user authorizes running the broader js-framework-benchmark comparison while
+away from the machine, preparing the Gandr entry for a future upstream PR and
+keeping only compact publication JSON in Gandr. Execution stays in the existing
+independent clone `/home/toby/dev/gandr-benchmarks/js-framework-benchmark`,
+branch `gandr`, upstream remote krausest/js-framework-benchmark, base
+c821254606a2450de0d90f5c95042ab4ab862e0b. GitHub login timed out while the user
+is away; recreate authorization later. No remote push/PR is claimed.
+
+Scope confirmed by the user: the ten planned entries. Existing six plus
+B144’s Vanilla JS, Vue Vapor, Dioxus and Marko. Separate GitHub forks are the
+required eventual home for benchmark projects; none of their tooling belongs
+in Gandr. Keep the installed Goose v2026.6 / Wasm
+v2026.6-10 compiler, not the private upstream patch. Runner still has old pins;
+correct provenance and build paths before correctness/timing runs. Verify full
+keyed behavior, archive failed attempts, do not merge old matrix cells into new
+results, and append compact validated JSON only after successful finalization.
+Do not change the website's selected comparison subset until discussed.
+
+No other compiler/runtime optimization is authorized by this measurement.
+
+Ten-entry correctness completed: run `20261219T195246Z-3249c1b7`, passed all90
+framework/case smoke combinations and all keyed gates. Prior single Gandr
+smoke `20261219T194945Z-4ec3967f` also passed. Current installed-toolchain Gandr
+Wasm121347B. Reference builds include pinned upstream Dioxus0.7.2 prebuilt,
+Vue Vapor3.6.0-rc.5 and Marko6.3.28; original five pins remain unchanged.
+Entry now contains its own build.py (`npm install` / `npm run build-prod`);
+local timing scripts are not needed by that entry. Runner captures actual
+compiler versions/hashes and rejects source/artifact drift.
+
+Next/running: full CPU matrix,15samples per case plus10extra select samples.
+Command/log: `GANDR_ROOT=/home/toby/dev/gandr python3 gandr/scripts/run.py
+--mode cpu --all-frameworks --count15` (actual CLI uses `--count 15`), under
+separate benchmark clone; top log `gandr/build/dec19/ten-cpu.log`. Find newest
+checkpoint/manifest under gandr/results/framework-benchmark/runs; do not launch
+a duplicate server/run. Preserve failures and keep ports5591-5593. User reports
+away/remote, not confirmed shutdown of every background workload: record that
+statement without claiming CPU isolation. No heavy builds/edits during timings.
+Full run command timeout raised to10800s for the90-cell matrix.
+
+After success: validate all90raw statistics, no error/timeouts/missing cells,
+source/artifact hashes and complete archive. Export finalized compact manifest,
+summary and raw result JSON with `gandr/scripts/export-results.py RUN --apply`
+(appends into Gandr/results, never overwrites old runs). Retain full traces,
+source archives and builds externally. Keep current website framework selection
+unchanged pending discussion. Actual benchmark PRs deferred until Gandr live.
+Compiler performance follow-ups remain B335-B341/B334/B326/B029; summarize
+priorities during this work. Keep research outside Gandr and results immutable.
+
+--- Previous checkpoint ---
+
+# Current — research workspace relocation, December18
+
+Research checkouts, standalone harnesses, downloaded toolchains and size-probe
+artifacts now live outside Gandr in `/home/toby/dev/gandr-research/`:
+
+- `goose-to-wasm/`: upstream source branch `fix/wasm-unused-global-data`.
+- `wasm-size/`: original/patched compiler snapshots, reproducible size probes,
+  historical baseline and `tinygo/` comparison workspace.
+- `relocation.json`: seven original/current path mappings. Critical compiler,
+  patch, test and comparison hashes verified unchanged; historical logs and
+  receipts were not rewritten.
+
+Upstream fixed-point bootstrap, default/memory64 conformance (no unexpected
+failures), canonical 289-unit-test set (23 skips), seven focused data-segment
+regressions and both 13-module downstream execution checks passed. Equivalence
+review finds only 29 smaller Wasm artifacts, with unchanged compiler outcomes.
+Optional full unittest discovery was not qualified; its environment/optional-host
+failures remain logged. No upstream PR or SDK adoption yet; a patch and PR draft are prepared in the
+external workspace. TinyGo/Go measurement completed: nine modules compile and
+execute; exact size results are in client-wasm-baseline.md. Standalone scripts are removed from Gandr's
+scripts/tests trees; design and backlog notes remain here.
+
+Live website/SDK remain under `build/toolchain-upgrade-dec18`; relocation does
+not change the running host or installed consumer toolchain. Keep `results/`
+immutable. Future exploratory projects belong in a sibling workspace.
+
+--- Previous checkpoint ---
+
+# Current — upstream Wasm constant reachability fix, December18
+
+User asks for current feature status and authorizes an upstream source checkout,
+a tested U001 fix and a PR. Work in build/upstream-fixes/goose-to-wasm-source,
+a separate partial clone of mewhhaha/goose-to-wasm; do not change installed
+toolchain binaries or the live SDK while developing. Initial full clone was
+interrupted to avoid hundreds of MB of archived result blobs; source-only clone
+is being prepared. Read its own AGENTS/CONTRIBUTING before editing.
+
+Prior upgrade completed: native Goose v2026.6 and Goose-to-Wasm v2026.6-10.
+U001 still retains11136B float table /11704B unused numeric data. All13new
+probe modules execute; native/table audit, installed runtime/watch, LSP,
+community and query checks pass. Async probe grew16.5%; B029 follow-up.
+CSS hot-reload recursion fixed in packages/browser/dev-css.js and regression
+tested in both browsers. Qualified site is live on5575, supervisor126584,
+producer126587, compiler126588; source build/toolchain-upgrade-dec18/website,
+frozen SDK build/toolchain-upgrade-dec18/live-sdk version0.1.0-dev.c6a682e9268b.
+Staging5590 closed. Literal installer and fresh check/build/export pass.
+Evidence build/toolchain-upgrade-dec18 and build/css-flicker; results unchanged.
+
+--- Previous checkpoint ---
+
+# Current — baseline, compression research and upstream tracking, December18
+
+Completed the user's client-size baseline investigation and related questions.
+Reproducible script scripts/measure-client-baseline.py writes only build/client-
+baseline-dec18; tests/client_baseline.mjs executes19 actual Wasm artifacts:
+13Goose/Gandr +6standardGo1.22.2 js/wasm probes, plus real native state/event
+checks for generated clients. No timing matrix, full suite or results/ writes.
+Current forced GSX empty16915B, counter21156B, text28762B, actual async97999B;
+raw/gzip9/Brotli11, JS closure and caveats in docs/design/client-wasm-baseline.md.
+Go empty stripped1454489B raw/428093gzip/331710Brotli; local version explicitly
+not newest. TinyGo researched, not installed or measured.
+
+Confirmed unused-data retention in direct Wasm:11136B float_text::POW10_128 table
+is present even for an unused std import (11704B total numeric arrays). Private
+empty generated copies with unused std imports removed are5017B and resume
+correctly; no production workaround/compiler change shipped. Available
+Goose-to-Wasm source checkout's global collection is consistent with retention,
+but exact release source identity is not falsely inferred from that checkout.
+Pinned native Goose v2026.5 audit independently confirms function pruning before
+C emission and a full unused table declared in C but absent from optimized ELF.
+Upstream implementation docs describe its own reachability/folding plus later
+C optimization. Keep native Goose and direct-Wasm issues distinct.
+
+User requests a standing upstream issue/workaround ledger and later patched-
+toolchain option. Added docs/design/upstream-followups.md (U001 unused Wasm
+constants, U002 local goose-watch capacity patch, U003 native handler/LIFO
+composition constraint). Added B343 later review/removal work and B344 deferred
+pinned-source/ordered-patch-series toolchain evaluation, plus roadmap entries.
+AGENTS.md records the workflow. Current binary install flow stays unchanged; no
+source-built toolchain, external issue/PR, patch publication or broad fork is
+authorized. Preserve contributors-only build prerequisites and consumer SDK pins.
+
+Compression research completed in docs/design/precompressed-static-segments.md:
+Rust embed-for-web/memory-serve/include_compressed supply binary embedded-data
+precedents; Varnish ESI supplies actual gzip fragment composition/source.
+Leptos RenderHtml, Maud/Askama and Laravel Blade/streams do not establish a
+documented exact compiler feature in inspected material; no universal absence
+or novelty claim. B114 links research, no codec/dependency implementation.
+
+API-link registry, Python/Node syntax and git diff --check pass. Actual baseline
+reproductions retained in tests/fixtures/upstream/unused-stdlib. Earlier failing
+harness logs preserved (missing os import, moved relative task import), final
+measurements/execution pass. Source-generation/website watchers remain owned by
+prior notification supervisor31789 on5575; new roadmap/design changes are being
+handled by the normal producer/watch. Frozen build/b328/sdk remains intact.
+No Git mutation, commit/push, original logo change or external messages.
+
+--- Previous checkpoint ---
+
+# Current completion — Linux notifications and25ms settling, December18
+
+User explicitly authorized filesystem notifications,25ms quiet time, no maximum
+batching delay and exactly one build in flight. Implemented pinned Apache-2.0
+goose-watch reuse in packages/cli/notifications.goose, directory/import discovery
+in gandr.goose, content-checked publication,2second safety scans and polling
+fallback. A documented capacity-only patch raises256directories to1024.
+The contributor website producer shares the native watcher through a private
+helper pipe; ordinary installed watches use the coordinator directly. Producer
+retains pre-export snapshots and failed broad changes rather than losing edits.
+
+Focused proof:5 native/helper notification cases;18 installed observations with
+Chromium/Firefox, routed notifications +minimal polling, mid-build edit queue,
+stale candidate withholding, failure/repair and retained compiler/host. Consumer
+PATH excludes Python/Node. CLI pins, API links, vendor hashes and syntax checks
+pass. New evidence build/event-notifications/. No full suite, benchmarks or
+results/ mutations. First mid-build fixture incorrectly reverted to the already
+published input (therefore correctly produced no revision); fixed to distinct
+final bytes, old failure logs preserved.
+
+SDK0.1.0-dev.63a9e8f6abf3 is packaged/served locally; exact HTTP assets and literal
+installer ->new/check/build/export passed, with pinned app and no consumer
+Python/Node (download-report.json, native-install/report.json). Frozen
+build/b328/sdk remains intact. Live supervisor31789/producer31792/compiler31793
+use build/event-notifications/sdk against build/b328/website on5575. Native
+watch log confirms detection=notifications quiet=25ms. Inspect actual current
+processes before any future stop. Initial promotion caught a concurrent docs
+generation change and exited; restarted against stable generation, cached route
+modules reused, site healthy. Original rejection log retained.
+
+B018 route-group Wasm and B114 precompression are discussion/measurement only;
+notes/sources appended to burndown. Static HTML/Source strings remain embedded
+server constants; B337 external packaged data stays queued. No codec or dynamic
+linking implementation. Next proposed development work remains B015 current
+local capability-ledger reconciliation; no new full Solid-conformance claim.
+
+--- Previous checkpoint ---
+
+# Core0.1 increments after B333/B328 — December18
+
+User authorizes continued0.1 work until interrupted, after completing B333 then
+B328 and recording performance follow-ups. No commit/push, full suite, benchmark
+matrix or results/ mutations. New evidence lives in build/.
+
+Main5575 uses ordinary native watch +resident compiler with source-only website
+producer. Supervisor3984757/children in build/website-dev/coordinator.json;
+project build/b328/website, frozen SDK build/b328/sdk (DO NOT overwrite). Actual
+native PID changes on a legitimate host update; publication server.json can be
+stale. Inspect ownership before stopping/replacing. build/reactor points at this
+normal project host. Source tree now265routes (132 catalog examples), latest
+source export report build/async-diagnostic-locations/site-export.json. Helper/editor publication passed exactWasm+4HTTPdocs and both browsers;
+evidence build/async-helpers/site-http-report.json +site-browser-report.json.
+
+B333/B328 complete: synchronous per-route ABI2 libraries +stable native host;
+bounded sequential GSX resident first-include parsed snapshot with private fork/
+CoW lowering, exact input/executable checks and uncached ordinary Goose fallback.
+Evidence build/b328 (12 protocol,15 installed browser/watch,9 production SSR/SSG
+checks). Diagnostic24page GSX0.289s resident vs0.383s standalone, not full-build
+benchmark. Performance follow-ups B335–B341 queued0.4; B334 flags remains queued.
+
+Completed core increments (broader parent items remain partial):
+- B004 fixed async arguments: examples/async_constants, four native/Wasm +four
+  browser observations; live5575 proof build/async-constants/site-http-report.json.
+- B012/B002 focus/blur with async data and held unrelated writes: six native/Wasm
+  checks incl memo-dependent request invalidation/local reversion +four browser
+  checks. Existing refresh and synchronous focus regressions pass. Source example
+  reuses constant capability/function sources. Live proof build/async-focus.
+- B312 native component outlines +thin VS Code DocumentSymbolProvider; VSIX0.0.9
+  packaged (not installed/published). Five outline,14 LSP,3 query-failure,7 adapter
+  checks pass. No editor parser; imports excluded from local flat outline.
+- B312 standard document formatting: same native SDK gsxfmt peer, unsaved text,
+  exact whole-document UTF16 edit, indent/printWidth options, worker isolation.
+  Eight actual protocol checks in checkout +installed SDK pass. Formatter rules
+  unchanged; VS Code retains its single CLI provider. Guides/features updated.
+- B342 complete installed runtime closure: full packages/runtime +matched task/
+  clock bridges.248file relocated SDK verified outside checkout with consumer
+  PATH excluding Node/Python; native/Wasm async results agree. Evidence
+  build/core-dec18/runtime-proof-editor-final. Latest qualified bundle: build/core-dec18/sdk-helper-locals. Relocated native
+  and Wasm helper conformance also passed (installed-helper-locals).
+- B004 synchronous owned text helpers: examples/async_helpers, three native/Wasm
+  conformance checks +three CLI negatives +four real browser observations. Ordered
+  pure local let bindings plus one final return; async argument waits BEFORE helper invocation, not
+  parameter-read suspension/B261. Derived component text works. No string concat,
+  record helper returns or new runtime API. Native program stores copied text.
+  Scripts build-async-helpers.py; source-backed Learn/Reference/catalog/feature;
+  --async-helpers-only registered. Formal v2 catalog receipt not linked; honest
+  not-recorded status retained. Live proof passed under build/async-helpers.
+
+Latest source export is causing broad page module rebuild because teaching
+catalog/navigation/shared snippets changed; B335 records narrower dependency
+selection. The website and SDK using the old frozen compiler remain consistent:
+new helper demo assets are compiled separately by the current compiler. Source
+producer intentionally refuses broad package/example changes without explicit
+preparation. Manual verified prerequisite/catalog/export refresh was done.
+
+Host metadata/launcher refreshed after proof (snapshot PID4086629; inspect actual
+listener before stopping). B012 async keyboard is now complete: three native/Wasm checks, four real browser
+observations and combined input/key identity +pending-retention proof. Existing
+sync keyboard and async select native/Wasm regressions pass. Live263route
+publication passed (build/async-keyboard/site-http-report.json). Latest qualified
+SDK build/core-dec18/sdk-async-keyboard passes relocated native/Wasm keyboard
+proof. Native browser typing remains enabled; no modifier/prevention/IME API.
+Keyboard SDK local downloads were published/verified:248file bundle version
+0.1.0-dev.f88b36427799, four exact HTTP asset hashes +literal installer ->new/check/
+build/export pinned app with no consumer Python/Node. Evidence core-dec18/
+download-publication.json and native-install-keyboard/report.json. Newer submit
+SDK is qualified below and its local download refresh is in progress.
+
+B012 async form-submit complete: examples/async_submit, same existing no-arg
+onSubmit syntax/native required validity. Three native/Wasm +four browser
+observations pass; existing synchronous forms parity passes. Live264route
+publication checked exact Wasm/doc pages +both browsers (build/async-submit).
+Latest qualified SDK build/core-dec18/sdk-async-submit, relocated actual native/
+Wasm conformance passes without consumer Python/Node. Form serialization/files/
+reset/domain validation/mutations remain pending. Source bridge reuses existing
+component event dispatcher for submit. No public release.
+
+Submit SDK local download refresh passed literal install/scaffold/check/build/
+export in build/core-dec18/native-install-submit. Helper branching is also now
+complete and live: three native/Wasm, four browser, native scalar early/fallthrough
+return cases, eight type/scope diagnostics and six cycle/DAG checks. Separate
+lowered statement tree preserves authored AST; pure lexical branches and typed
+returns only, no loops/mutation/await/effects. Latest qualified/downloaded SDK
+0.1.0-dev.1567478b54b5, build/core-dec18/sdk-helper-branches; relocated native/Wasm
+helper proof and literal local installer ->new/check/build/export pass. Reports
+core-dec18/download-branches.json, native-install-branches/report.json, and
+async-helpers/site-http-report.json. No full suite/Git operations.
+
+Completed increment: B084 async expression/call/return source positions,
+using real AST locations and existing structured excerpt contract. The current
+async::bad uses the function header for most body errors. Point trusted argument/
+expression diagnostics into their actual function source snapshot; leave fallback
+header positions for missing paths/cycle graph errors and preserve existing default-profile source attribution and null fallbacks. Scope is diagnostics only, no new runtime/API.
+
+
+The latest installed helper proof reused exact authored conformance, with no
+consumer Python/Node; its initial Wasm fixture missing OS import failure was
+retained and fixed by explicit unused-OS stubs (file/argument reads throw). Don't overwrite live SDK.
+No owned5589/5590 fixture remains after proof cleanup. Logo original unchanged;
+B090 records clean lower silhouette without lettering +vector master/font unknown.
+
+Latest B084 qualification: seven actual CLI cases pass in checkout +packaged
+native compiler. Existing diagnostics/context/hints,14 LSP,5 outlines,8 formatting,
+8 helper scope/type guards/native branch proof and6 cycles pass. Packaged SDK
+relocated under/tmp still executes helper native/Wasm;12 resident service byte-
+parity/cache/recovery requests pass. Literal local installer ->new/check/build/
+export passed with current SDK0.1.0-dev.99e70c7c8aaf. Qualified private bundle
+build/core-dec18/sdk-diagnostic-locations; public local build/tool-dist matches.
+Code-only example/source viewer passes4 real Chromium/Firefox observations at
+/reference/compiler and /learn/examples/async-diagnostic-locations (no Preview).
+First publication failed on an unresolved relative test-source href; fixed to
+actual checked example route, last-good host retained. All final checks pass.
+Evidence async-diagnostic-locations/{report,site-report}.json and core-dec18/
+{download-diagnostics.json,installed-diagnostic-locations,installed-diagnostic-runtime,
+resident-diag}. No full suite, benchmark rerun, results writes or Git operation.
+
+Completed follow-up: B084 type/arity details. async.goose adds source_type_name,
+bad_argument, bad_arity and bad_return, retaining old message prefixes while
+naming function/public argument number/expected+actual source types. Record
+names stay User/Product, not generated Record_ identifiers. Text handles are
+obtained before views to avoid shared-arena growth invalidating a borrow. Nine
+actual CLI cases pass including authored record names and named arity; no
+runtime/JSON schema/code changes. Current root compiler built and tests passed.
+Packaged sdk-type-details and passed the installed nine CLI checks. Local SDK
+0.1.0-dev.5f8144e6500f passed exact download hashes and the literal installer ->
+new/check/build/export with a pinned project and no consumer Python/Node.
+Reference prose and two-file diagnostic source views are live; four Chromium/
+Firefox observations pass. Reports: build/core-dec18/download-type-details.json,
+native-install-type-details/report.json and
+build/async-diagnostic-locations/site-report.json. Earlier SDKs remain intact.
+Next proposed increment: B015 local compatibility-ledger accuracy review against
+the completed bounded features and their existing evidence; not a new upstream
+Solid conformance claim or a full-suite run.
+
+--- Earlier checkpoints ---
+
+# B328 complete; performance notes recorded; website promotion pending — December18
+
+B333 + B328 normal routed development are implemented and focused-verified.
+B328 adds a Linux resident GSX service with one exact checked parsed first-include
+snapshot and private fork/CoW lowering children. No AST thread/reset assumption.
+Default page batches/watch reuse it; ordinary Goose-prefix/other-profile jobs
+compile uncached. Native compiler identity is checked, coordinator owns lifecycle.
+Initial watch now performs configuration/build inside coordinator so the same
+service covers cold and later cycles. Minimal profile stays backend replacement.
+
+Evidence build/b328: compiler-service/report.json (12 real requests, standalone
+byte parity/failure/transitive invalidation/ordinary Goose fallback); installed-watch/
+report.json (15 observations, Chromium+Firefox, no consumer Python/Node, compiler
+and server PIDs retained); timing/report.json (24real43KBshared targets0.289s vs
+0.383s standalone, diagnostic not quiet claim);9 production SSR/SSG checks pass.
+Diagnostics/context and API links pass. Installed SDK build/b328/sdk is frozen.
+
+B335–B341 now record all fresh compiler/website performance ideas under0.4:
+hashing, exact host closure, external captured Source data, cold module builds,
+disk GC, resident cache/memory/scheduling and minimal-root module evaluation.
+Backlog history retained, public roadmap pending-only and Features has resident
+page compilation. Updated Learn/Reference, current native-watch/design docs.
+No Git commit/push, no historical results mutations, no full suite.
+
+Running isolated current4033-file/259route website build in PTY45011 via
+build/b328/build_website.py, SDK build/b328/sdk; logs build/b328/website-build.log.
+No listener yet, root5575not replaced. After build run custom host/browser proof
+on5590, then promote current tested build to5575 (standing authorization; verify
+owned supervisor/proc identities first). Main prior registry3523111/3523120/3523121
+is stale for actual hostPID; inspect before stopping. Do not promote old B333
+fixture with injected Markdown marker.
+
+Next authorized0.1 increment after tested website update: evaluate B004 constant-
+argument async signals (current lower.goose:464 rejects deps0 with nonzeroarity).
+Existing zero-argument one-shot readiness machinery should apply; inspect native/
+Wasm/refresh semantics and add canonical example/docs if sound. Announce pickup,
+consult Solid current guidance and community inventories, avoid depth-first
+boundary expansion. Continue0.1 until interrupted by user.
+
+--- Earlier checkpoints ---
+
+# B333 complete; start B328 — December18
+
+User authorizes B333→B328, then performance follow-up consolidation, then continued
+0.1 work until interrupted. B333 supported filesystem-site development path is
+implemented/verified: fourteen installed browser/consumer checks (no Python/Node
+in app tooling),22generation sixteen-slot retirement proof, six actual website
+Source/client browser observations, real259route custom host edit7.095s with
+retained PID/binary/mtime and unrelated landing module, nine production SSR/SSG
+checks plus layout/cache test. Documentation/feature summary/backlog updated.
+Minimal single-root keeps existing backend replacement; general async module ABI
+and state HMR are not falsely included. Original ABI1 streaming proof remains.
+
+Evidence build/b333-integration: installed-watch-ready/report.json, retirement,
+website-http-report.json, website-browser.log, production-ssg-final.log. No owned
+5590/5588 listener remains. Main5575has not been explicitly promoted yet; do the
+combined B333/B328 tested website refresh later. Isolated SDK at sdk-final is
+currentB333, includes native module-check binary + source. scripts/package-tool-dist
+now supports --output belowbuild/ for isolated SDK staging. No new Git commit/push.
+
+Next implementB328: resident GSX service and page batching/parsed-prefix reuse.
+Investigate process snapshot isolation (single-thread compiler fork/CoW) to avoid
+resetting144mutable compiler globals; prove pinned runtime safety before adopting.
+Keep a bounded parsed-prefix cache with exact dependency invalidation; fail safely
+without corrupting last-good app. Current native builder invokes gsxc per changed
+route. Compiler master can remain resident across watch cycles; Linux first-slice.
+Check actual gsxc main include loading before design. Community directories were
+rechecked forB333; recheck process APIs forB328. Do not claim threads are safe.
+No active exec sessions at this checkpoint. All source changes remain uncommitted.
+
+--- Earlier checkpoints ---
+
+# B333 integration progress — December18
+
+Installed SDK proof passed12observations across Chromium/Firefox: filesystem
+route edits/add/remove retain native host PID/bytes/mtime; minimal profile still
+works, errors retain prior build, CSS retains client state. Evidence
+build/b333-integration/installed-watch-final. Actual ABI2 loader passed22module
+generations through16slots via newest-idle LIFO retirement; no process restart.
+Evidence build/b333-integration/retirement. Expanded helper/large-page test found
+existing site_build tree_fingerprint rejected nested Goose package directories;
+implemented iterative directory-stack hashing (32level guard, flat keys preserved). Must rebuild isolated
+SDK-final after current frozen website build completes, then rerun closure test.
+
+Running website native module build: PTY43806, script
+build/b333-integration/build_website.py, log website-build.log.4028file frozen
+source clone + current host/server overlay under build/b333-integration/website;
+SDK at sdk-final (do not replace while this build runs). Native build already
+past160of259route libraries. No listener. Root5575unchanged by explicit promotion.
+SDK custom output flag added to avoid replacing canonical build/tool-dist.
+Normal SDK uses native module-check subprocess to reject incompatible libraries
+before publishing pointer; ship bin/module-check via scripts/gmodulecheck.
+Native page ABI2 is synchronous model SSR; async server endpoints stay in stable
+host, original ABI1 streaming lifetime proof remains separate. General async
+module ABI remains future scope, not silently claimed.
+
+Still required B333: finish real website build/host check + incremental edit,
+expanded installed transitive/large-page/browser proof, production SSG regression,
+formatting/docs/backlog. Then B328, then performance follow-up consolidation,
+then authorized continued0.1 tasks. No new commits/pushes or results writes.
+
+--- Earlier checkpoints ---
+
+# Steering December18 — authorized sequence and logo notes
+
+Continue B333 to completion, then B328. Afterward consolidate discovered compiler
+and website-generator follow-ups into the performance milestone backlog. Then
+continue actionable0.1 release/readiness work until the user interrupts. This
+is continued work authorization, not permission to commit/push/publish.
+Logo cleanup/vectorization and unknown-font provenance recorded under B090;
+original asset stays unchanged. First candidate model to evaluate:
+GPT-Image-2.6 Sunburst (official editing/SVG support), with rendered comparison
+and/or VTracer. No original font identification is known.
+
+--- Current implementation checkpoint ---
+
+# In progress December18 — B333 integration, then B328
+
+User explicitly authorized completing B333 and then starting B328. Implement
+normal development route modules, complete dependency closure, runtime/table
+updates and bounded retirement; validate ordinary routed apps and custom website
+host before claiming completion. Production combined executable stays supported.
+Then implement one GSX process for batches and reuse across watch cycles under
+B328. No new Git operations, historical results writes or precision timings.
+Reconsulted both community indexes; reuse Goose exports/native transport and
+compiler internals, no new dependency. Initial prototype remains verified below.
+
+--- Earlier checkpoint ---
+
+# Completed December18 — B333 isolated native module proof
+
+First commit remains551770e; this prototype is uncommitted. User authorized
+resuming the two-route optimization proof. Eleven focused checks pass against
+frozen authored hashes; report build/native-route-modules/20261218T114545Z/report.json.
+Stable Goose/libuv host, actual generated GSX SSR + matching client Wasm, old async
+stream/new request overlap, failure retention, wrong retained schema, rollback,
+disconnect cancellation, unchanged host and other-route artifacts are verified.
+Final tiny-fixture edit→new response1.124s; not a full-website measurement.
+Resident snapshot3.5→4.5MiB across exercise; virtual reserve increases about8GiB.
+Successful modules stay until LIFO shutdown; initial cap sixteen generations.
+
+Implementation: packages/server/development/modules/{host.goose,host.build,loader.c,
+module.goose.in}; examples/development-modules/{a,b}.gsx; contributor driver
+scripts/profiling/native_modules.py; tests/native_route_modules.py/.mjs. No SDK
+CLI/watch integration, arbitrary module unloading, general state HMR or website
+migration is claimed. Python/Node are contributor proof tooling only. Actual
+normal builder still relinks whole native server. All new artifacts/logs under
+build, no results writes, full suite or remote publication. Owned5590proof host
+exited0 with drained transport and reverse-order shutdown; no listener left.
+
+Next proposed B333 increment: representative larger route and normal Goose native
+builder/watch integration, including complete imported dependency closure and
+bounded restart/retirement. Broader B333 remains open in roadmap. Do not start
+B328 resident compiler or B334 flag study implicitly. No new subagents used.
+
+--- Earlier checkpoint ---
+
+# In progress December18 — B333 native route module proof
+
+User resumed the approved two-route optimization prototype after local commit
+551770e. Keep the live website unchanged during isolated proof. Reuse Goose
+shared/export ABI and existing native transport/tasks. Initial pinned compiler
+probe passes two independent modules. Runtime signal handlers are process-wide:
+retain successful generations until reverse-order shutdown, bound reload count,
+and measure memory/latency; arbitrary runtime unloading is not claimed.
+Proof must cover request-time input-dependent GSX SSR, matching browser Wasm,
+async streaming across replacement, last-good failure and unchanged host/route.
+All evidence under build/native-route-modules; no results writes or Git changes.
+
+--- Earlier checkpoint ---
+
 # Initial local Git commit — December18
 
 User paused the approved B333 two-route native module prototype before any

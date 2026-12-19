@@ -11,7 +11,7 @@ r=subprocess.run([str(OUT/'conformance'),str(OUT/'state.bin')],cwd=ROOT,capture_
 if r.returncode:print(r.stderr);r.check_returncode()
 assert len([line for line in r.stdout.splitlines() if line.startswith('PASS ')])==6
 print(r.stdout,end='')
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(fixture),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'conformance.wasm')],cwd=ROOT,check=True)
 (OUT/'client.wasm').write_bytes((ROOT/'build/public/branch-dependencies.wasm').read_bytes())
 subprocess.run(['node','tests/branch_dependencies.mjs'],cwd=ROOT,check=True)

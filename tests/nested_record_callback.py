@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[1]; OUT=ROOT/'build/nested-record-callback'; subprocess.run(['python3','scripts/build-nested-record-callback.py'],cwd=ROOT,check=True)
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'; subprocess.run([str(tool/'bin/goosew'),str(OUT/'conformance.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'conformance.wasm')],cwd=ROOT,check=True); subprocess.run(['node','tests/nested_record_callback.mjs'],cwd=ROOT,check=True)
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'; subprocess.run([str(tool/'bin/goosew'),str(OUT/'conformance.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'conformance.wasm')],cwd=ROOT,check=True); subprocess.run(['node','tests/nested_record_callback.mjs'],cwd=ROOT,check=True)
 with tempfile.TemporaryDirectory(prefix='gandr-nested-callback-') as d:
  p=Path(d); (p/'bad.gsx').write_text('''struct Address { city: string, active: bool, visits: i64 }
 struct Profile { address: Address }

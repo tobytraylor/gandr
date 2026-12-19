@@ -55,6 +55,6 @@ fn main() {
 native = OUT / "fixture"
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(fixture)], cwd=ROOT, check=True)
 assert subprocess.check_output([str(native)], cwd=ROOT, text=True).strip() == "10"
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(fixture), "--stdlib", str(tool / "stdlib-web"), "-O2", "-o", str(OUT / "fixture.wasm")], cwd=ROOT, check=True)
 print("PASS automatic pure intermediate keeps both async starts before first completion; native result 10 and Wasm built")

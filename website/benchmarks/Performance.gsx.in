@@ -1,5 +1,6 @@
-// The normal GSX compiler renders this validated data with no browser runtime.
+// Validated measurements; the normal GSX compiler owns comparison selection.
 fn PerformanceResults() {
+    @@STATE@@
     return (
         <section class="performance-results">
             @@BODY@@

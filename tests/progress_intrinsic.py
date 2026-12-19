@@ -22,7 +22,7 @@ subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'app'/'
 initial=OUT/'initial.html';after=OUT/'after.html';subprocess.run([str(OUT/'app'/'fixture'),str(initial),str(after)],cwd=ROOT,check=True)
 before=initial.read_text();changed=after.read_text();assert 'value="2" max="10"' in before and 'data-gs-text="0">2' in before
 assert 'value="3" max="11"' in changed and 'data-gs-text="0">3' in changed
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app'/'app.wasm').stat().st_size>0
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app'/'app.wasm').stat().st_size>0
 def rejected(name,code,needle):
     bad=OUT/(name+'.gsx');bad.write_text(code);r=subprocess.run([str(COMPILER),str(bad),'--out',str(OUT/name)],capture_output=True,text=True);assert r.returncode==1 and needle in r.stderr,(name,r.stderr)
 rejected('bool-value','fn App(){signal x=true;return(<progress value={x}/>);}','integer expression')

@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/async-dependencies"
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 CASES = ["Wrapped", "Pipeline", "Arguments", "Sequenced", "Branch", "Joined"]
 
 

@@ -122,8 +122,8 @@ export fn invalid_status() -> i64 { let state = server_enum_fixture_browser_task
 fn main() {}
 ''')
     wasm = out / "enum.wasm"
-    wasm_tool = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64" / "bin" / "goosew"
-    wasm_stdlib = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64" / "stdlib-web"
+    wasm_tool = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64" / "bin" / "goosew"
+    wasm_stdlib = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64" / "stdlib-web"
     built = subprocess.run([str(wasm_tool), str(wasm_source), "--stdlib", str(wasm_stdlib),
                             "-O2", "-o", str(wasm)], cwd=ROOT,
                            capture_output=True, text=True)

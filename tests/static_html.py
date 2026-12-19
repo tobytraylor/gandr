@@ -46,7 +46,7 @@ if a.baseline:
     assert native(baseline)==result, 'pre/post HTML or state bytes differ'
     assert (baseline/'manifest.json').read_bytes()==(OUT/'manifest.json').read_bytes(), 'manifest/ABI changed'
     assert (baseline/'client.goose').read_bytes()==(OUT/'client.goose').read_bytes(), 'client ABI changed'
-wasm=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+wasm=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(wasm/'bin/goosew'), str(OUT/'coalesce_conformance.goose'), '--stdlib', str(wasm/'stdlib-web'), '-O2', '--wasm-max-pages', '256', '-o', str(OUT/'coalesce.wasm')], cwd=ROOT, check=True)
 subprocess.run(['node', str(ROOT/'tests/static_html.mjs')], cwd=ROOT, check=True)
 report={'native':True,'wasm':True,'fourStateRenders':True,'baselineCompared':bool(a.baseline),'sourceSha256':hashlib.sha256((ROOT/'tests/fixtures/static-html/App.gsx').read_bytes()).hexdigest(),'compilerInputs':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'packages/compiler/lower.goose',ROOT/'packages/compiler/emit.goose')},'fullSuiteRun':False}

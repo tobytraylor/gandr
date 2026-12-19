@@ -26,7 +26,7 @@ fn main() {
 ''')
 native = out / "conformance"; subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(harness)], cwd=ROOT, check=True)
 native_output = subprocess.check_output([str(native)], cwd=ROOT, text=True); print(native_output, end=""); (out / "native-output.txt").write_text(native_output)
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"; conformance_wasm = out / "conformance.wasm"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"; conformance_wasm = out / "conformance.wasm"
 subprocess.run([str(tool / "bin/goosew"), str(harness), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(conformance_wasm)], cwd=ROOT, check=True)
 subprocess.run(["node", str(ROOT / "tests/stream_reveal.mjs"), str(conformance_wasm)], cwd=ROOT, check=True)
 client_wasm = out / "client.wasm"; subprocess.run([str(tool / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(client_wasm)], cwd=ROOT, check=True)

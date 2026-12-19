@@ -455,3 +455,14 @@ contracts and standard-library subprocess/monotonic timing in contributor-only
 profiling. This introduces no consumer dependency or replacement library; the
 separately reviewed community watcher/process APIs remain B301/B302 follow-ups.
 Directory listings alone are not treated as API compatibility evidence.
+
+## December18 notification adoption
+
+Both Goose directories were consulted; reviewed pinned goose-watch source
+db39c02739bc6e5301e1deedad0caba0e2f11188 supplies open_set/next/close with explicit
+loss reporting and Apache-2.0 license. Native C sidecars use Linux inotify/poll,
+without external runtime libraries. The current Goose v2026.5 compiler builds
+it successfully. Reuse/adapt, preserving Gandr discovery/content verification
+and process supervision. See packages/cli/third_party/goose_watch/PATCHES.md for
+the sole capacity adaptation and third_party/dependencies.json for shipped
+hashes. General platform/process migrations remain separate follow-ups.

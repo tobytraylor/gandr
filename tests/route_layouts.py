@@ -21,7 +21,7 @@ fn main(){let argv=args();var s=model::initial();for i in argv.len{if i<3{contin
 run([ROOT/'scripts/goose','build','--debug','-o',out/'fixture',fixture])
 for index,events in enumerate([[],[2],[2,0],[2,0,1],[2,0,1,2]]):run([out/'fixture',out/('state'+str(index)+'.bin'),out/('state'+str(index)+'.html'),*events])
 html=(out/'state0.html').read_text();check('native HTML is outer then inner then page, with page head overriding layout defaults',html.index('Outer count')<html.index('Nested count')<html.index('Page count') and '<title>Nested page / Gandr</title>' in html and '<Layout' not in html)
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';run([tool/'bin/goosew',out/'client.goose','--stdlib',tool/'stdlib-web','-O2','-o',out/'client.wasm'])
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';run([tool/'bin/goosew',out/'client.goose','--stdlib',tool/'stdlib-web','-O2','-o',out/'client.wasm'])
 run(['node','tests/route_layouts.mjs']);check('native/Wasm completed resumption and independent layout/page writes agree')
 with tempfile.TemporaryDirectory(prefix='route-layout-fixture-',dir=ROOT/'build') as scratch:
  base=Path(scratch);routes=base/'routes';routes.mkdir();shared=base/'components.gsx';shared.write_text('fn Shared(){return <strong>Shared</strong>;}\n');output=base/'output';public=base/'public'

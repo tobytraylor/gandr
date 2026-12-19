@@ -5,7 +5,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/nested-record-effect"
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 OUT.mkdir(parents=True, exist_ok=True)
 subprocess.run([str(ROOT / "scripts/gsxc"), "examples/reactivity/NestedRecordEffect.gsx", "--namespace", "nested_record_effect_model", "--out", str(OUT)], cwd=ROOT, check=True)
 page = (ROOT / "examples/text/page.goose.in").read_text().replace("__MODEL__", "nested_record_effect_model").replace("__SLUG__", "nested-record-effect").replace("Gandr text example", "Gandr nested record effect example")

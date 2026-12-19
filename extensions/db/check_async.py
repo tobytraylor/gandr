@@ -3,7 +3,7 @@
 from pathlib import Path
 import glob, hashlib, json, os, subprocess
 ROOT = Path(__file__).resolve().parents[2]
-TOOL = ROOT / ".tools/goose-v2026.5-linux-x64/goose"
+TOOL = ROOT / ".tools/goose-v2026.6-linux-x64/goose"
 def prefix():
     candidates = [Path(os.environ[x]) for x in ("SQLITE_PREFIX", "CONDA_PREFIX") if os.environ.get(x)]
     candidates += [Path(p).parents[1] for p in glob.glob(str(ROOT / "build/pixi-cache/pkgs/libsqlite-*/include/sqlite3.h"))]

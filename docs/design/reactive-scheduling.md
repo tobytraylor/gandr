@@ -68,3 +68,22 @@ describes persisted transitions. [History checks](../../results/history-checks.j
 exercise persisted events deterministically and actual Back/Forward traversal in
 Chromium/Firefox, including the cold-reload path. Existing pending task/deadline
 semantics are retained; this does not promise arbitrary I/O survives cache eviction.
+
+## Pending reads and unrelated local writes — December18
+
+The single-owner default async-view path now retains an in-flight request when
+new synchronous source writes do not change any of its compiler-known async
+inputs. The conservative dependency closure includes intervening memos and
+upstream async values. Classification compares desired queued values against
+the current held frame, not just write-mask bits: already-applied input writes
+remain in that mask until publication. Missing queued bits mean the published
+source value, including a local write reverted during a pending refresh.
+
+No helper is evaluated speculatively to classify the update. Affected async
+inputs retain the prior cancellation/reversion path; failed-frame recovery and
+conditional/multi-owner scheduling are not rewritten by this bounded fix. Current
+and newer local writes still publish coherently with ready results. Native/Wasm
+checks exercise both independent focus changes and a changed async input through
+a memo; two real browsers verify the unchanged request survives focus changes.
+Follow up within B002/B004 on duplicated single-/multi-owner scheduling paths and
+broader cross-job invalidation rather than claiming general scheduling parity.

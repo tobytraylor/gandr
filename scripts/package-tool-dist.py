@@ -26,9 +26,16 @@ def copy(source: Path, target: Path) -> None:
 
 
 def main() -> None:
+    global OUT
     parser = argparse.ArgumentParser()
+    parser.add_argument('--output', type=Path, help='Contributor output directory; default build/tool-dist')
     parser.add_argument('--version', help='Explicit immutable SDK version; default is a content-derived development version')
     args = parser.parse_args()
+    if args.output:
+        candidate = args.output.resolve()
+        if not candidate.is_relative_to(ROOT / "build") or candidate == ROOT / "build":
+            raise SystemExit("tool distribution output must be a directory below build/")
+        OUT = candidate
     if args.version and (not args.version[0].isdigit() or len(args.version)>96 or '..' in args.version or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-' for c in args.version)):
         raise SystemExit('invalid SDK version')
     dependencies = json.loads((ROOT / "third_party/dependencies.json").read_text())["dependencies"]
@@ -47,11 +54,12 @@ def main() -> None:
     # copying, preventing a mixed newer-source/older-binary bundle.
     for launcher in (ROOT / "scripts/gandr", ROOT / "scripts/gsxc",
                      ROOT / "scripts/gsxfmt", ROOT / "scripts/gbind",
-                     ROOT / "scripts/gsroutes", ROOT / "scripts/gsitebuild", ROOT / "scripts/gsdk"):
+                     ROOT / "scripts/gsroutes", ROOT / "scripts/gsitebuild", ROOT / "scripts/gmodulecheck", ROOT / "scripts/gsdk"):
         subprocess.run([str(launcher), "--help"], cwd=ROOT, check=True,
                        stdout=subprocess.DEVNULL)
 
     files = [
+        (ROOT / "build/module-check", "bin/module-check"),
         (ROOT / "build/gandr", "bin/gandr"),
         (ROOT / "build/sdk-manager", "bin/sdk-manager"),
         (ROOT / "packages/cli/sdk-shim.sh", "sdk-shim"),
@@ -68,19 +76,18 @@ def main() -> None:
         # conventional source-checkout path; retain that small compatibility
         # mirror while the public command uses bin/gsxc.
         (ROOT / "build/gsxc", "framework/build/gsxc"),
-        (ROOT / ".tools/goose-v2026.5-linux-x64/goose", "toolchains/goose/goose"),
-        (ROOT / ".tools/goose-v2026.5-linux-x64/stdlib", "toolchains/goose/stdlib"),
-        (ROOT / ".tools/goose-v2026.5-linux-x64/tcclib", "toolchains/goose/tcclib"),
-        (ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew", "toolchains/goosew/goosew"),
-        (ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web", "toolchains/goosew/stdlib-web"),
+        (ROOT / ".tools/goose-v2026.6-linux-x64/goose", "toolchains/goose/goose"),
+        (ROOT / ".tools/goose-v2026.6-linux-x64/stdlib", "toolchains/goose/stdlib"),
+        (ROOT / ".tools/goose-v2026.6-linux-x64/tcclib", "toolchains/goose/tcclib"),
+        (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew", "toolchains/goosew/goosew"),
+        (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web", "toolchains/goosew/stdlib-web"),
         (ROOT / "packages/compiler", "framework/packages/compiler"),
         (ROOT / "packages/formatting", "framework/packages/formatting"),
         (ROOT / "packages/highlight", "framework/packages/highlight"),
         (ROOT / "packages/routing", "framework/packages/routing"),
-        (ROOT / "packages/runtime/tasks/third_party", "framework/packages/runtime/tasks/third_party"),
+        (ROOT / "packages/runtime", "framework/packages/runtime"),
         (ROOT / "packages/cli/third_party", "framework/packages/cli/third_party"),
         (ROOT / "third_party", "framework/third_party"),
-        (ROOT / "packages/runtime/tasks/owned_text.goose", "framework/packages/runtime/tasks/owned_text.goose"),
         (ROOT / "packages/server/development", "framework/packages/server/development"),
         (ROOT / "packages/browser/dev-watch.js", "framework/packages/browser/dev-watch.js"),
         (ROOT / "packages/server/application.goose", "framework/packages/server/application.goose"),
@@ -89,6 +96,8 @@ def main() -> None:
         (ROOT / "packages/server/site_application.goose", "framework/packages/server/site_application.goose"),
         (ROOT / "packages/server/site_application.build", "framework/packages/server/site_application.build"),
         (ROOT / "packages/browser/solid-bridge.js", "framework/packages/browser/solid-bridge.js"),
+        (ROOT / "packages/browser/task-bridge.js", "framework/packages/browser/task-bridge.js"),
+        (ROOT / "packages/browser/stream-clock.js", "framework/packages/browser/stream-clock.js"),
         (ROOT / "packages/browser/dev-css.js", "framework/packages/browser/dev-css.js"),
         (ROOT / "packages/browser/dev-reload.js", "framework/packages/browser/dev-reload.js"),
         (ROOT / "packages/browser/vendor", "framework/packages/browser/vendor"),
@@ -99,20 +108,22 @@ def main() -> None:
         (ROOT / "scripts/goose", "framework/scripts/goose"),
         (ROOT / "packages/cli/scaffolding.goose", "framework/packages/cli/scaffolding.goose"),
         (ROOT / "packages/cli/scaffold_questions.goose", "framework/packages/cli/scaffold_questions.goose"),
+        (ROOT / "packages/cli/notifications.goose", "framework/packages/cli/notifications.goose"),
         (ROOT / "extensions/prompts", "framework/extensions/prompts"),
         (ROOT / "packages/cli/gandr.goose", "framework/packages/cli/gandr.goose"),
         (ROOT / "packages/cli/gandr_exec.c", "framework/packages/cli/gandr_exec.c"),
         (ROOT / "packages/cli/gandr.build", "framework/packages/cli/gandr.build"),
         (ROOT / "tools/routes.goose", "framework/tools/routes.goose"),
+        (ROOT / "tools/module_check.goose", "framework/tools/module_check.goose"),
         (ROOT / "tools/site_build.goose", "framework/tools/site_build.goose"),
         (ROOT / "tools/site_build.build", "framework/tools/site_build.build"),
         (ROOT / "scripts/gsroutes", "framework/scripts/gsroutes"),
         (ROOT / "templates", "templates"),
         (ROOT / "LICENSE", "licenses/gandr/LICENSE"),
         (ROOT / "NOTICE", "licenses/gandr/NOTICE"),
-        (ROOT / ".tools/goose-v2026.5-linux-x64/LICENSE", "licenses/goose/LICENSE"),
-        (ROOT / ".tools/goose-v2026.5-linux-x64/licenses/tinycc/COPYING", "licenses/tinycc/COPYING"),
-        (ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/LICENSE", "licenses/goose-to-wasm/LICENSE"),
+        (ROOT / ".tools/goose-v2026.6-linux-x64/LICENSE", "licenses/goose/LICENSE"),
+        (ROOT / ".tools/goose-v2026.6-linux-x64/licenses/tinycc/COPYING", "licenses/tinycc/COPYING"),
+        (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/LICENSE", "licenses/goose-to-wasm/LICENSE"),
         (ROOT / "packages/browser/vendor/LICENSE", "licenses/browser-vendor/LICENSE"),
     ]
     for source, relative in files:
@@ -129,6 +140,7 @@ export GANDR_SDK_VERSION
 export GANDR_REPO_ROOT=\"$bundle_dir/framework\"
 export GANDR_GSXC=\"$bundle_dir/bin/gsxc\"
 export GANDR_GSROUTES=\"$bundle_dir/bin/gsroutes\"
+export GANDR_MODULE_CHECK="$bundle_dir/bin/module-check"
 export GANDR_SITE_BUILD=\"$bundle_dir/bin/site-build\"
 export GANDR_GOOSE=\"$bundle_dir/toolchains/goose/goose\"
 export GANDR_WASM=\"$bundle_dir/toolchains/goosew/goosew\"
@@ -147,8 +159,8 @@ export GANDR_DOCTOR_LIBUV=\"missing\"
 if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists libuv; then export GANDR_DOCTOR_LIBUV=\"$(pkg-config --modversion libuv 2>/dev/null || printf installed)\"; fi
 export GANDR_DOCTOR_PYTHON=\"not required by installed consumer bundle\"
 export GANDR_DOCTOR_NODE=\"not required by installed consumer bundle\"
-export GANDR_DOCTOR_GOOSE_EXPECTED=\"v2026.5\"
-export GANDR_DOCTOR_WASM_EXPECTED=\"v2026.5-2\"
+export GANDR_DOCTOR_GOOSE_EXPECTED=\"v2026.6\"
+export GANDR_DOCTOR_WASM_EXPECTED=\"v2026.6-10\"
 command=\"${1:-}\"
 if [[ \"$command\" == site-build || \"$command\" == gsroutes ]]; then
   exec \"$bundle_dir/bin/$command\" \"${@:2}\"
@@ -191,6 +203,10 @@ fi
     (cd \"$project\" && \"$bundle_dir/bin/gandr\" export-goose)
     exit 0
   fi
+  if [[ \"$command\" == dev && \"${GANDR_WATCH:-}\" == 1 ]]; then
+    export GANDR_COORDINATOR_TOOL=\"$bundle_dir/bin/gandr\"
+    cd \"$project\" && exec \"$bundle_dir/bin/gandr\" dev-coordinator
+  fi
   \"$bundle_dir/bin/gandr\" build-goose
   if [[ \"$command\" == dev ]]; then
     if [[ \"${GANDR_DEV_STATE:-}\" == 1 || \"${GANDR_WATCH:-}\" == 1 ]]; then
@@ -219,9 +235,9 @@ exec \"$bundle_dir/bin/gandr\" \"$@\"
         "runtime": "goose-native-no-python-node",
         "components": {
             "gandr": {"version": version, "license": "licenses/gandr/LICENSE"},
-            "goose": {"version": "v2026.5", "license": "licenses/goose/LICENSE"},
-            "goose-to-wasm": {"version": "v2026.5-2", "license": "licenses/goose-to-wasm/LICENSE"},
-            "tinycc": {"version": "bundled-with-goose-v2026.5", "license": "licenses/tinycc/COPYING"},
+            "goose": {"version": "v2026.6", "license": "licenses/goose/LICENSE"},
+            "goose-to-wasm": {"version": "v2026.6-10", "license": "licenses/goose-to-wasm/LICENSE"},
+            "tinycc": {"version": "bundled-with-goose-v2026.6", "license": "licenses/tinycc/COPYING"},
             "browser-vendor": {"version": "see licenses/browser-vendor/LICENSE", "license": "licenses/browser-vendor/LICENSE"},
         },
         "files": {},

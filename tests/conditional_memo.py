@@ -64,7 +64,7 @@ assert subprocess.check_output([str(binary), str(OUT / "inactive.bin"), "1"], cw
 assert subprocess.check_output([str(binary), str(OUT / "active.bin"), "0"], cwd=ROOT, text=True).strip() == "1"
 print("PASS native counter proves inactive branch skips memo evaluation")
 
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([
     str(tool / "bin/goosew"), str(OUT / "client.goose"),
     "--stdlib", str(tool / "stdlib-web"), "-O2", "-o", str(OUT / "app.wasm")

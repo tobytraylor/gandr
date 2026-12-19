@@ -155,7 +155,7 @@ fn App() {
 }`;
 writeFileSync(path.join(variantDir, 'source.gsx'), variantSource);
 execFileSync(path.join(root, 'scripts/gsxc'), [path.join(variantDir, 'source.gsx'), '--out', variantDir, '--namespace', 'variant_model']);
-const tool = path.join(root, '.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool = path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64');
 execFileSync(path.join(tool, 'bin/goosew'), [path.join(variantDir, 'client.goose'), '--stdlib', path.join(tool, 'stdlib-web'), '-O2', '-o', path.join(variantDir, 'app.wasm')]);
 writeFileSync(path.join(variantDir, 'fixture.goose'), `import std;
 import os;

@@ -5,10 +5,10 @@ import hashlib
 import subprocess, json
 root=Path(__file__).resolve().parents[3];out=root/'build/packages/search';out.mkdir(parents=True,exist_ok=True)
 index=out/'fixture.index';builder=out/'search-build';native=out/'query-native';wasm=out/'query.wasm'
-subprocess.run([str(root/'scripts/goose'),'build','--debug','--stdlib',str(root/'.tools/goose-v2026.5-linux-x64/stdlib'),'-o',str(builder),str(root/'tools/search-build.goose')],cwd=root,check=True)
+subprocess.run([str(root/'scripts/goose'),'build','--debug','--stdlib',str(root/'.tools/goose-v2026.6-linux-x64/stdlib'),'-o',str(builder),str(root/'tools/search-build.goose')],cwd=root,check=True)
 subprocess.run([str(builder),str(root/'extensions/search/tests/manifest.json'),str(index)],cwd=root,check=True)
-subprocess.run([str(root/'scripts/goose'),'build','--debug','--stdlib',str(root/'.tools/goose-v2026.5-linux-x64/stdlib'),'-o',str(native),str(root/'extensions/search/tests/query.goose')],cwd=root,check=True)
-subprocess.run([str(root/'.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'),str(root/'extensions/search/tests/wasm.goose'),'--stdlib',str(root/'.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web'),'-O2','-o',str(wasm)],cwd=root,check=True)
+subprocess.run([str(root/'scripts/goose'),'build','--debug','--stdlib',str(root/'.tools/goose-v2026.6-linux-x64/stdlib'),'-o',str(native),str(root/'extensions/search/tests/query.goose')],cwd=root,check=True)
+subprocess.run([str(root/'.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'),str(root/'extensions/search/tests/wasm.goose'),'--stdlib',str(root/'.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'),'-O2','-o',str(wasm)],cwd=root,check=True)
 text=subprocess.check_output([str(native),str(index)],cwd=root,text=True)
 assert text.startswith('2\n'),text
 assert '/docs/signals#count' in text and '/docs/other' in text

@@ -1369,7 +1369,9 @@ h3 {
 .performance-results {
   margin-block: 36px
 }
-.performance-matrix td,.performance-matrix thead th:not(:first-child) {
+.performance-matrix td,.performance-matrix thead th:not(:first-child),
+.server-render-matrix td,.server-render-matrix thead th:not(:first-child),
+.server-http-matrix td,.server-http-matrix thead th:not(:first-child) {
   text-align: right
 }
 .performance-matrix th:first-child {
@@ -2468,12 +2470,24 @@ html:has(.docs-layout) {
     padding: 9px 13px
   }
 }
-.benchmark-relative {
-  display: block;
-  margin-top: .3em;
-  font-size: .85em;
-  color: var(--muted, #8c9ab1);
-  white-space: nowrap;
+.benchmark-comparison-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.benchmark-comparison-select {
+  max-width: 200px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.benchmark-comparison-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .benchmark-version {
   display: block;

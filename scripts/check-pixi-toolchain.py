@@ -46,7 +46,7 @@ def main():
     assert str(prefix / "lib/libuv") in libraries, libraries
     source = work / "pure.goose"
     source.write_text("import std; import os;\nfn main() { print(6 * 7); }\n")
-    wasm_tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+    wasm_tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
     subprocess.run([str(wasm_tool / "bin/goosew"), str(source), "--stdlib",
                     str(wasm_tool / "stdlib-web"), "-O2", "-o", str(work / "pure.wasm")], env=env, check=True)
     assert (work / "pure.wasm").read_bytes()[:8] == b"\x00asm\x01\x00\x00\x00"

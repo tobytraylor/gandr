@@ -6,7 +6,7 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 out = root / "build/keyed_users"
-tool = root / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = root / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(root / "scripts/gsxc"), str(root / "examples/reactivity/examples/KeyedUsers.gsx"),
                 "--out", str(out), "--namespace", "keyed_model"], cwd=root, check=True)
 subprocess.run([str(tool / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(tool / "stdlib-web"),

@@ -451,6 +451,46 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("Component.gsx");
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    add("async-submit", "ExampleAsyncSubmit", "Submit an async form", "Forms and events",
+        "examples/async_submit/Component.gsx", "/demos/async-submit",
+        "Keep editing separate from submitted data; a valid form submission starts its dependent async read.",
+        "Static async forms reuse ordinary onSubmit handlers, native required validation and the existing component event dispatcher. Button and Enter submit without navigation or extra requests. Domain/server validation, files, form serialization and mutations are outside this slice. The preview uses a build-time completed native snapshot, not per-request async SSR.", "B012", "", "examples", "tests/async_submit_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_submit/Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_submit/Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async_constants/capabilities.goose");
+    add("async-keyboard", "ExampleAsyncKeyboard", "Keyboard-driven async reads", "Forms and events",
+        "examples/async_keyboard/Component.gsx", "/demos/async-keyboard",
+        "Typed key text drives an async read while native typing remains enabled.",
+        "Static async text controls reuse the bounded event_text ABI and ordinary owner scheduling. Named keys such as Enter are owned UTF-8 data; keyed rows, collections, event modifiers and key prevention are outside this slice. The preview starts from a build-time completed native snapshot, not per-request async SSR.", "B012", "", "examples", "tests/async_keyboard_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_keyboard/Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_keyboard/Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async_constants/capabilities.goose");
+    add("async-helpers", "ExampleAsyncTextHelpers", "Text helpers after async work", "Async and streams",
+        "examples/async_helpers/Component.gsx", "/demos/async-helpers",
+        "Synchronous helpers return bounded owned text and compose after an async argument becomes ready.",
+        "Helpers support pure locals, if/else with typed returns, and UTF-8 text parameters/results. Arguments wait before a synchronous invocation; transparent suspension inside its body is not implemented. The preview uses a build-time native snapshot, then the controlled numeric endpoint for updates. Native/Wasm and both browsers exercise owned completion and resumption.", "B004", "", "examples", "tests/async_helpers_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_helpers/Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_helpers/Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async_constants/capabilities.goose");
+    add("async-focus", "ExampleAsyncFocus", "Focus and blur with async data", "Async and streams",
+        "examples/async_focus/Component.gsx", "/demos/async-focus",
+        "Focus handlers update local state while an unrelated async read is retained, including during an explicit refresh.",
+        "No-argument handlers use the ordinary async owner queue and component-generation event checks. Keyed rows, collections and typed focus event objects remain unsupported. The teaching preview uses a build-time completed native snapshot; native/Wasm and both browsers check pending-work retention.", "B012, B002", "", "examples", "tests/async_focus_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_focus/Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_constants/Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async_constants/capabilities.goose");
+    add("async-constants", "ExampleAsyncConstants", "Async reads with fixed arguments", "Async and streams",
+        "examples/async_constants/Component.gsx", "/demos/async-constants",
+        "Fixed arguments start async work once; unrelated state updates retain its result, while an explicit refresh repeats the request.",
+        "The teaching preview starts from a build-time native completed snapshot and uses the controlled numeric backend on refresh. Native/Wasm and Chromium/Firefox checks cover retention, refresh and no-refetch resumption. This is not general function-parameter suspension or a per-request async SSR demo.", "B004", "", "examples/async_constants", "tests/async_constants_browser.mjs");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("capabilities.goose");
     add("async-choice", "ExampleAsyncChoice", "Select-driven async choices", "Async and streams",
         "examples/async_choice/Choice.gsx", "/async-choice",
         "A controlled string select and radio group update one source and its dependent async confirmation.",
@@ -598,6 +638,13 @@ fn load() {
         "tests/diagnostics.py", "",
         "The source-backed CLI checks show how agents can consume precise errors, supported repair hints and profile-aware compiler feedback.",
         "Code-only tooling example. The test invokes gsxc with --diagnostics json and validates the actual format-1 output, locations, hints and quiet profile builds. It is not GSX syntax and does not claim an editor/LSP or complete semantic source provenance.", "B084");
+    add("async-diagnostic-locations", "ExampleAsyncDiagnosticLocations", "Locate an async type error", "Tooling",
+        "examples/tooling/async-diagnostics/Invalid.gsx", "",
+        "Compare a rejected integer argument with the corrected boolean expression; compiler errors identify the actual argument token.",
+        "Code-only async-function profile examples, not UI components. Actual compiler checks reject Invalid.gsx, accept Correct.gsx and verify Unicode codepoint columns, source excerpts and originating function files. No browser preview or full semantic editor analysis applies.", "B084", "", "examples/tooling/async-diagnostics", "tests/async_diagnostic_locations.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("Invalid.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Correct.gsx");
     add("async-cycles", "ExampleAsyncCycles", "Named async cycle diagnostics", "Tooling",
         "tests/async_cycles.py", "",
         "The actual CLI checks exercise named direct, mutual and helper call-cycle errors in the Goose-written async compiler.",

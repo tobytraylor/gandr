@@ -5,6 +5,6 @@ compiler_bin="$project_dir/build/gbind"
 python3 "$project_dir/scripts/compiler_bootstrap.py" --output "$compiler_bin" \
     --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" --input "$project_dir/scripts/goose" \
     --input "$project_dir/scripts/gbind" --input "$project_dir/scripts/compiler_bootstrap.py" \
-    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
-    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/packages/compiler/bindings.goose" >&2
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/packages/compiler/bindings.goose" >&2
 exec "$compiler_bin" --runtime "$project_dir/bindings/runtime" "$@"

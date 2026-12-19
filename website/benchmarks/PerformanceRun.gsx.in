@@ -5,11 +5,10 @@
     <p>{@@SAMPLING@@}</p>
     <p>Lower is faster. Each duration links to its raw samples. Scroll horizontally
         on smaller screens to see all builds.</p>
-    <p>Gandr’s rank has its own column: 1 is fastest among the builds in this table.
-        Below the rank, Gandr’s percentage compares its unrounded median with the
-        fastest build for that operation and names that framework. Equal medians
-        share a rank; Gandr shows Fastest or Tied fastest when it leads.
-        Saved artifacts retain their original historical framework identifiers.</p>
+    <p>Choose a framework in the comparison column to see how much faster or
+        slower Gandr is for each operation. Percentages compare unrounded median
+        durations against the selected framework’s duration; lower is faster.
+        The recorded measurements and raw downloads stay the same.</p>
     <div class="benchmark-table-scroll" role="region" tabindex="0" aria-label="Performance comparison; scroll horizontally for all builds">
         <table class="benchmark-table performance-matrix">
             <caption>Median total duration in milliseconds. CPU throttling follows the upstream case settings.</caption>

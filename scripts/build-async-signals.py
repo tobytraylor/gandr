@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]; out=root/'build/async_signals'
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/async/Signals.gsx','--async-view','--functions','examples/async/Parallel.gsx',
                 '--support','examples/async/signal-capabilities.goose','--namespace','async_signal_model','--out',str(out)],cwd=root,check=True)
 (out/'conformance.goose').write_bytes((root/'examples/async/signals-conformance.goose').read_bytes())

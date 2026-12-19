@@ -1,12 +1,44 @@
 # Native project watch (B332)
 
+## Update detection discussion — December18
+
+Implemented scheduling: a25ms quiet window after the latest notification, with
+no maximum batching deadline. Exactly one build runs at a time; edits during
+that build are collected for a subsequent pass. Source fingerprints are checked
+before publication; stale/failed candidates retain the last-good served output.
+
+The Goose coordinator uses the pinned Apache-2.0 goose-watch WatchSet on Linux
+x86-64/glibc (Linux4.19+). Gandr discovers the explicit recursive directory set
+and imported dependency parents, excluding normal build/dist/node_modules and
+symlink traversal. Atomic-save rename/create/delete notifications wake it. New
+directories are registered on discovery. Notifications are hints: a2second
+safety scan and source/tool/output hashes retain correctness. Lost watches or
+queue overflow trigger rescan/rearm; unsupported/over-capacity/error setups use
+250ms polling plus the same25ms stability check. GANDR_WATCH_BACKEND=poll forces
+the fallback for qualification. These are development-only mechanisms.
+
+Reviewed upstream revision db39c02739bc6e5301e1deedad0caba0e2f11188 is vendored
+with its license and actual hashes under packages/cli/third_party/goose_watch.
+One documented local capacity patch raises256directories to1024 and resizes its
+map; the website already spans more than256directories. Larger sets still fall
+back to polling. Propose configurable capacity upstream rather than maintaining
+a permanent private API fork. Existing process supervision stays unchanged.
+
+The Python contributor website producer reuses this same native capability via
+a private --notify-directories helper and an owned stdout pipe. Only that
+contributor producer needs a helper process; ordinary installed Gandr watches
+run notification handling directly in the existing coordinator. The producer
+also uses25ms quiet settling and serialized work, retains pre-export snapshots
+to notice edits during export, and keeps rejected broad-input changes pending
+until preparation succeeds. Missing helpers retain periodic scan fallback.
+
 `gandr dev --watch PROJECT` is the public normal-app build watcher. Both argument
 orders (`dev PROJECT --watch` and `dev --watch PROJECT`) normalize through the
 Goose CLI. Non-dev commands reject the option. SDK selection skips it while
 finding the project path, so workspace version pins still apply.
 
 The installed shell launcher selects native tools and environment only. The
-Goose CLI owns polling, content fingerprints, debounce, serialized builds,
+Goose CLI owns directory notifications/fallback polling, content fingerprints, debounce, serialized builds,
 last-good compilation failure behavior and server replacement. Existing C
 process helpers own process groups, waits and shutdown. Browser JavaScript is a
 small transport polling an immutable live backend revision; application state
@@ -18,16 +50,20 @@ compiler executable, discovered imports and Goose package contents. Generated
 model/client/manifest bytes are checked too. A source launcher disables GSX reuse
 because its bytes do not identify the executable it might rebuild. Existing
 per-page Wasm keys stay authoritative. Unchanged forwarding/staged file bytes
-are preserved. Native linking still combines the route bundle; this is not C
-object-level or function-level incremental compilation.
+are preserved. Production linking combines the route bundle. Development filesystem sites use
+checked replaceable page libraries and a stable native host (B333); this is not
+C object-level or function-level incremental compilation. One resident GSX
+service reuses its checked parsed first include across page jobs/watch cycles
+(B328), with private per-job lowering. See [resident-compiler.md](resident-compiler.md).
 
 Project scans exclude hidden paths, symlinks, build/dist/node_modules. Existing
 root app.css uses live stylesheet refresh and is excluded from code-change
 fingerprints; adding/removing it changes discovery. Generated manifest metadata
 is used to find known dependencies, not as a self-triggering source change.
 Changes during a build are retried before publication. A failed compilation
-keeps the old process, which holds its HTML/Wasm/assets in memory. Successful
-replacement restarts on reserved port5590; this first slice does not promise
+keeps the old process, which holds its HTML/Wasm/assets in memory. A successful minimal-profile
+replacement restarts on reserved port5590; filesystem page replacement retains
+the host. This does not promise
 zero-downtime swaps, recovery from a new host's startup failure, preservation of
 native resources or arbitrary rich/async browser state.
 
@@ -39,9 +75,10 @@ scripts. A watched host bypasses prerender HTML for live documents.
 Reuse assessment: consult Awesome Goose and Goose Index, as recorded in
 [ecosystem integration review](ecosystem-integration-review.md). Reuse existing
 Goose argparse integration and B292 process/coordinator foundations for this
-increment. Community goose-watch is Linux-only/nonrecursive; notification and
-process-package reevaluation remain explicitly deferred B301/B302. No additional
-consumer runtime/tooling dependency is introduced.
+increment. Community goose-watch supplies Linux nonrecursive directory sets; Gandr owns
+recursive discovery and scheduling. B301 now records this bounded adoption;
+process-package reevaluation remains deferred B302. No additional consumer
+Python/Node runtime is introduced.
 
 Focused evidence: tests/native_watch.mjs exercises the actual installed bundle
 with Python/Node excluded from app PATH, minimal+routed applications in Chromium
@@ -55,6 +92,24 @@ Contributor repeat command: `npm test -- --native-watch-only`. It refreshes the
 installed bundle and runs CLI/cache/browser proofs sequentially on5590; Node and
 Python here are test tooling, not app runtime requirements. Stop another app on
 that port first. The focused commands above already passed individually.
+
+## Notification qualification — December18
+
+`python3 tests/event_notifications.py` passes five actual native/helper checks:
+300 explicit directories, idle waiting, atomic-save rename, directory-loss
+recovery and polling fallback, plus the contributor25ms settle behavior.
+`tests/native_watch.mjs` passes18 installed observations in Chromium/Firefox
+with consumer Python/Node excluded: notification-driven routed builds, forced
+polling minimal builds, unchanged routes, failure/repair, new/deleted directories
+and imports, retained resident compiler/server, and a mid-build edit that
+withholds the stale candidate before one serialized follow-up publishes.
+CLI normalization/pins, API links and actual vendored hashes also pass.
+
+Evidence: build/event-notifications/report.json and installed-watch/report.json.
+The first installed attempt used a final edit identical to the published source;
+no new revision was correctly emitted, so that test timed out. The fixture now
+uses a distinct final value; original failure logs are preserved. No full suite,
+precision benchmark, other-framework rerun or results/ writes.
 
 ## Frozen website-input timing observation — December18
 
@@ -155,10 +210,11 @@ new logs remain separately preserved under build/compiler-watch-timing and
 build/native-build-optimization. Broader B045, B328 resident parsing, B333 native
 relink avoidance and B334 release optimization measurements remain pending.
 
-## B333 proposed next step — route modules, December18 discussion
+## B333 route-module prototype — December18
 
-Recommendation only, not an accepted implementation or measured reload feature:
-prototype a development host that stays compiled while each route's native code
+The user approved an isolated two-route proof, now verified; full watch/website
+integration remains pending. The direction is a development host that stays
+compiled while each route's native code
 is built as a separate Goose shared library. The route unit contains its complete
 required component/helper closure. Rebuild its affected dependents, validate the
 new module and matching browser/state schema, then direct new requests to the new
@@ -190,3 +246,17 @@ qualified from those listings; recommendation is to adapt the upstream export/
 shared-library facilities and existing Gandr transport/lifecycle foundations,
 without selecting a new dependency or migrating community watcher/process code.
 Source reference: https://github.com/aardappel/goose/blob/master/docs/reference.md#export-fn
+
+
+The initial isolated prototype (historical ABI1; superseded for normal watch)
+had eleven
+passing focused checks: real request-dependent GSX SSR, exact state/Wasm reuse,
+old async stream/new request overlap, failure retention, retained-schema rejection,
+rollback, disconnect cancellation and unchanged host/other-route artifacts. The
+final edit→new response diagnostic was1.124s for a tiny two-route fixture. This is
+not the prior full-website workload. Successful runtimes are retained until
+reverse-order shutdown because of Goose's process-wide fault-handler chain;
+sixteen total successful generations are admitted. Normal filesystem-site watch integration is now implemented under B333, including
+full dependency closures and safe newest-idle retirement through sixteen loaded
+images. Production keeps its combined executable. See the current
+[implementation and limits](native-route-modules.md).

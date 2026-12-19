@@ -92,7 +92,7 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
     if t.kind == 0 && (eq(t.value, "-") || eq(t.value, "!")) {
         let op = token().value;
         let arg = parse_expression(7, depth + 1);
-        left = node(Node { kind: UNARY, text: op, a: arg });
+        left = node(Node { kind: UNARY, text: op, a: arg, pos: t.pos });
     } else if eat("(") {
         left = parse_expression(0, depth + 1); take(")");
     } else if eat("[") {
@@ -100,7 +100,7 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
         if !eat("]") {
             loop { append(items, parse_expression(0, depth + 1)); if eat("]") { break; } take(","); if eat("]") { break; } }
         }
-        left = node(Node { kind: ARRAY, list: items });
+        left = node(Node { kind: ARRAY, list: items, pos: t.pos });
     } else if eat("{") {
         var members = List {};
         if !eat("}") {
@@ -111,9 +111,9 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
                 if eat("}") { break; } take(","); if eat("}") { break; }
             }
         }
-        left = node(Node { kind: CLASS_MAP, list: members });
-    } else if t.kind == 2 { token(); left = node(Node { kind: NUM, text: t.value }); }
-    else if t.kind == 3 { token(); left = node(Node { kind: STRING, text: t.value }); }
+        left = node(Node { kind: CLASS_MAP, list: members, pos: t.pos });
+    } else if t.kind == 2 { token(); left = node(Node { kind: NUM, text: t.value, pos: t.pos }); }
+    else if t.kind == 3 { token(); left = node(Node { kind: STRING, text: t.value, pos: t.pos }); }
     else if t.kind == 1 {
         token();
         if eat_qualifier() {
@@ -134,8 +134,8 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
             }
             left = node(Node { kind: RECORD, text: t.value, list: members, pos: t.pos });
         } else if eat("(") {
-            if eq(t.value, "untrack") { let arg = parse_expression(0, depth + 1); take(")"); left = node(Node { kind: UNTRACK, a: arg }); }
-            else if eq(t.value, "latest") { let arg = parse_expression(0, depth + 1); take(")"); left = node(Node { kind: LATEST, a: arg }); }
+            if eq(t.value, "untrack") { let arg = parse_expression(0, depth + 1); take(")"); left = node(Node { kind: UNTRACK, a: arg, pos: t.pos }); }
+            else if eq(t.value, "latest") { let arg = parse_expression(0, depth + 1); take(")"); left = node(Node { kind: LATEST, a: arg, pos: t.pos }); }
             else if collection_mode || async_mode || async_view_mode || actions_mode || effects_mode {
                 var args = List {};
                 if !eat(")") { loop { append(args, parse_expression(0, depth + 1)); if eat(")") { break; } take(","); } }
@@ -145,19 +145,19 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
         else { left = node(Node { kind: NAME, text: t.value, pos: t.pos }); }
     } else { fail("expected an integer, boolean, binding, or expression", t.pos); }
     loop {
-        if eat(".") { left = node(Node { kind: MEMBER, text: take_name(), a: left }); }
-        else if eat("[") { let index = parse_expression(0, depth + 1); take("]"); left = node(Node { kind: INDEX, a: left, b: index }); }
+        if eat(".") { left = node(Node { kind: MEMBER, text: take_name(), a: left, pos: nodes[left].pos }); }
+        else if eat("[") { let index = parse_expression(0, depth + 1); take("]"); left = node(Node { kind: INDEX, a: left, b: index, pos: nodes[left].pos }); }
         else { break; }
     }
     while peek().kind == 0 && precedence(peek().value) >= minimum {
         let op = token().value;
         let right = parse_expression(precedence(op) + 1, depth + 1);
-        left = node(Node { kind: BINARY, text: op, a: left, b: right });
+        left = node(Node { kind: BINARY, text: op, a: left, b: right, pos: nodes[left].pos });
     }
     if minimum == 0 && eat("?") {
         let yes = parse_expression(0, depth + 1); take(":");
         let no = parse_expression(0, depth + 1);
-        left = node(Node { kind: CONDITIONAL, a: left, b: yes, c: no });
+        left = node(Node { kind: CONDITIONAL, a: left, b: yes, c: no, pos: nodes[left].pos });
     }
     return left;
 }

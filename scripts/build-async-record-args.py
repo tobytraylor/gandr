@@ -28,7 +28,7 @@ source = (OUT / "conformance.goose").read_text()
 source = source.replace('import async_tasks from "../../packages/runtime/tasks";', f'import async_tasks from "{ROOT / "packages/runtime/tasks"}";')
 wasm_source.write_text(source)
 wasm = OUT / "conformance.wasm"
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(wasm_source), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
 assert wasm.read_bytes()[:4] == b"\0asm"
 subprocess.run(["node", str(ROOT / "tests/async_record_arguments.mjs")], cwd=ROOT, check=True)

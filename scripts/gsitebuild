@@ -6,6 +6,6 @@ python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$pr
     --input "$project_dir/tools/site_build.goose" --input "$project_dir/tools/site_build.build" \
     --input "$project_dir/packages/cli/gandr_exec.c" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" --input "$project_dir/packages/highlight" \
     --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gsitebuild" --input "$project_dir/scripts/compiler_bootstrap.py" \
-    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
-    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/tools/site_build.goose" >&2
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/tools/site_build.goose" >&2
 exec "$project_dir/build/site-build" "$@"

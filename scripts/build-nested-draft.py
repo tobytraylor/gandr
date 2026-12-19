@@ -56,7 +56,7 @@ native_output = subprocess.check_output([str(native)], cwd=ROOT, text=True)
 (OUT / "native-output.txt").write_text(native_output)
 print(native_output, end="")
 
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([
     str(tool / "bin/goosew"), str(OUT / "model/client.goose"), "--stdlib", str(tool / "stdlib-web"),
     "-O2", "--wasm-max-pages", "256", "-o", str(ROOT / "build/public/nested-draft.wasm"),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mixed route build/export and actual native cached-versus-live rendering."""
 from pathlib import Path
-import subprocess,json,shutil,os,time,urllib.request
+import subprocess,json,shutil,os,time,urllib.request,re
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/ssg-lsp/ssg';OUT.mkdir(parents=True,exist_ok=True);project=OUT/'project'
 if project.exists():shutil.rmtree(project)
 shutil.copytree(ROOT/'examples/apps/filesystem-site',project,ignore=shutil.ignore_patterns('build'))
@@ -14,7 +14,7 @@ checks=[];run('build',ROOT/'scripts/gandr','build',project);build=project/'build
 run('export',ROOT/'scripts/gandr','export',project);exported=build/'static';mixed=OUT/'mixed-static';shutil.rmtree(mixed,ignore_errors=True);shutil.copytree(exported,mixed);assert (exported/'fixed/index.html').is_file() and not (exported/'live/index.html').exists();assert list((exported/'_pages').glob('*.wasm'));checks.append('mixed export emits selected HTML, hosting manifest and interactive browser assets')
 # Native serving must use built HTML for fixed routes, with live request-time execution elsewhere.
 # Test-only tracing in the actual generated host: no model or policy is replaced.
-host=(build/'site_application.goose').read_text();anchor='fn document(id:i64,out:u8[>..]&) {';assert host.count(anchor)==1
+host=(build/'site_application.goose').read_text();match=re.search(r'fn document\(id\s*:\s*i64\s*,\s*out\s*:\s*u8\[>\.\.\]&\)\s*\{',host);assert match;anchor=match.group(0)
 (build/'instrumented.goose').write_text(host.replace(anchor,anchor+'\n    write_stderr(str("RENDER:",id,"\\n"));'))
 (build/'instrumented.build').write_text((build/'site_application.build').read_text())
 run('instrument-native',ROOT/'scripts/goose','build','--debug','-o',build/'proof-native',build/'instrumented.goose')

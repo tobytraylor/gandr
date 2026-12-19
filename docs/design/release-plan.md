@@ -33,8 +33,10 @@ and post-launch community reviews. Completed records remain in the filesystem
 backlog; the public roadmap lists pending features. Material implemented
 functionality belongs on Features.
 
-B328's compiler threading/shared-parse review belongs to0.4. Website prerequisite
-coordination is a separate B045 increment. The persistent ToDo backend remains
+B328's bounded resident page compilation and B333's persistent development host
+are implemented. Broader compiler cache/threading/build-cost work is queued in
+0.4 under B335–B341; website prerequisite coordination remains a separate B045
+increment. The persistent ToDo backend remains
 in1.0 by explicit decision; browser persistence suffices for the initial sample.
 
 ## Roadmap authority

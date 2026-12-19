@@ -40,7 +40,7 @@ for old, new in replacements:
         raise RuntimeError('Native branch adapter template changed: ' + old)
     template = template.replace(old, new)
 (OUT/'branch_independent_server.goose').write_text(template)
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([
     str(tool / "bin/goosew"), str(OUT / "client.goose"),
     "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256",

@@ -6,8 +6,8 @@ import tempfile
 import os
 
 ROOT = Path(__file__).resolve().parents[1]
-GOOSE = ROOT / ".tools/goose-v2026.5-linux-x64/goose"
-STDLIB = ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"
+GOOSE = ROOT / ".tools/goose-v2026.6-linux-x64/goose"
+STDLIB = ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"
 
 HARNESS = r'''import scaffolding from "{tools}";
 import std;

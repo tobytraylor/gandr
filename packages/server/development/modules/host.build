@@ -1,0 +1,3 @@
+c_sources = ["../../transport.c", "loader.c"];
+c_libs = ["uv", "pthread", "dl"];
+c_flags_cc = ["-Wall", "-Wextra"];

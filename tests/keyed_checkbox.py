@@ -5,7 +5,7 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 out=ROOT/'build/keyed_checkbox'
 subprocess.run([str(ROOT/'scripts/gsxc'),str(ROOT/'examples/reactivity/examples/KeyedCheckbox.gsx'),'--out',str(out),'--namespace','keyed_checkbox_model'],cwd=ROOT,check=True)
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(out/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(out/'client.wasm')],cwd=ROOT,check=True)
 fixture=out/'conformance.goose'
 fixture.write_text('''import std;

@@ -16,7 +16,11 @@ if (link) {
         replacement.href = `/__gandr_dev/css?rev=${encodeURIComponent(next)}`;
         await new Promise((resolve) => {
           replacement.onload = () => {
-            link.replaceWith(replacement);
+            // It is already loaded in the document. Moving it with replaceWith
+            // can reload the stylesheet and fire this handler recursively.
+            replacement.onload = null;
+            replacement.onerror = null;
+            link.remove();
             link = replacement;
             revision = next;
             resolve();
@@ -25,7 +29,7 @@ if (link) {
             replacement.remove();
             resolve();
           };
-          document.head.append(replacement);
+          link.after(replacement);
         });
       }
     } catch (_) {

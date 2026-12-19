@@ -21,7 +21,7 @@ assert 'r::set_fallback' in text and '<p>Loading…</p>' in text
 conformance=OUT/'loading-conformance.goose'
 shutil.copy2(ROOT/'examples/streaming/loading-conformance.goose',conformance)
 subprocess.run([
-    str(ROOT/'scripts/goose'),'build','--debug','--stdlib',str(ROOT/'.tools/goose-v2026.5-linux-x64/stdlib'),
+    str(ROOT/'scripts/goose'),'build','--debug','--stdlib',str(ROOT/'.tools/goose-v2026.6-linux-x64/stdlib'),
     '-o',str(OUT/'loading-conformance'),str(conformance)
 ],cwd=OUT,check=True)
 run=subprocess.run([str(OUT/'loading-conformance')],cwd=OUT,text=True,stdout=subprocess.PIPE,check=True)

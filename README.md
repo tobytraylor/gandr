@@ -89,6 +89,11 @@ We prefer reusing Goose functions and trailing blocks over inventing several equ
 
 Bounded async functions and generated server calls now also return owned UTF-8 strings and flat typed records. See [the value contract](docs/design/async-values.md) and [live source-backed example](http://127.0.0.1:5575/learn/examples/async-records). These are first-slice limits: up to four integer/boolean/bounded-text arguments, up to eight fields and 256 UTF-8 bytes per string. Collections, nested values and rich errors remain pending.
 
+Synchronous helpers in the async profile also return bounded owned text and use
+ordered pure local `let` bindings, `if`/`else` and typed returns. A helper waits for its
+async arguments before invocation; its body does not suspend on parameter reads.
+See [the checked helper example](examples/async_helpers/Functions.gsx).
+
 Defined local async functions additionally accept shared flat-record arguments containing integers, booleans and bounded text. Their owned fields survive suspension and nested calls. Generated server calls also accept bounded flat-record arguments through schema-ordered owned request codecs; the current framed request body is limited to384 bytes. See [server request codecs](docs/design/server-functions.md). See [the record-argument contract](docs/design/async-record-arguments.md). Functions retain the four-parameter bound. A source-less async signal such as `signal application = loadApplicationName();` runs once per owner, publishes with the coherent view and resumes without refetch. See [the zero-argument example](http://127.0.0.1:5575/learn/examples/zero-arguments); explicit same-input refresh/retry is now a bounded event action; returned refresh promises remain pending. Bounded Loading/Errored/Reveal profiles are implemented separately.
 
 The ordinary static async-view profile now supports eight async signals, with native lifecycle and actual Chromium/Firefox update/resumption checks. Sixteen signals exhausted the pinned browser compiler's activation stack; that failed attempt is documented instead of claimed as supported. The 63-field bound and separate task/network admission limits remain. Generated async programs now use conservatively sized fixed frame tables and value slots rather than the maximum layout for every job. See [frame layout and evidence](docs/design/async-frame-layout.md). See [capacity and memory evidence](docs/design/async-capacity.md).
@@ -354,9 +359,11 @@ complete Markdown articles include actual code and output. Optional annotations
 add checked browser previews; [documentation authoring](docs/contributing/documentation.md)
 explains ownership and synchronization.
 
-The native compiler includes an initial [stdio language server](docs/reference/editor.md)
+The native compiler includes a [stdio language server](docs/reference/editor.md)
 for unsaved synchronous GSX diagnostics, component-name completion, typed prop
-hover and component Go to Definition, including open imported components.
+hover, component Go to Definition and current-document component outlines,
+including open imported components. Standard LSP document formatting uses the
+same native formatter over unsaved text without source writes.
 Filesystem projects can select
 [per-route prerendering](docs/learn/building/rendering.md#choose-static-routes)
 while retaining request rendering elsewhere.

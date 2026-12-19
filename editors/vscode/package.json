@@ -2,7 +2,7 @@
   "name": "gsx",
   "displayName": "Gandr (GSX)",
   "description": "Goose/GSX highlighting, native compiler diagnostics and Goose-written GSX formatting.",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "publisher": "gandr",
   "private": true,
   "license": "Apache-2.0",

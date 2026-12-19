@@ -20,7 +20,7 @@ for i,(source,out) in enumerate(combos):
     runner.write_text(f'import std;\nimport messages from "{package_relative}";\nimport modules_case_{i};\nfn main(){{ let s=modules_case_{i}::initial(); assert(modules_case_{i}::valid(s)); var html:u8[>..]=[]; modules_case_{i}::html(html,s); assert(find(html,"1")>=0); print("PASS generated module {i}"); }}\n')
     subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(target/'native'),str(runner)],cwd=ROOT,check=True)
     subprocess.run([str(target/'native')],cwd=ROOT,check=True)
-    tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+    tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
     subprocess.run([str(tool/'bin/goosew'),str(runner),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(target/'module.wasm')],cwd=ROOT,check=True)
     subprocess.run([str(tool/'bin/goosew'),str(target/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(target/'client.wasm')],cwd=ROOT,check=True)
 print('PASS four relative/absolute source-output module coordinates preserve package identity and native/Wasm compilation')

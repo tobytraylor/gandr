@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,json
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/children-slots';OUT.mkdir(exist_ok=True)
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';checks=[]
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';checks=[]
 def run(cmd,**kwargs):return subprocess.run([str(x) for x in cmd],cwd=ROOT,check=True,**kwargs)
 def compile_source(source,name,options=()):
  out=OUT/name;run([ROOT/'scripts/gsxc',source,'--namespace',name,'--out',out,*options]);return out

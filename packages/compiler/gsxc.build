@@ -1,1 +1,1 @@
-c_sources = ["lsp_native.c"];
+c_sources = ["lsp_native.c", "service_native.c"];

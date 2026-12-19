@@ -41,7 +41,7 @@ assert 'data-label="&lt;safe &amp; sound&gt;"' in before
 # Compile the same generated client model for the browser target. The native
 # host_attribute assertions above cover the state transition; this confirms
 # the Wasm bridge contains the same typed attribute writes.
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(OUT/'valid'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'valid'/'app.wasm')],cwd=ROOT,check=True)
 assert (OUT/'valid'/'app.wasm').stat().st_size>0
 assert 'aria-expanded="false"' in after_text and 'aria-pressed="false"' in after_text and 'data-state="idle"' in after_text and 'data-count="1"' in after_text

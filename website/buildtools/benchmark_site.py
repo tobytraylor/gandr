@@ -11,6 +11,8 @@ OUT = ROOT/'build/benchmark-site'
 OUT.mkdir(parents=True, exist_ok=True)
 spec=importlib.util.spec_from_file_location('benchmark_runner', ROOT/'website/buildtools/benchmark_results.py')
 runner=importlib.util.module_from_spec(spec); spec.loader.exec_module(runner)
+spec=importlib.util.spec_from_file_location('server_benchmark_data', ROOT/'website/buildtools/server_results.py')
+server_results=importlib.util.module_from_spec(spec);spec.loader.exec_module(server_results)
 
 def changed(path, content):
     if not path.exists() or path.read_text()!=content: path.write_text(content)
@@ -22,14 +24,21 @@ def template(name, values, fragments=None):
     if '@@' in content: raise ValueError('Unfilled benchmark site template')
     return content
 
-def framework_label(meta):
+def framework_identity(meta):
     directory=meta['directory'];versions=meta.get('versions',{})
-    if runner.canonical_framework('keyed/'+directory)=='keyed/gandr': return 'Gandr'
-    package={'solid-latest':'solid-js','react-latest':'react','vue-latest':'vue','svelte-latest':'svelte'}.get(directory)
-    if package:
-        return {'solid-latest':'Solid','react-latest':'React','vue-latest':'Vue','svelte-latest':'Svelte'}[directory]+' '+versions[package]
-    if directory=='leptos-latest': return 'Leptos '+meta['version']
-    return meta['frameworkVersionString']
+    if runner.canonical_framework('keyed/'+directory)=='keyed/gandr': return 'Gandr', ''
+    names={'solid-latest':('Solid','solid-js'),'react-latest':('React','react'),
+           'vue-latest':('Vue','vue'),'svelte-latest':('Svelte','svelte'),
+           'vue-vapor':('Vue Vapor','vue'),'marko':('Marko','marko')}
+    if directory in names:
+        name,package=names[directory]
+        return name, versions.get(package,meta.get('version',''))
+    if directory in {'leptos-latest','dioxus','vanillajs'}:
+        return {'leptos-latest':'Leptos','dioxus':'Dioxus','vanillajs':'Vanilla JS'}[directory],meta['version']
+    return meta['frameworkVersionString'], ''
+
+def framework_label(meta):
+    return ' '.join(part for part in framework_identity(meta) if part)
 
 def duration_ranks(medians):
     """Competition ranks on unrounded medians: 1 is fastest; ties share rank."""
@@ -39,38 +48,65 @@ def slowdown_percent(value, fastest):
     # A zero-duration reference cannot define a finite relative slowdown.
     return max(0.0, (value / fastest - 1.0) * 100.0) if fastest > 0 else (0.0 if value == 0 else None)
 
+def comparison_percent(value, reference):
+    return (value / reference - 1.0) * 100.0 if reference > 0 else (0.0 if value == 0 else None)
+
+def comparison_label(value, reference):
+    if value == reference: return 'Same time'
+    percent=comparison_percent(value,reference)
+    if percent is None: return 'n/a (zero reference)'
+    amount=f'{abs(percent):.1f}'
+    return ('<0.1' if amount=='0.0' else amount)+'% '+('slower' if percent>0 else 'faster')
+
 def performance_matrix(manifest, results, prefix, labels, assets, directory):
     """Select cells from one validated complete run; never merge different runs."""
     by_directory={runner.canonical_framework(f'{meta["type"]}/{meta["directory"]}'):meta for meta in manifest['frameworkMetadata']}
     frameworks=[by_directory[runner.canonical_framework(name)] for name in runner.LOCK['frameworks']]
     by_cell={(row['benchmark'],row['framework']):row for row in results}
+    references=[meta for meta in frameworks if framework_label(meta)!='Gandr']
+    default=next((meta['directory'] for meta in references if meta['directory']=='solid-latest'),references[0]['directory'])
+    options='\n'.join('<option value='+json.dumps(meta['directory'])+'>{'+json.dumps(framework_label(meta))+'}</option>' for meta in references)
+    state=['signal benchmarkReference = '+json.dumps(default)+';']
+    changes=['benchmarkReference = event.currentTarget.value;']
     header_cells=[]
     for meta in frameworks:
         label=framework_label(meta)
-        name,_,version=label.partition(' ')
+        name,version=framework_identity(meta)
         version_html=' <small class="benchmark-version">{'+json.dumps(version)+'}</small>' if version else ''
         header_cells.append(template('PerformanceHeader.gsx.in',{'NAME':name},{'VERSION':version_html}))
-        if label=='Gandr':header_cells.append('<th>Gandr rank</th>')
+        if label=='Gandr':header_cells.append('@@COMPARISON_HEADER@@')
     headers='\n'.join(header_cells)
     rows=[];values=[]
-    for case in runner.LOCK['cpuCases']:
+    for case_index,case in enumerate(runner.LOCK['cpuCases']):
         cells=[];record={'case':case,'label':labels[case],'values':[]}
         medians=[by_cell[(case,meta['frameworkVersionString'])]['values']['total']['median'] for meta in frameworks]
         fastest=min(medians);record['fastestMedian']=fastest
-        fastest_names=[framework_label(meta).split(' ',1)[0] for meta,median in zip(frameworks,medians) if median==fastest]
+        fastest_names=[framework_identity(meta)[0] for meta,median in zip(frameworks,medians) if median==fastest]
         record['fastestFrameworks']=fastest_names
         ranks=duration_ranks(medians)
+        gandr=next(meta for meta in frameworks if framework_label(meta)=='Gandr')
+        gandr_median=by_cell[(case,gandr['frameworkVersionString'])]['values']['total']['median']
+        comparisons=[]
+        for reference in references:
+            median=by_cell[(case,reference['frameworkVersionString'])]['values']['total']['median']
+            comparisons.append({'directory':reference['directory'],'framework':reference['frameworkVersionString'],
+                'referenceMedian':median,'percentChange':comparison_percent(gandr_median,median),
+                'label':comparison_label(gandr_median,median)})
+        record['gandrComparisons']=comparisons
+        expression=json.dumps(comparisons[-1]['label'])
+        for comparison in reversed(comparisons[:-1]):
+            expression='benchmarkReference == '+json.dumps(comparison['directory'])+' ? '+json.dumps(comparison['label'])+' : ('+expression+')'
+        variable='benchmarkComparison'+str(case_index)
+        state.append('signal '+variable+' = '+json.dumps(next(x['label'] for x in comparisons if x['directory']==default))+';')
+        changes.append(variable+' = '+expression.replace('benchmarkReference','event.currentTarget.value')+';')
         for meta,rank in zip(frameworks,ranks):
             data=by_cell[(case,meta['frameworkVersionString'])]; stats=data['values']['total']
             raw=prefix+'results/'+data['file']
             display=f'{stats["median"]:.1f}'
-            # Gandr's rank has its own presentation column, not part of the duration.
             percent=slowdown_percent(stats['median'],fastest)
             cells.append(template('PerformanceCell.gsx.in',{'VALUE':display,'RAW':raw}))
             if framework_label(meta)=='Gandr':
-                baseline=' / '.join(fastest_names)
-                relative=('Tied fastest' if len(fastest_names)>1 else 'Fastest') if stats['median']==fastest else f'n/a vs {baseline} (zero baseline)' if percent is None else f'{percent:.1f}% slower than {baseline}'
-                cells.append(template('PerformanceRank.gsx.in',{'RANK':rank,'RELATIVE':relative}))
+                cells.append(template('PerformanceComparison.gsx.in',{}, {'EXPRESSION':variable}))
             record['values'].append({'framework':meta['frameworkVersionString'],'median':stats['median'],
                                      'samples':len(stats['values']),'rank':rank,'slowerThanFastestPercent':percent,'raw':raw})
         rows.append(template('PerformanceRow.gsx.in',{'CASE':labels[case],'CASE_ID':case},{'CELLS':'\n'.join(cells)}))
@@ -80,14 +116,14 @@ def performance_matrix(manifest, results, prefix, labels, assets, directory):
         'ENVIRONMENT':manifest['browser']['version']+' · '+manifest['launchMode']+' · '+manifest['system']['platform']+' · '+manifest.get('workloadContext','shared development workload'),
         'SAMPLING':f'{manifest["count"]} samples per case, plus 10 extra selection samples per build; standard warmups retained. All {len(frameworks)} builds passed upstream keyed checks.',
         'SUMMARY':summary,'MANIFEST':prefix+'manifest.json','HISTORY':'/benchmarks/history#run-'+manifest['id']},
-        {'HEADERS':headers,'ROWS':'\n'.join(rows)})
-    public={'id':manifest['id'],'units':'ms','aggregate':'median total duration','gandrRankColumn':True,
-            'frameworks':[{'directory':meta['directory'],'name':framework_label(meta),'fullName':meta['frameworkVersionString']} for meta in frameworks],
+        {'HEADERS':headers.replace('@@COMPARISON_HEADER@@',template('PerformanceComparisonHeader.gsx.in',{}, {'OPTIONS':options,'CHANGE':'\n                        '.join(changes)})),'ROWS':'\n'.join(rows)})
+    public={'id':manifest['id'],'units':'ms','aggregate':'median total duration','gandrRankColumn':False,'gandrComparisonColumn':True,'defaultComparison':default,
+            'frameworks':[{'directory':meta['directory'],'name':framework_label(meta),'displayName':framework_identity(meta)[0],'version':framework_identity(meta)[1],'fullName':meta['frameworkVersionString']} for meta in frameworks],
             'matrix':values,'manifest':prefix+'manifest.json','summary':summary}
-    return html,public
+    return html,public,'\n    '.join(state)
 
 def main():
-    runs=[]; assets={}; rendered=[];performance=None;performance_html=None
+    runs=[]; assets={}; rendered=[];performance=None;performance_html=None;performance_state=''
     for directory in sorted((ROOT/'results/framework-benchmark/runs').glob('*'),reverse=True):
         if not re.fullmatch(r'\d{8}T\d{6}Z-[a-f0-9]{8}',directory.name): continue
         path=directory/'manifest.json'
@@ -136,7 +172,7 @@ def main():
             summary_url=prefix+'summary.json';assets[summary_url]=str((directory/'summary.json').relative_to(ROOT))
             archive=template('Archive.gsx.in',{'RAW_SUMMARY':summary_url})
         if primary and results and performance is None and set(manifest['cases'])==set(runner.LOCK['cpuCases']):
-            performance_html,performance=performance_matrix(manifest,results,prefix,labels,assets,directory)
+            performance_html,performance,performance_state=performance_matrix(manifest,results,prefix,labels,assets,directory)
         methodology=(f'Upstream {manifest["upstreamRevision"][:12]}. {manifest["count"]} requested repetitions; upstream warmups, throttling and extra select-row samples retained. Driver: {manifest["runner"]}.'
             if manifest['mode']=='cpu' else f'Upstream {manifest["upstreamRevision"][:12]} smoke mode: one execution per selected case, standard warmups retained, no comparative timing JSON. Driver: {manifest["runner"]}.')
         run=template('Run.gsx.in',{'ANCHOR':'run-'+directory.name,'ID':directory.name,
@@ -180,8 +216,9 @@ def main():
         page_source = page_template.replace('<BenchmarkResults />', page)
         changed(history_dir/f'page-{index}.gsx', page_source)
     changed(OUT/'results.gsx',source)
+    server_html,server_performance=server_results.publish(ROOT,assets,template)
     changed(OUT/'performance.gsx',template('Performance.gsx.in',{},
-        {'BODY':performance_html or template('PerformanceEmpty.gsx.in',{})}))
+        {'BODY':(performance_html or template('PerformanceEmpty.gsx.in',{}))+server_html,'STATE':performance_state}))
     history_pages = []
     for offset in range(0, len(runs), page_size):
         number = offset // page_size + 1
@@ -196,7 +233,7 @@ def main():
     if not history_pages:
         history_pages.append({'number': 1, 'anchor': '/benchmarks/history#history-page-1', 'runs': []})
     changed(OUT/'index.json',json.dumps({'schema':1,'runs':runs,'historyPages':history_pages,
-        'historyPageSize':page_size,'assets':assets,'performance':performance,
+        'historyPageSize':page_size,'assets':assets,'performance':performance,'serverPerformance':server_performance,
         'validation':{'scope':'published-data','fullRunArtifacts':'separate-archives'}},indent=2)+'\n')
     # Only exact generated URLs are served; request paths never become filesystem paths.
     module=['namespace benchmark_assets;\nimport std;\nimport os;\nfn read(path: const u8[:], out: u8[>..]&) -> bool {']

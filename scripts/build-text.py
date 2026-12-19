@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,subprocess,json
 from example_profile import capture,finish,output_path
-ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 PROFILES={'owned-text':('OwnedText','OwnedTextDemo','owned_text_model'),'text-inputs':('TextInputs','TextInputsDemo','text_inputs_model')}
 def build(slug):
  before,plan=capture(ROOT,slug);namespace=plan['namespace'];entry=plan['root'];source=ROOT/plan['entry'];out=output_path(ROOT,plan,'out');out.mkdir(parents=True,exist_ok=True)

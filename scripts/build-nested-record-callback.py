@@ -28,5 +28,5 @@ fn main() {
 }
 ''')
 native=OUT/'conformance'; subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(native),str(OUT/'conformance.goose')],cwd=ROOT,check=True); output=subprocess.check_output([str(native)],cwd=ROOT,text=True); (OUT/'native-output.txt').write_text(output); print(output,end='')
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'; subprocess.run([str(tool/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(ROOT/'build/public/nested-record-callback.wasm')],cwd=ROOT,check=True)
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'; subprocess.run([str(tool/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(ROOT/'build/public/nested-record-callback.wasm')],cwd=ROOT,check=True)
 shutil.copy2(ROOT/'build/public/nested-record-callback.wasm',OUT/'client.wasm')

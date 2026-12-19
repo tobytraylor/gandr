@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess, json, shutil, os
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/nested-error-variants';OUT.mkdir(exist_ok=True)
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';reports=[]
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';reports=[]
 head='''fn Failure(error:FailureInfo,reset:fn()){return(<div role="alert"><p>{error.message}</p><button onClick={()=>reset()}>Retry</button></div>);}
 fn Panel(input:i64){signal result=loadPair(input);effect(result){value=>print(value);}return(<p>{result}</p>);}
 '''

@@ -5,7 +5,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/loading'
-TOOL = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 
 
 def build(source="Loading.gsx", folder=OUT, namespace="loading_model", support_namespace="loading_support", endpoint="loading-boundaries", example="loading"):

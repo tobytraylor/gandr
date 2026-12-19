@@ -1,5 +1,12 @@
 # Project workflow
 
+Active toolchain pins (December18): native Goose v2026.6 and Goose-to-Wasm
+v2026.6-10, installed alongside the previous releases. Use the root launchers
+and scripts/install-toolchain.sh rather than historical versioned paths in
+evidence notes. Matching browser host sources are pinned in
+third_party/dependencies.json. U001 still reproduces on the newer direct-Wasm
+backend; see docs/design/upstream-followups.md and the versioned baseline.
+
 ## Check existing Goose libraries first
 
 Toby's standing direction (December 16): whenever discussing, planning or
@@ -20,6 +27,12 @@ does not authorize a broad migration. Reference inventory:
 [ecosystem-integration-review.md](docs/design/ecosystem-integration-review.md).
 
 ## Repository layout
+
+Standalone research projects, exploratory compiler checkouts, comparison tools
+and their downloaded toolchains/artifacts belong in a sibling workspace such as
+`/home/toby/dev/gandr-research`, not in this repository (including `build/`).
+Keep concise findings and backlog/design references here; production framework
+code and its normal build/test outputs retain the documented layout below.
 
 The canonical source layout is documented in [docs/design/repository-layout.md](docs/design/repository-layout.md).
 Compiler sources are under `packages/compiler`; reusable highlighting, formatting
@@ -840,8 +853,8 @@ optional/default fields, dates, arrays and nested YAML remain unsupported.
 
 B231 onKeyDown exposes event.key only on supported synchronous text controls
 through the existing bounded UTF-8 event_text channel. Preserve native defaults;
-reject currentTarget.key, modifier/code members and async/keyed/collection
-keyboard handlers. Native tests use the existing generic stage/commit API;
+reject currentTarget.key, modifier/code members and keyed/collection keyboard
+handlers. The December18 increment below adds static async-view support. Native tests use the existing generic stage/commit API;
 do not add event-zero helper APIs for a single fixture.
 
 The optional UI package now has eight primitives: Button, IconButton, Accordion,
@@ -1075,3 +1088,112 @@ cancelled work records stay in docs/design/burndown.md, not public archive route
 or raw backlog endpoints. Curated Features summarizes material working platform
 and extension capabilities; completed docs/design/visual chores simply leave the
 pending list. Keep `.gsx`: extension naming is discussion only, no rename.
+
+## December18 core and build increments
+
+The user's latest release decision supersedes the earlier0.1 initial-Git groups:
+first Git publication is unversioned readiness,0.1 is Core Language,0.2 Framework
+and Developer Workflow,0.3 Extensions,0.4 Benchmarks and Optimization, then1.0
+stabilization. See docs/design/release-plan.md. No Git action is authorized.
+
+B333 development filesystem sites now use checked synchronous ABI2 page libraries
+and a stable native host; B328 uses one sequential resident GSX process with a
+bounded parsed first-include snapshot and private fork/CoW compilation. Validate
+source generation and executable identity; ordinary Goose-prefix/unsupported
+profiles remain uncached. These are not generic async module support or parallel
+AST mutation. Live5575 uses build/b328/website and frozen build/b328/sdk with a
+source producer +ordinary native watch. Do not overwrite that running SDK.
+Publication metadata may lag automatic host replacement: inspect actual process
+ownership before stopping anything. New SDKs belong in distinct build paths.
+
+B335–B341 retain fresh compiler/website performance follow-ups in0.4. Shared
+catalog/snippet changes still broadly invalidate website page libraries; do not
+claim that every new teaching example builds in the one-page hot-edit time.
+B334 optimization flag qualification stays separate from functional changes.
+
+B004 accepts fixed nonzero-arity async signal initializers without dummy source
+dependencies. Defined synchronous helpers return bounded owned UTF-8 text and
+allow ordered pure local let bindings, if/else and typed returns. Emit actual native
+locals, not repeated expression substitutions. A synchronous helper waits for
+all its arguments before invocation; B261 parameter-read suspension/body rewriting
+is not implemented. External synchronous capabilities remain scalar, synchronous
+record results, loops, mutation, effects and suspension remain unsupported. Sources/qualification:
+examples/async_helpers, tests/async_helpers_cli.py, scripts/build-async-helpers.py.
+
+B012 allows no-argument focus/blur and typed onKeyDown/event.key in static async
+components. Keep key text owned/bounded and preserve browser defaults. Text/key
+handlers sharing a control emit one component generation identity. Existing
+text-event ABI/owner scheduling are reused, not another JavaScript app model.
+The single-owner B002 flush path now retains unrelated pending work and local
+reversions using conservative async-input masks; dependent changes still cancel
+stale work. See examples/async_focus, examples/async_keyboard and focused tests.
+These do not complete general forms, dynamic owners or all Solid2 scheduling.
+
+The native LSP additionally supplies current-document component outlines and
+standard document formatting over unsaved buffers with UTF-16 whole-document
+ranges. Formatting invokes the installed gsxfmt peer through the bounded native
+worker; no shell, file writes or application builds. Keep the existing single
+VS Code CLI formatter provider. VSIX0.0.9 includes the thin outline provider,
+not a new editor-side semantic parser. Broader LSP profile context remains pending.
+
+B342 tool bundles ship the complete packages/runtime closure and matched task/
+clock bridges. Relocated native/Wasm proofs run outside the checkout with no
+consumer Python/Node in PATH; Node/Python remain contributor test tools. Fresh
+SDK evidence is under build/core-dec18. Direct async profile qualification does
+not establish automatic async app scaffolding. New teaching demos start from a
+completed native snapshot at build time; don't call them per-request async SSR.
+Their source-backed examples have focused native/Wasm/browser proofs but no
+new canonical v2 catalog receipt; leave publication labels honest.
+
+The subsequent December18 B012 increment also allows component forms and
+no-argument onSubmit handlers in the static async-view profile. Native required
+validation applies to supported controls; valid submit prevents navigation and
+uses ordinary scoped event dispatch. Keep edited/submitted sources distinct
+when only submit should fetch. Do not set synchronous form_controls serialization
+flags for an async form. Files, serialization, domain/server validation, reset
+synchronization and mutations remain separate. Native/Wasm/two-browser plus
+relocated SDK evidence: examples/async_submit, build/async-submit.
+
+B084 December18 async call/argument/expression/return errors now use actual AST
+positions against the originating function's source snapshot. Shared expression
+parsing records literal/compound/member/index/conditional positions before they
+are used; no synthetic spans are fabricated. CLI columns/excerpts are one-based
+Unicode codepoints; LSP keeps UTF-16. Preserve existing default-profile source
+attribution and honest fallback locations for graph/missing-path checks. Exact
+checks and source-backed invalid/correct files: tests/async_diagnostic_locations.py,
+examples/tooling/async-diagnostics. The code-only live viewer and current SDK
+installer are qualified; async editor project context remains separate B312.
+
+Async type/arity diagnostics also name the called function, public argument
+number, expected/actual authored types and expected/received counts. Return
+mismatches name their function/types. Preserve existing message prefixes, null
+codes where no stable repair code applies, structured locations and authored
+record names. Do not borrow text-arena views across type-label allocation.
+Nine checkout/installed CLI cases cover this addition.
+
+## December18 development detection update
+
+The normal Goose coordinator now uses pinned goose-watch Linux notifications
+with explicit directory discovery,25ms quiet settling and one build at a time.
+Edits during compilation are queued; source consistency is checked before
+publication. Two-second safety scans and250ms polling fallback remain.
+The contributor website producer shares the native capability over an owned
+helper pipe; installed user watches need no extra watcher process/Python/Node.
+Vendor capacity adaptation and provenance live beside goose_watch and in
+third_party/dependencies.json. B301 is partial for broader platforms/hardening;
+B302 process migration remains deferred. Focused checks: event_notifications.py
+and installed native_watch.mjs (notification routed +polling minimal profiles).
+Do not overwrite the frozen build/b328/sdk while promoting newer SDKs.
+
+## Upstream issue and workaround tracking
+
+Maintain docs/design/upstream-followups.md whenever a dependency defect is
+reproduced or local code compensates for a limitation. Record the precise owner
+(native Goose, Goose-to-Wasm or community package), pinned version/platform,
+minimal reproducer, evidence, local patch/workaround, proposed upstream fix and
+removal criteria. Distinguish intentional limits and unconfirmed hypotheses from
+bugs. Preserve licenses, patch provenance and dependency hashes; do not call an
+experimental probe a shipped fix. External issues/PRs require authorization.
+B344 records a later pinned-source/patch-series toolchain option; current binary
+installation remains unchanged, and contributor build dependencies must not
+silently become requirements for Gandr application developers.

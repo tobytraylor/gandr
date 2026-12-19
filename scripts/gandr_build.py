@@ -25,8 +25,8 @@ def main() -> int:
     browser = framework / "browser"; vendor = browser / "vendor"; vendor.mkdir(parents=True, exist_ok=True); write_changed(browser / "solid-bridge.js", (repo / "packages/browser/solid-bridge.js").read_bytes())
     for name in ("runtime.js", "memory.js", "float.js", "math.js", "LICENSE"): write_changed(vendor / name, (repo / "packages/browser/vendor" / name).read_bytes())
     write_changed(framework / "LICENSE", (repo / "LICENSE").read_bytes())
-    goose = repo / ".tools/goose-v2026.5-linux-x64/goose"; wasm = repo / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"; wasm_std = repo / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"
-    native_std = repo / ".tools/goose-v2026.5-linux-x64/stdlib"
+    goose = repo / ".tools/goose-v2026.6-linux-x64/goose"; wasm = repo / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"; wasm_std = repo / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"
+    native_std = repo / ".tools/goose-v2026.6-linux-x64/stdlib"
     if not goose.is_file() or not native_std.is_dir():
         raise ValueError("gandr build: pinned native Goose compiler and standard library are required")
     # Resolve/bootstrap the actual compiler before deciding whether lowering
@@ -40,7 +40,7 @@ def main() -> int:
     r_wasm = run_cached_stage("wasm", inputs=[client, model, manifest, wasm, wasm_std], outputs=[wasm_out], context={"profile":"resumable", "flags":"O2/pages256"}, run=wasm_build, root=project)
     native = out / "native"
     def native_build(): subprocess.run([str(repo / "scripts/goose"), "build", "--debug", "--stdlib", str(native_std), "--cc", str(cc), "-o", str(native), str(host)], check=True)
-    native_inputs = [host, framework / "application.build", framework / "transport.c", config / "ports.goose", model, repo / ".tools/goose-v2026.5-linux-x64/stdlib", goose, cc]
+    native_inputs = [host, framework / "application.build", framework / "transport.c", config / "ports.goose", model, repo / ".tools/goose-v2026.6-linux-x64/stdlib", goose, cc]
     env_context = {name: os.environ.get(name, "") for name in ("CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "LD_LIBRARY_PATH", "GOOSE_CC", "CFLAGS", "LDFLAGS")}
     for name in ("CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "LD_LIBRARY_PATH"):
         for item in os.environ.get(name, "").split(os.pathsep):

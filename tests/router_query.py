@@ -12,7 +12,7 @@ subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(nativ
 native_run = subprocess.run([str(native)], cwd=ROOT, check=True, capture_output=True, text=True)
 expected = "page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&enabled=true&other=%2B&minimum=-9223372036854775808\n"
 assert native_run.stdout == expected, repr(native_run.stdout)
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(source), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
 subprocess.run(["node", str(ROOT / "tests/router_query_wasm.mjs")], cwd=ROOT, check=True)
 report = {"native": native_run.stdout, "expected": expected, "wasm": str(wasm), "checks": [

@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,json,re,subprocess
 ROOT=Path(__file__).resolve().parents[1]
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--verify',action='store_true');args=p.parse_args()
 source=(ROOT/'examples/streaming/RevealComponent.gsx').read_text()
 fixture=(ROOT/'examples/streaming/reveal-conformance.goose').read_text()

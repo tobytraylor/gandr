@@ -37,5 +37,7 @@ Optional packages have separate documentation:
 - [Native prompts](extensions/prompts/index.md)
 
 Full application samples remain real projects under [examples](../examples).
+[Upstream issues and local adaptations](design/upstream-followups.md) are tracked
+separately for contributors, with reproductions and eventual removal criteria.
 [Design notes and backlog](design/burndown.md) describe planned work; they are
 separate from the supported-feature Learn and Reference articles.

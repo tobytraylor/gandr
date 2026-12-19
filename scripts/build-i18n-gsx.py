@@ -35,7 +35,7 @@ subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(nativ
 state_file=out / "initial.bin"; html_file=out / "initial.html"
 native_output = subprocess.check_output([str(native), str(state_file), str(html_file)], cwd=ROOT, text=True)
 print(native_output, end="")
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 client_wasm = out / "client.wasm"
 subprocess.run([str(tool / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(client_wasm)], cwd=ROOT, check=True)
 subprocess.run(["node", str(ROOT / "tests/gsx_modules.mjs"), str(client_wasm), str(state_file)], cwd=ROOT, check=True)

@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent.parent
 out = root / 'build/build-timings'
 out.mkdir(parents=True, exist_ok=True)
 goose = root / 'scripts/goose'
-goosew = root / '.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'
+goosew = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'
 records = []
 
 def measure(label, command):

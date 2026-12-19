@@ -76,11 +76,18 @@ function activateLanguageServer(vscode,context){
     vscode.workspace.onDidGrantWorkspaceTrust(()=>start()),
     {dispose(){disposed=true;ready=false;for(const id of [...pending.keys()])settle(id,undefined);if(connection)connection.send({jsonrpc:'2.0',id:2,method:'shutdown'});const process=child;if(process){const timer=setTimeout(()=>process.kill(),500);timer.unref();}}}
   );
-  const providerDocument=(document,position,token,method,convert)=>request(method,{textDocument:{uri:document.uri.toString()},position:{line:position.line,character:position.character}},document,token).then(result=>convert(result)).catch(()=>undefined);
+  const providerDocument=(document,position,token,method,convert)=>request(method,{textDocument:{uri:document.uri.toString()},...(position?{position:{line:position.line,character:position.character}}:{})},document,token).then(result=>convert(result)).catch(()=>undefined);
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider('gsx',{provideCompletionItems(document,position,token){return providerDocument(document,position,token,'textDocument/completion',result=>{if(!result||!Array.isArray(result.items))return undefined;const items=result.items.filter(item=>item&&typeof item.label==='string').map(item=>{const kind=item.kind===7?vscode.CompletionItemKind.Class:undefined;return new vscode.CompletionItem(item.label,kind);});return new vscode.CompletionList(items,Boolean(result.isIncomplete));});}},'<'),
     vscode.languages.registerHoverProvider('gsx',{provideHover(document,position,token){return providerDocument(document,position,token,'textDocument/hover',result=>{if(!result||!result.contents||result.contents.kind!=='markdown'||typeof result.contents.value!=='string')return undefined;const markdown=new vscode.MarkdownString(result.contents.value);markdown.isTrusted=false;return new vscode.Hover(markdown);});}}),
-    vscode.languages.registerDefinitionProvider('gsx',{provideDefinition(document,position,token){return providerDocument(document,position,token,'textDocument/definition',result=>{if(!Array.isArray(result))return undefined;return result.filter(item=>item&&typeof item.uri==='string'&&item.range).map(item=>new vscode.Location(vscode.Uri.parse(item.uri),new vscode.Range(item.range.start.line,item.range.start.character,item.range.end.line,item.range.end.character)));});}})
+    vscode.languages.registerDefinitionProvider('gsx',{provideDefinition(document,position,token){return providerDocument(document,position,token,'textDocument/definition',result=>{if(!Array.isArray(result))return undefined;return result.filter(item=>item&&typeof item.uri==='string'&&item.range).map(item=>new vscode.Location(vscode.Uri.parse(item.uri),new vscode.Range(item.range.start.line,item.range.start.character,item.range.end.line,item.range.end.character)));});}}),
+    vscode.languages.registerDocumentSymbolProvider('gsx',{provideDocumentSymbols(document,token){return providerDocument(document,undefined,token,'textDocument/documentSymbol',result=>{
+      if(!Array.isArray(result))return undefined;
+      return result.filter(item=>item&&typeof item.name==='string'&&item.kind===12&&item.location?.uri===document.uri.toString()&&item.location.range).map(item=>{
+        const p=item.location.range,location=new vscode.Location(vscode.Uri.parse(item.location.uri),new vscode.Range(p.start.line,p.start.character,p.end.line,p.end.character));
+        return new vscode.SymbolInformation(item.name,vscode.SymbolKind.Function,'',location);
+      });
+    });}})
   );
   start();
 }

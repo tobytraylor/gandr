@@ -15,7 +15,7 @@ args=parser.parse_args()
 if sum([args.removal,args.invalidation,args.dirty,args.table])>1: parser.error('Select one fixture')
 name='table' if args.table else 'dirty' if args.dirty else 'invalidation' if args.invalidation else 'removal' if args.removal else 'collection'
 out=root/('build/'+name+'_checks')
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),
                'tests/fixtures/collections/table/App.gsx' if args.table else 'packages/runtime/collections/DirtyChecks.gsx' if args.dirty else 'packages/runtime/collections/InvalidationChecks.gsx' if args.invalidation else 'packages/runtime/collections/RemovalChecks.gsx' if args.removal else 'packages/runtime/collections/Checks.gsx',
                '--collections','--support',

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$project_dir/build/module-check" \
+    --input "$project_dir/tools/module_check.goose" --input "$project_dir/packages/server/development/modules" \
+    --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gmodulecheck" \
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug -o "{output}" "$project_dir/tools/module_check.goose" >&2
+exec "$project_dir/build/module-check" "$@"

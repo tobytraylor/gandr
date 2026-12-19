@@ -7,7 +7,7 @@ import subprocess
 from example_profile import capture, finish, output_path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 APP = ROOT / "examples/auth_app"
 
 

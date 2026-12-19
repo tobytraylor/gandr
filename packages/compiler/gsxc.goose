@@ -19,6 +19,7 @@ import layouts;
 import stream_output;
 import modules;
 import lsp;
+import service;
 
 fn ensure_directory(path: const u8[:]) {
     for c, i in path {
@@ -56,8 +57,7 @@ fn preload_async_modules(path: gs::Text) {
     // existing module loader.
     while gs::at("import") { gs::token(); gs::parse_import_declaration(); }
 }
-fn configure_diagnostics() {
-    let argv = args();
+fn configure_diagnostics<T>(argv: T[:]) {
     var seen = false; var i: i64 = 1;
     while i < argv.len {
         if argv[i] == "--diagnostics" {
@@ -107,8 +107,12 @@ fn analyze_document(path: const u8[:]) {
 }
 fn main() {
     let startup = args(); if startup.len > 1 && startup[1] == "--lsp" { language_server::run(); return; }
-    let argv = args();
-    configure_diagnostics();
+    if startup.len == 3 && startup[1] == "--serve-fd" { let fd, ok = parse_int(startup[2]); if !ok || fd < 3 { gs::fail("invalid compiler service descriptor"); } compiler_service::run(fd); return; }
+    compile(startup);
+}
+fn compile<T>(argv: T[:]) {
+    gs::diagnostics_mode = 0;
+    configure_diagnostics(argv);
     var output: u8[>..] = [];
     var root = gs::store("App"); var module_name = gs::store("solid_model");
     var includes: gs::Text[>..] = [];

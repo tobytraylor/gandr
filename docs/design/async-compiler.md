@@ -129,3 +129,57 @@ bounds, cancellation/generation checks and coherent publication rules still appl
 This is not a general host plugin ABI, rich capability-parameter support or a
 production database contract. See the actual `examples/database_reads` sources;
 `tests/native_results.py` exercises owned decoding and late-result rejection.
+
+## Synchronous owned-text helper results — December18
+
+Defined synchronous helpers additionally return `string` through the existing
+av::Text value, retaining one pure return expression. Literal, parameter,
+conditional and nested helper results are supported. A generated async caller
+copies the returned bytes into its program payload store before marking its
+result slot ready. Components can use the same helper as a derived text signal.
+No borrowed string survives suspension; the existing256-byte UTF-8 bound and
+program payload capacity remain. Synchronous external capabilities remain
+scalar and record-returning synchronous helpers are not added.
+
+The `examples/async_helpers` example calls preserveName(fetchName(id)); fetchName
+is async and the synchronous call waits for its argument. This does not implement
+B261 parameter-read suspension or reordering inside a synchronous function.
+Evidence: scripts/build-async-helpers.py, native/Wasm conformance, and
+Chromium/Firefox tests/async_helpers_browser.mjs. The controlled teaching preview
+uses a completed native snapshot at build time, not per-request async SSR.
+Both Goose library directories were consulted; reuse Gandr's existing owned
+text/frame implementation, with no new dependency or string-library migration.
+
+### Ordered synchronous helper locals
+
+Initial helper-local slice; statement branching is extended below.
+
+Synchronous helpers now accept pure local `let` bindings before one final return.
+Each initializer is emitted as a real native local exactly once in source order;
+repeated reads refer to that value rather than expanding/repeating its initializer.
+The existing expression checker validates scalar/text types and helper calls.
+The current64-expression/local limit remains; duplicate bindings and await in a
+synchronous body are diagnosed. Statement if/loops/print and mutation are not
+added; conditional expressions remain available. The text helper example now
+uses local fallback/selected values, with native/Wasm/browser conformance. A
+separate native scalar-local probe and five rejection cases are in
+tests/async_helpers_cli.py. These are synchronous locals, not held async frames
+or B261 transparent async parameters.
+
+### Synchronous helper branches
+
+Pure helpers now support ordinary if/else statements, branch-local let bindings
+and typed returns on every path, including an early-return branch followed by a
+final return. Each branch receives its own lexical environment; branch-local
+names cannot escape. Lowering retains a separate typed statement tree and emits
+ordinary native Goose control flow, not another task coordinator. Calls still
+wait for their arguments before entering the synchronous helper. Conditional
+expressions remain supported where a value expression is required.
+
+The existing expression/call graph checks and64-value/16-level bounds remain.
+Missing returns, nonboolean conditions, branch-local name escapes, async calls
+and await in a synchronous body are diagnosed. Loops, mutation, effects and
+suspension inside synchronous helpers remain unsupported. The checked text-helper
+example now uses if/else, with native/Wasm and both-browser execution; the scalar
+probe covers an early return and a fallthrough return. Eight typing/scope/barrier
+rejections and the six existing cycle/DAG checks pass.

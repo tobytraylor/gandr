@@ -40,7 +40,7 @@ fn main() {{
     subprocess.run([str(GOOSE), "build", "--debug", "-o", str(native), str(fixture)], cwd=out, check=True)
     actual = subprocess.check_output([str(native), str(out / "state.bin")], cwd=out, text=True).strip()
     assert actual == "3,0,3,3,2", actual
-    wasm = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+    wasm = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
     subprocess.run([str(wasm / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(wasm / "stdlib-web"), "-O2", "-o", str(out / "app.wasm")], cwd=ROOT, check=True)
 
 def main():

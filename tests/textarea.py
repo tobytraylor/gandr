@@ -19,5 +19,5 @@ opening,body=match.groups();assert 'value=' not in opening and body=='\nFirst li
 assert 'Reset text' in html and 'Reset\n東京' not in html
 subprocess.run([str(OUT/'fixture'),str(OUT/'reset-state.bin'),str(OUT/'reset.html'),'1'],cwd=ROOT,check=True)
 reset=(OUT/'reset.html').read_text();reset_match=re.search(r'(<textarea\b[^>]*>)(.*?)</textarea>',reset,re.S);assert reset_match and reset_match.group(2)=='\nReset\n東京 &amp; &lt;&gt;'
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app.wasm').read_bytes()[:4]==b'\0asm'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app.wasm').read_bytes()[:4]==b'\0asm'
 print('textarea native/Wasm build checks passed')

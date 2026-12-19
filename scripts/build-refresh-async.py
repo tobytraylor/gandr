@@ -8,7 +8,7 @@ from example_profile import capture, finish, output_path
 ROOT = Path(__file__).resolve().parents[1]
 before_raw, plan = capture(ROOT, "async-refresh")
 OUT = output_path(ROOT, plan, "out")
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 SUPPORT_NS = plan["supportNamespace"]
 
 CONFORMANCE = r'''import std;

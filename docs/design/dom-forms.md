@@ -140,3 +140,22 @@ Chromium/Firefox observations cover initial SSR values, edits, controlled source
 updates, submit buttons/Enter, required validation and exact source/live previews.
 No full suite, new sanitizer campaign or timing run was performed. Existing
 publication checks were reused; additional forms hardening is B150.
+
+## Static async form submission — December18
+
+The current async-view profile accepts component forms with ordinary no-argument
+onSubmit handlers and supported controls' native required attribute. Keep the
+async owner/serialization profile rather than enabling the synchronous forms
+profile. The browser submit adapter reuses the existing checked component-event
+dispatch; browser validity prevents invalid native submit and the valid handler
+prevents navigation. Author separate edited/submitted sources when only submit
+should start the read. Ordinary committed reads/staged writes still apply.
+
+examples/async_submit has native/Wasm conformance and Chromium/Firefox proof for
+empty required input, editing without requests, valid button/Enter submission,
+matching result publication and no navigation. Required is browser validation,
+not server/domain validation. Files, form serialization, domain policies, reset
+synchronization, mutations and keyed/collection ownership remain outside this
+increment. The teaching preview uses a build-time native completed snapshot,
+not per-request async SSR. Reuse existing bridges after the directory review;
+no second JavaScript form state model or dependency is added.

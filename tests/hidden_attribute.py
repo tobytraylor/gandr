@@ -25,7 +25,7 @@ assert ' hidden' in views[2] and count(views[2],1)
 assert ' hidden' in views[3] and count(views[3],2)
 assert ' hidden' not in views[4] and count(views[4],2)
 client=(OUT/'app'/'client.goose').read_text();assert 'host_attribute' in client and '"hidden"' in client
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True)
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True)
 assert (OUT/'app'/'app.wasm').stat().st_size>0
 for name,code,needle in [('string','fn App(){return(<div hidden="true"/>);}','boolean'),('number','fn App(){signal n=1;return(<div hidden={n}/>);}','boolean')]:
     bad=OUT/f'{name}.gsx';bad.write_text(code);r=subprocess.run([str(COMPILER),str(bad),'--out',str(OUT/name)],capture_output=True,text=True);assert r.returncode==1 and needle in r.stderr

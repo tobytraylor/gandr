@@ -21,7 +21,7 @@ December 11 B059 follow-up implemented: multiline mixed-content closing tags now
 - [ ] **B001 — Executable examples in documentation, source comments and the website — partial: selected receipts implemented; broader example associations in progress.** Expanded December 9 at an explicit project request: extract marked/fenced code examples from Goose/GSX documentation comments as well as Markdown and authored website code blocks. Compile ordinary Goose through its toolchain and GSX through our Goose-written compiler; support execution with optional expected-output assertions, compile-only cases, expected failures and explicit design-only/skipped fragments with reasons. Report original file/comment/block line locations and required setup/import context. Run in the normal test workflow and prove invalid syntax, changed expected output and missing test coverage fail checks. Reuse actual source-backed website examples and their native/Wasm/UI assertions rather than copying snippets into separate tests; give each example an explicit verification association so inline website snippets are not silently covered only by highlighting. B087 now tests eighteen source-backed entries and twelve live previews; the new selected documentation checker supplies separate extraction/verification. Use shared example IDs, explicit compile/run/reject/skip modes, source hashes and declared target coverage. The first slice covers selected Markdown/comment sources and static inline website literals with explicit setup and optional exact stdout; broader explorer/UI result associations remain a follow-up. Goose's upstream documentation checker is a reference. Implement extraction and verdicts in Goose; Python may supply process orchestration. Implemented: [Goose tool](../../tools/doctest.goose), process-only Python host, [contract](documentation-testing.md) and build-gated single-source code views. The same authored Counter is checked, displayed and compiled as the live landing component. Fifteen documentation cases yield thirteen verified/two explicit design skips; three adapted Goose programs show exact verified output in /docs#goose-start with upstream credit. All 27 mutation/process/provenance checks, the same 27 under ASan/UBSan, 48 site checks and the complete normal regression suite pass. [Evidence](../../results/gandr-documentation-regression.json). Selected coverage is not all historical documentation. The project authorizes the next bounded batch: explicit source/profile/artifact/test associations for explorer examples and the new external starter, with stale/missing/failed evidence rejection and an explicit distinction between build checks and post-build browser receipts. Broader reference/tutorial adoption remains pending. Selected callback (native/Wasm host) and external starter (Chromium/Firefox) receipts now use one Goose validator for source, artifact, profile, harness and required-test identity/status. Publication rehashes actual evidence before replacing outputs; isolated mutations reject changed/deleted artifacts, failed tests and wrong targets while preserving prior display/manifest files. Unlinked previews remain explicitly unverified by this receipt system. Native terminal outputs additionally validate the exact documentation plan/report/artifacts. Tests are in tests/example_verification_validator.mjs and tests/example_publication.py; broader coverage remains pending. December 11 adds canonical keyed browser and store native/Wasm receipts, checked against actual source/model/served artifacts; no custom fixture alone may establish canonical source coverage. Final post-build receipt refresh remains part of batch integration. December 11 source-plan slice: canonical Goose input plans now drive BoolCallbacks and async-refresh builds, with unchanged pre/post-build markers and version 2 receipts tied to actual public Wasm and native/Wasm/host or browser assertions. The shared validator checks the declared source footprint independently of the harness, exact required tests and required artifacts; stale helpers or missing associations fail publication. Legacy receipts retain explicit limited coverage. Native plan and composed receipt checks pass ASan/UBSan; the full parent remains partial. [Input-verification contract](example-input-verification.md).
 - [ ] **B002 — Full Solid-style scheduling — partial: synchronous trailing flush scopes implemented December 11.** Committed versus staged reads, compound/updater target behavior, automatic browser microtask commits, explicit source/host `flush`, event-expression `latest` and `untrack` visibility are now specified and tested. The immediate-write mismatch is closed for scalar components. [Contract](reactive-scheduling.md). December 9: the separate [async-view profile](async-signals.md) adds held whole-owner scalar frames and retained staged writes. Remaining: general native loop integration, boundary-scoped async frames, return-valued flush callbacks and async-view latest semantics; do not claim full parity. Canonical `flush() { ... }` uses Goose trailing blocks; nested returns drain independently, ordinary inner reads stay committed and latest previews staged values. Existing flush() stays available, JS callback alias rejects. Actual canonical native/Wasm execution checks intermediate values, DOM-before-effects and no redundant scheduled turn; async-view/collections, return-valued callbacks and onFlush remain unsupported. Source examples/reactivity/FlushScopes.gsx and results/flush-scope-checks.json.
 - [x] **B003 — General cross-target task API.** Implemented in [async_tasks.goose](../../src/runtime/tasks/async_tasks.goose): generic typed stores/handles/outcomes, structured errors, independently started parallel work, heterogeneous pair and homogeneous batch joins, fail-fast/collect-all, explicit sibling cancellation, task/group deadlines, owned results, pinning/release and stale-generation protection. Native libuv and browser fetch adapters drive the same Goose model with actual HTTP requests; scope replacement supplies supersession. [Contract](task-api.md), [74 checks](../../results/tasks-checks.json), [ASan/UBSan](../../results/tasks-sanitizer-checks.json). Full suite passes 383 checks. Current limits include bounded stores/queues, fixed owned payloads, single-loop scopes and the restricted native HTTP adapter. This is runtime infrastructure; B004 now generates bounded scalar frames and a separate single-owner GSX async signal bridge.
-- [ ] **B004 — Compiler-generated async computations — partial: scalar functions and async signal/component bridge implemented December 9.** **Zero-argument extension implemented December 10:** defined functions/helpers and typed server calls use existing owned frames/parallel dispatch without dummy inputs. A zero-argument async signal runs once per owner, waits for its work, publishes coherently and resumes without refetch; ready results survive unrelated source changes. External adapters and the standalone diagnostic entry still require one i64 parameter; nonempty constant-only async signal initializers remain unsupported; same-input refresh/retry was added in the December 11 extension below. [Source-backed example](../../examples/async/ZeroArguments.gsx), `/examples/zero-arguments`, the live `/examples/server-functions` preview and [extension evidence](../../results/zero-arguments-regression.json). [Function contract](async-compiler.md), [component contract](async-signals.md), sources [Parallel.gsx](../../examples/async/Parallel.gsx) and [Signals.gsx](../../examples/async/Signals.gsx), with `/examples/async-functions` and `/examples/async-signals`. The Goose compiler generates owned frames over canonical B003 tasks: zero to four i64/bool parameters and an i64/bool, bounded string or flat-record result (external adapters remain i64-to-i64 and the standalone browser entry takes one i64 parameter), independent/dependent calls, pure helpers, explicit await, if/short-circuit barriers, owned-work joins, cancellation/deadlines and stale-result rejection. The separate `--async-view` profile connects up to four async signals in one static scalar component, propagates readiness through memos, retains coherent views/staged writes during refresh, drains cancellation before frame reuse and protects newer unflushed writes. Completed nonblocking native SSR resumes without refetch or initial DOM writes. Failure/deadline retains the prior view; a new input can recover. The provisional external-capability declaration maps to an ordinary Goose adapter, not a new resource API. [66 function runtime checks](../../results/async-compiler-checks.json), [31 function CLI checks](../../results/async-compiler-cli-checks.json), [46 component runtime/parity/HTTP/Chromium/Firefox checks](../../results/async-signals-checks.json), [14 component CLI checks](../../results/async-signals-cli-checks.json), [41 combined async sanitizer cases](../../results/async-compiler-sanitizer-checks.json) and the complete normal regression suite pass; all ten explorer previews execute. Remaining: nested/collection values and richer function types, iterators, dynamic child/output ownership, boundary-scoped publication, async latest/flush scopes, shared work, local recovery and reducing fixed frame/arena overhead. Current dependency masks and owner-wide restarts are conservative, not B006. Initial async output-stream/handle lowering is still separate from this completed-response SSR slice. Preserve the accepted async/let/await, control-flow barriers and immediate component output-handle direction in [the design discussion](par-design-discussion.md); B005/B007/B020/B052 remain open. The multi-parameter extension owns all argument values across suspension, starts independent argument expressions before waiting, validates signature arity, and exercises four-parameter native/Wasm functions in [MultiArguments.gsx](../../examples/async/MultiArguments.gsx). Target-specific helper bindings cover async arguments, memos and inline markup without linking private server modules into Wasm. [Current multi-parameter verification](../../results/multi-arguments-regression.json). December 10 typed-boolean extension: mixed i64/bool parameters/results, inferred or explicitly typed async signals, boolean helpers and strict scalar type diagnostics now pass native/Wasm/HTTP/browser checks. Canonical boolean frame cells and dispatched-only wire completion guards are covered by the [boolean regression summary](../../results/boolean-functions-regression.json). Richer payloads and general ownership remain pending. December 10 owned-result extension: bounded UTF-8 strings and shared flat records now use the same generated frames/owner/RPC foundations; see [B009 contract/evidence](async-values.md). Scalar parameters and current ownership/boundary limits remain; the broader item stays partial. December 11 static-composition extension: several statically expanded components can contain async signals under one page-wide owner (four total async signals,63 total fields). Native/Wasm parity verifies parent-prop refresh, independent sibling values, coherent failure/recovery, no-refetch resumption, stale/disposed completion rejection and DOM-before-effects. Source examples/async/StaticComponents.gsx, tests/static_async_components.py/.mjs, results/static-async-components-checks.json. This is not independently owned/dynamic children, per-child boundaries or B054 output-stream lowering; general eager child fan-out/streaming remainspending. December 11 explicit async-signal refresh/retry is implemented in the bounded profile: staged event intent, same-input/zero-argument retries, transitive dependent cancellation/draining, retained coherent views and unrelated jobs, and strict stale/invalid completion rejection. Returned refresh promises and general UI boundaries remain separate. See [contract](async-signals.md#same-input-refresh-and-retry--december-11), [source](../../examples/async/Refresh.gsx) and [native/Wasm host checks](../../results/refresh-async-checks.json). December 11 requirement expansion: generate component output identities and resumable producer frames from real GSX, reuse B003/B054 and preserve inline ready-child work, eager eligible sibling starts and coherent boundary publication. Static async composition is not the general output compiler. Proposed gates and native/Wasm/browser acceptance are in [async component roadmap](async-component-roadmap.md#4-compiler-generated-output-and-streaming-rendering--b004b020); this detail does not start implementation. December 11 independent static child extension: separate static lifetimes and dependency-coherent publication groups now replace the multi-instance page-wide cancellation boundary; see [current contract](independent-async-children.md). Dynamic mounting/output and boundaries remain open.
+- [ ] **B004 — Compiler-generated async computations — partial: scalar functions and async signal/component bridge implemented December 9.** **Zero-argument extension implemented December 10:** defined functions/helpers and typed server calls use existing owned frames/parallel dispatch without dummy inputs. A zero-argument async signal runs once per owner, waits for its work, publishes coherently and resumes without refetch; ready results survive unrelated source changes. External adapters and the standalone diagnostic entry still require one i64 parameter; nonempty constant-only async signal initializers were added December18; same-input refresh/retry was added in the December 11 extension below. [Source-backed example](../../examples/async/ZeroArguments.gsx), `/examples/zero-arguments`, the live `/examples/server-functions` preview and [extension evidence](../../results/zero-arguments-regression.json). [Function contract](async-compiler.md), [component contract](async-signals.md), sources [Parallel.gsx](../../examples/async/Parallel.gsx) and [Signals.gsx](../../examples/async/Signals.gsx), with `/examples/async-functions` and `/examples/async-signals`. The Goose compiler generates owned frames over canonical B003 tasks: zero to four i64/bool parameters and an i64/bool, bounded string or flat-record result (external adapters remain i64-to-i64 and the standalone browser entry takes one i64 parameter), independent/dependent calls, pure helpers, explicit await, if/short-circuit barriers, owned-work joins, cancellation/deadlines and stale-result rejection. The separate `--async-view` profile connects up to four async signals in one static scalar component, propagates readiness through memos, retains coherent views/staged writes during refresh, drains cancellation before frame reuse and protects newer unflushed writes. Completed nonblocking native SSR resumes without refetch or initial DOM writes. Failure/deadline retains the prior view; a new input can recover. The provisional external-capability declaration maps to an ordinary Goose adapter, not a new resource API. [66 function runtime checks](../../results/async-compiler-checks.json), [31 function CLI checks](../../results/async-compiler-cli-checks.json), [46 component runtime/parity/HTTP/Chromium/Firefox checks](../../results/async-signals-checks.json), [14 component CLI checks](../../results/async-signals-cli-checks.json), [41 combined async sanitizer cases](../../results/async-compiler-sanitizer-checks.json) and the complete normal regression suite pass; all ten explorer previews execute. Remaining: nested/collection values and richer function types, iterators, dynamic child/output ownership, boundary-scoped publication, async latest/flush scopes, shared work, local recovery and reducing fixed frame/arena overhead. Current dependency masks and owner-wide restarts are conservative, not B006. Initial async output-stream/handle lowering is still separate from this completed-response SSR slice. Preserve the accepted async/let/await, control-flow barriers and immediate component output-handle direction in [the design discussion](par-design-discussion.md); B005/B007/B020/B052 remain open. The multi-parameter extension owns all argument values across suspension, starts independent argument expressions before waiting, validates signature arity, and exercises four-parameter native/Wasm functions in [MultiArguments.gsx](../../examples/async/MultiArguments.gsx). Target-specific helper bindings cover async arguments, memos and inline markup without linking private server modules into Wasm. [Current multi-parameter verification](../../results/multi-arguments-regression.json). December 10 typed-boolean extension: mixed i64/bool parameters/results, inferred or explicitly typed async signals, boolean helpers and strict scalar type diagnostics now pass native/Wasm/HTTP/browser checks. Canonical boolean frame cells and dispatched-only wire completion guards are covered by the [boolean regression summary](../../results/boolean-functions-regression.json). Richer payloads and general ownership remain pending. December 10 owned-result extension: bounded UTF-8 strings and shared flat records now use the same generated frames/owner/RPC foundations; see [B009 contract/evidence](async-values.md). Scalar parameters and current ownership/boundary limits remain; the broader item stays partial. December 11 static-composition extension: several statically expanded components can contain async signals under one page-wide owner (four total async signals,63 total fields). Native/Wasm parity verifies parent-prop refresh, independent sibling values, coherent failure/recovery, no-refetch resumption, stale/disposed completion rejection and DOM-before-effects. Source examples/async/StaticComponents.gsx, tests/static_async_components.py/.mjs, results/static-async-components-checks.json. This is not independently owned/dynamic children, per-child boundaries or B054 output-stream lowering; general eager child fan-out/streaming remainspending. December 11 explicit async-signal refresh/retry is implemented in the bounded profile: staged event intent, same-input/zero-argument retries, transitive dependent cancellation/draining, retained coherent views and unrelated jobs, and strict stale/invalid completion rejection. Returned refresh promises and general UI boundaries remain separate. See [contract](async-signals.md#same-input-refresh-and-retry--december-11), [source](../../examples/async/Refresh.gsx) and [native/Wasm host checks](../../results/refresh-async-checks.json). December 11 requirement expansion: generate component output identities and resumable producer frames from real GSX, reuse B003/B054 and preserve inline ready-child work, eager eligible sibling starts and coherent boundary publication. Static async composition is not the general output compiler. Proposed gates and native/Wasm/browser acceptance are in [async component roadmap](async-component-roadmap.md#4-compiler-generated-output-and-streaming-rendering--b004b020); this detail does not start implementation. December 11 independent static child extension: separate static lifetimes and dependency-coherent publication groups now replace the multi-instance page-wide cancellation boundary; see [current contract](independent-async-children.md). Dynamic mounting/output and boundaries remain open.
 - [ ] **B005 — Async UI boundaries — partial: nested Loading, bounded Errored and Reveal.** Add `Loading`, `Errored`, `Reveal`, nested boundaries, coherent publication, retained data during refresh, retry/recovery and reveal ordering. Integrate with B004 rather than handwritten terminal graph nodes. December 11 detail: Loading handles first readiness and normally retains ready content during refresh, with pending indication/reset semantics still to specify. Errored needs owned typed failure storage, local retry, cancellation distinction and fallback escalation; event-handler failures are not automatically subtree-render failures. Reveal coordinates visible release while sibling execution stays concurrent; adapt Solid 2 sequential/together/natural policies, nested membership and removal/error handling without selecting a new Gandr syntax here. Verify fallback/coherent updates, failed/retried/stale work and native/browser parity. See [boundary requirements and open APIs](async-component-roadmap.md#3-loading-errored-and-reveal--b005b052). December 11 first Loading slice is implemented; B122 records the completed bounded capability separately so Features can list it while this broader boundary target remains partial. Synchronous static fallback, first-readiness publication, retained ready content and conditional remount reset use existing B003/B004 owners. Source `/examples/loading`, Learn `/docs/concepts/loading` and Reference `/docs/reference/loading` accompany 23 native/Wasm/ASan/UBSan lifecycle cases, 15 compiler checks, nine Wasm/resumption checks and 18 browser publication checks. Nested nearest-boundary readiness is now implemented under B123; richer fallbacks, external async props, pending/reset APIs, Errored/Reveal and streaming remain pending. See [contract](loading-boundaries.md).
 
 ## Reactivity, types and composition
@@ -52,7 +52,7 @@ December 11 B059 follow-up implemented: multiline mixed-content closing tags now
 - [ ] **B018 — Automated page/route code splitting — partial.** December 7 B017 now generates one Wasm module/state handoff per interactive file route, with static pages delivering no Wasm and generated manifests/asset allowlists. Two interactive fixture pages validate separate modules; the real site loads only the landing module. Remaining: client-router lazy navigation, generalized async/rich page state, deployment asset versioning/loading and packaging. Per-page remains the boundary; islands/shared Wasm libraries stay deferred. [Contract](routing.md). Here “static” describes noninteractive pages served by the native reactor, not exported SSG files. Build-time HTML/direct hosting is B100; Markdown/template routes are B098.
 - [ ] **B019 — Generalize binary resumption.** Versioned bounded variable-size state with validated offsets, generated layout/schema metadata and dependency restoration. Test Unicode, capacity, corrupted images and native/browser round trips. Fixed integer/array and generated scalar snapshots already work; arbitrary pointers/reference graphs do not.
 - [ ] **B020 — Streaming SSR and async handoff.** Stream completed boundaries with backpressure; explicitly define pending-work continuation/RPC/restart rather than copying live sockets/tasks into Wasm. Validate DOM/server agreement and scope ownership. December 7 accepted direction: one shared initial-render wait deadline, not a fresh timeout per component/list item. At expiry emit stable slots/fallbacks for pending boundaries, continue the shell, and later stream framed HTML patches. Boundaries control reveal behavior; operational query/task deadlines remain separate. Define clock origin, nested boundaries, generation/stale-result guards, error/disconnect/finalization behavior and inherited deadline caps. Connect B005 reveal semantics and B026 resource/backpressure policies to the common scoped task/stream foundation; see [Par discussion](par-design-discussion.md). Queued, not implemented. December 11 detail: lower authored GSX into the common typed output runtime, stream static shell/slots and generation-checked later patches through actual native incremental HTTP, connect drain/disconnect cancellation and define versioned page-Wasm activation. Keep reveal policy, shared initial render deadline and operational I/O deadline distinct. Bound parent/child patch ordering and transport bytes; specify late errors, completion and no-JavaScript behavior. Completed results must resume without refetch; pending sockets/host tasks require an explicit completion/continuation/RPC/restart handoff, not a memory copy. See [streaming pipeline and acceptance](async-component-roadmap.md#4-compiler-generated-output-and-streaming-rendering--b004b020). B054 remains a handwritten browser runtime demo, not compiled native streaming SSR.
-- [ ] **B021 — Events before activation — partial: bounded consumer button replay implemented under B289.** Decide and implement event capture/replay semantics without losing user input or duplicating actions; current generated app does not replay pre-binding events.
+- [ ] **B021 — Events before activation — partial: bounded consumer button replay implemented under B289.** Decide and implement event capture/replay semantics without losing user input or duplicating actions; B289 replays supported static-button clicks after bridge loading starts; broader intents and interaction-triggered code loading remain pending.
 - [ ] **B022 — Representative full-stack app — partial: browser-persistent ToDo implemented; backend planned for 1.0.** Integrate forms, keyed lists, navigation, server operations, database reads, refresh/error recovery and deployment to test the general framework rather than one-off demos. The project selects a complete ToDo application as the first reference project, including actual project configuration, shared code, documented build/run commands and tests. Define user-entered task titles, add/edit/complete/delete/filter and persistence against the supported framework slice; the project selects browser persistence first, with backend persistence later. December16: the project explicitly defers the persistent ToDo backend until1.0; it is not required for the Initial git push milestone. Generic database/ORM work stays in its existing scope. Do not present a fixed-data compiler fixture as the full app. Use this target to prioritize necessary B009/B010/B012/B013/B016/B025 capabilities; The first browser-persistent application now runs at `/apps/todo/` with project files at `/examples/todo`; 19 Chromium/Firefox checks cover CRUD, filters, reload, invalid payloads and unavailable storage. Backend persistence and the broader full-stack scenarios remain pending (B113).
 
 ## Native server and I/O
@@ -180,6 +180,21 @@ December 11 B059 follow-up implemented: multiline mixed-content closing tags now
 - [ ] **B089 — Modern developer-facing visual redesign and chain-reaction hero background. Queued.** The visual direction calls for a modern, dynamic, polished developer aesthetic, taking inspiration from Railway and SolidJS while retaining our own identity. Improve typography, code presentation, hierarchy, navigation, spacing and responsive layouts; do not copy Goose’s look. Specific hero concept: a decorative animation **behind the main text** with spheres/dots travelling toward small clusters; impact causes an outward burst whose dots aim at other clusters, producing a continuing chain reaction. Many additional particles drift slowly through the background. Preserve that directed cluster-to-cluster behavior rather than reducing it to generic floating particles. Keep text/CTAs readable, respect reduced motion, provide a useful static presentation and bound animation/CPU/GPU cost. Choose implementation during pickup, preserving Goose/GSX app logic and generic browser capabilities. Coordinate B088/B090/B086; no animation/design implementation is authorized by this queued entry.
 
 - [ ] **B090 — Gandr brand, logo and companion mascot — partial: name selected December 10.** **Gandr** is the preferred working name, paired with Goose, with recorded candidate-domain availability; [name-ideas.md](name-ideas.md) already tracks Gandr/gandr.dev and prior name/domain research. Explore a distinctive logo and/or character that complements Goose’s mascot, suitable for the website, docs, repository identity and small icons. Gandr was selected on December 10 (B097); logo/mascot exploration remains queued. Preserve existing-use/domain evidence and verify current details when the naming/domain task is picked up. This entry does not confirm exclusive name use, register a domain or authorize renaming packages/source URLs. Coordinate the identity with B088/B089. December 11 scope: produce a faithful vector SVG replica of the supplied PNG, with rendered visual/numerical image comparison and iterative refinement. A dedicated subagent produced `website/public/logo.svg`, a reproducible tracing helper, rendered comparisons, a labeled 520px light/dark comparison sheet and a SHA256 manifest under `build/logo-svg`. Main-agent visual review rejected a striped candidate; extending scanline coverage fixed that defect. The selected SVG uses 37,634 vector shapes without embedded raster and is 3989634 bytes versus the 682,094-byte PNG. It is a close approximation with shading/rasterization differences and a substantial size cost, not an exact or compact hand-vectorized master. The original PNG and live site references remain unchanged; final brand/mascot work and any production asset switch remain open.
+
+  December18 follow-up: produce a standalone mascot without the Gandr lettering
+  or bottom connector decoration; reconstruct and even the neck/base currently
+  occluded by the wordmark, preserving the face, expression, colors and outline.
+  Preserve the original PNG and all prior vector attempts. Create a clean
+  transparent master, then evaluate a compact true-vector SVG using image-model
+  SVG output or VTracer/contour tools; render and compare at several sizes and
+  on light/dark backgrounds. Prefer layered shapes to thousands of raster cells.
+  No exact font name is known from the image or existing notes; do not invent
+  attribution. For a separate wordmark choose an explicit licensed font and
+  record it. First model to evaluate: GPT-Image-2.6 Sunburst, whose
+  [official guide](https://developers.openai.com/api/docs/guides/image-generation)
+  documents edits and SVG output; [VTracer](https://github.com/visioncortex/vtracer)
+  remains a tracing candidate. Evaluate fidelity rather than assuming a best
+  model without comparison. Queued; finish B333/B328 first.
 
 - [x] **B091 — Gandr by Example introduction — current guided tour complete for0.1 December17.** docs/learn/by-example.md starts with attributed Goose foundations and direct upstream Why Goose/Features/tutorial links, then progresses through real GSX signals, props/composition, async dispatch, server functions and the complete browser-persisted ToDo sample. Source-linked fences display actual Goose/GSX files and expected native output; the Counter and async program use the shared Code/Preview player, without hand-maintained executable copies. The learning path, Reference overview and Learn sidebar link the tour.12 Chromium/Firefox checks verify actual source bytes, working Counter controls, page/outline links, Markdown Source and no-JavaScript readability. Six standalone-document checks and28 extractor/provenance checks pass. Broader tutorials, unsupported APIs and an editable playground remain separately tracked; this does not make the minimal consumer starter support all async profiles. Evidence: build/initial-closeout.
 
@@ -403,7 +418,7 @@ as working compiler-generated streaming SSR.
 
 ## Current pickup — nested failure handling
 
-- [ ] **B144 — Expand benchmark comparison with four entries — deferred at the project’s request.** Add Vanilla JS, Vue Vapor, Dioxus and Marko; exclude Angular. Prepare pinned adapters, preserve source/build/artifact provenance and keyed correctness, then collect a fresh matched ten-entry run when the project confirms the machine is available. Include Dioxus in separately attributed Wasm/delivery size evidence. Do not merge new measurements into the old six-entry matrix or overwrite historical results. The project asked December13 to leave this as a todo because the machine cannot be freed. No adapter/configuration changes or timing runs have begun.
+- [x] **B144 — Expanded ten-entry browser benchmark — local comparison completed December19.** Added Vanilla JS, Vue Vapor3.6.0-rc.5, upstream-prebuilt Dioxus0.7.2 and Marko6.3.28 to the prior six; Angular excluded. All90framework/case smoke combinations and all ten keyed gates pass. Run20261219T210807Z-fa5f207d passes90CPUcells/1450samples with actual compiler/browser/build/source hashes; current native Goosev2026.6 and direct-Wasmv2026.6-10 are recorded. Full archives and saved Dioxus Wasm remain in the independent benchmark clone; compact original manifest, summary and raw JSON are stored under results/framework-benchmark/runs. First attempt20261219T195840Z-298fe29d remains failed and unpublished after one pre-workload browser startup timeout left13/15samples in one cell. A bounded startup-only retry has four behavior checks; the clean run needed zero retries. Website primary framework selection remains unchanged pending review. Hosted forks await GitHub sign-in; actual upstream benchmark PRs are deferred until Gandr is live (B254).
 - [x] **B145 — Nested typed Errored ownership and nearest handling.** B005/B052 bounded extension: several static error boundaries with parentage, nearest async-failure routing, independent safe records and generation-checked retry. Preserve the existing pure named fallback contract and never convert Wasm/native traps into recoverable errors. Implemented and checked:51 main lifecycle/image checks plus19 Reveal/eight-boundary cases in native/executed Wasm with ASan/UBSan. Direct ownership remains separate from guarded subtree cancellation/invalidation; parent input changes preserve independent child failures. [Contract](nested-errored.md).
 - [x] **B146 — Nested error visibility, recovery and completed images.** Compose the new scopes with Loading/Reveal, retain output through retries, suppress hidden events/effects, invalidate descendant authority when an ancestor fails and validate completed success/error resumption. Static bounded membership remains; dynamic Show/For, arbitrary failing fallback functions, domain errors and streaming remain separate. Sixteen main image acceptance/rejection checks,12 variant image/effect checks and16 Chromium/Firefox runtime observations pass. Completion-order regressions retain the parent recovery lane and distinguish cancelled descendants from restored failures. [Contract](nested-errored.md).
 - [x] **B147 — Nested failure examples and checked documentation.** Actual source/live preview with independent sibling and inner/outer failure/retry controls, source-backed Learn/Reference, Features/Roadmap and current publication evidence. Keep examples minimal. Completed with a current canonical source/artifact receipt and20 Chromium/Firefox runtime/publication observations. Full suite, broad sweeps and all performance tests remain deferred during this language review pass.
@@ -1071,7 +1086,7 @@ comparisons follow. See the [focused plan](full-stack-benchmarks.md).
 
 The project requires actual comparison implementations and numbers, preferably contributing Gandr adapters to existing projects and publishing the results on our site. These are queued implementation tasks; no clones, PRs or timings were produced by recording them. Backend response streaming/SSR is a priority for assessing Go-backend competitiveness. Respect B248–B251's deferred priority; benchmark harness release-mode use does not authorize those broader toolchain investigations.
 
-- [ ] **B253 — Backend/SSR/streaming benchmark adapters, measurements and upstream PRs.** Implement the B252 backend-first plan in separately pinned benchmark checkouts outside the core Gandr repo. Start by evaluating/cloning Proa Labs framework-benchmarks, add a reproducible Gandr adapter and suitable Go/Node/Bun comparators, reuse verified Rust/Leptos adapters, and collect actual HTTP/SSR/streaming performance data. Evaluate TechEmpower profiles as a subsequent backend coverage increment rather than silently assuming one suite measures everything. Follow actual upstream workload/contribution requirements, establish output and streaming parity before timing, record supported Gandr limits, and provide clean build/run instructions without local cache dependencies. Keep transport baselines separate from framework renderers; cover successful throughput, useful-shell and complete-response latency, readiness-to-delivery overhead, CPU/RSS and concurrency/backpressure. Run precision comparisons only after quiet-machine confirmation and approved port reservations; preserve source/artifact hashes, versions, failures and raw samples. Prepare and submit scoped upstream adapter/test PRs, addressing review without assuming acceptance; distinguish local/fork, submitted and merged status. Publish through B255. Coordinate B020/B026/B027/B252/B244/B247; [plan and research](full-stack-benchmarks.md).
+- [ ] **B253 — Backend/SSR/streaming benchmark adapters and measurements — in progress December19; upstream PRs deferred until Gandr is live.** Implement the B252 backend-first plan in separately pinned benchmark checkouts outside the core Gandr repo. Start by evaluating/cloning Proa Labs framework-benchmarks, add a reproducible Gandr adapter and suitable Go/Node/Bun comparators, reuse verified Rust/Leptos adapters, and collect actual HTTP/SSR/streaming performance data. Evaluate TechEmpower profiles as a subsequent backend coverage increment rather than silently assuming one suite measures everything. Follow actual upstream workload/contribution requirements, establish output and streaming parity before timing, record supported Gandr limits, and provide clean build/run instructions without local cache dependencies. Keep transport baselines separate from framework renderers; cover successful throughput, useful-shell and complete-response latency, readiness-to-delivery overhead, CPU/RSS and concurrency/backpressure. Run precision comparisons only after quiet-machine confirmation and approved port reservations; preserve source/artifact hashes, versions, failures and raw samples. Prepare and submit scoped upstream adapter/test PRs, addressing review without assuming acceptance; distinguish local/fork, submitted and merged status. Publish through B255. Coordinate B020/B026/B027/B252/B244/B247; [plan and research](full-stack-benchmarks.md).
 
 - [ ] **B254 — Contribute Gandr to js-framework-benchmark and refresh the canonical comparison.** Reconcile the existing generated collection implementation with current upstream entry, build, keyed-behavior and correctness rules; prepare a portable independently reproducible adapter and submit an upstream PR with supported commands and evidence. Explicitly declare the actual bounded/experimental generated backend; do not imply full language/SSR coverage or replace it with a handwritten benchmark-only application model. Preserve archived scores/artifacts and verify current source provenance. After correctness and build checks, schedule a fresh canonical comparison across the chosen framework roster when the project confirms the machine quiet; this planned full publication run is separate from Gandr-only optimization runs and must not be started by merely recording this task. Capture delivery size and actual runtime/build versions with immutable raw evidence, publish via B255 and track upstream review/merge status without claiming approval. Coordinate B062/B063/B067/B252; [browser benchmark design](framework-benchmark.md).
 
@@ -1252,7 +1267,7 @@ website rebuild; the previous preview remains on5575.
 
 - [ ] **B300 — Reevaluate community Markdown library after launch — deferred post-launch under B098/B106.** The project requires a later comparison with community Markdown libraries such as goose-markdown. Evaluate parser/API fit for shared GSX AST lowering, typed frontmatter, layouts, source diagnostics and executable examples; distinguish replacing generic parsing from discarding framework-specific integration. No current content-parser migration is authorized.
 
-- [ ] **B301 — Reevaluate development source watching after launch — deferred post-launch under B120/B106.** The project parks community watcher adoption for later alongside HTTP/Markdown review. Compare our content-fingerprint polling/coordinator with supported directory notification libraries such as goose-watch, including imported/new/deleted files, directory discovery, event loss/rescan, platform support, failed-build retention and compatible state transfer. Watching detects development edits and schedules builds; it is separate from application reactive graphs and server request event loops. Keep the current watcher until this review is picked up.
+- [ ] **B301 — Development source notifications — partial: Linux adoption implemented December18; broader platform review deferred.** Reuse pinned goose-watch directory sets for native development and the contributor website producer. Use a25ms quiet window without a maximum batching delay, serialize builds and retain content checks, periodic recovery scans and polling fallback. Recursive directory/import discovery, new/deleted paths and last-good publication remain Gandr responsibilities. A documented local patch increases directory-set capacity from256 to1024; propose a configurable bound upstream after qualification. Broader platform/watch-loss hardening stays deferred; process-library migration remains B302. [Contract and evidence](native-project-watch.md).
 
 - [ ] **B302 — Reevaluate build subprocess execution after launch — deferred post-launch under B082/B106.** The project parks community process-library adoption for later. Compare current compiler/build subprocess spawning, output/exit handling, cancellation, process-group cleanup and last-good-artifact behavior with libraries such as goose-process. Its direct-child supervision is not equivalent to our current descendant/process-group retirement contract. This concerns build tools, not the HTTP/async application event loop. Keep current process execution; no migration or upstream publication is triggered by recording this review.
 
@@ -1593,7 +1608,7 @@ threading/project-wide batched entry remain profiling/design discussions under
 B045, not newly authorized implementation work.
 
 
-- [ ] **B328 — Revisit internal compiler parallelism — 0.5 Benchmarks and Optimization.**
+- [x] **B328 — Resident page batches and compiler reuse — bounded implementation complete December18.**
   Profile representative ordinary applications before deciding whether Gandr's
   compiler should use multiple workers internally. Compare existing per-route
   processes with a project-wide compiler invocation that reuses shared parsing,
@@ -1833,16 +1848,21 @@ compiler/page-renderer-only237–263ms. Evidence build/compiler-watch-timing.
 Community watcher/process migrations remain deferred. Native host relink removal
 is explicitly deferred under new B333 rather than included in this increment.
 
-- [ ] **B333 — Reduce native-server relinking during development — deferred to0.4 Benchmarks and Optimization.**
-  Evaluate ways to avoid relinking/restarting the complete native server after
-  an ordinary page/module edit, while preserving request-time SSR, changing route
-  membership, capabilities, schema agreement and last-good failure behavior.
-  Compare retained hosts/page modules or another explicit reload boundary only
-  after B045's build housekeeping improvements. The one-page documentation
-  renderer/capsule approach is not a general replacement for dynamic application
-  SSR. Current isolated full-host compilation was0.82s in one diagnostic run;
-  measure representative apps before selecting an architecture. Recording this
-  item does not authorize implementation, general HMR or native-resource migration.
+- [x] **B333 — Reduce native-server relinking during filesystem-site development. Implemented December18.**
+  Normal installed watch builds compile changed GSX closures into native modules,
+  retain the HTTP host and atomically publish route/source/asset snapshots after
+  fresh checks. New/removed routes and transitive Goose helper edits work; invalid
+  builds/modules retain last good publication. Goose-owned build orchestration,
+  ABI/schema preflight, copied HTML/head/state and a sixteen-image newest-idle
+  LIFO cache preserve independent runtime fault handlers. Production remains
+  combined SSR/SSG. Minimal single-root replacement and general HMR remain their
+  existing/B120 paths; generic async module ABI is not claimed. Fourteen installed
+  Chromium/Firefox observations, six real website/browser Source checks,
+ 22generation/16slot loader proof and nine production SSR/SSG checks pass.
+ 259route website edit→HTTP7.095s is a diagnostic, not a controlled rank. Source
+  and cold-build/cache-policy follow-ups go to the performance milestone after
+  B328. [Implementation and scope](native-route-modules.md). Evidence under
+  build/b333-integration. No full suite, reference benchmarks or Git publication.
 
 - [ ] **B334 — Measure application release optimization levels — deferred to0.4 Benchmarks and Optimization.**
   Revisit the accepted initial native application release default of checked
@@ -1923,3 +1943,534 @@ and build/shared-build-profile/20261218-baseline. B032 overall remains partial.
 Next proposed B045 increment: deduplicate shared input/dependency hashing across
 native cache validation and watch scans, retaining fresh final guards. Do not
 start B328/B333/B334 implicitly; native rebuild avoidance remains deferred.
+
+B328 December18 pickup: user explicitly authorizes implementation after B333.
+A Linux resident native service, isolated per-job copy-on-write compiler children
+and a bounded parsed first-include snapshot are being integrated with normal
+filesystem builds/watch. Initial real-request byte-parity/failure/transitive
+invalidation proof passes; installed/watch evidence pending. This is sequential
+reuse, not shared-AST threading. See [resident-compiler.md](resident-compiler.md).
+
+B328 verified completion December18: ordinary filesystem builds use one native
+service per batch; watch retains it through initial and subsequent builds. A
+single checked transitive GSX first-include snapshot is reused, with private
+copy-on-write compilation children; ordinary Goose-prefix/other-profile jobs
+stay uncached.12 real-request parity/recovery checks and15 installed browser/
+consumer observations pass, including retained compiler/server PIDs;9 production
+SSR/SSG/export checks pass. Real43KB website-shared24target diagnostic:0.289s
+resident vs0.383s standalone, byte-identical, no quiet-machine or full-build claim.
+No internal parallelism/general parsed-module cache is claimed. Further cache,
+memory, deadline and threading research is recorded separately below.
+
+## December18 compiler and website-generator performance follow-ups
+
+Recorded after B333/B328 while the build investigation is fresh. All entries below
+are queued for **0.4 Benchmarks and Optimization**, not new implementation work
+in the current pickup. Preserve historical results and qualify measurements.
+
+- [ ] **B335 — Reduce repeated build fingerprints and output hashing — 0.4 Benchmarks and Optimization.** Reuse immutable per-build file/tool fingerprints and validated directory/dependency snapshots across stage keys. Profile the remaining6–7s real-website hot path: repeated model, ELF, Wasm, Source and output hashing, route discovery and cache checks. Use filesystem notifications/stat tuples only as hints; retain exact source/tool/output validation before publication and unchanged-byte writes. Compare no-op, one-page, shared and multi-page changes; separate producer/GSX/native/Wasm/serialization costs. A new inline teaching example currently changes the globally included snippets/signature and can rebuild otherwise unchanged page libraries; select only referenced snippet modules and distinguish proof-input changes from emitted-code/schema changes without losing provenance. Coordinate B045/B331/B332 rather than creating a second build workflow.
+
+- [ ] **B336 — Derive the exact native host dependency closure — 0.4 Benchmarks and Optimization.** Replace the website source producer’s conservative nativeInputs inventory of all authored Goose/build/C/header files (857 in the inspected snapshot) with checked host import/native dependency provenance. Unrelated compiler/example/helper edits should not relink the stable host. Include .build C sources/libraries, generated package dependencies, startup-cached custom-host asset bytes (not only source suffixes), header/library/toolchain/environment inputs and changed membership. Native restart identity must cover those assets even when the executable bytes are unchanged. Missing or opaque inputs must fail closed or conservatively rebuild; do not silently omit native dependencies. Reuse the normal application builder and B099 provenance.
+
+- [ ] **B337 — Keep captured website Source data outside the stable host code — 0.4 Benchmarks and Optimization.** Evaluate immutable content-addressed example aliases, authored source bytes and Source metadata behind the existing source/info API, so changing an inline example does not recompile the host’s embedded Goose source-map module. Preserve compiler/catalog-derived allowlists, exact bytes, hashes, multi-file groups and no arbitrary runtime discovery. Native files, embedded resources and deployment-adapter bundling are packaging choices; do not require remote asset requests for SSR. Coordinate B096/B098/B319 and ordinary project support.
+
+- [ ] **B338 — Reduce cold native page-library build cost — 0.4 Benchmarks and Optimization.** Measure259 self-contained development page libraries (about191s in the B333 diagnostic) separately from hot edits and the earlier combined native link. Evaluate bounded native build parallelism (B326), batching, object/code reuse and upstream Goose PIC/runtime-context improvements. Self-contained Goose runtimes duplicate compilation and process fault-handler state; do not assume --shared permits one runtime to serve arbitrary generated programs. Preserve ABI/schema checks, LIFO-safe runtime lifecycle and installed consumer constraints. Application C optimization flags are measured under B334, not silently changed here.
+
+- [ ] **B339 — Bound retained development artifacts on disk — 0.4 Benchmarks and Optimization.** Design safe collection of obsolete content-addressed native modules, Wasm versions, source captures and snapshots. The16 loaded-runtime bound does not bound accumulated disk bytes. Retain active/current/previous published images and assets needed by old browser pages or live requests; do not delete pending builds, failure logs, receipts or historical results. Measure storage/admission behavior over long watch sessions, and keep candidate publication atomic. Coordinate B333/B120; this is not permission to delete existing archives.
+
+- [ ] **B340 — Extend resident compiler reuse only where measured — 0.4 Benchmarks and Optimization.** Profile the one-prefix copy-on-write service on representative applications and the full website: cold/warm/no-op/page/shared/multi-file batches, actual private/proportional memory and fork/write amplification. Evaluate bounded multiple-prefix or immutable parsed-module/token caches, ordinary Goose summary/package invalidation and additional includes/layout reuse. Internal parallelism/threading remains research: isolate mutable lowering and respect downstream goosew --jobs plus process scheduling. Preserve standalone byte/diagnostic parity, executable identity, source-generation validation and failure recovery. Qualify private IPC cancellation/deadlines and owner/process cleanup before broader production-tooling claims.
+
+- [ ] **B341 — Evaluate persistent modules for the minimal root profile — 0.4 Benchmarks and Optimization.** Measure whether the existing fast single-root native replacement meaningfully benefits from the B333 page-module host or a common module adapter. Keep one public workflow and canonical authoring; avoid introducing a second project configuration. Preserve minimal-profile state/HMR semantics (B120/B292), failed-build retention and matched browser state/Wasm. Generic async page ABI, live task leases and stream disposal belong to B004/B020; the synchronous ABI2 page module must not be described as supporting them.
+
+B004 December18 synchronous text-helper increment complete: permit defined async signal calls
+with nonempty constant-only arguments using the existing one-shot ready/refresh
+machinery. Verify early dispatch, unrelated source retention, explicit same-input
+refresh and completed no-refetch restoration in native/Wasm; no new authoring
+API, resource wrapper or general async-parameter suspension is introduced.
+
+B004 December18 fixed-argument increment complete: defined async signal calls can
+use nonempty constant inputs without an artificial tracked source. Existing
+owned one-shot readiness, read-only async fields, unrelated source retention,
+explicit same-input refresh and completed no-refetch restoration are preserved.
+Source examples/async_constants has the real Component/Functions/capability files;
+four native/Wasm parity assertions and four Chromium/Firefox observations pass.
+The source-backed Learn/Reference/catalog preview begins with a build-time native
+snapshot and uses the controlled backend on client refresh; no per-request SSR,
+general function-parameter suspension or full B004 completion is claimed. Build
+and reports: scripts/build-async-constants.py, tests/async_constants_browser.mjs,
+build/async-constants. The historical negative test now checks a wrong typed
+constant argument instead of rejecting all fixed inputs. Full suite deferred.
+
+B312 December18 component-outline increment complete: the native compiler now
+advertises standard textDocument/documentSymbol and returns flat Function
+SymbolInformation for components declared in the open document. Reuses compiler
+AST/provenance and definition-location UTF-16 conversion; excludes imported
+symbols from local outlines, updates unsaved overlays and returns empty on
+failed analysis or close. No editor-side parser, framework output build or
+consumer runtime dependency is added. Five real stdio checks pass in
+tests/lsp_symbols.py (build/lsp-symbols), with existing query-failure and LSP
+regression checks retained. Nested local/record/general Goose/workspace symbols,
+async project context, references/rename and semantic tokens remain pending.
+
+B312 editor integration also adds a thin DocumentSymbolProvider mapping to VS Code
+SymbolInformation (no parser). Private VSIX0.0.9 is packaged with the runtime
+adapter. Seven real-native-backed editor adapter checks pass, alongside14 native
+LSP regressions,3 query-failure guards and5 outline checks. Current documentation
+and curated editor-navigation feature include component outlines; no automatic
+user-editor installation or marketplace publication occurred.
+
+- [x] **B342 — Complete the installed compiler runtime source closure — complete December18.** Installed compiler profiles must receive their generated Goose task/frame/value/component/output dependencies and matching browser task/clock bridges, not only the synchronous text runtime. Validate a relocated SDK outside the checkout with ordinary C tools and no consumer Python/Node, then execute native and Wasm generated async code. Keep the selected bounded profiles and server/browser capability limits explicit; this does not complete normal-app async scaffolding or host integration. Related B004/B020/B082/B324. Found while qualifying B312/B328 in the installed bundle.
+
+B342 completion evidence: the bundle now ships packages/runtime (task/frame/value/
+component/output/stream/collection sources) and the matching task-bridge.js and
+stream-clock.js. A248file SDK manifest was verified after relocation under/tmp;
+the compiler emitted and built a real constant-argument async owner with no
+checkout imports and no Python/Node in consumer PATH. Native and Wasm execution
+agree, including source update retention. Tests/installed_async_runtime.py +.mjs;
+report build/core-dec18/runtime-proof-final/report.json. Normal-app async
+scaffolding/hosting remains separate B004/B082 work, not silently completed.
+
+B012 December18 async focus/blur increment in progress: reuse existing no-payload
+handlers and owner event staging, including the same component-generation bridge
+used by clicks. Keep keyed/collection restrictions and typed event-object limits.
+Verify real native/Wasm/browser focus, blur and unrelated pending async work;
+add a focused source example and document the qualified scope.
+
+B012/B002 December18 bounded async focus increment complete: no-argument focus/
+blur handlers reuse compiler events and generic generation-checked click
+dispatch. Keyed/collection and typed focus payload restrictions remain. Tests
+found and fixed a general single-owner flush problem: unrelated local writes
+could retire pending work or lose a local reversion. A conservative transitive
+async-input mask plus desired queued-value comparison preserves the request;
+changed dependent inputs retain cancellation/stale-result rejection. Six native/
+Wasm checks and four Chromium/Firefox observations pass, including an input
+through a memo and later local writes during replacement. Existing refresh
+native/Wasm/host and synchronous-focus checks pass. Sources examples/async_focus
+reuse async_constants Functions/capability files; Learn/Reference/catalog and
+build-time native preview are updated. Evidence build/async-focus. Broader B002/
+B012 scheduling/forms remain partial; no general dynamic tracking or typed focus
+object API is claimed. Deeper nested/lifecycle hardening stays follow-up work.
+
+B312 December18 document-formatting increment complete: expose the existing verified GSX
+formatter via standard textDocument/formatting in the native compiler LSP. Reuse
+structural formatting and private worker isolation; return whole-document edits
+with exact UTF-16 end positions, without file writes/model builds. Keep VS Code's
+one existing CLI-backed formatting provider; other LSP clients can request the
+same engine directly. Qualify options, idempotence and failed-request recovery.
+
+Eight actual framed-protocol formatting checks pass in the checkout and through
+an installed SDK: exact CLI output, unsaved buffers, UTF-16/CRLF ranges, options,
+idempotence, failure/repair and no disk/model writes. Existing14 LSP,3 query
+failure,5 outline and7 thin editor checks pass. The compiler-owned protocol
+invokes the SDK peer gsxfmt in its isolated native worker; this avoids a duplicate
+formatter or compiler-package-root refactor. Only native exec/pipe mechanics are
+C. The VS Code adapter retains one formatter provider. Evidence build/lsp-formatting
+and build/core-dec18/lsp-formatting-final; broader B312 remains partial.
+
+B335 additional observed follow-up: contributor bootstrap input directories are
+conservative: changing LSP C/Goose source also rebuilds gsxfmt even though it does
+not import the LSP. Evaluate exact tool source/native dependency manifests before
+narrowing these hashes; keep fail-closed tool identity and installed byte parity.
+
+B004 December18 synchronous text-helper increment complete: synchronous defined helpers may
+return existing bounded owned text, including literal/parameter/conditional
+results and helper composition. Async arguments still wait before invocation;
+no transparent suspension inside synchronous functions or async-parameter
+specialization (B261) is introduced. Reuse the existing owned text/frame runtime
+and exact generated result transfer. Both Goose directories were consulted;
+this is compiler type/emission policy, not a new string library. No community
+dependency or migration is needed.
+
+B004 text-helper evidence: examples/async_helpers exercises a synchronous text
+helper called with a defined async text-producing argument, nested pure helper
+composition and a derived text signal. Three native/Wasm checks pass, including
+owned result independence and UTF-8 bytes, with three typing/barrier rejections
+and four Chromium/Firefox observations. No task/string runtime or browser app
+model is duplicated. The source-backed three-file Learn/Reference preview and
+Features entry are generated from the real sources; publication on5575 passed exact Wasm/doc bytes and both browsers. The preview starts from a build-time native snapshot; no
+per-request asyncSSR or canonical v2 receipt is claimed. General loops/recovery,
+synchronous record results and B261 remain pending.
+
+Installed text-helper qualification also passes in a248file SDK relocated under
+/tmp, with consumer PATH excluding Python/Node. Native and executed Wasm stdout
+match the real example conformance. Evidence build/core-dec18/installed-text-helpers.
+The prior missing test-host OS import attempt is retained; no filesystem API or
+WASI compatibility is claimed by the explicit unused import stubs.
+
+B004 December18 ordered synchronous helper-local increment complete: allow pure local let
+bindings before a synchronous helper's single final return. Reuse the async
+profile expression/type checker, keep explicit native local values rather than
+substituting expressions repeatedly, retain async argument readiness barriers
+and diagnose await/control flow/duplicate locals. Both Goose directory reviews
+above apply: this is existing compiler lowering, with no additional library.
+
+Helper-local proof: text fallback/selection locals and nested helper returns pass
+three actual native/Wasm conformance checks; the real scalar native probe checks
+ordered initializer dependencies and repeated local reads. Five typing/await/
+duplicate/barrier diagnostics pass. Explicit generated locals preserve one
+initializer evaluation per invocation without expression substitution. Existing
+bounded limits remain; general synchronous statement control flow is not added.
+Source/fences updated under the existing three-file text-helper example. Four real browser observations and a relocated SDK native/Wasm refresh pass
+after this source change. Live5575 exact Wasm, Learn/Reference and both browsers
+also pass; evidence build/async-helpers and build/core-dec18/installed-helper-locals.
+
+B012 December18 typed async keyboard increment complete: allow existing
+onKeyDown/event.key on static async-view text controls, reuse bounded event_text
+and owner scheduling, and emit one generation identity when input/key handlers
+share a control. Preserve browser defaults; no key prevention/modifier/IME API
+or keyed/collection support is added. Existing typed-event/compiler machinery
+is the reuse recommendation after both Goose-directory reviews; no separate
+UI runtime or third-party library is required for this lowering change.
+
+Keyboard evidence: three native/Wasm conformance checks and four real Chromium/
+Firefox observations pass. Combined input/key handlers produce one identity and
+retain an existing input request while an unrelated key changes. Existing
+synchronous key tests and async select native/Wasm parity pass. A248file SDK
+relocated under/tmp compiles/executes the actual keyboard conformance as native
+and Wasm with no consumer Python/Node. Evidence build/async-keyboard and
+build/core-dec18/installed-async-keyboard. Learn/Reference/catalog and Features
+are updated; live263route publication passed exact Wasm/doc bytes and both browsers. General typed events,
+modifiers/prevention/IME, keyed/collection handling and full B012 remain pending.
+
+B246 follow-up while compiler work is fresh: profile owned256-byte text values
+passed/returned through synchronous helper locals, nested helpers and generated
+async result transfer. Check optimized generated C for retained copies/temporary
+zeroing and the per-program payload copy after a pure helper. Keep pointer-free
+ownership/readiness; do not introduce borrowed values across a task boundary.
+
+B082 local download follow-up: the current website-owned SDK download handler
+serves one generated current-version archive/checksum allowlist. Older installed
+project-pinned SDKs remain usable, but older remote URLs are not served by this
+local handler after its active version changes, even if archive bytes remain on
+disk. Public hosting/version retention and multi-version download manifests must
+be qualified before advertising remotely reinstallable historical releases.
+B336 watch metadata follow-up: the owned native watcher should publish its
+current observed server PID/SHA/revision automatically after replacement; manual
+server.json snapshots can become stale and must not authorize killing a PID.
+
+B012 December18 async form-submit increment complete: support existing no-argument
+onSubmit handlers and native required validation in static async components,
+keeping the async serialization/owner profile and ordinary scoped event dispatch.
+An explicit submitted source starts the async read; typing alone need not fetch.
+No form serialization, domain validation, server mutation API or new syntax is
+introduced. Reuse existing form/event/property bridges after the Goose-directory
+review; do not add a separate browser form-state library/application model.
+
+Async form evidence: three native/Wasm conformance checks, four real Chromium/
+Firefox observations, and the existing synchronous forms native/Wasm checks
+pass. Empty required input blocks native submit; editing doesn't fetch; button
+and Enter each submit once without navigation. A relocated248file SDK compiles
+and executes the exact authored conformance under native and Wasm without
+consumer Python/Node. The live264route website passed exact Wasm, source-backed
+Learn/Reference pages and both browsers. Evidence build/async-submit and
+build/core-dec18/installed-async-submit. No form serialization, files, domain/
+server validation, reset synchronization or mutation API is added; B012 stays
+partial. The submit adapter reuses normal component-event dispatch.
+
+B331/B045 follow-up from current watch review: website/generate.py advances its
+observed snapshot after a failed refresh. A later unrelated edit therefore no
+longer includes the rejected broad package/example change in refresh(changed).
+Keep a separate last-successfully-published baseline or sticky preparation debt;
+clear broad-input debt only after an explicit validated preparation boundary,
+not an unrelated Markdown edit. Evaluate a source-generation preparation marker
+with before/after source checks so complete prerequisite builds can intentionally
+unblock a running producer. Preserve retry suppression, source-generation
+transaction checks and last-good serving. This is queued workflow/freshness
+work, not a claim of a reproduced corrupted publication; this batch explicitly
+built/verified demo assets before export and checked live exact bytes.
+
+B004 December18 synchronous helper branching increment complete: if/else,
+branch-local pure let bindings and typed returns on every path. Reuse the shared
+expression/type/cycle checker, keep copied lexical scopes and separate lowered
+statement nodes, and emit ordinary native Goose control flow. Async argument
+barriers remain before the call. No loops, mutation, effects or synchronous-body
+suspension is added. Existing Goose-directory compiler/runtime reuse assessment
+applies; this adds no dependency or alternate execution runtime.
+
+Helper-branch proof: three actual native/Wasm text/owned-state checks, four real
+Chromium/Firefox observations, native scalar early/fallthrough returns, eight
+argument/type/scope/return/await diagnostics and six existing call-cycle/DAG
+checks pass. Authored AST nodes remain unchanged; lowered statement nodes carry
+the checked expressions and private lexical scopes. The existing text-helper
+example/fences are synchronized; installed SDK and live publication refresh pass. Broader B004 remains partial.
+
+Helper-branch installed/live qualification passed:248file SDK relocated under/tmp,
+actual example native/Wasm stdout, both browsers/live exact Wasm/docs, and the
+local one-line installer followed by pinned scaffold/check/build/export. Latest
+local SDK0.1.0-dev.1567478b54b5; evidence build/core-dec18/download-branches.json.
+
+B084 December18 async source-location increment complete: use trusted async AST expression,
+argument and return positions for errors, rather than always the function header.
+Reuse existing source snapshots/codepoint columns/excerpt JSON; retain honest
+fallbacks for missing paths/graph checks and existing default-profile source attribution and null fallbacks. Verify Unicode and multi-file functions/capability inputs. No new
+parser, diagnostics schema, error codes or native application build is needed.
+Both directory reviews above favor the compiler's own AST/provenance over an
+external language-analysis implementation.
+
+B084 location evidence: seven actual CLI rejection/repair cases pass, with UTF-8
+non-BMP prefixes and originating function-file excerpts. Parser expressions now
+retain real token positions before diagnostics consume them. Existing default
+diagnostics/context/hints,14 LSP,5 outlines,8 formatting,8 helper negatives/native
+branch cases and6 cycle/DAG checks pass. The source-backed invalid/correct pair
+and compiler Reference section are added; website preparation runs its focused
+proof. No application C/Wasm build is required to report the error. Installed SDK and live code-only publication refresh pass. Broader B084/LSP
+context/recovery remain partial.
+
+B084 publication: seven cases pass against the packaged native compiler; the
+relocated SDK still executes actual helper native/Wasm conformance, eight LSP
+formatting checks and twelve resident-service parity/recovery requests pass.
+The native website serves the exact two invalid/correct files with working file
+selection and no preview claim (four Chromium/Firefox observations). SDK download
+hashes and literal installer ->pinned scaffold/check/build/export pass. Evidence
+build/async-diagnostic-locations, build/core-dec18/installed-diagnostic-locations,
+installed-diagnostic-runtime, resident-diag and download-diagnostics.json.
+A public test-file relative link failed the first website build; it was replaced
+with the actual checked example URL. Last-good serving was retained and final
+publication passed. Latest local SDK0.1.0-dev.99e70c7c8aaf; no public release.
+
+B084 December18 named type/arity diagnostics increment complete: retain existing diagnostic
+message prefixes while naming the called function, public argument number,
+expected/actual author-facing types and expected/actual arity. Return mismatches
+also name the function and its types. Keep record names authored (not generated
+Record_ identifiers), source locations/schema/codes and private-context argument
+rules unchanged. Reuse the same typed AST/source snapshots; no new analysis
+library or auto-repair syntax.
+
+Named diagnostic proof: nine actual CLI cases pass in checkout and packaged SDK,
+including expected bool/actual i64, return types, authored nominal record names
+and function arity. No application native/Wasm compilation is required to
+produce the error; no new protocol/error code is introduced. Reference prose
+and the existing checked example explain the repair. SDK publication refresh
+is pending; source-readiness footprint audit also found only the existing682KB
+logo PNG above512KiB among2387Git candidates, with generated outputs ignored.
+Evidence build/async-diagnostic-locations/type-details.log,
+build/core-dec18/installed-type-details and source-footprint.json.
+
+B301 December18 authorized implementation: reuse pinned Apache-2.0 goose-watch
+WatchSet with explicit recursive/dependency directories,25ms quiet window and
+no maximum batching delay. Serialize builds; retain last-good publication and
+queue edits during a build. Native coordinator handles events directly; website
+producer shares the same native notification capability via an owned pipe.
+Periodic recovery/content checks and polling fallback remain. One documented
+capacity-only vendor patch raises256 to1024directories; record a future upstream
+configurable-capacity contribution, without external publication authorization.
+B302 process migration stays deferred. See native-project-watch.md for scope.
+
+B018 December18 discussion: evaluate a single Wasm bundle containing a group of
+related routes before dynamic shared-Wasm linking. Compare per-page, route-group
+and whole-app initial download, actual cross-page cache reuse, compressed total
+bytes, instantiation/memory and build/invalidation cost. Keep page state/schema
+and host capabilities distinct; unrelated pages must not require all app code.
+This is discussion/measurement scope, not authorization to implement grouping.
+B337 remains queued: static HTML literals and captured Source data are currently
+embedded in generated server Goose/native constants; local or adapter-bundled
+immutable resources need not imply remote requests during SSR.
+
+B018/B114 December18 discussion follow-up: separate multi-route static linking
+into one Wasm module from deferred shared-runtime dynamic linking. Current Goose
+Wasm modules do not expose a coordinated data-stack/runtime memory ABI; this is
+a toolchain constraint, not a universal Wasm prohibition. For route grouping,
+reuse compiler dependency provenance to compare post-pruning overlap, actual
+compressed union size, navigation locality, instantiation cost and cache/change
+frequency. Avoid automatically grouping every page through a common runtime.
+References: [Chrome/Next.js/Gatsby granular chunking study](https://web.dev/articles/granular-chunking-nextjs),
+[Webpack splitting constraints](https://webpack.js.org/plugins/split-chunks-plugin/),
+[Rollup minimum-chunk merging](https://rollupjs.org/configuration-options/#output-experimentalminchunksize).
+These JavaScript results guide a Wasm experiment, not a claim of equal behavior.
+
+Precompression should first compare cached whole-response gzip/br variants and
+compressed embedded storage versus direct HTTP passthrough. Fragment composition
+is distinct: gzip permits complete concatenated members; nonfinal DEFLATE blocks
+need controlled state/alignment/finalization; Brotli RFC7932 sections11.2–11.3
+describe specially encoded byte-aligned self-contained parts, not concatenation
+of arbitrary complete .br files. Padding HTML with spaces does not repair a
+compressed stream, and whitespace can change text/pre/textarea rendering.
+Require exact decoded bytes and actual browser/proxy tests, and measure size
+loss from dictionary resets/member overhead. Keep existing B114/B337 scope.
+Both Goose directories were consulted; kaitk/goose-compress exposes an encoder/
+write/flush/finish API with native C helpers, gzip/zlib/raw/zstd but no Brotli
+encoder or decoder. Its stated per-encoder fixed storage is about470KB, so
+review memory/admission and pinned compiler compatibility before adoption.
+Reuse/adapt an established encoder if suitable; do not design a compression
+codec here. This is a research candidate, not a dependency migration.
+
+B018/B019/B021/B035 December18 clarification: current supported state resumption
+preserves server DOM and avoids replaying initial render/data-fetch work, but
+the default route loader fetches/instantiates Wasm eagerly. Qwik-style deferred
+code download and independent island activation were deliberately deferred.
+Fine-grained signal updates are independent from code-delivery boundaries.
+Evaluate whole-page intent activation before island/shared-library machinery,
+including keyboard/touch/form intent capture and first-action latency; this is
+recorded direction, not implementation authorization from a clarification.
+See browser-wasm-delivery.md for current behavior and upstream references.
+
+B045/B020 December18 static-subtree requirement: propagate compile-time static
+children through static parent components and serialize the maximal safe
+subtree once, appending its bytes rather than walking an object graph. Existing
+default literal coalescing already spans nested component boundaries; actual
+three-level probe emits the entire HTML in one append and passes native output
+(build/static-subtree-review/report.json). The separate streaming profile still
+creates per-element regions; coalescing those into bounded trusted static
+fragments is pending optimization, preserving escaping, dynamic/async slots,
+ordering and backpressure. Runtime input-dependent caching is B034/B114, not
+this compile-time optimization. No streaming renderer change made by this review.
+
+B114 December18 clarification — embedded precompressed static segments: the
+requested compiler optimization is to serialize proven static HTML runs at build
+time, compress them then and store the compressed bytes as constants in the
+server executable. Prefer direct transmission of those stored bytes under a
+compatible negotiated Content-Encoding, not decompressing and recompressing
+every response. This is independent of external resource placement (B337) and
+runtime output caching keyed by inputs (B034/B114). Current literal coalescing
+is implemented; compressed embedded constants are not.
+
+Evaluate an encoded-fragment writer that composes precompressed static pieces
+with runtime-encoded dynamic values, slot IDs, placeholders and later async
+patches in one valid decoded HTML order. Streamed holes are real placeholder
+markup, not gaps in the compressed byte stream; later patches are additional
+encoded body bytes. Never mix raw HTML between compressed segments under a
+single gzip/br Content-Encoding or confuse HTTP chunks with codec boundaries.
+Keep packet/backpressure bounds and early-flush behavior, exact decoded bytes,
+and browser/proxy correctness. Decide identity-client handling: keep raw variants
+or decode cached compressed bytes; account for encoder/decoder footprint and
+CPU, gzip/br variant storage, binary size and lost cross-fragment compression.
+Use existing encoder libraries for feasibility; do not implement a new codec.
+This remains research, not authorization to implement compression now.
+
+- [ ] **B343 — Review upstream issues and retire local workarounds — U001 contribution in progress; broader review remains later.** Maintain the contributor ledger [upstream issues and adaptations](upstream-followups.md) with exact dependency owner/version/platform, small reproduction, expected/observed behavior, evidence, local patch, proposed upstream fix and removal gate. Distinguish native Goose from Goose-to-Wasm and community packages, intentional limits from defects, and experimental probes from shipped fixes. Initial entries cover retained unused stdlib tables in direct Wasm, goose-watch directory capacity and native runtime/fault-handler composition constraints. Review at release/optimization milestones, prepare minimal handoffs or patches, and remove compensations after qualifying upstream releases. External submission is not authorized by recording the item. Keep framework-specific features and replaceable extension packages separate from dependency workarounds.
+
+- [ ] **B344 — Evaluate source-built patched upstream toolchains — deferred later, conditional on actual dependency pain.** If fixes are blocking or workarounds accumulate, evaluate pinned native Goose/Goose-to-Wasm source checkouts plus a small versioned patch series, locally built and qualified before SDK distribution. Record source commits, ordered patch hashes/licenses/origins, bootstrap/build flags/dependencies, output identities, affected regressions and rollback; fail on patch drift. Keep separate queues for each compiler and retire patches as upstream releases adopt them. Build tooling belongs in the contributor/Pixi environment; app developers should continue receiving qualified matched binaries without new source-build prerequisites. Preserve SDK/workspace pins and installed consumer behavior. Prefer upstreamable changes over a permanent broad fork. No current binary-download flow change, upstream compiler rebuild, publication or broad patch implementation is authorized now. See [ledger and direction](upstream-followups.md).
+
+B029 December18 baseline evidence: pinned direct-Wasm compiler -O2 yields16915B
+for a forced empty GSX client,21156B for a minimal counter and97999B for the
+current constant-argument async example. All13Goose/Gandr +6localGo modules
+execute successfully. Empty/static pages ordinarily omit Wasm. A11136B exact
+stdlib float parsing table remains even after an unused std import; removing
+only unused std imports in private empty-client copies yields5017B. This is
+confirmed dead-data retention, not intrinsic runtime/GC cost or a production
+fix. Track pure-constant reachability with B343/U001 before altering toolchains;
+preserve side-effecting initializers and float parser behavior. Raw/gzip/Brotli,
+section/data hashes, JS closure and localGo1.22.2 comparisons are recorded under
+build/client-baseline-dec18. Research/compression references are in the linked
+measurement and B114 design notes. No full suite or timing matrix rerun.
+
+B114 research references now collected in [embedded compressed segment precedents](precompressed-static-segments.md): Rust precompressed assets embedded in executable constants (rust-embed-for-web, memory-serve, include_compressed), and Varnish ESI's actual compressed-fragment delivery/source. Laravel Blade caches PHP templates; inspected Leptos/Askama/Maud rendering documentation does not establish the exact compiler optimization. Reuse these architectural precedents, without adding a Rust/proxy dependency or claiming novelty. No compression implementation or external contribution performed.
+
+B029/B343 baseline and native audit are summarized in [client Wasm baseline](client-wasm-baseline.md). Current upstream docs explicitly describe Goose's own reachable-specialization pruning and constant/branch folding before C emission; its C compiler also optimizes afterward. Pinned native audit confirms an unused function absent from generated C and the full float table absent from the optimized executable despite its static declaration in C. Keep the observed direct-Wasm dead-data issue distinct from the native backend. Nineteen actual Wasm executions pass; no production compiler or toolchain patch applied.
+
+B343/U001 classification December18: track retained unreachable pure stdlib
+constants as a **likely compiler defect**, not merely a potential optimization.
+Retention is reproduced in the pinned Goose-to-Wasm direct backend; native
+Goose's optimized C-backed executable does not retain the complete table in
+the same test. Upstream confirmation/fix remains pending. No external issue/PR
+submitted; preserve precise ownership and the existing reproduction/evidence.
+
+December18 B226/B120 CSS hot-swap correction: moving an already-loaded link
+with replaceWith retriggered its load handler repeatedly in Chromium, causing
+continuous requests and unstyled frames. The replacement now loads beside the
+old link, clears its handlers, then removes only the old link. Stylesheet order
+and live DOM/state are preserved. Focused `node tests/dev_css_swap.mjs` verifies
+three revisions in Chromium and Firefox: exactly three requests, one stylesheet
+and zero unstyled animation frames. Evidence: build/css-flicker/report.json;
+tested script published to the existing dev host asset without relinking it.
+
+December18 B343/U001 qualification after the authorized toolchain upgrade:
+native Goose v2026.6 (runtime7dae532b125a) and Goose-to-Wasm v2026.6-10 replace
+the active v2026.5/v2026.5-2 pins; both release archives match published SHA-256
+digests, and old installations/evidence remain intact. The defect persists:
+unused std retains11704data bytes including the exact11136-byte float table.
+Native optimized output still excludes that complete table. All13controlled
+Goose/Gandr modules execute with current native images; installed async runtime,
+resident compilation (12requests), LSP formatting (8checks), community primitives,
+typed query codecs, doctor, and installed native watch (18observations across
+Chromium/Firefox) pass. Matching upstream JS runtime sources are pinned by
+release/commit/hash with their license. No upstream issue/PR or patches sent.
+B029 follow-up: same generated async sources produce114213B vs97999B previously
+(+16214B; code payload +16221B, identical data/function count); investigate
+upstream code generation before interpreting this as framework runtime growth.
+Evidence: build/toolchain-upgrade-dec18; historical baseline unchanged.
+
+December18 B343/U001 authorization: the user requests an isolated upstream source checkout, a tested fix for unused constant-data retention and a pull request. Target Goose-to-Wasm, the actual affected direct-Wasm backend; keep native Goose and the running qualified SDK unchanged while developing the fix. Broad patched-toolchain distribution under B344 remains a separate decision.
+
+
+December18 research-placement direction: standalone upstream checkouts and
+size-comparison projects now live under `/home/toby/dev/gandr-research`, outside
+the framework checkout. U001 contribution source is `goose-to-wasm/`; B029 probe
+scripts, fixtures, before/after evidence and TinyGo tools are in `wasm-size/`.
+Original evidence paths resolve through `relocation.json`; historical contents
+and `results/` are unchanged. Keep future exploratory projects outside Gandr.
+
+B029 December18 TinyGo comparison completed outside Gandr: TinyGo0.45.0 +
+Go1.27.5; nine browser Wasm probes compiled/executed with matching runtime shims.
+Empty TinyGo24094B (normal scheduler) /9920B (scheduler disabled), stripped
+standard Go1855822B. Raw/compressed bytes, JS costs and capability caveats are
+in [client Wasm baseline](client-wasm-baseline.md); exact reports remain under
+`/home/toby/dev/gandr-research/wasm-size/tinygo`. No timing score or installed
+SDK change. B029's broader optimization scope remains pending.
+
+
+December19 B144/B254/B255 pickup: the user authorizes a fresh expanded browser
+benchmark comparison while away, finishing the separate fork integration and
+retaining compact publication JSON in Gandr. Prepare the prior ten-entry group
+(Gandr, Solid, Leptos, React, Vue, Svelte, Vanilla JS, Vue Vapor, Dioxus, Marko);
+clarification offered for whether “all” means every upstream keyed entry. Run
+correctness before timing, use exact tool/build provenance and keep full
+archives in `/home/toby/dev/gandr-benchmarks/js-framework-benchmark`. Do not
+choose the website subset or publish an upstream PR without completing its
+build requirements/account access. This supersedes B144's machine-availability
+deferral for this requested run. Ecosystem directories rechecked; reuse the
+upstream benchmark/entries and the existing adapter rather than a new runner.
+
+December19 scope confirmed: run the ten planned entries, not every upstream
+keyed entry. Benchmark projects must each have their own GitHub fork, separate
+from Gandr; local clone/provenance already preserved, hosted fork pending the
+user's GitHub browser authorization. Current compiler build and Gandr keyed
+smoke pass; expanded reference builds complete. Full ten-entry correctness
+preflight is in progress before timing.
+
+December19 benchmark contribution steering: actual benchmark PRs that include
+Gandr are deferred until Gandr is live. Keep all suite source/adapters/builds
+in their independent forks; published Gandr data should cite exact fork commits
+and run manifests once GitHub publishing is configured. B254 remains pending;
+this run's scope is local integration, correctness, expanded timings and compact
+results storage. B252 review reaffirms Proa streaming/SSR first and full-stack
+TodoMVC second; TechEmpower's currently archived upstream lowers its PR priority.
+
+
+December19 browser refresh complete: run20261219T210807Z-fa5f207d independently
+validates90cells,1450samples,311artifact hashes and93source hashes. Focused
+benchmark publication checks pass. Compact export has92JSONfiles/308753bytes;
+no traces, binaries, toolchains or runner code are imported into Gandr. Full
+failed/successful attempts remain separate externally. The same compact bytes
+are mirrored under the independent fork's gandr/published directory for future
+GitHub references. B255's primary table selection is pending, not silently changed.
+
+B253 explicitly authorized next after this export: separate pinned Proa checkout,
+native HTTP/supported SSR first, then assess streaming against actual current
+B020 capabilities. Follow workload/parity contracts and distinguish selected
+local comparisons from full official publication campaigns. No cloud spending,
+deployment or actual benchmark upstream PR is part of this pickup.
+
+
+December19 B253/B255 concrete increment: selected Proa cards SSR+HTTP comparison
+completed with Gandr, current Go1.27.5 html/template and React (Bun renderer,
+Node HTTP). Three SSR process rotations and18 HTTP phases pass; exact retained
+source/artifact checks pass. Compact paired publication20261219T225134Z-e23fcca6
+(148,177bytes / six JSON files) is live at `/benchmarks#server-rendering`, with
+runtime versions, raw downloads, local hydration normalization and transport
+limits disclosed. Broader streaming/database/full-app comparisons and hosted
+forks/PRs remain pending; B253/B255 are not fully closed. B023's existing
+keep-alive work is now supported by measured transport evidence: the current
+Gandr server closes each response and has higher fixed-rate median latency
+than both references despite higher local capacity. Do not change the production
+HTTP scope merely to improve this benchmark.
+
+December19 B144/B255 publication follow-up supersedes the earlier pending
+selection note: the user requested updating the website; the full validated
+ten-entry browser run20261219T210807Z-fa5f207d now supplies the primary table.
+All ranks/relative slowdowns use that single cohort. No timing matrix cells
+were merged across runs. Compact/publication tests and Chromium/Firefox live
+matrix/evidence checks pass; full suites/extra workloads were not run.
+
+
+- [ ] **B345 — Type generated conditional dependency masks as unsigned values.** Nested conditional derived signals can emit an i64-valued branch mask used with `dirty:u64`, which Goosev2026.6 rejects with “operands of & have no common type.” Reproducer: a string source plus a derived string chosen through nested ternaries. Normalize generated branch/leaf mask types to u64 while preserving active-branch tracking and conservative async behavior. Add focused native/Wasm compile-and-update regression coverage with the installed toolchains; refresh the consumer compiler distribution when qualified. December19 benchmark-selector dogfooding exposed this in `packages/compiler/lower.goose::dependency_mask`/conditional emission and the settle mask use in `emit.goose`. The website uses the supported controlled-select event to stage its reference and all comparison labels in one atomic batch; no compiler/toolchain patch was applied during the presentation change.

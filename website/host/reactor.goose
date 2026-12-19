@@ -1,3 +1,4 @@
+import module_loader from "../../packages/server/development/modules";
 import application_dev from "../../packages/server/development";
 import example_sources from "../../build/site-examples/source-map";
 import text from "../../packages/runtime/tasks/third_party/goose_text";
@@ -426,7 +427,7 @@ fn main() {
         let id = r_id();
         data.clear();
         r_data(data);
-        if event == 1 { request(id, port as i32, data); }
+        if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(id, port as i32, data); }
         else if event == 2 { complete(id, r_token(), r_status(), data); }
         else if event == 5 { compiled_stream_server::writable(id); loading_stream_server::writable(id); sdk_downloads::writable(id); }
         else if event == 3 {
@@ -486,5 +487,5 @@ fn main() {
     }
     auth_http::shutdown();
     database_model_support::shutdown();
-    assert(r_finish() == 0);
+    page_routes::shutdown(); assert(r_finish() == 0);
 }

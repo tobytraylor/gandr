@@ -6,8 +6,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/effect-cleanup"
-WASM_TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
-NATIVE_STDLIB = ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"
+WASM_TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
+NATIVE_STDLIB = ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"
 FIXTURE = '''import std;
 import os;
 import effect_cleanup_model;

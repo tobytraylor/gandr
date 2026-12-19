@@ -17,7 +17,7 @@ import async_tasks from "__TASKS__";
 fn main(){var m=timing_model_tasks::begin_arguments(2,[1,1,1]);assert(async_tasks::deadline(m.scope)==__TIMEOUT__);timing_model_tasks::advance(m,__BEFORE__);assert(m.outcome.status==async_tasks::PENDING);timing_model_tasks::advance(m,__TIMEOUT__);assert(m.outcome.status==async_tasks::TIMED_OUT);print("PASS exact configured task deadline");}
 '''.replace('__TASKS__',str(ROOT/'packages/runtime/tasks')).replace('__TIMEOUT__',str(timeout)).replace('__BEFORE__',str(timeout-1))
  (p/'probe.goose').write_text(code);subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(p/'probe'),str(p/'probe.goose')],cwd=ROOT,check=True);run=subprocess.run([str(p/'probe')],capture_output=True,text=True);assert run.returncode==0,run.stderr;(p/'native.txt').write_text(run.stdout)
- tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(p/'probe.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(p/'probe.wasm')],cwd=ROOT,check=True)
+ tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(p/'probe.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(p/'probe.wasm')],cwd=ROOT,check=True)
 assert schemas['default']==schemas['explicit-default'] and schemas['default']!=schemas['slow'];checks.append('non-default policy changes resumable schema; explicit default preserves it')
 for name,flags in [('zero',['0']),('negative',['-1']),('too-large',['60001']),('text',['slow']),('missing',[]),('duplicate',['1000','--async-timeout-ms','15000'])]:
  r,p=compile(name,['--async-timeout-ms']+flags);assert r.returncode!=0 and '--async-timeout-ms' in r.stderr;checks.append('reject '+name)

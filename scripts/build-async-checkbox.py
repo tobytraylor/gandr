@@ -5,7 +5,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/async_checkbox'
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 OUT.mkdir(parents=True,exist_ok=True)
 subprocess.run([str(ROOT/'scripts/gsxc'),'examples/async_checkbox/Component.gsx','--async-view','--functions','examples/async_checkbox/Functions.gsx','--support','examples/async_checkbox/capabilities.goose','--support-namespace','async_checkbox_support','--namespace','async_checkbox_model','--out',str(OUT)],cwd=ROOT,check=True)
 (OUT/'conformance.goose').write_bytes((ROOT/'examples/async_checkbox/conformance.goose').read_bytes())

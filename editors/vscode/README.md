@@ -1,6 +1,6 @@
 # Gandr (GSX) for VS Code
 
-The private extension provides TextMate highlighting for `.gsx`, `.goose` and Goose/GSX Markdown fences, plus **Format Document** for GSX through the Goose-written `gsxfmt` tool. It uses your theme's normal scopes for declarations, types, signals, comments, strings, tags and expressions. A thin client connects to the compiler-owned language server for diagnostics and the bounded synchronous GSX completion/hover/definition profile. Completion is component-name completion after `<`; hover and definition use exact compiler AST component declarations/tags, including imported unsaved overlays. References, rename, general symbols, semantic tokens and async project context remain unsupported.
+The private extension provides TextMate highlighting for `.gsx`, `.goose` and Goose/GSX Markdown fences, plus **Format Document** for GSX through the Goose-written `gsxfmt` tool. It uses your theme's normal scopes for declarations, types, signals, comments, strings, tags and expressions. A thin client connects to the compiler-owned language server for diagnostics and the bounded synchronous GSX completion/hover/definition/component-outline profile. Completion is component-name completion after `<`; hover and definition use exact compiler AST component declarations/tags, including imported unsaved overlays. References, rename, workspace/general declaration symbols, semantic tokens and async project context remain unsupported.
 
 ## Install
 
@@ -8,7 +8,7 @@ From the project root:
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension build/gandr-gsx-0.0.8.vsix
+code --install-extension build/gandr-gsx-0.0.9.vsix
 ```
 
 Alternatively use **Extensions → … → Install from VSIX…**. In a remote workspace, install in its remote extension host. After updating, use **Developer: Reload Window** if the existing host has not activated the new version. The language indicator should say **Gandr (GSX)** for `.gsx` files. This private extension is not published to the Marketplace.
@@ -68,7 +68,7 @@ an open consuming root. Diagnostics originating in an import identify that file;
 without a span in the edited root they appear as a document-level diagnostic.
 Async/capability profile context, incremental text edits, multi-error recovery,
 references, rename and semantic tokens are not advertised. The compiler
-endpoint supplies only the bounded completion, hover and definition behavior
+endpoint supplies only the bounded completion, hover, definition and document component outline behavior
 described above. Ordinary `.goose` analysis stays with upstream `goose lsp`.
 Workspace trust is required before launching executable code. The **Gandr
 language server** output channel records launch/protocol errors.

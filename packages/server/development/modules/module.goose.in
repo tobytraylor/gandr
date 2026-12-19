@@ -1,0 +1,65 @@
+// Generated proof adapter. The GSX model, task state and bytes live in this
+// module's Goose runtime. Only copied bytes/scalar IDs cross its C boundary.
+import std;
+import base64;
+import model from "./model";
+import async_tasks from "@TASKS@";
+namespace q = async_tasks;
+const IDENTITY = "@IDENTITY@";
+struct Job { id: i64 = 0, value: i64 = 0, phase: i32 = 0, delayed: bool = false, task: q::Task<i64> = q::Task<i64> {} }
+var jobs: Job[32] = [Job {}; 32];
+var scope = q::scope();
+var values = q::store(scope, 0 as i64);
+var buffer: u8[>..] = [];
+fn index(id: i64) -> i64 {
+    for job, i in jobs { if job.id == id && id > 0 { return i; } }
+    return -1;
+}
+export fn route_abi() -> i64 { return 1; }
+export fn route_schema() -> i64 { return @SCHEMA@; }
+export fn route_identity() -> const u8[:] { return IDENTITY; }
+export fn route_start(id: i64, value: i64, delayed: bool) -> bool {
+    if id <= 0 || index(id) >= 0 { return false; }
+    for i in 32 {
+        if jobs[i].id != 0 { continue; }
+        let task = q::start(scope, values, q::request(1, "", id));
+        if task.admission.kind != 0 { return false; }
+        let work, ok = q::take_work(scope);
+        assert(ok && q::same(work.ticket, task.ticket));
+        jobs[i] = Job { id: id, value: value, phase: 1, delayed: delayed, task: task };
+        if !delayed { assert(q::resolve(scope, values, task.ticket, value)); }
+        return true;
+    }
+    return false;
+}
+export fn route_phase(id: i64) -> i32 { let i = index(id); return if i < 0 { -1 } else { jobs[i].phase }; }
+export fn route_packet(id: i64) -> const u8[:] {
+    buffer.clear(); let i = index(id); if i < 0 || jobs[i].phase != 1 { return buffer; }
+    let job = jobs[i];
+    if job.delayed {
+        buffer.append("<!doctype html><p data-waiting=\""); buffer.append(IDENTITY); buffer.append("\">Waiting</p>\n");
+    } else {
+        let outcome = q::read(scope, values, job.task); assert(outcome.status == q::SUCCEEDED);
+        var state = model::initial(); state.v0 = outcome.value; model::settle(state, 1);
+        buffer.append("<div id=\"solid-view\">"); model::html(buffer, state); buffer.append("</div>");
+        let image: model::State[1] = [state];
+        buffer.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-module=\"");
+        buffer.append(IDENTITY); buffer.append("\">"); base64::encode(buffer, bytes_of(image)); buffer.append("</script>");
+    }
+    return buffer;
+}
+export fn route_ack(id: i64) -> bool {
+    let i = index(id); if i < 0 || jobs[i].phase != 1 { return false; }
+    jobs[i].phase = if jobs[i].delayed { 2 } else { 3 }; return true;
+}
+export fn route_complete(id: i64) -> bool {
+    let i = index(id); if i < 0 || jobs[i].phase != 2 { return false; }
+    if !q::resolve(scope, values, jobs[i].task.ticket, jobs[i].value) { return false; }
+    jobs[i].delayed = false; jobs[i].phase = 1; return true;
+}
+export fn route_close(id: i64) -> bool {
+    let i = index(id); if i < 0 { return false; }
+    q::cancel(scope, jobs[i].task);
+    loop { let work, ok = q::take_work(scope); if !ok { break; } assert(work.kind != q::START); }
+    assert(q::release(scope, values, jobs[i].task)); jobs[i] = Job {}; return true;
+}

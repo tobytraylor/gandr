@@ -22,7 +22,7 @@ main = main.replace('from "../../packages/runtime/tasks"', f'from "{ROOT}/packag
 main = main.replace('from "../../packages/runtime/output"', f'from "{ROOT}/packages/runtime/output"')
 (OUT / 'native-main.goose').write_text(main)
 shutil.copy2(ROOT / 'examples/streaming/native-main.build', OUT / 'native-main.build')
-tool = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool / 'bin/goosew'), str(OUT / 'client.goose'), '--stdlib', str(tool / 'stdlib-web'),
                 '-O2', '--wasm-max-pages', '256', '-o', str(OUT / 'client.wasm')], cwd=ROOT, check=True)
 subprocess.run([str(ROOT / 'scripts/goose'), 'build', '--debug', '-o', str(OUT / 'http-server'),

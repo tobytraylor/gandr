@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GOOSE_WASM = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+GOOSE_WASM = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 
 
 def digest(path: Path) -> str:
@@ -73,7 +73,7 @@ fn main() {
     executable = out / "counter_fixture"
     subprocess.run([
         str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-        str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(executable),
+        str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(executable),
         str(fixture),
     ], cwd=ROOT, check=True)
     subprocess.run([str(executable)], cwd=ROOT, check=True)
@@ -193,7 +193,7 @@ fn main() {
 '''.replace("RUNTIME_TASKS", str(ROOT / "packages/runtime/tasks")))
     executable = out / "async_trace_fixture"
     subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-                    str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(executable), str(fixture)], cwd=ROOT, check=True)
+                    str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(executable), str(fixture)], cwd=ROOT, check=True)
     subprocess.run([str(executable)], cwd=ROOT, check=True)
     trace_path = ROOT / "build/compilation/async-static/dispatch-trace.txt"
     trace = trace_path.read_text(); assert trace.count("start owner=") == 8 and trace.count("complete owner=") == 8
@@ -275,7 +275,7 @@ def write_manifest(out: Path, sync: dict[str, object], async_example: dict[str, 
         "toolchain": {str(path.relative_to(ROOT)): digest(path) for path in [
             ROOT / "build/gsxc", ROOT / "scripts/build-compilation-examples.py",
             ROOT / "scripts/check-compilation-examples.py",
-            ROOT / ".tools/goose-v2026.5-linux-x64/goose", GOOSE_WASM / "bin/goosew",
+            ROOT / ".tools/goose-v2026.6-linux-x64/goose", GOOSE_WASM / "bin/goosew",
         ]},
         "examples": [sync, async_example],
         "files": files,

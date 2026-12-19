@@ -18,7 +18,7 @@ fn main() {
 ''')
 subprocess.run(['scripts/goose','build','--debug','-o',str(out/'render'),str(fixture)],cwd=root,check=True)
 subprocess.run([str(out/'render')],cwd=root,check=True)
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(generated/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(out/'animation.wasm')],cwd=root,check=True)
 image=base64.b64encode((out/'state.bin').read_bytes()).decode()
 (out/'index.html').write_text('''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/async-execution.css"><script src="/document-clock.js" defer></script></head><body><div id="solid-view">'''+(out/'body.html').read_text()+'''</div><script type="module">

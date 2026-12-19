@@ -2,7 +2,7 @@
 import os, shutil, subprocess, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-TOOL=ROOT/'.tools/goose-v2026.5-linux-x64'; WASM=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-v2026.6-linux-x64'; WASM=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 def run(project,out,stdlib=None):
     env=os.environ|{'GANDR_GSXC':str(ROOT/'scripts/gsxc'),'GANDR_GSROUTES':str(ROOT/'scripts/gsroutes'),'GANDR_GOOSE':str(TOOL/'goose'),'GANDR_NATIVE_STDLIB':str(TOOL/'stdlib'),'GANDR_WASM':str(WASM/'bin/goosew'),'GANDR_WASM_STDLIB':str(stdlib or WASM/'stdlib-web')}
     return subprocess.run([str(ROOT/'build/site-build'),str(project),'routes','components.gsx',str(out),str(out/'public/pages')],cwd=ROOT,env=env,text=True,capture_output=True,check=True).stdout

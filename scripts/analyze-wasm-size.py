@@ -12,7 +12,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'build/size-analysis'
-TOOL = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 OUT.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(ROOT / 'examples/interop/join.goose', OUT / 'join.goose')
 original = (ROOT / 'examples/interop/app.goose').read_text()

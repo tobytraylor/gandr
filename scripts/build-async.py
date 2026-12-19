@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[1]
 out=root/'build/compiled_async'
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/async/Parallel.gsx','--async','--support','examples/async/capabilities.goose',
                 '--namespace','compiled_async','--out',str(out)],cwd=root,check=True)
 # Remove outputs from the development-only copied-runtime layout; use one shared package.

@@ -20,5 +20,5 @@ assert 'one' in views[1] and 'two' in views[1] and 'updated' not in views[1]
 assert 'one' in views[2] and 'updated' in views[2]
 assert 'hello' in views[3] and 'updated' in views[3]
 client=(OUT/'app'/'client.goose').read_text();assert 'av::display' in client and 'host_text' in client
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app'/'app.wasm').stat().st_size>0
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';subprocess.run([str(tool/'bin/goosew'),str(OUT/'app'/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','-o',str(OUT/'app'/'app.wasm')],cwd=ROOT,check=True);assert (OUT/'app'/'app.wasm').stat().st_size>0
 print('string callback checks passed')

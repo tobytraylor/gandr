@@ -20,8 +20,8 @@ value property. Multi-select, option groups and dynamic options are not supplied
 Static `input`, `textarea`, `select` and `button` elements may use
 `onFocus={() => ...}` and `onBlur={() => ...}`. These handlers take no event
 payload; their ordinary signal writes are staged and committed by the existing
-event scheduler. Typed payloads, async owners, keyed rows and collections are
-rejected. The source-backed preview is the catalog example
+event scheduler, including the bounded async-component profile. Typed focus
+payloads, keyed rows and collections remain rejected. The source-backed preview is the catalog example
 `examples/forms/Focus.gsx`:
 
 <!-- gandr:example {"ref":"ExampleFocusEventsPlayer"} -->
@@ -112,3 +112,148 @@ fn App() { return (
 <!-- /gandr:example -->
 
 This slice exposes key text only. Modifier/code fields, preventDefault authoring and keyed/async/collection handlers are not supported here.
+
+## Async component focus
+
+Focus and blur use the same owner event dispatch and component-generation checks
+as clicks. A synchronous source write outside the compiler-known transitive async
+dependency set retains pending requests, their deadlines and ready-state flags.
+Reverting a local write to its published value also keeps the request. Dependent
+input changes retain normal cancellation and stale-result rejection.
+
+The [async focus example](../learn/building/forms.md#focus-while-async-data-loads)
+shows this with a retained settings read. This does not add typed focus event
+objects, keyed focus support or general async form submission.
+
+## Keyboard input with async data
+
+A static async component can use a typed key handler. The key is ordinary
+bounded UTF-8 text; it can drive an async function just like another string
+source. Typing remains a native browser action. The component's key/result text
+publishes together when the corresponding async result becomes ready.
+
+<!-- gandr:example {"ref":"ExampleAsyncKeyboardPlayer"} -->
+
+**`examples/async_keyboard/Component.gsx`**
+
+```gsx
+fn App() {
+    signal lastKey = "";
+    signal response = keyLength(lastKey);
+
+    return
+    <section>
+        <input onKeyDown={(event) => lastKey = event.key} />
+        <p>Key: {lastKey}</p>
+        <p>Response: {response}</p>
+    </section>
+    ;
+}
+```
+
+**`examples/async_keyboard/Functions.gsx`**
+
+```gsx
+extern async fn fetchNumber(id: i64) -> i64;
+
+async fn keyLength(key: string) -> i64 {
+    return fetchNumber(key.len);
+}
+```
+
+**`examples/async_constants/capabilities.goose`**
+
+```goose
+namespace constant_model_support;
+import std;
+import async_tasks;
+fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
+    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
+    return async_tasks::request(1, path, argument);
+}
+```
+
+<!-- /gandr:example -->
+
+Focus the preview's input, type a letter, then press Enter. The letter remains
+in the control; Enter appears as the key's name. The teaching backend returns
+the key's UTF-8 byte length. The preview resumes a completed native snapshot
+built ahead of time, then makes real requests when the key changes. This is not
+per-request async server rendering.
+
+Only `event.key` is exposed here. The existing 256-byte text bound and typed
+payload checks apply. This does not add event modifiers, prevent-default,
+keyed/collection controls or an IME authoring API. Input and key handlers can
+share one text control and retain unrelated pending work.
+
+## Submit an async form
+
+Keep the edited value separate from the submitted value when typing should not
+start a request. A no-argument `onSubmit` handler copies the committed query into
+the submitted source. Its async dependent then starts through the ordinary task
+runtime. Gandr prevents the form's default navigation after a valid submission.
+
+<!-- gandr:example {"ref":"ExampleAsyncSubmitPlayer"} -->
+
+**`examples/async_submit/Component.gsx`**
+
+```gsx
+fn App() {
+    signal query = "";
+    signal submitted = "";
+    signal response = submittedLength(submitted);
+
+    return
+    <section>
+        <form onSubmit={() => submitted = query}>
+            <input
+                value={query}
+                onInput={(event) => query = event.currentTarget.value}
+                required
+            />
+            <button type="submit">Search</button>
+        </form>
+        <p>Submitted: {submitted}</p>
+        <p>Response: {response}</p>
+    </section>
+    ;
+}
+```
+
+**`examples/async_submit/Functions.gsx`**
+
+```gsx
+extern async fn fetchNumber(id: i64) -> i64;
+
+async fn submittedLength(query: string) -> i64 {
+    return fetchNumber(query.len);
+}
+```
+
+**`examples/async_constants/capabilities.goose`**
+
+```goose
+namespace constant_model_support;
+import std;
+import async_tasks;
+fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
+    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
+    return async_tasks::request(1, path, argument);
+}
+```
+
+<!-- /gandr:example -->
+
+Try Search with an empty input: native `required` validation blocks submission.
+Typing updates the local query without refetching. Search or Enter submits the
+query, and its matching response publishes coherently. Changing the query alone
+does not change the already submitted value. In this teaching example, the
+backend returns the submitted text's UTF-8 byte length.
+
+These are native browser validity checks, not domain or server validation.
+The no-argument handler has the same staged-write/committed-read behavior as
+other events. This does not add form serialization, files, native reset
+synchronization, domain validation or a server mutation API. Keyed/collection
+form ownership remains outside this slice. The preview starts from a build-time
+completed native snapshot, then performs real client-triggered requests; it is
+not per-request async server rendering.

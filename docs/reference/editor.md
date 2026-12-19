@@ -36,7 +36,7 @@ For a local checkout, build and install the private VSIX:
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension build/gandr-gsx-0.0.8.vsix
+code --install-extension build/gandr-gsx-0.0.9.vsix
 ```
 
 The same versioned package is available from the running Gandr site at
@@ -127,10 +127,44 @@ Editor checks do not run `build.goose`, fetch dependencies, emit model files or
 invoke a C/Wasm build. Normal compile commands retain their existing diagnostics.
 
 This profile advertises full-document synchronization, diagnostics, bounded
-component-name completion, exact component hover, and exact component
-definition locations. Completion is triggered by `<`; hover and definition use
+component-name completion, exact component hover, exact component
+definition locations, a component outline and document formatting. Completion is triggered by `<`; hover and definition use
 compiler AST component declarations/tags in the active synchronous GSX source
 and imported unsaved overlays. Unsupported contexts return no result.
 Async/capability build context, incremental edits, references, rename, semantic
 tokens and multiple-error recovery remain pending. Ordinary Goose files use
 upstream [goose lsp](https://github.com/aardappel/goose/blob/master/docs/command_line.md#10-the-language-server).
+
+## Component outline
+
+Clients can request `textDocument/documentSymbol` to list the component functions
+in the open document. VS Code uses this standard capability for its Outline view.
+The compiler returns function symbols with exact UTF-16 identifier locations,
+including after non-BMP text. Unsaved edits update the list. Imported component
+declarations stay in their own file instead of appearing as local definitions.
+
+The current response is a flat component list from successful compiler analysis.
+It does not include a nested outline of local signals, record fields or all
+ordinary Goose declarations, and it is not workspace-symbol search. Failed
+analysis and closed documents return an empty list. The extension needs no
+second symbol parser or additional user-installed runtime.
+
+## Document formatting
+
+LSP clients can request `textDocument/formatting` for an open GSX document. The
+compiler passes the unsaved text to the SDK's native `gsxfmt` peer, the same
+Goose-written formatter used by the [format command](compiler.md#formatting-and-documentation).
+It returns a whole-document edit with a UTF-16 range, or no edit when the text
+already has the requested layout. The request never overwrites the source file.
+
+Standard LSP options `tabSize` (1–8) and `insertSpaces` select indentation. The
+optional `printWidth` setting accepts 40–240 columns and defaults to 80. Like
+the CLI formatter, this is structural formatting rather than semantic checking:
+an unknown component can still be formatted. Unsafe or failed formatting returns
+no edit and a server log message; diagnostics remain a separate request path.
+
+The formatter runs in a private worker under the existing three-second limit.
+Keep `gsxfmt` beside `gsxc` when relocating the native SDK. No shell, generated
+application build or separately installed Node/Python runtime is involved.
+VS Code retains its single existing CLI-backed formatting provider; other LSP
+clients can use this standard endpoint.

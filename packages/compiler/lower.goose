@@ -315,7 +315,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if value.typ == EVENT_TYPE {
             if event_payload == 3 {
                 if !eq(n.text, "key") { fail("keyboard event values only expose key"); }
-                return Value { code: store("__gs_event_text"), typ: OWNED_TEXT_TYPE };
+                return Value { code: store("__gs_event_text"), typ: if async_view_mode { STRING_TYPE } else { OWNED_TEXT_TYPE } };
             }
             if !eq(n.text, "currentTarget") {
                 if event_payload == 2 { fail("text input event values only expose currentTarget.value"); }
@@ -446,7 +446,7 @@ fn async_record_argument(value: Value) -> Text {
     while field >= 0 { let member = nodes[edges[field].value]; if !first { code.push(','); } first = false; if member.a == STRING_TYPE { format(code, "av::put_text(arguments_payloads,av::view((", view(value.code), ").", view(member.text), "))"); } else { format(code, "(", view(value.code), ").", view(member.text)); } index++; field = edges[field].next; }
     code.append("])"); return store(code);
 }
-fn async_arguments(id: i64, env: const Env&, guarded: bool = false) -> Value {
+fn async_arguments(id: i64, env: const Env&) -> Value {
     let init = nodes[id]; let target = async_target(id);
     if target < 0 { fail("both conditional async branches must call defined async functions"); }
     if init.list.count != async_compiler::functions[target].public_arity { fail("async signal argument count does not match its function declaration"); }
@@ -461,7 +461,6 @@ fn async_arguments(id: i64, env: const Env&, guarded: bool = false) -> Value {
         deps |= arg.deps; index++; p = edges[p].next;
     }
     args.push(']');
-    if !guarded && deps == 0 && async_compiler::functions[target].public_arity != 0 { fail("async signals require a tracked argument or a zero-argument function"); }
     return Value { code: store(args), deps: deps };
 }
 fn source_inputs(deps: u64) {
@@ -599,10 +598,9 @@ fn option_value(n: const Node&) -> Text {
     var p = n.attrs.head; while p >= 0 { let a = nodes[edges[p].value]; if eq(a.text, "value") { if nodes[a.a].kind != STRING { fail("select options require static string values"); } return nodes[a.a].text; } p = edges[p].next; } fail("select options require an explicit value"); return Text {};
 }
 fn static_form_control() { if async_view_mode || current_owner >= 0 || collection_mode { fail("forms currently require the static default profile outside keyed rows"); } form_controls = true; }
-// Async-view value controls use the existing text-event bridge, but must not
-// opt the whole compilation into the static forms profile.  Keep this helper
-// deliberately narrow: only controlled select/radio value changes use it.
-fn async_value_form_control() { if current_owner >= 0 || collection_mode { fail("value controls are not supported inside keyed rows or collections"); } if !async_view_mode { static_form_control(); } }
+// Component form controls reuse existing event/property bridges without
+// opting an async compilation into the synchronous forms serialization profile.
+fn component_form_control() { if current_owner >= 0 || collection_mode { fail("form controls are not supported inside keyed rows or collections"); } if !async_view_mode { static_form_control(); } }
 fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -> i64 {
     let prior_payload = event_payload; event_payload = payload;
     let action_start = action_calls.len;
@@ -884,7 +882,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             if async_function < 0 || other_function < 0 { fail("both conditional async branches must call defined async functions"); }
             selector = lower_expression(init.a, env);
             if selector.typ != BOOL_TYPE || selector.deps == 0 { fail("conditional async signal requires a tracked boolean selector"); }
-            async_argument = async_arguments(init.b, env, true); other_argument = async_arguments(init.c, env, true);
+            async_argument = async_arguments(init.b, env); other_argument = async_arguments(init.c, env);
             source_inputs(selector.deps | async_argument.deps | other_argument.deps);
             if async_compiler::functions[async_function].result_type != async_compiler::functions[other_function].result_type { fail("conditional async branches must return the same type"); }
         }
@@ -1024,8 +1022,8 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
         if component_name_like(n.text) { component_name_hint(); error_node(cat(store("unknown component "), n.text), n); }
         error_node(cat(store("unsupported intrinsic element or unknown component "), n.text), n);
     }
-    if eq(n.text, "form") { static_form_control(); }
-    if eq(n.text, "select") || eq(n.text, "option") || radio_element(n) { async_value_form_control(); }
+    if eq(n.text, "form") { component_form_control(); }
+    if eq(n.text, "select") || eq(n.text, "option") || radio_element(n) { component_form_control(); }
     if eq(n.text, "option") && !in_select { fail("option requires a directly enclosing controlled select"); }
     if (eq(n.text, "input") || eq(n.text, "img")) && n.list.count > 0 { fail("input cannot have children"); }
     if stream_output_mode && (n.attrs.count > 0 || !(eq(n.text, "main") || eq(n.text, "section") || eq(n.text, "h1") || eq(n.text, "p") || eq(n.text, "footer") || eq(n.text, "div"))) { fail("--stream-output supports only static main/section/h1/p/footer/div elements without attributes"); }
@@ -1049,12 +1047,15 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
         format(html_code, "    format(out,error_epoch(s,", current_error, "));\n"); html_text(store("\""));
     }
     var cursor = n.attrs.head;
-    var child_language: i32 = 0; var textarea_value: i64 = -1; var select_value: i64 = -1;
+    var child_language: i32 = 0; var textarea_value: i64 = -1; var select_value: i64 = -1; var typed_text_event = false;
     while cursor >= 0 {
         let attr = nodes[edges[cursor].value];
         let val = nodes[attr.a];
         if eq(attr.text, "required") {
-            if async_view_mode && (eq(n.text, "select") || radio_element(n)) { async_value_form_control(); }
+            if async_view_mode {
+                if !text_element(n) && !checkbox_element(n) && !eq(n.text, "select") && !radio_element(n) { fail("required in async components requires a supported input, textarea or select"); }
+                component_form_control();
+            }
             else { static_form_control(); }
         }
         if eq(n.text, "code") && eq(attr.text, "class") && val.kind == STRING { child_language = syntax::language_class(view(val.text)); }
@@ -1064,7 +1065,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             html_text(cat(store(" data-gs-click=\""), number(event), store("\"")));
         } else if eq(attr.text, "onFocus") || eq(attr.text, "onBlur") {
             if !focusable_element(n) { fail("onFocus/onBlur require a static focusable input, textarea, select or button"); }
-            if current_owner >= 0 || collection_mode || async_view_mode { fail("onFocus/onBlur are supported only in the static default profile"); }
+            if current_owner >= 0 || collection_mode { fail("onFocus/onBlur require component elements outside keyed rows and collections"); }
             if val.kind != HANDLER || nodes[attr.a].aux.len != 0 { fail("onFocus/onBlur require a no-argument arrow handler"); }
             let event = lower_event(attr.a, env, instance);
             html_text(cat(store(if eq(attr.text, "onFocus") { " data-gs-focus=\"" } else { " data-gs-blur=\"" }), number(event), store("\"")));
@@ -1072,34 +1073,23 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             if !text_element(n) || current_owner >= 0 || collection_mode { fail("onInput requires a static text/search/email/password input or textarea outside keyed rows and collections"); }
             if val.kind != HANDLER { fail("onInput requires a typed event arrow function"); }
             let event = lower_event(attr.a, env, instance, 2); html_text(cat(store(" data-gs-input=\""), number(event), store("\"")));
-            // Static async owners start at generation one; branch/error lifetimes
-            // already emit their serialized generation above.
-            if async_view_mode && current_branch < 0 && !current_error_fallback {
-                html_text(cat(store(" data-gs-component=\""), number(instance), store("\" data-gs-component-generation=\"")));
-                html_flush();
-                format(html_code, "    format(out, static_event_generation());\n"); html_text(store("\""));
-            }
+            typed_text_event = true;
         } else if eq(attr.text, "onKeyDown") {
             if !text_element(n) { fail("onKeyDown requires a text input or textarea"); }
-            if current_owner >= 0 || collection_mode || async_view_mode { fail("onKeyDown is supported only in the static default profile"); }
+            if current_owner >= 0 || collection_mode { fail("onKeyDown requires text controls outside keyed rows and collections"); }
             if val.kind != HANDLER { fail("onKeyDown requires a typed event arrow function"); }
             let event = lower_event(attr.a, env, instance, 3);
             html_text(cat(store(" data-gs-keydown=\""), number(event), store("\"")));
+            typed_text_event = true;
         } else if eq(attr.text, "onSubmit") {
-            if !eq(n.text, "form") { fail("onSubmit requires a form"); } static_form_control();
+            if !eq(n.text, "form") { fail("onSubmit requires a form"); } component_form_control();
             if val.kind != HANDLER { fail("onSubmit requires a no-argument arrow handler"); }
             let event = lower_event(attr.a, env, instance); html_text(cat(store(" data-gs-submit=\""), number(event), store("\"")));
         } else if eq(attr.text, "onChange") {
             if eq(n.text, "select") || radio_element(n) {
-                async_value_form_control(); if val.kind != HANDLER { fail("value onChange requires a named event arrow handler"); }
+                component_form_control(); if val.kind != HANDLER { fail("value onChange requires a named event arrow handler"); }
                 let event = lower_event(attr.a, env, instance, 2); html_text(cat(store(" data-gs-value-change=\""), number(event), store("\"")));
-                // Static async owners start at generation one, matching text
-                // inputs. Branch/error nodes already emitted their generation.
-                if async_view_mode && current_branch < 0 && !current_error_fallback {
-                    html_text(cat(store(" data-gs-component=\""), number(instance), store("\" data-gs-component-generation=\"")));
-                    html_flush();
-                    format(html_code, "    format(out, static_event_generation());\n"); html_text(store("\""));
-                }
+                typed_text_event = true;
                 cursor = edges[cursor].next; continue;
             }
             if !checkbox_element(n) { fail("onChange requires a checkbox, radio or single select"); }
@@ -1184,6 +1174,12 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             }
         }
         cursor = edges[cursor].next;
+    }
+    // One identity per text-event element, even when input and keydown share
+    // the control. Branch/error nodes already emitted their live generation.
+    if typed_text_event && async_view_mode && current_branch < 0 && !current_error_fallback {
+        html_text(cat(store(" data-gs-component=\""), number(instance), store("\" data-gs-component-generation=\"")));
+        html_flush(); format(html_code, "    format(out, static_event_generation());\n"); html_text(store("\""));
     }
     if eq(n.text, "option") {
         let option = option_value(n); let value = if current_select.typ == OWNED_TEXT_TYPE || (async_view_mode && current_select.typ == STRING_TYPE) { cat(store("av::view("), current_select.code, store(")")) } else { current_select.code };

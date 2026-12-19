@@ -30,7 +30,7 @@ native_result = subprocess.run([str(native)], cwd=ROOT, capture_output=True, tex
 if native_result.returncode != 0:
     print(native_result.stdout, end=""); print(native_result.stderr, end=""); raise SystemExit(native_result.returncode)
 print(native_result.stdout, end="")
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 wasm = OUT / "record-conformance.wasm"
 subprocess.run([str(tool / "bin/goosew"), str(OUT / "record-conformance.goose"), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
 browser = OUT / "record-client.wasm"

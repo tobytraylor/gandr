@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / "scripts/gsitebuild"
-TOOL = ROOT / ".tools/goose-v2026.5-linux-x64"
+TOOL = ROOT / ".tools/goose-v2026.6-linux-x64"
 
 def run(project, out):
     env = os.environ | {

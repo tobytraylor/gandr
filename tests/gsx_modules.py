@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-b099-") as raw:
     state_path = checked / "state.bin"
     native_output = subprocess.run([str(native), str(state_path)], capture_output=True, text=True, check=True).stdout
     assert "Ada" in native_output
-    wasm_tool = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64"
+    wasm_tool = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64"
     wasm = checked / "client.wasm"
     subprocess.run([str(wasm_tool / "bin" / "goosew"), str(checked / "client.goose"),
                     "--stdlib", str(wasm_tool / "stdlib-web"), "-O2",
@@ -129,7 +129,7 @@ fn enabled(flag: bool) -> bool { return flag; }
     i18n_state = i18n_out / "state.bin"
     i18n_output = subprocess.run([str(i18n_native), str(i18n_state)], capture_output=True, text=True, check=True).stdout
     assert "Hello, Bea" in i18n_output and "false" in i18n_output
-    i18n_tool = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64"
+    i18n_tool = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64"
     i18n_wasm = i18n_out / "client.wasm"
     subprocess.run([str(i18n_tool / "bin" / "goosew"), str(i18n_out / "client.goose"),
                     "--stdlib", str(i18n_tool / "stdlib-web"), "-O2",

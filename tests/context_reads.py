@@ -9,7 +9,7 @@ subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'native
 r=subprocess.run([str(OUT/'native')],cwd=ROOT,check=True,text=True,capture_output=True)
 assert 'independent SSR owners retain hidden context' in r.stdout
 (OUT/'native-output.txt').write_text(r.stdout)
-subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'),str(OUT/'generated/client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'client.wasm')],cwd=ROOT,check=True)
+subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'),str(OUT/'generated/client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'client.wasm')],cwd=ROOT,check=True)
 rpc=(OUT/'generated/context_reads_rpc.goose').read_text()
 assert 'if function==3 { return true; }' in rpc
 public=(OUT/'generated/context_reads_browser_tasks.goose').read_text()

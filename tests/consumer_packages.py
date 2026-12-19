@@ -36,10 +36,10 @@ def main() -> None:
             "GANDR_PROJECT_ROOT": str(project),
             "GANDR_REPO_ROOT": str(ROOT),
             "GANDR_GSXC": str(ROOT / "build/gsxc"),
-            "GANDR_GOOSE": str(ROOT / ".tools/goose-v2026.5-linux-x64/goose"),
-            "GANDR_WASM": str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"),
-            "GANDR_NATIVE_STDLIB": str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"),
-            "GANDR_WASM_STDLIB": str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"),
+            "GANDR_GOOSE": str(ROOT / ".tools/goose-v2026.6-linux-x64/goose"),
+            "GANDR_WASM": str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"),
+            "GANDR_NATIVE_STDLIB": str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"),
+            "GANDR_WASM_STDLIB": str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"),
             "GANDR_CC": os.environ.get("GOOSE_CC", shutil.which("gcc") or "gcc"),
         })
         tool = ROOT / "build/gandr"

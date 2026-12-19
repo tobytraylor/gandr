@@ -42,6 +42,12 @@ subprocess.run([sys.executable, str(root / 'scripts/build-async.py')], cwd=root,
 subprocess.run([sys.executable, str(root / 'scripts/build-async-signals.py')], cwd=root, check=True)
 subprocess.run([sys.executable, str(root / 'scripts/build-async-checkbox.py')], cwd=root, check=True)
 shared_session.shared('async-choice')
+shared_session.shared('async-constants')
+shared_session.shared('async-focus')
+shared_session.shared('async-helpers')
+shared_session.shared('async-keyboard')
+shared_session.shared('async-submit')
+shared_session.shared('async-diagnostics')
 shared_session.shared('streaming-http')
 shared_session.shared('stream-loading-http')
 shared_session.shared('async-string-args')
@@ -89,7 +95,7 @@ subprocess.run([sys.executable, str(root / 'scripts/build-site.py'), '--jobs', s
 subprocess.run([sys.executable, str(root/'website/buildtools/sdk_downloads.py')], cwd=root, check=True)
 subprocess.run(['pkg-config', '--exists', 'libuv'], check=True)
 (root / 'build').mkdir(parents=True, exist_ok=True)
-tool = root / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 public = root / 'build/public'
 (public / 'vendor').mkdir(parents=True, exist_ok=True)
 for name in ['runtime.js', 'memory.js', 'float.js', 'math.js']:

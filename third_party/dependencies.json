@@ -36,8 +36,47 @@
         "address.goose": "c366b56badfc697f669161106b1e2c1694f9a2435496d66e85bd3c897667ce1c",
         "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
       },
-      "verifiedWith": "Goose v2026.5 and pinned browser-Wasm toolchain",
+      "verifiedWith": "Goose v2026.6 and goose-to-wasm v2026.6-10 (native/Wasm typed query codec proof)",
       "upstreamNotice": false
+    },
+    {
+      "name": "goose-watch",
+      "repository": "https://github.com/carabistouflette/goose-watch",
+      "commit": "db39c02739bc6e5301e1deedad0caba0e2f11188",
+      "license": "Apache-2.0",
+      "path": "packages/cli/third_party/goose_watch",
+      "files": {
+        "GOOSE_REVISION": "64e14b181dfe96743211738fb0f1b1f7798ea940da2ca50ff122e6f028c24e15",
+        "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "PATCHES.md": "3bf233a0f7f3902124481fef50e369f1daa85c8b72229383966d85f06e895221",
+        "REVISION": "f568d268d107eb0215229901b4c0d7167ae51d70b5da2f3b8f5266c9856dae7a",
+        "UPSTREAM.md": "e133606e84865bc5d66c2a683710fd2d5cfe9d9b7f7fef1c1dcf4e14f7fe65d0",
+        "native/common.h": "9a10fa6e61727a3926f910c6918249c221fd1980f149c239594ff5be91f07eba",
+        "native/set.c": "dfa48690143cc7891115d30c7ecdfa4a222bdfbaee35b987414deea3715b83e1",
+        "native/watch.c": "f66d3ed77a523b50e502104deb2b6e87519eaa4ed32f664e1d69556ce1f5759c",
+        "watch.build": "40c23219af42c662f07d7750ef020cf0f67222f24c23292e556dfff235cb855e",
+        "watch.goose": "c44546f152e437115dd7bd26dbb2fd005700a394e9ad28d8030a3c72ba3afc63"
+      },
+      "upstreamNotice": false,
+      "localAdaptations": "PATCHES.md: directory-set capacity 1024; actual shipped hashes below"
+    },
+    {
+      "name": "goose-to-wasm-browser-runtime",
+      "repository": "https://github.com/mewhhaha/goose-to-wasm",
+      "release": "v2026.6-10",
+      "license": "Apache-2.0",
+      "path": "packages/browser/vendor",
+      "archiveSha256": "b82c4d414c970dad8f34e13b17707ba4d6f62cafcc01210b85fed7e30bb405a3",
+      "files": {
+        "runtime.js": "44277bb67a28977e75e0d193b3161b830205315100d8d32e13ae17b5a7fb9ba8",
+        "memory.js": "b442e1d82f62906e5305508ce1e4934f7a26c791bf7c23e87cbb09771e4740f9",
+        "float.js": "febf4073812ee01f7e57ba20efee4753378c967bf9c0300def02424d38638c6b",
+        "math.js": "686c030c9a07e5ecbc83f6a9d12b5d6998759ec72063e23c01adadf875100198",
+        "std.js": "f926b8ad300fff0678a8b3351439d271794172c0dcf22fdf488411454b827c59",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "upstreamNotice": false,
+      "commit": "e489c09ee32cbef33b1b18f340d7e82e0fa13911"
     }
   ]
 }

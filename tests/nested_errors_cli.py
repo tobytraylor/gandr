@@ -14,7 +14,7 @@ def compile(name,body,diagnostic=None,head=HEAD):
  r=subprocess.run(['scripts/gsxc',str(source),'--async-view','--functions','examples/async/Parallel.gsx','--support','examples/async/signal-capabilities.goose','--support-namespace','async_signal_model_support','--namespace','nested_cli','--out',str(OUT/name)],cwd=ROOT,capture_output=True,text=True);(OUT/(name+'.log')).write_text(r.stdout+r.stderr)
  if diagnostic:assert r.returncode!=0 and diagnostic in r.stderr,(name,r.stderr)
  else:
-  assert r.returncode==0,(name,r.stderr);m=json.loads((OUT/name/'manifest.json').read_text());assert m['format']==16 and m['componentOwnership']==10,(name,m);subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'),str(OUT/name/'client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/name/'client.wasm')],cwd=ROOT,check=True)
+  assert r.returncode==0,(name,r.stderr);m=json.loads((OUT/name/'manifest.json').read_text());assert m['format']==16 and m['componentOwnership']==10,(name,m);subprocess.run([str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'),str(OUT/name/'client.goose'),'--stdlib',str(ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/name/'client.wasm')],cwd=ROOT,check=True)
  checks.append(name)
 compile('direct-nesting',error(error(PANEL)))
 compile('independent-siblings','<main>'+error(PANEL)+error(PANEL)+'</main>')

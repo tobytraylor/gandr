@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import json
 root=Path(__file__).resolve().parents[1]; out=root/'build/server_functions'
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(root/'scripts/gsxc'),'examples/server_functions/Component.gsx','--async-view',
     '--functions','examples/server_functions/Functions.gsx','--server-functions','examples/server_functions/Server.gsx',
     '--support','examples/server_functions/capabilities.goose','--namespace','server_function_model','--out',str(out)],cwd=root,check=True)

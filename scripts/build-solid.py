@@ -8,7 +8,7 @@ from example_profile import capture, finish, output_path
 root = Path(__file__).resolve().parent.parent
 bool_raw, bool_plan = capture(root, 'bool-callbacks')
 teaching_plans = {slug: capture(root, slug) for slug in ['shipping', 'cart', 'props']}
-tool = root / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 out = root / 'build/solid_app'
 public = root / 'build/public'
 subprocess.run([str(root / 'scripts/gsxc'),

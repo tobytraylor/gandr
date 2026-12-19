@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / 'extensions/auth'
 OUTPUT = ROOT / 'build/packages/auth'
-WASM = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+WASM = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 
 
 def run(command):

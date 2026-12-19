@@ -10,7 +10,7 @@ import subprocess
 from example_profile import capture,finish
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 OUT = ROOT / "build/actions"
 
 

@@ -121,7 +121,7 @@ def run() -> None:
     # A pinned tool edit is independent of source/output mutations. Include a
     # symlink so this exercises real interpreter/tool launcher layouts.
     with tempfile.TemporaryDirectory(prefix="gandr-native-tool-", dir=ROOT / "build") as raw:
-        root = Path(raw); (root / "build").mkdir(); native = root / ".tools/goose-v2026.5-linux-x64/goose"
+        root = Path(raw); (root / "build").mkdir(); native = root / ".tools/goose-v2026.6-linux-x64/goose"
         native.parent.mkdir(parents=True); native.write_bytes(b"native-v1")
         actual = root / "build/actual-cc"; actual.write_bytes(b"cc-v1"); actual.chmod(0o755)
         link = root / "build/cc"; link.symlink_to(actual)

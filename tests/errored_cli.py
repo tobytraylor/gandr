@@ -65,7 +65,7 @@ def main():
         reject('show-'+position, BASE.replace(mark,'<main>'+ (show+mark if position=='before' else mark+show)+'</main>'), 'cannot share a page')
     accepted=BASE.replace('error.message', 'info.message').replace('error: FailureInfo', 'info: FailureInfo').replace('<p>{info.message}</p>', '<p>{info.message} {info.category + info.code}</p>')
     result=compile_source('public-members',accepted); assert result.returncode==0,result.stderr
-    tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+    tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
     subprocess.run([str(tool/'bin/goosew'),str(OUT/'public-members/client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'public-members/client.wasm')],cwd=ROOT,check=True)
     checks.append('typed public members and custom error parameter compile through Wasm without Loading')
 

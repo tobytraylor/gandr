@@ -5,7 +5,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/b220_named_users"
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 
 subprocess.run([
     str(ROOT / "scripts/gsxc"), str(ROOT / "examples/reactivity/NamedUsers.gsx"),

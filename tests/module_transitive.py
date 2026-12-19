@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / "scripts" / "gsxc"
 GOOSE = ROOT / "scripts" / "goose"
-WASM_TOOL = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64"
+WASM_TOOL = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64"
 
 with tempfile.TemporaryDirectory(prefix="gandr-b099-transitive-") as raw:
     tree = Path(raw)

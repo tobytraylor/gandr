@@ -110,7 +110,7 @@ fn load_assets(precomputed: bool = true) {
     if file_exists("vendor/task-bridge.js") { assert(read_file("vendor/task-bridge.js", task_bridge)); }
     assert(!has_css || css.len <= 262144);
     load_public_assets();
-    if precomputed { load_prerendered(); }
+    if precomputed && !application_dev::enabled { load_prerendered(); }
 }
 fn document(id: i64, out: u8[>..]&) {
     var state: u8[>..] = [];
@@ -198,13 +198,13 @@ fn export_static(destination: const u8[:], selected_only: bool) {
 }
 fn main() {
     let argv = args(); if argv.len == 3 && (argv[1] == "--export" || argv[1] == "--prerender") {
-        let building = argv[1] == "--prerender"; load_assets(!building); export_static(argv[2], building || route_rendering::configured()); print("Gandr static files written to ", argv[2]); return;
+        let building = argv[1] == "--prerender"; load_assets(!building); export_static(argv[2], building || route_rendering::configured()); page_routes::shutdown(); print("Gandr static files written to ", argv[2]); return;
     }
     var port: i64 = 5590; var capacity: i64 = 8192;
     if argv.len > 1 { let n, ok = parse_int(argv[1]); assert(ok); port = n; }
     if argv.len > 2 { let n, ok = parse_int(argv[2]); assert(ok); capacity = n; }
     assert(local_ports::valid(port) && capacity > 0 && capacity <= 8192); load_assets();
     assert(r_start(port as i32, capacity as i32, 1500, 16) == 0); print("Gandr site on http://127.0.0.1:", port);
-    var data: u8[>..] = []; loop { let event = r_next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { request(id, data); } }
-    assert(r_finish() == 0);
+    var data: u8[>..] = []; loop { let event = r_next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(id, data); } }
+    page_routes::shutdown(); assert(r_finish() == 0);
 }

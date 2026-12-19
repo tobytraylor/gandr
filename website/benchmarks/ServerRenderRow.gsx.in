@@ -1,0 +1,1 @@
+<tr><th><span>{@@NAME@@}</span><small class="benchmark-version">{@@VERSION@@}</small></th><td>{@@MEDIAN@@}</td><td>{@@P95@@}</td><td>{@@BYTES@@}</td></tr>

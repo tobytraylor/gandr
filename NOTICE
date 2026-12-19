@@ -8,7 +8,9 @@ This repository also contains separately licensed third-party material. The
 source and license files remain beside each vendored package, and the pinned
 source hashes and revisions are recorded in third_party/dependencies.json:
 
-* goose-text, goose-argparse and goose-url: Apache-2.0
+* goose-text, goose-argparse, goose-url and goose-watch: Apache-2.0
+* Goose-to-Wasm browser host modules: Apache-2.0. See
+  packages/browser/vendor/LICENSE and third_party/dependencies.json.
 * Lucide icon assets: ISC; the bundled upstream license also preserves the
   Feather MIT attribution. See packages/browser/vendor/lucide/.
 * `website/public/logo.png` is a project asset supplied by Toby; the derived

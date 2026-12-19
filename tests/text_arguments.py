@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import subprocess,json,shutil,os
-ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/text-arguments';OUT.mkdir(parents=True,exist_ok=True);TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/text-arguments';OUT.mkdir(parents=True,exist_ok=True);TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 support=OUT/'support.goose';support.write_text((ROOT/'examples/apps/dashboard/capabilities.goose').read_text().replace('dashboard_model_support','arguments_model_support'))
 subprocess.run(['scripts/gsxc','tests/fixtures/text/Arguments.gsx','--async-view','--functions','tests/fixtures/text/ArgumentsFunctions.gsx','--server-functions','tests/fixtures/text/ArgumentsServer.gsx','--support',str(support),'--support-namespace','arguments_model_support','--namespace','arguments_model','--out',str(OUT)],cwd=ROOT,check=True)
 meta=json.loads((OUT/'server-functions.json').read_text());ids={f['name']:f['function']for f in meta['functions']};reports=[]

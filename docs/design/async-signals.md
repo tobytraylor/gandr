@@ -58,7 +58,7 @@ The direction follows Solid 2's [async reactivity](https://docs.solidjs.com/conc
 
 ## Explicit limits
 
-- Async initializers must directly call a defined async function with zero arguments or one to four i64/bool/bounded-string arguments, at least one carrying tracked dependencies. A zero-argument signal starts during initial owner service, waits for its owned work, publishes coherently and resumes from completed SSR without refetch. Its ready value survives unrelated source changes. Ordinary `flush()` with unchanged sources does not rerun it; retry/refresh remains pending. Nonempty constant-only calls such as `loadPair(17)` still reject. String arguments are copied into the owned payload store before dispatch; the [async string argument example](../../examples/async_string_args/Component.gsx) uses this path. Wrap an external capability in an ordinary async function.
+- Async initializers must directly call a defined async function with zero arguments or one to four supported typed arguments. Fixed arguments are allowed. A zero-argument or constant-argument signal starts during initial owner service, waits for its owned work, publishes coherently and resumes from completed SSR without refetch. Its ready value survives unrelated source changes. Ordinary `flush()` with unchanged sources does not rerun it; explicit `refresh(target)` repeats the same input through the existing owned generation. String arguments are copied into the owned payload store before dispatch; the [async string argument example](../../examples/async_string_args/Component.gsx) uses this path. Wrap an external capability in an ordinary async function.
 - Async calls in dynamic markup, dynamic/nested ownership, nested/collection payloads, rich parameters/errors and iterators are rejected in this profile. Statically expanded component functions may contain the bounded async signal form, with static child lifetimes and dependency-coherent update groups. Other existing profiles retain their separate contracts.
 - `untrack` of async-dependent data, async-dependent `latest`, and event-source `flush()` are rejected pending their suspension/flush-scope contracts. The exported host flush starts a held update; it cannot synchronously force unavailable data to resolve.
 - `refresh(target)` accepts only a statically known async signal in the async-view profile. It is fire-and-forget and does not return a settled promise yet; refreshable stores, arbitrary accessors, and explicit `affects`/pending UI markers remain unimplemented.
@@ -130,3 +130,35 @@ coherent publication. Branch changes retire old work and reject late results.
 Selector and argument inputs are source signals/constants; general memo/async
 inputs, UI boundaries, dynamic owners and implicit branch caching remain open.
 [Contract and actual source](conditional-async.md).
+
+## Fixed async signal arguments — December18
+
+`signal settings = loadSettings(7, true)` uses the same one-shot readiness as a
+zero-argument call. No dummy mutable source is required to start work. It stays
+a read-only async derivation despite having no tracked argument dependencies;
+unrelated source changes do not invalidate it. Explicit refresh remains available.
+
+Actual source: [Component.gsx](../../examples/async_constants/Component.gsx),
+[Functions.gsx](../../examples/async_constants/Functions.gsx) and capability adapter.
+`python3 scripts/build-async-constants.py` executes four native/Wasm parity cases;
+`node tests/async_constants_browser.mjs` adds four real Chromium/Firefox checks.
+Evidence is under `build/async-constants`, not historical `results/`. The website
+teaching preview serves a build-time completed native snapshot, then uses the
+controlled backend for explicit client refresh. It is not per-request async SSR
+or async argument suspension inside synchronous ordinary Goose functions.
+
+## Typed keyboard events — December18
+
+The existing onKeyDown/event.key ABI now works in static async-view components.
+The compiler uses the profile's owned string type for key data, emits a single
+component identity for text/input/key handlers sharing an element, and reuses
+ordinary owner staging, async input dependencies and coherent publication. No
+browser application state machine or new event ABI is introduced. Native typing
+and browser defaults remain enabled. General event modifiers, key prevention,
+keyed/collection controls and an IME authoring API remain outside this slice.
+
+examples/async_keyboard has native/Wasm conformance and Chromium/Firefox proof.
+tests/async_keyboard_controls.py additionally checks combined input/key identity
+and retention of a pending input request across an unrelated key update. The
+teaching preview uses a build-time native completed snapshot, not per-request
+async SSR. Reuse the existing event/typed-text runtime; no additional dependency.

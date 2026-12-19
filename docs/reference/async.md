@@ -11,6 +11,15 @@ Dependency-driven calls with explicit sequencing barriers.
 ## Functions and values
 Defined async functions accept zero to four integer, boolean or bounded UTF-8 string arguments and return an eventual integer, boolean, bounded UTF-8 string or flat shared record. Pure helpers accept supported scalar/bounded-text parameters and return one scalar expression. External capability adapters remain one integer to one integer. Local flat-record argument forwarding is shown separately; it is not a general transport codec.
 
+## Fixed async inputs
+
+An async signal may call a defined function with literal or stable arguments:
+[`signal settings = loadSettings(7, true)`](signal.md). It starts when the owner starts, then
+retains its ready value across unrelated source changes. It is read-only. An
+explicit [`refresh`](async.md#async-signal-refresh) repeats the same inputs;
+unchanged flushes and completed-state resumption do not start another request.
+See the [fixed-argument example](../learn/concepts/async.md#fixed-arguments).
+
 ## Text arguments
 
 A defined async function can accept a text signal and retain its value across suspension. The caller stages replacement inputs and keeps the previous coherent view until the replacement completes. This does not change the integer-only external adapter ABI.
@@ -114,3 +123,88 @@ or establish runtime deadlock freedom. Read the
 
 ## Limits and examples
 Finite acyclic calls use bounded generated frames. General loops, async iteration, local typed recovery, rich parameters and nested dynamic ownership remain unsupported. The standalone diagnostic host entry still takes one integer. See [async functions](../../examples/async/Parallel.gsx) and [zero-argument functions](../../examples/async/ZeroArguments.gsx).
+
+## Text-returning synchronous helpers
+
+Synchronous helpers can return bounded owned UTF-8 text. A helper still receives
+ready values: in `preserveName(fetchName(id))`, the async call starts first and
+the helper runs when its argument is ready. Its body does not begin and later
+suspend on a parameter read. A helper can also produce a derived text signal.
+
+<!-- gandr:example {"ref":"ExampleAsyncTextHelpersPlayer"} -->
+
+**`examples/async_helpers/Component.gsx`**
+
+```gsx
+fn App() {
+    signal id = 1;
+    signal name = loadName(id);
+    signal label = displayName(true, name);
+
+    return
+    <section>
+        <p>Name: {label}</p>
+        <button onClick={() => id = 0}>Guest</button>
+        <button onClick={() => id = 1}>Ada</button>
+    </section>
+    ;
+}
+```
+
+**`examples/async_helpers/Functions.gsx`**
+
+```gsx
+extern async fn fetchNumber(id: i64) -> i64;
+
+fn displayName(known: bool, name: string) -> string {
+    let fallback = "Guest";
+    if known {
+        let selected = name;
+        return selected;
+    } else {
+        return fallback;
+    }
+}
+
+fn preserveName(name: string) -> string {
+    return displayName(true, name);
+}
+
+async fn fetchName(id: i64) -> string {
+    let number = fetchNumber(id);
+    return displayName(number > 0, "Ada");
+}
+
+async fn loadName(id: i64) -> string {
+    return preserveName(fetchName(id));
+}
+```
+
+**`examples/async_constants/capabilities.goose`**
+
+```goose
+namespace constant_model_support;
+import std;
+import async_tasks;
+fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
+    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
+    return async_tasks::request(1, path, argument);
+}
+```
+
+<!-- /gandr:example -->
+
+The equivalent JavaScript call needs an explicit wait at that argument:
+
+```js
+function preserveName(name) { return name; }
+async function loadName(id) {
+  return preserveName(await fetchName(id));
+}
+```
+
+A helper returns a self-contained text value.
+The existing 256-byte UTF-8 bound applies. Helpers allow ordered pure local `let` bindings and `if`/`else` branches with typed returns on every path; general string operations and rich record-returning synchronous
+helpers are outside this slice. The preview begins with a completed build-time
+native snapshot, then changes the numeric backend input through the two buttons.
+It does not perform a fresh async server render on each page request.

@@ -25,6 +25,11 @@ var nav_fragment:           u8[>..] = [];
 var document_clock:         u8[>..] = [];
 var execution_css:          u8[>..] = [];
 var typed_content:          u8[>..] = [];
+var focus_async_demo:       u8[>..] = []; var focus_async_wasm: u8[>..] = [];
+var constant_async_demo:    u8[>..] = []; var constant_async_wasm: u8[>..] = [];
+var text_helper_demo:       u8[>..] = []; var text_helper_wasm: u8[>..] = [];
+var async_keyboard_demo:    u8[>..] = []; var async_keyboard_wasm: u8[>..] = [];
+var async_submit_demo:      u8[>..] = []; var async_submit_wasm: u8[>..] = [];
 fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
     if !r_reply_type(id, status, mime, body) {
         // A rejected site response must not leave a live request unanswered.
@@ -32,6 +37,7 @@ fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
     }
 }
 fn load_assets() {
+    page_routes::load_assets();
     dev_pages::load();
     assert(page_routes::has_site_css()); css.append(page_routes::site_css());
     assert(read_file("website/public/logo.png", logo));
@@ -41,6 +47,16 @@ fn load_assets() {
     assert(read_file("website/public/document-clock.js", document_clock));
     assert(read_file("website/routes/demos/async-execution.css", execution_css));
     assert(read_file("build/public/typed-content.html", typed_content));
+    assert(read_file("build/public/async-constants.html", constant_async_demo));
+    assert(read_file("build/public/async-constants.wasm", constant_async_wasm));
+    assert(read_file("build/public/async-focus.html", focus_async_demo));
+    assert(read_file("build/public/async-focus.wasm", focus_async_wasm));
+    assert(read_file("build/public/async-helpers.html", text_helper_demo));
+    assert(read_file("build/public/async-helpers.wasm", text_helper_wasm));
+    assert(read_file("build/public/async-keyboard.html", async_keyboard_demo));
+    assert(read_file("build/public/async-keyboard.wasm", async_keyboard_wasm));
+    assert(read_file("build/public/async-submit.html", async_submit_demo));
+    assert(read_file("build/public/async-submit.wasm", async_submit_wasm));
     // Shared component navigation uses the same frozen input as page Source.
     let home = page_routes::find("/"); var shared_found = false;
     for index in page_routes::source_count(home) {
@@ -52,7 +68,6 @@ fn load_assets() {
     assert(read_file("docs/design/release-plan.md", release_plan));
     assert(read_file("docs/executable-examples.md", documentation_examples));
     assert(read_file("docs/design/error-boundary-review.md", error_design));
-    page_routes::load_assets();
     todo_server::load_assets();
 }
 fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const u8[:] = "") {
@@ -174,6 +189,16 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/performance" || path == "/performance/" { path.clear(); path.append("/benchmarks"); }
     if path == "/site-chrome.js" { reply(id, 200, 2, chrome); return true; }
     if path == "/document-clock.js" { reply(id, 200, 2, document_clock); return true; }
+    if path == "/demos/async-submit" { reply(id, 200, 1, async_submit_demo); return true; }
+    if path == "/async-submit.wasm" { reply(id, 200, 3, async_submit_wasm); return true; }
+    if path == "/demos/async-keyboard" { reply(id, 200, 1, async_keyboard_demo); return true; }
+    if path == "/async-keyboard.wasm" { reply(id, 200, 3, async_keyboard_wasm); return true; }
+    if path == "/demos/async-helpers" { reply(id, 200, 1, text_helper_demo); return true; }
+    if path == "/async-helpers.wasm" { reply(id, 200, 3, text_helper_wasm); return true; }
+    if path == "/demos/async-focus" { reply(id, 200, 1, focus_async_demo); return true; }
+    if path == "/async-focus.wasm" { reply(id, 200, 3, focus_async_wasm); return true; }
+    if path == "/demos/async-constants" { reply(id, 200, 1, constant_async_demo); return true; }
+    if path == "/async-constants.wasm" { reply(id, 200, 3, constant_async_wasm); return true; }
     if path == "/demos/typed-content" { reply(id, 200, 1, typed_content); return true; }
     if path == "/async-execution.css" { reply(id, 200, 4, execution_css); return true; }
     if path == "/route-preload.js" { reply(id, 200, 2, preload_bridge); return true; }

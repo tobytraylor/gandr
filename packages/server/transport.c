@@ -771,6 +771,8 @@ int32_t r_next(void) {
     }
 }
 int64_t r_id(void) { return s.current->id; }
+// Stable request epoch for development metadata snapshots; safe before startup.
+int64_t r_request_epoch(void) { return s.current ? s.current->id : 0; }
 int32_t r_token(void) { return s.current->token; }
 int32_t r_status(void) { return s.current->status; }
 bool r_request_body(int64_t id, gs_rref out) {

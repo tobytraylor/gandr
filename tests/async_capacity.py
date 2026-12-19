@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
-TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 functions=ROOT/'examples/async/Parallel.gsx'
 
 def source(count):

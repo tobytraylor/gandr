@@ -164,7 +164,7 @@ try {
     results.files[file] = { bytes: statSync(path.join(root, 'build/public', file)).size, gzipBytes: gzipSync(data, { level: 9 }).length };
   }
   results.nativeServerBytes = statSync(path.join(root, 'build/server')).size;
-  results.goosewVersion = execFileSync(path.join(root, '.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew'), ['--version'], { encoding: 'utf8' }).trim();
+  results.goosewVersion = execFileSync(path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'), ['--version'], { encoding: 'utf8' }).trim();
   writeFileSync(path.join(root, 'results/prototype-checks.json'), JSON.stringify(results, null, 2) + '\n');
   console.log(`${results.checks.length} checks passed. Results: results/prototype-checks.json`);
 } finally {

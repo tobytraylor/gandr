@@ -8,8 +8,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-GOOSE = ROOT / ".tools/goose-v2026.5-linux-x64"
-WASM = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+GOOSE = ROOT / ".tools/goose-v2026.6-linux-x64"
+WASM = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 
 
 def run(project: Path, out: Path, check=False):

@@ -21,11 +21,11 @@ subprocess.run([
     "--include", str(PACKAGE / "src/TextField.gsx"),
 ], cwd=ROOT, check=True)
 generated = GEN / "ui_example.goose"
-subprocess.run([str(ROOT / "scripts/goose"), "check", "--stdlib", str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), str(generated)], cwd=ROOT, check=True)
+subprocess.run([str(ROOT / "scripts/goose"), "check", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), str(generated)], cwd=ROOT, check=True)
 native = OUT / "native"
 driver = GEN / "driver.goose"
 driver.write_text('import std; import os; import ui_example from "./"; fn main() { var out: u8[>..] = []; var state: ui_example::State[1] = [ui_example::initial()]; assert(write_file("build/packages/ui/state.bin", bytes_of(state))); ui_example::html(out, state[0]); out.append("\\n---UPDATED---\\n"); ui_example::apply(state[0], 0); ui_example::html(out, state[0]); print(out); }\n')
-subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(native), str(driver)], cwd=ROOT, check=True)
+subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(native), str(driver)], cwd=ROOT, check=True)
 html = subprocess.check_output([str(native)], cwd=ROOT, text=True)
 initial_html, updated_html = html.split("\n---UPDATED---\n", 1)
 assert 'Activations: ' in initial_html and '>0</span>' in initial_html
@@ -51,7 +51,7 @@ assert 'aria-label="Activation progress"' in initial_html
 assert 'class="gandr-text-field"' in initial_html and 'value="Ada"' in initial_html
 assert 'value="10"' in updated_html
 wasm = OUT / "ui-example.wasm"
-subprocess.run([str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"), str(GEN / "client.goose"), "--stdlib", str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
+subprocess.run([str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"), str(GEN / "client.goose"), "--stdlib", str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
 assert wasm.read_bytes()[:4] == b"\0asm"
 report = {"version": 6, "source": "extensions/ui/examples/Buttons.gsx", "native": str(native.relative_to(ROOT)), "wasm": str(wasm.relative_to(ROOT)), "checks": ["typed owner callback compiles and is forwarded to native click", "disabled button remains a native disabled control", "native details/summary accordion is emitted", "caller-owned ToggleButton and Switch expose native state semantics", "caller-owned Checkbox uses native checked/disabled semantics and bool callback", "native progress preserves value/max/label semantics and updates with owner state", "controlled TextField source and native value/disabled markup", "browser Wasm artifact has valid header"], "fullSuiteRun": False}
 (OUT / "checks.json").write_text(json.dumps(report, indent=2) + "\n")

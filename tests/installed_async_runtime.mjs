@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const [wasm,native,profile='constants']=process.argv.slice(2);assert(wasm&&native);assert(['constants','helpers','keyboard','submit'].includes(profile));
+const state={memory:null,memory64:false,reserve:null};let stdout='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>stdout+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const instance=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(wasm)),{goose:imports,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{throw Error('unexpected fixture argument read');},gs_os_write_file:()=>{throw Error('unexpected fixture file write');}}});state.memory=instance.exports.memory;state.reserve=instance.exports['goose.reserve'];instance.exports._start();
+assert.equal(stdout,readFileSync(native,'utf8'));
+if(profile==='constants')assert.equal(stdout,'PASS relocated async SDK 7 1\n');else assert.equal(stdout.split('\n').filter(line=>line.startsWith('PASS ')).length,3);
+console.log('PASS relocated SDK native/Wasm async execution agrees');

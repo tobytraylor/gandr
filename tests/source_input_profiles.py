@@ -6,7 +6,7 @@ import hashlib, json, os, shutil, subprocess, tempfile
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"build/source_input_profiles"
 FIXTURE_SOURCE=ROOT/"tests/fixtures/source_input_profiles.goose"
-TOOL=ROOT/".tools/goose-v2026.5-linux-x64"; STDLIB=TOOL/"stdlib"
+TOOL=ROOT/".tools/goose-v2026.6-linux-x64"; STDLIB=TOOL/"stdlib"
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def run(cmd,ok=True,env=None,stdout=subprocess.PIPE,stderr=subprocess.PIPE):

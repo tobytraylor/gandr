@@ -1,0 +1,95 @@
+// Stable development dispatcher. Page code and provenance arrive as data.
+namespace page_routes;
+import std;
+import os;
+import json;
+import routing;
+import sha256;
+import module_loader;
+extern fn r_request_epoch() -> i64;
+struct Span { start:i64=0,length:i64=0 }
+struct Entry { path:Span,title:Span,library:Span,hash:Span,identity:Span,wasm:Span,schema:i64,interactive:bool,first:i64,count:i64 }
+struct Source { file:Span,hash:Span,start:i64=-1,length:i64=0 }
+var text_pool:u8[>..]=[];
+var entries:Entry[>..]=[];
+var sources:Source[>..]=[];
+var source_ids:i64[>..]=[];
+var styles:i64[>..]=[];
+var css_id:i64=-1;
+var revision:u8[>..]=[];
+var base:u8[>..]=[];
+var source_cache:u8[>..]=[];
+var epoch:i64=-1;
+fn good_hash(value:const u8[:]) -> bool {
+    if value.len!=64 {return false;} for c in value {if !((c>='0' && c<='9') || (c>='a' && c<='f')) {return false;}} return true;
+}
+fn view(span:Span) -> const u8[:] {text_pool[span.start..span.start+span.length]}
+fn keep(pool:u8[>..]&,value:const u8[:]) -> Span {let span=Span{start:pool.len,length:value.len};pool.append(value);return span;}
+fn text(node:json::Node?,key:const u8[:]) -> const u8[:] {let value,ok=json::as_string(json::member(node,key));return if ok {value} else {""};}
+fn integer(node:json::Node?,key:const u8[:]) -> i64 {let value,ok=json::as_i64(json::member(node,key));return if ok {value} else {-1};}
+fn valid(id:i64) -> bool {id>=0 && id<entries.len}
+fn bounded(path:const u8[:],out:u8[>..]&,limit:i64) -> bool {read_file(path,0,limit+1,out)>=0 && out.len<=limit}
+fn refresh() {
+    let request_epoch=r_request_epoch();if epoch==request_epoch {return;}epoch=request_epoch;
+    if base.len==0 {if !env("GANDR_WATCH_ASSETS",base) {base.append(".");}}
+    var next:u8[>..]=[];if !bounded(str(base,"/development/current"),next,64) || !good_hash(next) || next==revision {return;}
+    var raw:u8[>..]=[];if !bounded(str(base,"/development/snapshots/",next,".json"),raw,4194304) || sha256::hex(raw)!=next {return;}
+    var nodes:json::Node[>..]=[];var decoded:u8[>..]=[];let doc,error=json::parse(raw,nodes,decoded);
+    if error.len>0 || integer(doc,"format")!=2 {return;}
+    var pool:u8[>..]=[];var next_entries:Entry[>..]=[];var next_sources:Source[>..]=[];var next_ids:i64[>..]=[];var next_styles:i64[>..]=[];
+    let source_list=json::member(doc,"sources");guard source_list else {return;}
+    var source=source_list.first;while source {let hash=text(source,"sha256");if !good_hash(hash) {return;}next_sources.push(Source{file:keep(pool,text(source,"file")),hash:keep(pool,hash)});source .= source.next;}
+    let list=json::member(doc,"routes");guard list else {return;}
+    var p=list.first;while p {
+        let native=json::member(p,"native");let identity=text(native,"identity");let hash=text(native,"sha256");let wasm_hash=text(native,"wasm");
+        let enabled,enabled_ok=json::as_bool(json::member(p,"interactive"));if !enabled_ok || !good_hash(identity) || !good_hash(hash) || (enabled && !good_hash(wasm_hash)) {return;}
+        let first=next_ids.len;let members=json::member(p,"sources");if members {var member=members.first;while member {let id,ok=json::as_i64(member);if !ok || id<0 || id>=next_sources.len {return;}next_ids.push(id);member .= member.next;}}
+        next_entries.push(Entry{path:keep(pool,text(p,"path")),title:keep(pool,text(p,"title")),library:keep(pool,text(native,"library")),hash:keep(pool,hash),identity:keep(pool,identity),wasm:keep(pool,wasm_hash),schema:integer(native,"schema"),interactive:enabled,first:first,count:next_ids.len-first});p .= p.next;
+    }
+    let style_list=json::member(doc,"stylesheets");if style_list {var style=style_list.first;while style {let id,ok=json::as_i64(style);if !ok || id<0 || id>=next_sources.len {return;}next_styles.push(id);style .= style.next;}}
+    let next_css=integer(doc,"siteCss");if next_css < -1 || next_css>=next_sources.len || next_entries.len==0 {return;}
+    // Publish owned offset tables only. JSON references never escape this call.
+    text_pool.clear();text_pool.append(pool);entries.clear();entries.append(next_entries);sources.clear();sources.append(next_sources);source_ids.clear();source_ids.append(next_ids);styles.clear();styles.append(next_styles);css_id=next_css;
+    source_cache.clear();revision.clear();revision.append(next);
+}
+fn development_revision() -> const u8[:] {revision}
+fn begin_request() {refresh();}
+fn shutdown() {module_loader::shutdown();}
+fn load_assets() {refresh();assert(entries.len>0);}
+fn normalize(out:u8[>..]&,target:const u8[:]) -> bool {routing::path(out,target)}
+fn find(target:const u8[:]) -> i64 {var clean:u8[>..]=[];if !routing::path(clean,target) {return -1;}for entry,id in entries {if view(entry.path)==clean {return id;}}return -1;}
+fn title(id:i64) -> const u8[:] {return if valid(id) {view(entries[id].title)} else {"Gandr"};}
+fn select(id:i64) -> i32 {
+    if !valid(id) {return -1;}let entry=entries[id];var bytes:u8[>..]=[];
+    if !bounded(view(entry.library),bytes,16777216) || sha256::hex(bytes)!=view(entry.hash) {return -1;}
+    return module_loader::load(view(entry.library),view(entry.identity),entry.schema);
+}
+fn head(id:i64,out:u8[>..]&) {let slot=select(id);if slot>0 {assert(module_loader::bytes(slot,2,out));}}
+fn html(id:i64,out:u8[>..]&,image:u8[>..]&) {
+    let slot=select(id);if slot<=0 {out.append("Development route unavailable; rebuild the application.");return;}
+    assert(module_loader::prepare(slot,view(entries[id].path)));assert(module_loader::bytes(slot,0,out));assert(module_loader::bytes(slot,1,image));
+}
+fn wasm(id:i64) -> u8[>..] {if !valid(id) || !entries[id].interactive {return str("");}return str("/_pages/",view(entries[id].wasm),".wasm");}
+fn asset(target:const u8[:],out:u8[>..]&) -> bool {
+    var clean:u8[>..]=[];if !routing::path(clean,target) || !starts_with(clean,"/_pages/") || !ends_with(clean,".wasm") || clean.len!=77 {return false;}
+    let hash=clean[8..72];if !good_hash(hash) {return false;}var bytes:u8[>..]=[];
+    if !bounded(str(base,"/native-assets/",hash,".wasm"),bytes,1048576) || sha256::hex(bytes)!=hash {return false;}out.append(bytes);return true;
+}
+fn preload_routes(out:u8[>..]&) {out.push('[');var first=true;for entry,id in entries {let asset=wasm(id);if asset.len==0 {continue;}if !first {out.push(',');}first=false;out.append("{\"path\":");json::format_string(out,view(entry.path));out.append(",\"assets\":[");json::format_string(out,asset);out.append("]}");}out.push(']');}
+fn source_name(id:i64) -> const u8[:] {return if id>=0 && id<sources.len {view(sources[id].file)} else {""};}
+fn source_data(id:i64) -> const u8[:] {
+    if id<0 || id>=sources.len {return "";}if sources[id].start<0 {
+        let hash=view(sources[id].hash);var bytes:u8[>..]=[];
+        if !bounded(str(base,"/development/sources/",hash),bytes,2097152) || sha256::hex(bytes)!=hash || source_cache.len+bytes.len>67108864 {return "";}
+        sources[id].start=source_cache.len;sources[id].length=bytes.len;source_cache.append(bytes);
+    }let source=sources[id];return source_cache[source.start..source.start+source.length];
+}
+fn source_count(id:i64) -> i64 {return if valid(id) {entries[id].count} else {0};}
+fn source_index(id:i64,index:i64) -> i64 {if !valid(id) || index<0 || index>=entries[id].count {return -1;}return source_ids[entries[id].first+index];}
+fn source_file(id:i64,index:i64) -> const u8[:] {source_name(source_index(id,index))}
+fn source_bytes(id:i64,index:i64) -> const u8[:] {source_data(source_index(id,index))}
+fn stylesheet_count() -> i64 {styles.len}
+fn stylesheet_file(index:i64) -> const u8[:] {return if index>=0 && index<styles.len {source_name(styles[index])} else {""};}
+fn stylesheet_bytes(file:const u8[:]) -> const u8[:] {for id in styles {if source_name(id)==file {return source_data(id);}}return "";}
+fn has_site_css() -> bool {css_id>=0}
+fn site_css() -> const u8[:] {source_data(css_id)}

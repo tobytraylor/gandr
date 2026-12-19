@@ -6,7 +6,7 @@ import json
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/errored'
-TOOL = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 
 
 def build(source='Errored.gsx', folder=OUT, namespace='errored_model', support_namespace='errored_support', endpoint='errored-boundaries', example='errored'):

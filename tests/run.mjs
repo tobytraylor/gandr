@@ -2,10 +2,21 @@ import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
 const addedChecks={
+  '--dev-css-swap-only':[['node',['tests/dev_css_swap.mjs']]],
+  '--event-notifications-only':[['python3',['tests/event_notifications.py']]],
+  '--async-diagnostics-site-only':[['node',['tests/async_diagnostic_locations_site.mjs']]],
+  '--async-diagnostics-only':[['python3',['tests/async_diagnostic_locations.py']]],
+  '--async-submit-only':[['python3',['scripts/build-async-submit.py']],['node',['tests/async_submit_browser.mjs']]],
+  '--async-keyboard-only':[['python3',['scripts/build-async-keyboard.py']],['python3',['tests/async_keyboard_controls.py']],['node',['tests/async_keyboard_browser.mjs']]],
+  '--async-helpers-only':[['python3',['tests/async_helpers_cli.py']],['python3',['scripts/build-async-helpers.py']],['node',['tests/async_helpers_browser.mjs']]],
+  '--async-focus-only':[['python3',['scripts/build-async-focus.py']],['node',['tests/async_focus_browser.mjs']]],
+  '--installed-runtime-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/installed_async_runtime.py']]],
+  '--async-constants-only':[['python3',['scripts/build-async-constants.py']],['node',['tests/async_constants_browser.mjs']]],
+  '--resident-compiler-only':[['python3',['tests/compiler_service.py']]],
   '--native-watch-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/native_watch_cli.py']],['python3',['tests/site_gsx_cache.py']],['node',['tests/native_watch.mjs']]],
   '--static-html-only':[['python3',['tests/static_html.py']]],
   '--route-prerender-only':[['python3',['tests/route_prerender.py']],['node',['tests/route_prerender_browser.mjs']]],
-  '--lsp-only':[['python3',['tests/lsp.py']],['node',['editors/vscode/lsp.test.cjs']]],
+  '--lsp-only':[['python3',['tests/lsp.py']],['python3',['tests/lsp_symbols.py']],['python3',['tests/lsp_formatting.py']],['node',['editors/vscode/lsp.test.cjs']]],
   '--standalone-docs-only':[['python3',['tests/standalone_docs.py']]],
   '--interactive-scaffold-only':[['python3',['tests/interactive_scaffold.py']]],
   '--prompts-only':[['python3',['tests/prompts.py']]],
@@ -231,6 +242,10 @@ if (args.length === 0) suites.push(['node', ['tests/regions.mjs']]);
 if (args.length === 0) suites.push(['node',['tests/effect_cleanup.mjs']],['python3',['tests/conditional_memo.py']],['node',['tests/string_record_values.mjs']],['node',['tests/fragments.mjs']],['python3',['tests/children_slots.py']],['python3',['tests/route_layouts.py']],['python3',['tests/public_copy.py']],['node',['tests/persistent_docs_navigation.mjs']],['node',['tests/site_structure.mjs']],['node',['tests/features_site.mjs']],['node',['tests/extensions_site.mjs']],['node',['tests/current_site.mjs']],['node', ['tests/site.mjs']], ['python3',['scripts/check-docs-navigation.py']], ['node',['tests/docs_navigation.mjs']], ['node', ['tests/history.mjs']]);
 if (args.length === 0) suites.push(['python3', ['tests/async_compiler.py']],['node', ['tests/async_compiler.mjs']]);
 if (args.length === 0) suites.push(['python3', ['tests/async_signals.py']],['node', ['tests/async_signals.mjs']]);
+if (args.length === 0) suites.push(...addedChecks['--async-constants-only'],...addedChecks['--resident-compiler-only']);
+if (args.length === 0) suites.push(...addedChecks['--async-focus-only'],...addedChecks['--async-helpers-only'],...addedChecks['--async-keyboard-only'],...addedChecks['--async-submit-only'],...addedChecks['--async-diagnostics-only']);
+if (args.length === 0) suites.push(['python3',['tests/lsp_symbols.py']],['python3',['tests/lsp_formatting.py']]);
+if (args.length === 0) suites.push(...addedChecks['--installed-runtime-only'],...addedChecks['--async-diagnostics-site-only']);
 if (args.length === 0) suites.push(['python3',['tests/server_functions.py']],['node',['tests/server_functions.mjs']]);
 if (args.length === 0) suites.push(['python3',['tests/record_functions.py']],['node',['tests/record_functions.mjs']]);
 if (args.length === 0) suites.push(['python3', ['tests/capability_generator.py']],['python3', ['tests/store_updates.py']],['node',['tests/store_updates_runtime.mjs']],['node', ['tests/keyed.mjs']],['node',['tests/example_output.mjs']],['node',['tests/project_examples.mjs']],['node',['tests/todo_capabilities.mjs']],['node',['tests/todo.mjs']]);

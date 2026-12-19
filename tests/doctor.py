@@ -15,15 +15,15 @@ def main():
     help_result = run(["--help"])
     assert help_result.returncode == 0 and "gandr doctor" in help_result.stdout
     version_result = subprocess.run([str(ROOT / "scripts/gandr"), "--version"], cwd=ROOT, text=True, capture_output=True)
-    assert version_result.returncode == 0 and "Goose: v2026.5" in version_result.stdout
+    assert version_result.returncode == 0 and "Goose: v2026.6" in version_result.stdout
     real = subprocess.run([str(ROOT / "scripts/gandr"), "doctor"], cwd=ROOT, text=True, capture_output=True)
     assert real.returncode == 0 and "PASS platform: Linux x86_64" in real.stdout
     good = os.environ.copy()
-    good.update({"GANDR_DOCTOR_OS": "Linux", "GANDR_DOCTOR_ARCH": "x86_64", "GANDR_DOCTOR_PLATFORM": "Linux x86_64", "GANDR_DOCTOR_GOOSE": "goose v2026.5", "GANDR_DOCTOR_WASM": "goose-to-wasm v2026.5-2", "GANDR_DOCTOR_GOOSE_EXPECTED": "v2026.5", "GANDR_DOCTOR_WASM_EXPECTED": "v2026.5-2", "GANDR_DOCTOR_CC": "/fake/gcc", "GANDR_DOCTOR_PKG_CONFIG": "/fake/pkg-config", "GANDR_DOCTOR_LIBUV": "1.48.0", "GANDR_DOCTOR_PYTHON": "/fake/python3", "GANDR_DOCTOR_NODE": "missing", "GANDR_DOCTOR_PLAYWRIGHT_PACKAGE": "missing", "GANDR_DOCTOR_PLAYWRIGHT_BROWSERS": "missing"})
+    good.update({"GANDR_DOCTOR_OS": "Linux", "GANDR_DOCTOR_ARCH": "x86_64", "GANDR_DOCTOR_PLATFORM": "Linux x86_64", "GANDR_DOCTOR_GOOSE": "goose v2026.6", "GANDR_DOCTOR_WASM": "goose-to-wasm v2026.6-10", "GANDR_DOCTOR_GOOSE_EXPECTED": "v2026.6", "GANDR_DOCTOR_WASM_EXPECTED": "v2026.6-10", "GANDR_DOCTOR_CC": "/fake/gcc", "GANDR_DOCTOR_PKG_CONFIG": "/fake/pkg-config", "GANDR_DOCTOR_LIBUV": "1.48.0", "GANDR_DOCTOR_PYTHON": "/fake/python3", "GANDR_DOCTOR_NODE": "missing", "GANDR_DOCTOR_PLAYWRIGHT_PACKAGE": "missing", "GANDR_DOCTOR_PLAYWRIGHT_BROWSERS": "missing"})
     assert run(["doctor"], good).returncode == 0
     wrong_version = dict(good, GANDR_DOCTOR_GOOSE="goose v0.1")
-    assert run(["doctor"], wrong_version).returncode == 1 and "expected v2026.5" in run(["doctor"], wrong_version).stdout
-    for invalid in ["goose v2026.50", "error: expected goose v2026.5", "goose v2026.5-rc1", "failed to execute Goose compiler"]:
+    assert run(["doctor"], wrong_version).returncode == 1 and "expected v2026.6" in run(["doctor"], wrong_version).stdout
+    for invalid in ["goose v2026.60", "error: expected goose v2026.6", "goose v2026.6-rc1", "failed to execute Goose compiler"]:
         assert run(["doctor"], dict(good, GANDR_DOCTOR_GOOSE=invalid)).returncode == 1, invalid
     unsupported = dict(good, GANDR_DOCTOR_OS="Darwin", GANDR_DOCTOR_ARCH="arm64", GANDR_DOCTOR_PLATFORM="Darwin arm64")
     assert run(["doctor"], unsupported).returncode == 1

@@ -28,7 +28,7 @@ fn main() {
 `);
 const native = path.join(out,'fixture');
 execFileSync(path.join(root,'scripts/goose'), ['build','--debug','-o',native,fixture], {cwd:root,stdio:'inherit'});
-const tool = path.join(root,'.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool = path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const wasm = path.join(out,'app.wasm');
 execFileSync(path.join(tool,'bin/goosew'), [path.join(out,'client.goose'),'--stdlib',path.join(tool,'stdlib-web'),'-O2','-o',wasm], {cwd:root,stdio:'inherit'});
 function nativeRun(ops) { const state=path.join(out,'native.bin'),html=path.join(out,'native.html'); execFileSync(native,[state,html,...ops.flatMap(([kind,id,value])=>value===undefined?[kind,id]:[kind,id,value]).map(String)],{cwd:root}); return {bytes:readFileSync(state),html:readFileSync(html,'utf8')}; }

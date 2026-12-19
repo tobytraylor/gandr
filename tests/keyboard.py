@@ -17,7 +17,7 @@ client = (OUT / "client.goose").read_text()
 model = (OUT / "keyboard_model.goose").read_text()
 assert "event_text" in client and "data-gs-keydown" in model
 
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(OUT / "client.goose"), "--stdlib",
                 str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256",
                 "-o", str(OUT / "app.wasm")], cwd=ROOT, check=True)

@@ -11,7 +11,7 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 subprocess.run([sys.executable, str(ROOT/'scripts/stage-browser-assets.py')], cwd=ROOT, check=True)
 subprocess.run([sys.executable, str(ROOT/'scripts/sync-ports.py')], check=True)
-TOOL = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 NATIVE = ROOT / 'scripts/goose'
 WASM = TOOL / 'bin/goosew'
 if not WASM.exists() or not (ROOT / '.tools/research/goose-net/net.goose').exists():

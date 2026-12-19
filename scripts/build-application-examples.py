@@ -8,7 +8,7 @@ import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 PROOFS = {
     "modules": "tests/gsx_modules.py", "i18n-gsx": "scripts/build-i18n-gsx.py",
     "callback-reset": "scripts/build-callback-reset.py",

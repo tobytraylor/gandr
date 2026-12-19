@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix='goose-bindings-',dir='/tmp') as tempora
  assert all((out/name).read_bytes()==value for name,value in before.items())
  cli.append('non-array selection rejects')
 shutil.copy2(root/'bindings/examples/dom.goose',out/'example.goose')
-tool=root/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(out/'example.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(out/'example.wasm')],cwd=root,check=True)
 numeric=out/'numeric'
 subprocess.run([str(root/'scripts/gbind'),'--idl','bindings/tests/numeric.idl','--select','bindings/tests/numeric.json','--out',str(numeric)],cwd=root,check=True)

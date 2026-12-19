@@ -15,8 +15,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GOOSE = ROOT / ".tools/goose-v2026.5-linux-x64/goose"
-WASM = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"
+GOOSE = ROOT / ".tools/goose-v2026.6-linux-x64/goose"
+WASM = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"
 
 
 def main() -> None:
@@ -39,8 +39,8 @@ def main() -> None:
             "GANDR_GSXC": str(ROOT / "build/gsxc"),
             "GANDR_GOOSE": str(GOOSE),
             "GANDR_WASM": str(WASM),
-            "GANDR_NATIVE_STDLIB": str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"),
-            "GANDR_WASM_STDLIB": str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"),
+            "GANDR_NATIVE_STDLIB": str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"),
+            "GANDR_WASM_STDLIB": str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"),
             "GANDR_CC": os.environ.get("GOOSE_CC", shutil.which("gcc") or "gcc"),
             # Deliberately expose only the tools needed by this bounded native
             # build. This avoids accidentally inheriting Python or Node from a

@@ -85,6 +85,12 @@ if project_site and not args.dev_fast:
                   'scripts/build-imported-record.py', 'scripts/build-record-arguments.py'):
         subprocess.run(['python3', str(root/proof)], cwd=root, check=True)
     shared_session.shared('async-choice')
+    shared_session.shared('async-constants')
+    shared_session.shared('async-focus')
+    shared_session.shared('async-helpers')
+    shared_session.shared('async-keyboard')
+    shared_session.shared('async-submit')
+    shared_session.shared('async-diagnostics')
     i18n_output = root/'build/packages/i18n'
     i18n_inputs = json.loads((i18n_output/'manifest.json').read_text())
     subprocess.run(['python3', str(root/'extensions/db/build.py'), '--generate-only'], cwd=root, check=True)
@@ -208,7 +214,7 @@ if project_site:
     publish_host(publication,verification='bootstrap-preview' if args.bootstrap_examples else 'strict-prerequisites')
     print('Website compiled through normal gandr build:', publication['routes'], 'routes')
     raise SystemExit(0)
-tool = root / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 out = root / args.out
 public = root / args.public
 shared = root / args.shared
@@ -341,10 +347,10 @@ if project_site:
              'packages/compiler', 'packages/runtime/tasks/third_party/goose_text',
              'scripts/goose', 'scripts/compiler_bootstrap.py')
           for part in ('--input', str(root/path))],
-        '--tool', str(root/'.tools/goose-v2026.5-linux-x64/goose'),
-        '--tool', str(root/'.tools/goose-v2026.5-linux-x64/stdlib'),
+        '--tool', str(root/'.tools/goose-v2026.6-linux-x64/goose'),
+        '--tool', str(root/'.tools/goose-v2026.6-linux-x64/stdlib'),
         '--', str(root/'scripts/goose'), 'build', '--debug', '--stdlib',
-        str(root/'.tools/goose-v2026.5-linux-x64/stdlib'), '-o', '{output}',
+        str(root/'.tools/goose-v2026.6-linux-x64/stdlib'), '-o', '{output}',
         str(root/'website/buildtools/example_includes.goose')], cwd=root, check=True)
     request = out/'example-includes-request.json'
     write_changed(request, (json.dumps({'shared':[str(shared.resolve()), str((root/'build/doc-examples/snippets.gsx').resolve())],

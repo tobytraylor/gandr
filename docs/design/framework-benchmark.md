@@ -1,5 +1,47 @@
 # js-framework-benchmark integration
 
+## Current publication — December19
+
+The website now selects the single validated ten-entry run
+`20261219T210807Z-fa5f207d`: Gandr, Solid, Leptos, React, Vue, Svelte,
+Vanilla JS, Vue Vapor, Dioxus and Marko. It contains90 CPU cells and1,450
+samples (15 per cell,25 for selection), with all ten keyed gates passed.
+Ranks and Gandr-only relative slowdowns are calculated across this same group;
+no cells from older runs are merged. Multi-word framework names retain their
+own header line, with recorded versions smaller below them.
+
+Vue Vapor3.6.0-rc.5 is a prerelease. Dioxus0.7.2 uses the pinned upstream
+committed prebuilt Wasm, not a locally rebuilt artifact. Full source/build
+provenance is preserved in the original manifest. Local headless measurements
+on a shared development machine are not upstream official scores or a claim
+of CPU isolation. The delivery-size section remains explicitly tied to its
+older saved artifacts; those sizes are not attributed to this new timing run.
+
+Only the original compact manifest, summary and90 raw result JSON files
+(308,753bytes) were appended to Gandr. Tooling, binaries, traces and failed
+attempts stay in the independent benchmark fork. Focused publication gates and
+the live matrix/raw-download checks in Chromium and Firefox pass. This local
+publication does not create a hosted fork or submit an upstream PR.
+
+## Selectable Gandr comparison — December19
+
+The browser matrix replaces the rank/fastest-baseline column with “Gandr compared
+with” and a framework selector, initially Solid. Every other displayed framework
+is selectable. Each row uses the same run's unrounded median durations and
+`(Gandr / reference - 1) * 100`: positive is slower, negative is faster, exact
+matches show Same time. Zero-reference cases are explicit. Values and raw data
+are not altered, and no benchmark workloads are rerun for selection.
+
+The website generator computes every pairwise label from validated data; the
+ordinary GSX controlled-select handler stages the reference and nine label
+signals atomically. The normal compiler emits native HTML/state and browser
+Wasm; no hand-written JavaScript comparison model is used. This reuses the
+existing control/signal APIs after checking Awesome Goose and Goose Index;
+no new dependency or community-library migration is needed. Native compilation,
+publication arithmetic checks and all nine choices in Chromium/Firefox pass.
+The discovered nested conditional memo-mask typing issue is recorded as B345;
+it is separate from the supported batched handler used for this UI.
+
 ## Current workspace boundary — December17
 
 Execution tooling and reference adapters now live in the independent local fork
@@ -44,6 +86,24 @@ separate backend/SSR/streaming comparisons; see
 future work, not an existing submission or new measured result.
 
 Requested December 8, 2026; tracked as B062. Toby authorized the integration and necessary compiler/runtime prerequisites, parking the async/error-recovery requirements discussion. The initial CPU integration is implemented: a real GSX table, pinned upstream runner, stored measured runs and a GSX results route. Focused validation includes 54 collection browser checks, fifteen publication-gate checks and 35 site checks; broader regression evidence is recorded in the individual contracts. The verified local preview publishes the history and raw JSON. These are local research measurements, not official upstream scores or a public internet deployment.
+
+## December19 browser-startup failure and retry policy
+
+The first authorized ten-entry CPU run, `20261219T195840Z-298fe29d`, is retained
+as **failed** in the independent benchmark clone. It wrote90 result files, but
+Vue Vapor replacement has13 of15 samples after a Puppeteer30s browser/page-target
+startup timeout. No workload initialization or timing had begun for that failed
+launch. Neither a complete file count nor the otherwise valid cells qualifies
+this as a passed publication, and none is imported into Gandr as fresh scores.
+
+The local transport patch now allows one bounded retry of `puppeteer.launch`
+only when it raises TimeoutError, before page navigation, warmups or tracing.
+Puppeteer's own failure path closes the failed browser. A second timeout or any
+other launch error still fails; workload errors never enter this retry block.
+The workload, sample counts, trace analysis, statistics and keyed checks are
+unchanged. The runner records startup retry counts and captures the reviewed
+patch. Four focused retry behavior cases pass. Collect a full new matched run;
+do not replace one cell or silently mark the failed attempt successful.
 
 ## Primary comparison policy — updated December 9
 

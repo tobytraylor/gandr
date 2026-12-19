@@ -1,0 +1,15 @@
+<th class="benchmark-comparison-heading">
+    <label class="benchmark-comparison-label">
+        <span>Gandr compared with</span>
+        <select
+            class="benchmark-comparison-select"
+            aria-label="Compare Gandr with"
+            value={benchmarkReference}
+            onChange={(event) => {
+                        @@CHANGE@@
+                    }}
+        >
+            @@OPTIONS@@
+        </select>
+    </label>
+</th>

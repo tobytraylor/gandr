@@ -30,13 +30,19 @@ fn empty() -> Owner { let job=Job{program:tasks::empty()}; let state=model::Stat
 fn retire(m:Owner&) {
     for i in JOBS { if m.jobs[i].phase==1 { cancel_failure(m,i as i32); tasks::dispose(m.jobs[i].program); m.jobs[i].phase=2; } }
 }
-fn queued_matches(m:const Owner&,s:const model::State&) -> bool {
+fn queued_matches(m:const Owner&,s:const model::State&,mask:u64=model::READY) -> bool {
 """);
     for field, i in gs::fields {
         if field.kind != gs::SIGNAL { continue; }
-        format(out, "    if s.v", i, " != (if (m.writes.mask & ", (1 as u64) << i, ")!=0 { m.writes.p", i, " } else { m.published.v", i, " }) { return false; }\n");
+        format(out, "    if (mask & ", (1 as u64) << i, ")!=0 && s.v", i, " != (if (m.writes.mask & ", (1 as u64) << i, ")!=0 { m.writes.p", i, " } else { m.published.v", i, " }) { return false; }\n");
     }
-    out.append("    return true;\n}\nfn differences(a:const model::State&,b:const model::State&) -> u64 { var mask:u64=0;\n");
+    out.append("    return true;\n}\nfn current_writes(m:const Owner&) -> model::Writes { var writes=m.writes;\n");
+    for field, i in gs::fields {
+        if field.kind != gs::SIGNAL { continue; }
+        let bit = (1 as u64) << i;
+        format(out, "    if (writes.mask & ", bit, ")==0 && m.current.v", i, "!=m.published.v", i, " { writes.mask|=", bit, "; writes.p", i, "=m.published.v", i, "; }\n");
+    }
+    out.append("    return writes;\n}\nfn differences(a:const model::State&,b:const model::State&) -> u64 { var mask:u64=0;\n");
     for field, i in gs::fields { format(out, "    if a.v", i, "!=b.v", i, " { mask|=", (1 as u64) << i, "; }\n"); }
     out.append("    return mask;\n}\nfn service(m:Owner&) {\n    if m.closed || m.children.identity==0 || m.status!=q::PENDING { return; }\n    for pass in 64 {\n        var changed=false;\n        model::settle(m.current,0);\n");
     for signal, i in gs::async_signals {
@@ -91,9 +97,19 @@ fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i
     return model::stage(m.published,m.writes,event,0,checked,input,text_input,model::commit);
 }
 """);
+    var async_fields: u64 = 0; for signal in gs::async_signals { async_fields |= (1 as u64) << signal.field; }
+    format(out, "const ASYNC_FIELDS:u64=", async_fields, ";\n");
+    // Conservative closure through synchronous memos and upstream async values.
+    // This guard never evaluates a helper speculatively to classify an update.
+    var async_inputs: u64 = 0; for signal in gs::async_signals { async_inputs |= signal.argument.deps; }
+    loop {
+        let before = async_inputs;
+        for field, i in gs::fields { if field.kind == gs::MEMO && (async_inputs & ((1 as u64) << i)) != 0 { async_inputs |= field.value.deps; } }
+        for signal in gs::async_signals { if (async_inputs & ((1 as u64) << signal.field)) != 0 { async_inputs |= signal.argument.deps; } }
+        if before == async_inputs { break; }
+    }
+    format(out, "const ASYNC_INPUTS:u64=", async_inputs, ";\n");
     if gs::conditional_async() {
-        var async_fields: u64 = 0; for signal in gs::async_signals { async_fields |= (1 as u64) << signal.field; }
-        format(out, "const ASYNC_FIELDS:u64=", async_fields, ";\n");
         out.append("fn retire_mask(m:Owner&,mask:u64) {\n");
         for signal, i in gs::async_signals { format(out, "    if (mask & ", (1 as u64) << signal.field, ")!=0 && m.jobs[", i, "].phase==1 { cancel_failure(m,", i, "); tasks::dispose(m.jobs[", i, "].program); m.jobs[", i, "].phase=2; }\n"); }
         out.append("}\n");
@@ -124,6 +140,11 @@ fn flush(m:Owner&) {
         m.status=q::PENDING; m.error=q::Error{}; service(m); return;
     }
     if queued_matches(m,m.current) { return; }
+    if m.status==q::PENDING && queued_matches(m,m.current,ASYNC_INPUTS) {
+        // Keep dispatched work and readiness while applying unrelated sources.
+        // Affected inputs retain the existing cancellation/reversion path below.
+        var writes=current_writes(m); model::commit(m.current,writes); service(m); return;
+    }
     retire(m); var writes=m.writes; m.current=m.published; model::commit(m.current,writes);
     prepare_failures(m,model::READY & ~m.current.ready);
     m.status=q::PENDING; m.error=q::Error{}; service(m);

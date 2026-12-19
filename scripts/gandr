@@ -7,8 +7,8 @@ python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$to
     --input "$project_dir/packages/cli/scaffolding.goose" --input "$project_dir/packages/cli/scaffold_questions.goose" --input "$project_dir/extensions/prompts" --input "$project_dir/packages/cli/third_party" --input "$project_dir/packages/cli/gandr.goose" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" \
     --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gandr" --input "$project_dir/scripts/compiler_bootstrap.py" \
     --input "$project_dir/packages/cli/gandr_exec.c" --input "$project_dir/packages/cli/gandr.build" \
-    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
-    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/packages/cli/gandr.goose" >&2
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/packages/cli/gandr.goose" >&2
     expected_goose="$(grep -o 'goose-v[0-9][0-9.-]*-linux-x64' "$project_dir/scripts/install-toolchain.sh" | head -n 1 || true)"
     expected_wasm="$(grep -o 'goose-to-wasm-v[0-9][0-9.-]*-linux-x64' "$project_dir/scripts/install-toolchain.sh" | head -n 1 || true)"
     expected_goose="${expected_goose#goose-}"; expected_goose="${expected_goose%-linux-x64}"
@@ -17,8 +17,8 @@ python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$to
 doctor_probe() {
     export GANDR_DOCTOR_OS="$(uname -s 2>/dev/null || printf unknown)"; export GANDR_DOCTOR_ARCH="$(uname -m 2>/dev/null || printf unknown)"; export GANDR_DOCTOR_PLATFORM="$GANDR_DOCTOR_OS $GANDR_DOCTOR_ARCH"
     export GANDR_DOCTOR_GOOSE="missing"; export GANDR_DOCTOR_WASM="missing"
-    if [[ -x "$project_dir/.tools/goose-v2026.5-linux-x64/goose" ]]; then GANDR_DOCTOR_GOOSE="$("$project_dir/.tools/goose-v2026.5-linux-x64/goose" --version 2>&1)" || GANDR_DOCTOR_GOOSE="failed to execute Goose compiler"; export GANDR_DOCTOR_GOOSE; fi
-    if [[ -x "$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew" ]]; then GANDR_DOCTOR_WASM="$("$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew" --version 2>&1)" || GANDR_DOCTOR_WASM="failed to execute Goose Wasm compiler"; export GANDR_DOCTOR_WASM; fi
+    if [[ -x "$project_dir/.tools/goose-v2026.6-linux-x64/goose" ]]; then GANDR_DOCTOR_GOOSE="$("$project_dir/.tools/goose-v2026.6-linux-x64/goose" --version 2>&1)" || GANDR_DOCTOR_GOOSE="failed to execute Goose compiler"; export GANDR_DOCTOR_GOOSE; fi
+    if [[ -x "$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew" ]]; then GANDR_DOCTOR_WASM="$("$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew" --version 2>&1)" || GANDR_DOCTOR_WASM="failed to execute Goose Wasm compiler"; export GANDR_DOCTOR_WASM; fi
     export GANDR_DOCTOR_CC="missing"; export GANDR_DOCTOR_PKG_CONFIG="missing"; export GANDR_DOCTOR_LIBUV="missing"; export GANDR_DOCTOR_PYTHON="missing"; export GANDR_DOCTOR_NODE="missing"; export GANDR_DOCTOR_PLAYWRIGHT_PACKAGE="missing"; export GANDR_DOCTOR_PLAYWRIGHT_BROWSERS="missing"
     compiler="${GOOSE_CC:-}"
     if [[ -z "$compiler" ]]; then for candidate in gcc clang cc; do if command -v "$candidate" >/dev/null 2>&1; then compiler="$candidate"; break; fi; done; fi
@@ -64,21 +64,28 @@ if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || 
     "$project_dir/scripts/gsxc" --help >/dev/null
     "$project_dir/scripts/gsroutes" --help >/dev/null
     "$project_dir/scripts/gsitebuild" --help >/dev/null
+    "$project_dir/scripts/gmodulecheck" --help >/dev/null
     export GANDR_PROJECT_ROOT="$project"
     export GANDR_REPO_ROOT="$project_dir"
     export GANDR_GSXC="$project_dir/build/gsxc"
     export GANDR_GSROUTES="$project_dir/build/gsroutes"
+    export GANDR_MODULE_CHECK="$project_dir/build/module-check"
     export GANDR_SITE_BUILD="$project_dir/build/site-build"
-    export GANDR_GOOSE="$project_dir/.tools/goose-v2026.5-linux-x64/goose"
-    export GANDR_WASM="$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"
-    export GANDR_NATIVE_STDLIB="$project_dir/.tools/goose-v2026.5-linux-x64/stdlib"
-    export GANDR_WASM_STDLIB="$project_dir/.tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"
+    export GANDR_GOOSE="$project_dir/.tools/goose-v2026.6-linux-x64/goose"
+    export GANDR_WASM="$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"
+    export GANDR_NATIVE_STDLIB="$project_dir/.tools/goose-v2026.6-linux-x64/stdlib"
+    export GANDR_WASM_STDLIB="$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"
     export GANDR_CC="${GOOSE_CC:-$(command -v gcc || command -v cc || true)}"
     if [[ "$command" == "dev" && ( -f "$project/app.css" || "${GANDR_DEV_STATE:-}" == "1" || "${GANDR_WATCH:-}" == "1" ) ]]; then
         export GANDR_DEV_MODE=1
         export GANDR_DEV_CSS="$project/app.css"
     else
         unset GANDR_DEV_MODE GANDR_DEV_CSS
+    fi
+    if [[ "$command" == dev && "${GANDR_WATCH:-}" == 1 ]]; then
+        export GANDR_COORDINATOR_TOOL="$tool_bin"
+        cd "$project"
+        exec "$tool_bin" dev-coordinator
     fi
     if [[ "$command" == "check" || "$command" == "plan" ]]; then
         if [[ "$command" == "plan" ]]; then

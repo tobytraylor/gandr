@@ -73,3 +73,44 @@ External storage is a separate future packaging decision. A Cloudflare adapter
 could include a binary/text data module with its Worker deployment or use the
 asset service; those have different startup/access costs. Neither is supplied
 by this optimization. [Deployment discussion](deployment-environments.md#static-rendering-data-on-cloudflare--december17-discussion).
+
+## Maximal static component subtrees — December18 review
+
+The accepted requirement is to fold provably static descendants upward across
+component boundaries and emit the largest safe serialized HTML fragment, rather
+than reconstructing/traversing their runtime renderable objects per request.
+In the default supported generated renderer, components are lowered at compile
+time and adjacent static literals already span component calls. This is
+compile-time precomputation, not a runtime per-component cache. An actual three-
+level nested-component probe emitted the entire page with one out.append and
+executed native output correctly: build/static-subtree-review/{report.json,
+model/static_subtree.goose,output.html}. The existing native/Wasm static_html
+fixture remains the broader prior regression proof; no fresh whole suite run.
+
+The separate --stream-output profile still creates typed regions for intrinsic
+elements and walks them; maximal static-subtree packets are not implemented
+there. Record that optimization under B045/B020, preserving output ordering,
+backpressure/packet bounds, correct escaping and dynamic boundary placeholders.
+A logical fragment need not fit one network write or override backpressure.
+Props/context/state-dependent output, effects/metadata and async work cannot be
+declared static merely because the visible markup currently looks constant.
+Caching output keyed by runtime inputs remains separate B034/B114 work.
+
+## Proposed compressed embedded constants — B114
+
+A distinct build-time optimization would compress serialized static HTML runs
+and embed their encoded bytes in the native executable. Current coalesced
+constants are uncompressed. The primary goal is to transmit compatible cached
+encoded bytes directly; merely decompressing then recompressing per response
+would not deliver that benefit. External files are an independent packaging
+choice, not a requirement.
+
+Dynamic values, generated slot IDs and later async patches must be encoded
+compatibly around those reusable pieces. HTML placeholders are ordinary bytes
+in the decoded body, and a late patch appends bytes targeting that placeholder;
+there is no blank gap to fill inside previously transmitted compressed bytes.
+HTTP packet/chunk boundaries do not establish valid compression boundaries.
+Test exact decoding, progressive browser delivery and a fallback for clients
+that do not accept the stored encoding. Compare raw versus one/multiple encoded
+variants, decoder cost, executable bytes, request CPU and compression ratio.
+No compression code or embedded representation change is implemented yet.

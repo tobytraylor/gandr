@@ -5,7 +5,7 @@ import argparse, glob, hashlib, json, os, shutil, subprocess, tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "extensions/db"
-TOOL = ROOT / ".tools/goose-v2026.5-linux-x64/goose"
+TOOL = ROOT / ".tools/goose-v2026.6-linux-x64/goose"
 
 def sqlite_paths():
     values = [os.environ[name] for name in ("SQLITE_PREFIX", "CONDA_PREFIX") if os.environ.get(name)]

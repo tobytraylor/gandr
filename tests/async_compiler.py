@@ -63,7 +63,7 @@ stress='extern async fn read(id:i64)->i64; async fn App(id:i64)->i64{'+''.join(f
 subprocess.run([str(ROOT/'scripts/gsxc'),str(capacity/'source.gsx'),'--async','--support','examples/async/capabilities.goose','--namespace','compiled_async','--out',str(capacity)],cwd=ROOT,check=True)
 (capacity/'conformance.goose').write_text('import std; import async_tasks from "../../packages/runtime/tasks"; import compiled_async; fn main(){let m=compiled_async::begin(0); assert(m.outcome.status==async_tasks::FAILED && m.outcome.error.kind==async_tasks::CAPACITY && !m.scope.active); print("PASS task admission exhaustion fails and cancels the owned invocation");}\n')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(capacity/'conformance'),str(capacity/'conformance.goose')],cwd=ROOT,check=True)
-tool=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(capacity/'conformance.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(capacity/'conformance.wasm')],cwd=ROOT,check=True)
 checked('a generated program exercises runtime task admission exhaustion on both targets')
 (ROOT/'results/async-compiler-cli-checks.json').write_text(json.dumps({'checks':checks,'count':len(checks)},indent=2)+'\n')

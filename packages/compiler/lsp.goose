@@ -11,6 +11,7 @@ extern fn gandr_lsp_read(out: u8[:]) -> i64;
 extern fn gandr_lsp_flush();
 extern fn gandr_lsp_fork() -> i64;
 extern fn gandr_lsp_collect(out: u8[:]) -> i64;
+extern fn gandr_lsp_format_start(input: const u8[:], path: const u8[:], width: i64, tabs: i64, print_width: i64) -> i64;
 struct Document { uri: u8[..8192] = [], path: u8[..8192] = [], body: u8[..262144] = [], version: i64 = 0, opened: bool = false, warned: bool = false }
 var documents:  Document[16] = [Document {}; 16];
 var includes:   u8[][>..]    = [];
@@ -21,8 +22,8 @@ fn query_requested() -> bool { return query_kind != 0; }
 fn set_query(kind: i32, line: i64, character: i64) { query_kind = kind; query_line = line; query_character = character; }
 fn clear_query() { query_kind = 0; }
 fn identifier(c: u8) -> bool { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; }
-fn hex_digit(value: i64) -> u8 { return if value < 10 { ('0' as i64 + value) as u8 } else { ('A' as i64 + value - 10) as u8 }; }
-fn file_uri(path: const u8[:]) -> u8[>..] { var out: u8[>..] = []; out.append("file://"); for c in path { if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '-' || c == '_' || c == '.' || c == '~' { out.push(c); } else { out.push('%'); out.push(hex_digit((c >> 4) as i64)); out.push(hex_digit((c & 15) as i64)); } } return out; }
+fn hex_digit(value: i64) -> u8 { return if value < 10 { ('0' + value) as u8 } else { ('A' + value - 10) as u8 }; }
+fn file_uri(path: const u8[:]) -> u8[>..] { var out: u8[>..] = []; out.append("file://"); for c in path { if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '-' || c == '_' || c == '.' || c == '~' { out.push(c); } else { out.push('%'); out.push(hex_digit(c >> 4)); out.push(hex_digit(c & 15)); } } return out; }
 fn cursor_byte(line: const u8[:], target: i64) -> i64 {
     var units: i64 = 0; var i: i64 = 0;
     while i < line.len && units < target { let c = line[i]; let width = if c < 0x80 { 1 } else if c < 0xf0 { 1 } else { 2 }; units += width; i += if c < 0x80 { 1 } else if c < 0xe0 { 2 } else if c < 0xf0 { 3 } else { 4 }; }
@@ -42,7 +43,22 @@ fn definition_json(component_index: i64) -> u8[>..] {
     var end_units = units; let name = gs::view(component.name); for c in name { end_units += 1; }
     out.append("[{\"uri\":"); let origin_text = component.origin_file; let uri = file_uri(gs::view(origin_text)); json::format_string(out, uri); format(out, ",\"range\":{\"start\":{\"line\":", line, ",\"character\":", units, "},\"end\":{\"line\":", line, ",\"character\":", end_units, "}}}]"); return out;
 }
+// Flat SymbolInformation is a standard documentSymbol result. Reuse exact
+// compiler definition locations; imported components belong to their own file.
+fn document_symbols_json() -> u8[>..] {
+    var out: u8[>..] = []; out.push('['); var first = true;
+    let current = gs::store(gs::filename);
+    for component, index in gs::components {
+        if !gs::same(component.origin_file, current) { continue; }
+        let locations = definition_json(index); if locations.len <= 2 { continue; }
+        if !first { out.push(','); } first = false;
+        out.append("{\"name\":"); json::format_string(out, gs::view(component.name));
+        out.append(",\"kind\":12,\"location\":"); out.append(locations[1..locations.len - 1]); out.push('}');
+    }
+    out.push(']'); return out;
+}
 fn query_json() -> u8[>..] {
+    if query_kind == 4 { return document_symbols_json(); }
     var out: u8[>..] = [];
     if query_kind == 1 {
         out.append("{\"items\":["); var first = true; var count: i64 = 0;
@@ -62,6 +78,27 @@ fn query_json() -> u8[>..] {
     if found < 0 { out.append("null"); return out; }
     let component = gs::components[found]; let name = gs::view(component.name); var contents: u8[>..] = []; contents.append("**"); contents.append(name); contents.append("**"); if component.props.count > 0 { contents.append("\n\nProps: "); var p = component.props.head; var first = true; while p >= 0 { if !first { contents.append(", "); } first = false; let prop = gs::nodes[gs::edges[p].value]; contents.append(gs::view(prop.text)); contents.append(": "); contents.append(gs::view(gs::type_name(prop.a as i32))); p = gs::edges[p].next; } } out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, contents); out.append("}}"); return out;
     out.append("null"); return out;
+}
+// Formatting is structural and uses the same verified engine as gsxfmt. It
+// runs in a private worker, not through semantic analysis or generated output.
+fn format_document(index: i64, width: i64, tabs: bool, print_width: i64) {
+    let original = documents[index].body;
+    if gandr_lsp_format_start(original, documents[index].path, width, if tabs { 1 } else { 0 }, print_width) < 0 { exit(2); }
+    var output_bytes: u8[524288] = [0; 524288];
+    let size = gandr_lsp_collect(output_bytes);
+    if size < 0 || !text::valid_utf8(output_bytes[..size]) { exit(2); }
+    let formatted = output_bytes[..size];
+    if formatted == original { write_stdout("[]\n"); return; }
+    var line: i64 = 0; var character: i64 = 0; var at: i64 = 0;
+    while at < original.len {
+        let byte = original[at];
+        if byte == 13 { line++; character = 0; at++; if at < original.len && original[at] == 10 { at++; } }
+        else if byte == 10 { line++; character = 0; at++; }
+        else { character += if byte >= 0xf0 { 2 } else { 1 }; at += if byte < 0x80 { 1 } else if byte < 0xe0 { 2 } else if byte < 0xf0 { 3 } else { 4 }; }
+    }
+    var out: u8[>..] = [];
+    format(out, "[{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":", line, ",\"character\":", character, "}},\"newText\":");
+    json::format_string(out, formatted); out.append("}]\n"); write_stdout(out);
 }
 var working_directory: u8[>..] = [];
 fn string(n: json::Node?, key: const u8[:]) -> u8[>..] { let value, ok = json::as_string(json::member(n, key)); var out: u8[>..] = []; if ok { out.append(value); } return out; }
@@ -154,7 +191,7 @@ fn run() {
         if method == "exit" { if !stopped { exit(1); } return; }
         if method == "initialize" {
             if initialized { error(id, -32600, "Already initialized"); continue; } initialized = true;
-            answer(id, "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":1},\"completionProvider\":{\"triggerCharacters\":[\"<\"]},\"hoverProvider\":true,\"definitionProvider\":true},\"serverInfo\":{\"name\":\"Gandr compiler\",\"version\":\"0.1\"}}"); continue;
+            answer(id, "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":1},\"completionProvider\":{\"triggerCharacters\":[\"<\"]},\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"documentFormattingProvider\":true},\"serverInfo\":{\"name\":\"Gandr compiler\",\"version\":\"0.1\"}}"); continue;
         }
         if !initialized { if id_node { error(id, -32002, "Server not initialized"); } continue; }
         if stopped { if id_node { error(id, -32600, "Server is shutting down"); } continue; }
@@ -166,12 +203,27 @@ fn run() {
             let index = find_document(string(json::member(params, "textDocument"), "uri")); if index >= 0 { publish(index, "[]", false); documents[index].opened = false; documents[index].body.clear(); }
             for doc, i in documents { if doc.opened { diagnose(i); } } continue;
         }
-        if method == "textDocument/completion" || method == "textDocument/hover" || method == "textDocument/definition" {
+        if method == "textDocument/formatting" {
+            let index = find_document(string(json::member(params, "textDocument"), "uri"));
+            if index < 0 { answer(id, "[]"); continue; }
+            let options = json::member(params, "options");
+            let width, width_ok = json::as_i64(json::member(options, "tabSize"));
+            let spaces, spaces_ok = json::as_bool(json::member(options, "insertSpaces"));
+            let requested = json::member(options, "printWidth"); var print_width: i64 = 80;
+            if requested { let value, ok = json::as_i64(requested); if !ok || value < 40 || value > 240 { error(id, -32602, "printWidth must be an integer from 40 to 240"); continue; } print_width = value; }
+            if !width_ok || width < 1 || width > 8 || !spaces_ok { error(id, -32602, "formatting requires tabSize from 1 to 8 and boolean insertSpaces"); continue; }
+            let child = gandr_lsp_fork(); if child == 0 { format_document(index, width, !spaces, print_width); gandr_lsp_flush(); exit(0); }
+            var buffer: u8[524288] = [0; 524288]; let length = if child > 0 { gandr_lsp_collect(buffer) } else { -1 };
+            if length > 0 && buffer[0] == '[' { let size = if buffer[length - 1] == '\n' { length - 1 } else { length }; answer(id, buffer[..size]); }
+            else { log("Formatting produced no safe edit; document left unchanged"); answer(id, "[]"); }
+            continue;
+        }
+        if method == "textDocument/completion" || method == "textDocument/hover" || method == "textDocument/definition" || method == "textDocument/documentSymbol" {
             let document = json::member(params, "textDocument"); let uri = string(document, "uri"); let index = find_document(uri);
-            if index < 0 { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" { "[]" } else { "null" }); continue; }
+            if index < 0 { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue; }
             let position = json::member(params, "position"); let line, line_ok = json::as_i64(json::member(position, "line")); let character, character_ok = json::as_i64(json::member(position, "character"));
-            if !line_ok || !character_ok || line < 0 || character < 0 { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" { "[]" } else { "null" }); continue; }
-            set_query(if method == "textDocument/completion" { 1 } else if method == "textDocument/definition" { 3 } else { 2 }, line, character);
+            if method != "textDocument/documentSymbol" && (!line_ok || !character_ok || line < 0 || character < 0) { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue; }
+            set_query(if method == "textDocument/documentSymbol" { 4 } else if method == "textDocument/completion" { 1 } else if method == "textDocument/definition" { 3 } else { 2 }, line, character);
             let child = gandr_lsp_fork(); if child == 0 { analyze_document(documents[index].path); gandr_lsp_flush(); exit(0); }
             let completed_kind = query_kind;
             var buffer: u8[524288] = [0; 524288]; let length = if child > 0 { gandr_lsp_collect(buffer) } else { -1 }; clear_query();
@@ -183,7 +235,7 @@ fn run() {
                 let valid = if completed_kind == 1 { starts_with(payload, "{\"items\":[") } else if completed_kind == 2 { starts_with(payload, "null") || starts_with(payload, "{\"contents\":") } else { starts_with(payload, "[") };
                 if size > 0 && valid { answer(id, payload); continue; }
             }
-            answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" { "[]" } else { "null" }); continue;
+            answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue;
         }
         if id_node { error(id, -32601, "Method not supported by this LSP profile"); }
     }

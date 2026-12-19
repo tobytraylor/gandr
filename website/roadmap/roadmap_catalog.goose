@@ -24,6 +24,7 @@ fn load() {
     add("core", "Async and reactivity", "B051", "Broaden dependency-cycle and scheduling diagnostics.");
     add("core", "Async and reactivity", "B052", "Expand typed async failure propagation and recovery.");
     add("core", "Build tools and editor", "B308", "Add diagnostic source excerpts and offline repair guides.");
+    add("core", "Compiler and editor", "B345", "Fix unsigned typing in generated conditional dependency masks.");
     add("core", "Compiler and editor", "B084", "Expand compiler diagnostics and actionable repair guidance.");
     add("core", "Compiler and editor", "B312", "Extend compiler LSP with async profile context and broader symbol analysis.");
     add("core", "DOM, forms and actions", "B012", "Complete DOM bindings, events and form controls.");
@@ -87,9 +88,14 @@ fn load() {
     add("performance", "Browser benchmarks", "B254", "Prepare the upstream browser benchmark adapter and fresh run.");
     add("performance", "Compiler build optimizations", "B326", "Compile independent pages in bounded parallel processes.");
     add("performance", "Compiler build optimizations", "B327", "Build the compiler executable with optimization while preserving its checks.");
-    add("performance", "Compiler build optimizations", "B328", "Evaluate a resident GSX compiler with parsed dependency reuse across page batches and rebuilds.");
+    add("performance", "Build speed", "B335", "Reuse build fingerprints and reduce repeated cache/output hashing.");
+    add("performance", "Build speed", "B336", "Track the exact native-host dependency closure to avoid unrelated relinks.");
+    add("performance", "Build speed", "B337", "Separate checked Source snapshots from stable host code.");
+    add("performance", "Build speed", "B338", "Reduce cold development page-library compilation cost.");
+    add("performance", "Build speed", "B339", "Bound obsolete development modules, Wasm and source artifacts on disk.");
+    add("performance", "Build speed", "B340", "Measure and extend resident parsing, memory bounds and compiler scheduling.");
+    add("performance", "Build speed", "B341", "Evaluate persistent native modules for the minimal root profile.");
     add("performance", "Build speed", "B334", "Measure checked application release builds with -O2 versus -O3.");
-    add("performance", "Build speed", "B333", "Reduce full native-server relinking during development.");
     add("performance", "Build speed", "B032", "Measure build speed and iteration costs.");
     add("performance", "Optimization", "B029", "Compare per-route, grouped and app-wide browser Wasm delivery.");
     add("performance", "Optimization", "B246", "Measure and optimize async frames, temporaries and copies.");
@@ -113,6 +119,8 @@ fn load() {
     add("proposals", "Async function design", "B261", "Explore function specialization and body rewriting for unresolved async parameters.");
     add("later", "Editor distribution", "B317", "Discuss Marketplace/Open VSX publishing, signing and cross-platform tool discovery.");
     add("later", "After-launch Goose integration", "B201", "Propose Goose package support for binary tool installation.");
+    add("later", "Upstream coordination", "B343", "Review dependency issues, contribute fixes and retire local workarounds.");
+    add("later", "Upstream coordination", "B344", "Evaluate pinned source-built toolchains with small versioned patch series.");
     add("later", "After-launch library reviews", "B299", "Reevaluate community HTTP hosting.");
     add("later", "After-launch library reviews", "B300", "Reevaluate the community Markdown parser.");
     add("later", "After-launch library reviews", "B301", "Reevaluate development file watching.");

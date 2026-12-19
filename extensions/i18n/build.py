@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / 'extensions/i18n'
 OUTPUT = ROOT / 'build/packages/i18n'
 GOOSE = ROOT / 'scripts/goose'
-WASM = ROOT / '.tools/goose-to-wasm-v2026.5-2-linux-x64'
+WASM = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 
 
 def run(command):
@@ -22,8 +22,8 @@ def build(generate_only=False, wasm=False):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     run([sys.executable, ROOT / 'scripts/compiler_bootstrap.py',
          '--output', OUTPUT / 'generate', '--input', PACKAGE / 'src/generate.goose',
-         '--input', GOOSE, '--tool', ROOT / '.tools/goose-v2026.5-linux-x64/goose',
-         '--tool', ROOT / '.tools/goose-v2026.5-linux-x64/stdlib', '--',
+         '--input', GOOSE, '--tool', ROOT / '.tools/goose-v2026.6-linux-x64/goose',
+         '--tool', ROOT / '.tools/goose-v2026.6-linux-x64/stdlib', '--',
          GOOSE, 'build', '--debug', '-o', '{output}', PACKAGE / 'src/generate.goose'])
     run([OUTPUT / 'generate', PACKAGE / 'catalog.json', OUTPUT / 'messages.goose'])
     inputs = [PACKAGE / 'catalog.json', PACKAGE / 'src/generate.goose', *sorted((PACKAGE / 'messages').glob('*.json'))]

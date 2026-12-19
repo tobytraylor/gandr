@@ -10,9 +10,15 @@ python3 "$project_dir/scripts/compiler_bootstrap.py" \
     --input "$project_dir/scripts/goose" \
     --input "$project_dir/scripts/gsxc" \
     --input "$project_dir/scripts/compiler_bootstrap.py" \
-    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/goose" \
-    --tool "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" \
-    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.5-linux-x64/stdlib" -o "{output}" "$project_dir/packages/compiler/gsxc.goose" >&2
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" \
+    --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+    -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/packages/compiler/gsxc.goose" >&2
 export GANDR_PROJECT_ROOT="$project_dir"
 export GANDR_REPO_ROOT="$project_dir"
+for option in "$@"; do
+    if [[ "$option" == "--lsp" ]]; then
+        "$project_dir/scripts/gsxfmt" --help >/dev/null
+        break
+    fi
+done
 exec "$compiler_bin" "$@"

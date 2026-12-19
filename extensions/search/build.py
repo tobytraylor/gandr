@@ -50,14 +50,14 @@ def display_path(path: Path) -> str:
 
 
 def bootstrap_goose(source: Path, output: Path, extra_inputs: tuple[Path, ...] = ()) -> None:
-    stdlib = ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"
+    stdlib = ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"
     subprocess.run([
         "python3", str(ROOT / "scripts/compiler_bootstrap.py"),
         "--output", str(output), "--input", str(source),
         *[part for path in extra_inputs for part in ("--input", str(path))],
         "--input", str(ROOT / "scripts/goose"),
         "--input", str(ROOT / "scripts/compiler_bootstrap.py"),
-        "--tool", str(ROOT / ".tools/goose-v2026.5-linux-x64/goose"),
+        "--tool", str(ROOT / ".tools/goose-v2026.6-linux-x64/goose"),
         "--tool", str(stdlib), "--", str(ROOT / "scripts/goose"), "build",
         "--debug", "--stdlib", str(stdlib), "-o", "{output}", str(source),
     ], cwd=ROOT, check=True)
@@ -73,13 +73,13 @@ def build_inputs(manifest_bytes: bytes, rendered: list, verify_wasm: bool) -> di
         "nativeFixture": sha(PACKAGE / "tests/query.goose"),
         "buildScript": sha(Path(__file__)),
         "gooseLauncher": sha(ROOT / "scripts/goose"),
-        "gooseCompiler": content_hash(ROOT / ".tools/goose-v2026.5-linux-x64/goose"),
-        "nativeStdlib": content_hash(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"),
+        "gooseCompiler": content_hash(ROOT / ".tools/goose-v2026.6-linux-x64/goose"),
+        "nativeStdlib": content_hash(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"),
         "verifyWasm": verify_wasm,
     }
     if verify_wasm:
-        inputs["wasmCompiler"] = content_hash(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew")
-        inputs["wasmStdlib"] = content_hash(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web")
+        inputs["wasmCompiler"] = content_hash(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew")
+        inputs["wasmStdlib"] = content_hash(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web")
         inputs["wasmHarness"] = sha(PACKAGE / "tests/wasm-check.mjs")
         inputs["browserRuntime"] = content_hash(ROOT / "packages/browser/vendor")
         inputs["browserMemory"] = sha(ROOT / "packages/browser/vendor/memory.js")
@@ -163,7 +163,7 @@ def build(content_dir: Path, output: Path, verify_wasm: bool = False) -> None:
             'fn main() { }\n'
         )
         wasm = output / "actual-query.wasm"
-        subprocess.run([str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/bin/goosew"), str(wasm_source), "--stdlib", str(ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64/stdlib-web"), "-O2", "-o", str(wasm)], cwd=ROOT, check=True)
+        subprocess.run([str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"), str(wasm_source), "--stdlib", str(ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"), "-O2", "-o", str(wasm)], cwd=ROOT, check=True)
         subprocess.run(["node", str(PACKAGE / "tests/wasm-check.mjs"), str(wasm), native_count, str(native_output)], cwd=ROOT, check=True)
         receipt["wasmVerificationStatus"] = "passed"
         receipt["actualWasmQuery"] = {"source": display_path(wasm_source), "wasm": display_path(wasm), "nativeOutput": display_path(native_output), "needle": "signal", "fullExportedIndex": True, "expectedCount": int(native_count), "wasmSha256": sha(wasm)}

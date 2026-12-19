@@ -10,7 +10,7 @@ import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const source=path.join(root,'examples/reactivity/examples/Callbacks.gsx');
-const tool=path.join(root,'.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool=path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const dir=mkdtempSync(path.join(tmpdir(),'gandr-callback-runtime-'));
 const out=path.join(dir,'out');
 execFileSync(path.join(root,'scripts/gsxc'),[source,'--out',out,'--namespace','callbacks_model'],{cwd:root,stdio:'pipe'});

@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,subprocess,json
 from example_profile import capture,finish,output_path
-ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.5-2-linux-x64'
+ROOT=Path(__file__).resolve().parents[1];TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 PROFILES={'children':('BoundaryChildren','boundary_children','boundary-children'),'loading-error':('LoadingErrored','loading_errored','loading-errored'),'reveal-error':('RevealErrored','reveal_errored','reveal-errored')}
 def build(name,entry=None,out=None,public=None):
  source,namespace,slug=PROFILES[name];canonical=entry is None and out is None and public is None

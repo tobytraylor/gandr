@@ -50,7 +50,7 @@ assert.match(nativeUpdated.html, /Ada Lovelace 🪿/);
 assert.match(nativeUpdated.html, />2</);
 assert.deepEqual(nativeNoop.state, nativeInitial.state);
 
-const tool = path.join(root, '.tools/goose-to-wasm-v2026.5-2-linux-x64');
+const tool = path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const wasm = path.join(out, 'app.wasm');
 execFileSync(path.join(tool, 'bin/goosew'), [path.join(out, 'client.goose'), '--stdlib', path.join(tool, 'stdlib-web'), '-O2', '-o', wasm], {cwd: root, stdio: 'inherit'});
 const wasmModule = new WebAssembly.Module(readFileSync(wasm));

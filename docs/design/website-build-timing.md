@@ -526,7 +526,35 @@ Next B045 candidate: deduplicate repeated shared-file and known-dependency hashe
 within native build/watch validation while keeping independent fresh publication
 checks and backdated/concurrent-change rejection. The2s unchanged website build
 and roughly1.2s watch detection/debounce are the bounded opportunities here.
-B333 remains the main larger edit-time opportunity and is still deferred; B328
+B333 remains the main larger edit-time opportunity; its isolated two-route
+prototype is now verified, with full-site integration pending (see below). B328
 batch/resident parsing addresses a different cost, and B334 release flags remain
 separate. This increment measures and prioritizes; it does not implement those
 changes or certify complete B032 coverage.
+
+
+### B333 route-module feasibility proof
+
+The [two-route proof](native-route-modules.md) keeps the native host and other
+route unchanged across a real GSX/Wasm/native module replacement. Eleven focused
+checks pass, including an old async HTTP stream finishing after new requests see
+the replacement. Final tiny-fixture edit→new HTTP response1.124s; unchanged route
+reuse0.00077s. These are different inputs from the259-route website, so no website
+speedup or normal-watch improvement is claimed yet. The main website and installed
+builder have not migrated. Retained runtimes consume additional resident and
+virtual memory, with LIFO shutdown and sixteen-generation prototype limit.
+Full dependency closure, representative large-route measurement and shared native
+builder integration are the next B333 increment. Evidence stays under
+build/native-route-modules/20261218T114545Z, outside immutable historical results.
+
+## December18 follow-up inventory
+
+B333 keeps the routed native host alive; B328 shares parsed GSX across jobs and
+watch cycles. Focused scope/evidence live in [native-route-modules.md](native-route-modules.md)
+and [resident-compiler.md](resident-compiler.md). The next optimization research
+is durable in B335–B341: repeated hashing, exact native host closure, external
+captured Source data, cold library builds, disk retention, resident cache/memory/
+scheduling and minimal-root evaluation. Related B326/B334 cover bounded parallel
+builds and application release optimization flags. General async module ABI is
+still B004/B020, not a performance shortcut. None of these queued ideas changes
+current application semantics or authorizes benchmark publication.

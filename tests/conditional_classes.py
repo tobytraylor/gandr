@@ -7,7 +7,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "conditional-classes"
 COMPILER = ROOT / "scripts" / "gsxc"
-WASM = ROOT / ".tools" / "goose-to-wasm-v2026.5-2-linux-x64"
+WASM = ROOT / ".tools" / "goose-to-wasm-v2026.6-10-linux-x64"
 
 subprocess.run([str(COMPILER), str(ROOT / "examples/reactivity/ConditionalClasses.gsx"), "--out", str(OUT)], check=True)
 manifest = json.loads((OUT / "manifest.json").read_text())

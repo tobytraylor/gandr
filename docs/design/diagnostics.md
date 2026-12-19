@@ -115,8 +115,11 @@ The first analysis profile is synchronous GSX with a zero-prop root. A standalon
 component needing props is parsed and checked through an open consuming root.
 Import failures without an edited-root location name the origin and use a
 root-level anchor; no fabricated imported span is assigned to the root.
-Completion, navigation, rename, semantic tokens, asynchronous cancellation,
-profile-aware project context and nonfatal multi-error recovery remain B312 work.
+Component completion, hover, definition and current-document outlines now reuse
+the compiler AST. LSP document formatting invokes the same native SDK formatter
+as the CLI through a bounded private worker; unsaved text returns UTF-16 edits
+without source writes. References/rename, semantic tokens, asynchronous
+cancellation, profile-aware context and nonfatal multi-error recovery remain B312 work.
 Ordinary Goose is still delegated to upstream rather than duplicating its type
 checker. An eventual browser compiler must exclude/adapt this POSIX-only editor
 worker layer (B094); no browser LSP execution is claimed.
@@ -126,3 +129,27 @@ shetautnetjer/goose-lsp is a client library, not compiler analysis; its tagged
 README/source/license could not be retrieved for qualification. Reuse our compiler
 and the standard LSP protocol rather than add an unqualified dependency.
 Evidence: tests/lsp.py, editors/vscode/lsp.test.cjs and build/ssg-lsp.
+
+## Async expression locations — December18
+
+Async function errors can now use actual argument/expression/return AST positions
+against the originating function's stored source snapshot. The shared parser
+records token positions for literals, compound/member/index and conditional
+expressions; async statement nodes record their starting token. This does not
+change AST value semantics or create synthetic spans. Existing missing-path/
+graph fallback locations and default-profile diagnostics remain intact.
+
+Seven real CLI cases verify the canonical invalid argument +repair, Unicode
+codepoint columns/source excerpts, literal/compound return mismatches, unknown
+names and separate function-input source attribution. Existing diagnostics,
+excerpt/hint, LSP, outline/formatting and helper/cycle checks are retained. See
+tests/async_diagnostic_locations.py and examples/tooling/async-diagnostics.
+No new JSON schema, stable code or language-analysis library is introduced.
+
+Async type/arity messages additionally name the called function, public argument
+number, expected/actual source-level types and expected/received counts. Return
+mismatches name the function and both types. Record labels preserve authored
+names (User/Product), not generated Record_ names. Stable message prefixes and
+format1/schema/codes/locations remain unchanged. Nine CLI cases, including
+nominal-record and arity errors, pass against both checkout and packaged native
+compiler. Text labels are resolved to handles before borrowing arena views.

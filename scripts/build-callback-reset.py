@@ -43,7 +43,7 @@ fn main() {
 native = out / "conformance"
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(harness)], cwd=ROOT, check=True)
 print(subprocess.check_output([str(native), str(state_file)], cwd=ROOT, text=True), end="")
-tool = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 wasm = out / "client.wasm"
 subprocess.run([str(tool / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(tool / "stdlib-web"),
                 "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)

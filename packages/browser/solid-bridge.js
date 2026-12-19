@@ -247,8 +247,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       if (!accepted || listeners) return;
       listeners = new AbortController();
       const root = scope;
-      const dispatchClick = node => {
-        const id = Number(node.dataset.gsClick);
+      const dispatchEventById = (node, id) => {
         if (node.dataset.gsOwner !== undefined) tasks.run(()=>api.event_scoped(id, BigInt(node.dataset.gsGeneration)));
         else if (node.dataset.gsComponent !== undefined) {
           if (typeof api.event_component !== 'function') throw Error('Generated module lacks component event ABI');
@@ -256,6 +255,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
           tasks.run(()=>api.event_component(id, BigInt(node.dataset.gsComponentGeneration)));
         } else tasks.run(()=>api.event(id));
       };
+      const dispatchClick = node => dispatchEventById(node, Number(node.dataset.gsClick));
       root.addEventListener('click', event => {
         const node = event.target?.closest?.('[data-gs-click]');
         if (!node || !root.contains(node)) return;
@@ -264,12 +264,12 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       const dispatchFocus = event => {
         const node = event.target?.closest?.('[data-gs-focus]');
         if (!node || !root.contains(node)) return;
-        tasks.run(() => api.event(Number(node.dataset.gsFocus)));
+        dispatchEventById(node, Number(node.dataset.gsFocus));
       };
       const dispatchBlur = event => {
         const node = event.target?.closest?.('[data-gs-blur]');
         if (!node || !root.contains(node)) return;
-        tasks.run(() => api.event(Number(node.dataset.gsBlur)));
+        dispatchEventById(node, Number(node.dataset.gsBlur));
       };
       root.addEventListener('focusin', dispatchFocus, { signal: listeners.signal });
       root.addEventListener('focusout', dispatchBlur, { signal: listeners.signal });
@@ -290,7 +290,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
         const form=event.target;
         const Form=dom.defaultView?.HTMLFormElement ?? globalThis.HTMLFormElement;
         if(!Form || !(form instanceof Form) || !root.contains(form) || form.dataset.gsSubmit===undefined)return;
-        event.preventDefault();tasks.run(()=>api.event(Number(form.dataset.gsSubmit)));
+        event.preventDefault();dispatchEventById(form, Number(form.dataset.gsSubmit));
       },{signal:listeners.signal});
       root.addEventListener('change', event => {
         const valueNode=event.target?.closest?.('[data-gs-value-change]');

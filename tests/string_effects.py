@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/string-effects"
-WASM_TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+WASM_TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 
 FIXTURE = '''import std;
 import os;
@@ -44,7 +44,7 @@ def main() -> None:
     executable = OUT / "fixture"
     subprocess.run([
         str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-        str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(executable),
+        str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(executable),
         str(fixture),
     ], cwd=ROOT, check=True)
     subprocess.run([str(executable)], cwd=ROOT, check=True)

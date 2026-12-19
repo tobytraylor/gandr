@@ -7,7 +7,11 @@
     "keyed/leptos-latest",
     "keyed/react-latest",
     "keyed/vue-latest",
-    "keyed/svelte-latest"
+    "keyed/svelte-latest",
+    "keyed/vanillajs",
+    "keyed/vue-vapor",
+    "keyed/dioxus",
+    "keyed/marko"
   ],
   "cpuCases": [
     "01_run1k",
@@ -48,6 +52,26 @@
       "version": "5.60.2",
       "template": "keyed/svelte",
       "variant": "Svelte 5 runes, production Rollup/Terser"
+    },
+    "vanillajs": {
+      "template": "keyed/vanillajs",
+      "variant": "direct DOM baseline; upstream entry reports no framework version; pin identifies source",
+      "entryPackageVersion": "1.1.1"
+    },
+    "vue-vapor": {
+      "version": "3.6.0-rc.5",
+      "template": "keyed/vue-vapor",
+      "variant": "Vue Vapor prerelease, production build"
+    },
+    "dioxus": {
+      "version": "0.7.2",
+      "template": "keyed/dioxus",
+      "variant": "pinned upstream committed prebuilt Wasm; not rebuilt locally"
+    },
+    "marko": {
+      "version": "6.3.28",
+      "template": "keyed/marko",
+      "variant": "production build from pinned upstream entry"
     }
   },
   "historicalFrameworkAliases": {

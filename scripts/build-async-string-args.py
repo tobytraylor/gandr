@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/async-string-args"
-TOOL = ROOT / ".tools/goose-to-wasm-v2026.5-2-linux-x64"
+TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 
 
 def main() -> None:
@@ -30,7 +30,7 @@ def main() -> None:
         (ROOT / "examples/async_string_args/page.goose").read_bytes()
     )
     subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
-                    str(ROOT / ".tools/goose-v2026.5-linux-x64/stdlib"), "-o", str(OUT / "conformance"),
+                    str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(OUT / "conformance"),
                     str(fixture)], cwd=OUT, check=True)
     subprocess.run([str(OUT / "conformance")], cwd=ROOT, check=True)
     subprocess.run([str(TOOL / "bin/goosew"), str(OUT / "client.goose"), "--stdlib",

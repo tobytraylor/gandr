@@ -12,7 +12,7 @@ if sys.argv[1:2] == ['--parse-cli']:
 if sys.argv[1:2] == ['toolchain']:
  print(__import__('json').dumps({'cc':{'name':'gcc','style':'cc','path':str(pathlib.Path(__file__).resolve().parent/'fake-cc')}}));raise SystemExit(0)
 if sys.argv[1:2] == ['build']:
- assert sys.argv[sys.argv.index('--stdlib')+1] == str(pathlib.Path(__file__).resolve().parents[1]/'.tools/goose-v2026.5-linux-x64/stdlib')
+ assert sys.argv[sys.argv.index('--stdlib')+1] == str(pathlib.Path(__file__).resolve().parents[1]/'.tools/goose-v2026.6-linux-x64/stdlib')
  out=pathlib.Path(sys.argv[sys.argv.index('-o')+1]); c=pathlib.Path(os.environ['FAKE_BUILD_COUNT']); c.write_text(str(int(c.read_text())+1)); out.write_text('#!/usr/bin/env python3\\nimport json,os,sys\\nif sys.argv[1:2] == [\\'--parse-cli\\']:\\n sys.stdout.buffer.write(b\\'\\\\0\\'.join(a.encode() for a in sys.argv[2:])+b\\'\\\\0\\'); raise SystemExit(0)\\nprint(json.dumps({\\"argv\\":sys.argv[1:],\\"cwd\\":os.getcwd(),\\"stdin\\":sys.stdin.read(),\\"env\\":os.environ.get(\\"GANDR_PROJECT_ROOT\\")}))\\n'); out.chmod(0o700)
 """
 
@@ -24,7 +24,7 @@ def main():
         shutil.copy2(ROOT/"scripts/compiler_bootstrap.py",root/"scripts/compiler_bootstrap.py")
         fake=root/"scripts/goose"; fake.write_text(FAKE); fake.chmod(0o755)
         (root/"scripts/fake-cc").write_text("#!/bin/sh\nexit 0\n"); (root/"scripts/fake-cc").chmod(0o755)
-        pinned=root/".tools/goose-v2026.5-linux-x64"; (pinned/"stdlib").mkdir(parents=True); shutil.copy2(fake,pinned/"goose"); (pinned/"goose").chmod(0o755); (pinned/"stdlib/os.goose").write_text("stub")
+        pinned=root/".tools/goose-v2026.6-linux-x64"; (pinned/"stdlib").mkdir(parents=True); shutil.copy2(fake,pinned/"goose"); (pinned/"goose").chmod(0o755); (pinned/"stdlib/os.goose").write_text("stub")
         for n in ("common.goose","sha256.goose","bindings.goose","routes.goose","formatter.goose"): (root/"packages/compiler"/n).write_text(n)
         (root/"packages/highlight/syntax.goose").write_text("syntax")
         (root/"packages/runtime/tasks/third_party/goose_text/text.goose").write_text("text")
@@ -34,7 +34,7 @@ def main():
         for n in ("example_evidence.goose",): (root/"tools/verification/example_evidence"/n).write_text(n)
         for n in ("gandr.goose", "scaffolding.goose", "scaffold_questions.goose", "gandr_exec.c", "gandr.build"): (root/"packages/cli"/n).write_text(n)
         (root/"packages/cli/third_party/goose_argparse").mkdir()
-        (root/"website/examples/catalog.goose").write_text("catalog"); (root/"scripts/install-toolchain.sh").write_text("goose-v2026.5-linux-x64 goose-to-wasm-v2026.5-2-linux-x64")
+        (root/"website/examples/catalog.goose").write_text("catalog"); (root/"scripts/install-toolchain.sh").write_text("goose-v2026.6-linux-x64 goose-to-wasm-v2026.6-10-linux-x64")
         count=root/"count"; count.write_text("0"); env={**os.environ,"FAKE_BUILD_COUNT":str(count)}
         args={name:["--contract-probe","argument with spaces","Ω"] for name in NAMES}
         args["gsxfmt"].append("-")
