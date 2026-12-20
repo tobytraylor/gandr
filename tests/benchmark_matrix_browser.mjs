@@ -57,6 +57,7 @@ for (const [engine, type] of [['chromium', chromium], ['firefox', firefox]]) {
           const comparison = cells.nth(column++);
           assert.equal(await comparison.getAttribute('class'), 'benchmark-comparison');
           assert.equal(await comparison.textContent(), row.gandrComparisons.find(x => x.directory === data.defaultComparison).label);
+          assert.equal(await comparison.getAttribute('data-comparison'), row.gandrComparisons.find(x => x.directory === data.defaultComparison).tone);
         }
       }
     }
@@ -74,6 +75,16 @@ for (const [engine, type] of [['chromium', chromium], ['firefox', firefox]]) {
         const cells = [...document.querySelectorAll('.performance-matrix .benchmark-comparison')];
         return cells.length === labels.length && cells.every((cell, i) => cell.textContent === labels[i]);
       }, labels);
+      const tones = data.matrix.map(row => row.gandrComparisons.find(x => x.directory === reference.directory).tone);
+      assert.deepEqual(await table.locator('.benchmark-comparison').evaluateAll(cells => cells.map(cell => cell.dataset.comparison)), tones);
+      for (const cell of await table.locator('.benchmark-comparison').all()) {
+        const paint = await cell.evaluate(node => ({ tone: node.dataset.comparison, color: getComputedStyle(node).color,
+          background: getComputedStyle(node).backgroundColor }));
+        const channels = paint.color.match(/[\d.]+/g).map(Number);
+        if (paint.tone.startsWith('faster-')) assert(channels[1] > channels[0], 'faster comparisons are green');
+        if (paint.tone.startsWith('slower-')) assert(channels[0] > channels[1], 'slower comparisons are red');
+        if (paint.tone !== 'neutral') assert.notEqual(paint.background, 'rgba(0, 0, 0, 0)');
+      }
       assert.deepEqual(await table.locator('tbody td a').allTextContents(), originalDurations);
     }
     const response = await page.request.get(origin + data.manifest);

@@ -1,9 +1,9 @@
 Selected Graphics Experiments runtime sources
 
 The effects/ files were independently implemented in the private Graphics
-Experiments project and are included for the owner's local Gandr preview.
-No Apache-2.0 license grant for these files is implied. Public distribution
-license treatment remains pending; the rest of the workshop is not included.
+Experiments project. The project owner authorized their use on the public
+Gandr website. They retain separate copyright; no Apache-2.0 or general reuse
+license is granted for these files. The rest of the workshop is not included.
 
 shared/vendor/three.module.js and three.core.js are Three.js 0.180.0, MIT.
 Preserve shared/vendor/THREE-LICENSE. No reference images or videos are included.

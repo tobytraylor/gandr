@@ -58,6 +58,12 @@ def comparison_label(value, reference):
     amount=f'{abs(percent):.1f}'
     return ('<0.1' if amount=='0.0' else amount)+'% '+('slower' if percent>0 else 'faster')
 
+def comparison_tone(value, reference):
+    percent=comparison_percent(value,reference)
+    if percent is None or percent==0: return 'neutral'
+    level=1+sum(abs(percent)>=threshold for threshold in (5,15,30,60))
+    return ('slower-' if percent>0 else 'faster-')+str(level)
+
 def performance_matrix(manifest, results, prefix, labels, assets, directory):
     """Select cells from one validated complete run; never merge different runs."""
     by_directory={runner.canonical_framework(f'{meta["type"]}/{meta["directory"]}'):meta for meta in manifest['frameworkMetadata']}
@@ -91,7 +97,7 @@ def performance_matrix(manifest, results, prefix, labels, assets, directory):
             median=by_cell[(case,reference['frameworkVersionString'])]['values']['total']['median']
             comparisons.append({'directory':reference['directory'],'framework':reference['frameworkVersionString'],
                 'referenceMedian':median,'percentChange':comparison_percent(gandr_median,median),
-                'label':comparison_label(gandr_median,median)})
+                'label':comparison_label(gandr_median,median),'tone':comparison_tone(gandr_median,median)})
         record['gandrComparisons']=comparisons
         expression=json.dumps(comparisons[-1]['label'])
         for comparison in reversed(comparisons[:-1]):
@@ -99,6 +105,12 @@ def performance_matrix(manifest, results, prefix, labels, assets, directory):
         variable='benchmarkComparison'+str(case_index)
         state.append('signal '+variable+' = '+json.dumps(next(x['label'] for x in comparisons if x['directory']==default))+';')
         changes.append(variable+' = '+expression.replace('benchmarkReference','event.currentTarget.value')+';')
+        tone_variable='benchmarkTone'+str(case_index)
+        tone_expression=json.dumps(comparisons[-1]['tone'])
+        for comparison in reversed(comparisons[:-1]):
+            tone_expression='event.currentTarget.value == '+json.dumps(comparison['directory'])+' ? '+json.dumps(comparison['tone'])+' : ('+tone_expression+')'
+        state.append('signal '+tone_variable+' = '+json.dumps(next(x['tone'] for x in comparisons if x['directory']==default))+';')
+        changes.append(tone_variable+' = '+tone_expression+';')
         for meta,rank in zip(frameworks,ranks):
             data=by_cell[(case,meta['frameworkVersionString'])]; stats=data['values']['total']
             raw=prefix+'results/'+data['file']
@@ -106,7 +118,7 @@ def performance_matrix(manifest, results, prefix, labels, assets, directory):
             percent=slowdown_percent(stats['median'],fastest)
             cells.append(template('PerformanceCell.gsx.in',{'VALUE':display,'RAW':raw}))
             if framework_label(meta)=='Gandr':
-                cells.append(template('PerformanceComparison.gsx.in',{}, {'EXPRESSION':variable}))
+                cells.append(template('PerformanceComparison.gsx.in',{}, {'EXPRESSION':variable,'TONE':tone_variable}))
             record['values'].append({'framework':meta['frameworkVersionString'],'median':stats['median'],
                                      'samples':len(stats['values']),'rank':rank,'slowerThanFastestPercent':percent,'raw':raw})
         rows.append(template('PerformanceRow.gsx.in',{'CASE':labels[case],'CASE_ID':case},{'CELLS':'\n'.join(cells)}))

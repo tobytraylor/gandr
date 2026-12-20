@@ -1,6 +1,6 @@
 ---
 title: "Rendering and resumption / Gandr"
-description: "Render native HTML, then activate the matching Wasm state."
+description: "Choose request rendering or static generation, resume browser state and serve static pages on Cloudflare."
 eyebrow: "BUILDING APPS"
 ---
 
@@ -74,8 +74,9 @@ matching Wasm and works interactively in the browser.
 [`gandr export .`](../../reference/compiler.md#build-and-check) places the selected static routes and assets under
 `build/gandr/static/`. Its `hosting.json` records the native renderer identity and lists every route as `static` (with a
 file and SHA-256) or `server`. A host can serve static files directly and forward
-server routes to the native application. This is a host-neutral plan; automatic
-Cloudflare/Vercel configuration is not implemented.
+server routes to the native application. This is a host-neutral plan. The
+website's Cloudflare deployment is described below; the installed SDK does not
+yet generate deployment configuration for a complete Cloudflare application.
 
 Use `["*"]` to prerender every discovered route. With no prerender selection,
 normal builds keep all routes server rendered, and [`gandr export`](../../reference/compiler.md#build-and-check) retains its
@@ -86,8 +87,58 @@ The first mixed profile supports synchronous GSX/Markdown routes, matched layout
 and page Wasm. Dynamic parameter enumeration, live server-function/RPC routes,
 request-dependent data and incremental regeneration remain unsupported. Keep
 personalized or request-specific content on server routes; prerendered HTML is
-shared build output. The documentation website itself still uses the native
-server and has not adopted this consumer project's per-route selection.
+shared build output. The documentation website uses its own build-time export
+and Cloudflare host composition rather than this consumer project's per-route
+selection.
+
+## Cloudflare hosting
+
+[gandr.dev](https://gandr.dev) uses static site generation with a Goose/Wasm
+backend. Its documentation, Source views, features, benchmark pages and browser
+assets are generated before deployment. Cloudflare Workers Static Assets serves
+matching files directly, without executing Gandr's backend. Browser Wasm still
+activates interactive pages from their completed state.
+
+This separates page delivery from backend interactions. Reading an article does
+not start its component renderer on the server. A live server call, mutation or
+streaming demonstration still executes backend code; its response is not frozen
+into a static file. See Cloudflare's [Static Assets documentation](https://developers.cloudflare.com/workers/static-assets/)
+for the asset-first routing model.
+
+### Server Wasm interactions
+
+The website's typed server calls, server actions, dashboard and initial HTML
+streaming execute Goose compiled to server-side Wasm in a Worker. The host adapter
+connects requests, timers, cancellation and response streams to the existing Goose
+task and rendering code. No Container or native server runs in Cloudflare for
+this site. The local native server is used to generate the initial static pages.
+
+The two streaming demonstrations send their ready shell and placeholders first,
+then send patches as their async results become ready. Their completed state
+activates browser Wasm without an initial refetch. Live action diagnostics are
+also request-served and uncached, so a saved result is not replaced by a build-time
+snapshot.
+
+### Current deployment scope
+
+The website deployment is working and has been checked in Cloudflare's local
+runtime and on the public HTTPS site, including Chromium and Firefox interactions.
+It is a beta website integration, not yet a general deployment command in the
+installed SDK.
+
+For your own supported synchronous filesystem site, [`gandr export`](../../reference/compiler.md#build-and-check)
+already produces ordinary HTML and assets suitable for a static host, including
+Cloudflare Static Assets. Automatically packaging an application's server routes,
+bindings and provider configuration is separate from that static export.
+
+The native SQLite and email/password/session previews are Code-only on the public
+site. Their native implementations remain available locally. Cloudflare storage
+and authentication adapters are not enabled. The action-preferences demonstration
+uses shared, ephemeral Worker memory, not durable or per-user storage.
+
+Website contributors can follow [Cloudflare publication](../../contributing/development.md#cloudflare-publication)
+for the current build and deployment process. Broader adapter work is tracked on
+the [roadmap](https://gandr.dev/roadmap).
 
 ## Static file serving
 
@@ -155,4 +206,4 @@ This first slice accepts URL-safe ASCII path components, up to 128 files,
 reserved framework paths are rejected. Known lowercase extensions select their
 Content-Type; other files use `application/octet-stream`. The normal shared
 `app.css` remains separate. Arbitrary runtime directory mounts, larger-asset
-configuration and deployment adapters remain unsupported.
+configuration and automatic consumer deployment adapters remain unsupported.

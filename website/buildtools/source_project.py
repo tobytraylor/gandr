@@ -4,7 +4,7 @@ import hashlib,json,os,re,shutil,subprocess
 ROOT=Path(__file__).resolve().parents[2]
 DEFAULT=ROOT/'build/website-source'
 AUTHORED=('website','docs','packages','extensions','examples','templates','config','third_party')
-SKIP={'.git','.tools','node_modules','__pycache__','.pixi','build'}
+SKIP={'.git','.tools','node_modules','__pycache__','.pixi','.wrangler','build'}
 SOURCE_SUFFIXES={'.goose','.build','.c','.h'}
 IMPORT=re.compile(r'^\s*import\s+[^;\n]+?\s+from\s+"([^"]+)"\s*;',re.M)
 def digest(data):return hashlib.sha256(data).hexdigest()

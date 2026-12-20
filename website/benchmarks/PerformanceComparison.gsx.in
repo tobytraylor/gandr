@@ -1,1 +1,1 @@
-<td class="benchmark-comparison">{@@EXPRESSION@@}</td>
+<td class="benchmark-comparison" data-comparison={@@TONE@@}>{@@EXPRESSION@@}</td>

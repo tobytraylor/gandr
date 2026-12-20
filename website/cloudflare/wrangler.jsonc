@@ -1,0 +1,15 @@
+{
+  "name": "gandr-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "routes": [{ "pattern": "gandr.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "../../build/cloudflare/assets",
+    "binding": "ASSETS",
+    "run_worker_first": ["/_gsx/rpc/*", "/compiled-async/input/*", "/compiled-async/run/*", "/apps/dashboard/backend/*", "/source/a", "/source/b", "/source/hang", "/source/fail", "/server-actions/state", "/demos/compiler-streaming", "/demos/loading-streaming"],
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": true }
+}

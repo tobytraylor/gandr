@@ -5153,3 +5153,65 @@ async-dispatch source now pairs six actual GSX cases with matching JS; six JS
 snippets pass syntax checks and isolated Markdown compilation succeeds under
 build/async-function-discussion/docs. Live documentation refresh is pending the
 ongoing integration; no full suite or benchmarks run for these prose changes.
+
+
+## December19 — Cloudflare website and benchmark comparison colors
+
+Deployed https://gandr.dev to the existing tobytraylor Cloudflare account. Worker
+`gandr-site`, version `33341baa-c2ae-4fec-821c-b8dedfa8acf7`; alternate public URL
+https://gandr-site.tobytraylor4175.workers.dev. Static Assets serves1,781 generated
+files; backend requests execute precompiled Goose Wasm, without Containers.
+B027 remains partial: this website composition is not a generic released SDK
+adapter. Auth/SQLite previews are explicitly Code-only per user selection.
+Typed reads/actions, dashboard, shared demo sources and both streaming renderers
+reuse existing Goose code. Action diagnostics remain dynamic/no-store.
+
+Proofs: build/cloudflare/{node-proof,workerd-proof,published-proof,website-proof,
+publication-proof,deployment}.json; real local workerd and public HTTPS tests
+passed, plus12 Chromium/Firefox website observations. Existing effect-output
+previews and benchmark matrix checks passed against static hosting. The benchmark
+comparison column uses green/red intensity levels based on unrounded relative
+durations and changes with reference selection; all selections verified in both
+browsers, with no benchmark workload/timing run. Results remain untouched.
+
+Website contributor assembly is website/cloudflare; reusable host code is under
+extensions/adapters/cloudflare. Export verifies exact captured generations,
+linked/imported/inline-script assets, published data and notices before promotion.
+Native highlighted Source responses now permit up to4MiB. Wrangler state is
+ignored/excluded from source snapshots. Separate graphics copyright is retained;
+public website hosting was authorized without Apache relicensing.
+
+Local5575 watch was refreshed with the same frozen SDK and source project. Current
+supervisor2738190; authoritative PIDs are build/website-dev/coordinator.json.
+Do not overwrite build/toolchain-upgrade-dec18/live-sdk. No new Git commit/push
+was made for this deployment increment. Next B027 scope: explicit Cloudflare
+storage/hashing/session bindings and generic consumer adapter configuration;
+legacy malformed-orders diagnostic remains unmapped.
+
+Public-client observation: Chromium, Firefox, Node and curl user agents pass.
+Cloudflare returns403 for the default Python-urllib/3.12 user agent (reproduced
+with Node using that same header). No security settings were changed; review
+intended documentation-bot access under B027 before modifying account/zone policy.
+
+
+## December20 — Cloudflare/SSG public capability documentation
+
+Updated the curated Features list, rendering guide, contributor publication
+instructions, project README and roadmap. They distinguish working website SSG
+plus server Wasm from the still-unpackaged general SDK adapter; auth/SQLite stay
+Code-only, and dynamic prerender enumeration/regeneration remain open. Replaced
+stale native-only/planned-Cloudflare statements without closing parent B027/B100.
+
+Published version8411a7d7-24cf-4368-bbcf-d5c37195dbd5 to gandr.dev. The same backend
+Wasm was retained;13 changed static files uploaded and1,768 reused. Exact Source
+snapshots for Features, rendering, contributor workflow, roadmap and README were
+checked before publication. Native/public Features checks pass in Chromium and
+Firefox (6 observations each); public guide/contributor/README responses are200
+and bypass Worker execution. Evidence: build/cloudflare/features-docs-proof.json,
+docs-publication-proof.json and build/features-review/browser-checks.json. An
+initial Source check ran before native-host replacement and correctly rejected
+the stale catalog; the settled build and final captured snapshots pass.
+
+Next B027 candidate: package the reusable app deployment adapter and explicit
+provider bindings. No new backend features, benchmark timing run or Git commit
+were performed in this documentation pass.

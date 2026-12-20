@@ -40,10 +40,10 @@ fn load() {
     add("core", "Values, collections and composition", "B013", "Generalize stores, collection edits and field tracking.");
     add("framework", "Content and styling", "B092", "Finish colocated CSS, scoping and component styling contracts.");
     add("framework", "Content and styling", "B098", "Expand typed Markdown collections and content layouts.");
-    add("framework", "Content and styling", "B100", "Extend mixed rendering with dynamic parameters and deployment adapters.");
+    add("framework", "Content and styling", "B100", "Extend working static export with dynamic parameter enumeration, regeneration and general host integration.");
     add("framework", "Content and styling", "B119", "Add component-rich Markdown pages.");
     add("framework", "DOM, forms and actions", "B105", "Finish confirmed mutations and optimistic updates.");
-    add("framework", "Deployment targets", "B027", "Add deployment adapters and server-operation contracts.");
+    add("framework", "Deployment targets", "B027", "Package the working Cloudflare website host for apps; add storage/auth bindings and broader server-operation contracts.");
     add("framework", "Developer workflow", "B331", "Provide dependency-aware website watching and fast page refreshes.");
     add("framework", "Developer workflow", "B332", "Add native project watch mode for routed and minimal apps.");
     add("framework", "Developer workflow", "B045", "Broaden incremental builds and dependency invalidation.");

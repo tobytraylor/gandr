@@ -17,9 +17,9 @@ source hashes and revisions are recorded in third_party/dependencies.json:
   website/public/OCTICONS-LICENSE and https://github.com/primer/octicons.
 * Website Three.js modules: MIT; see
   website/public/graphics/shared/vendor/THREE-LICENSE. Selected effect sources
-  under website/public/graphics/effects retain the separate private-project
-  status described in website/public/graphics/NOTICE; this Apache notice does
-  not grant a distribution license for those selected files.
+  under website/public/graphics/effects retain the separate copyright and
+  website-hosting permission described in website/public/graphics/NOTICE;
+  this Apache notice does not grant a general reuse license for those files.
 * `website/public/logo.png` is a project asset supplied by Toby; the derived
   SVG studies and website variants are kept with their review notes under
   `docs/design/logo-svg.md` and `docs/design/logo-layers.md`.

@@ -60,6 +60,70 @@ before restarting the session:
 python3 website/build.py --prepare-only
 ```
 
+## Cloudflare publication
+
+This section is for publishing Gandr's documentation website, not deploying an
+application with the installed SDK. The site has a native renderer locally,
+prebuilt HTML and browser assets in Cloudflare Static Assets, and a Goose server
+Wasm module for backend interactions. See [rendering and resumption](../learn/building/rendering.md#cloudflare-hosting)
+for the delivery model and supported scope.
+
+Start with the prepared, running website above. Its generated project normally
+lives at `build/website-source`; a development session can select another project
+with its `--project` argument. `build/website-dev/coordinator.json` records the
+active project. Pass that actual project path to the exporter.
+After editing, wait for the watcher to report `build published` before exporting.
+It deliberately keeps the previous host serving while a replacement builds.
+
+Build the server Wasm and capture the local website on port 5575:
+
+```sh
+python3 website/cloudflare/build.py
+python3 website/cloudflare/export.py --project build/website-source
+node tests/cloudflare_server.mjs
+```
+
+The exporter captures actual completed pages and linked browser assets, including
+dependencies referenced by JavaScript and inline modules. It includes the exact
+published benchmark-data allowlist and license notices, strips development
+scripts and marks native-only previews Code-only. Missing dependencies or a
+changed compiler generation prevent promotion. The report under
+`build/cloudflare/export-report.json` lists exact file bytes and hashes.
+
+Backend API calls, action diagnostics and live streaming pages stay outside the
+static page tree. Static files are asset-first; only those backend paths run the
+Worker. The server Wasm reuses generated Goose dispatchers and the existing task
+and stream runtimes. The native SQLite and password-hashing capabilities are not
+part of this Worker build.
+
+Use Wrangler's local runtime on the reserved alternate ports:
+
+```sh
+wrangler dev --config website/cloudflare/wrangler.jsonc --ip 127.0.0.1 --port 5590 --inspector-port 5599
+```
+
+In another terminal, check real backend behavior and browser interaction before
+verifying the exact publication inputs:
+
+```sh
+GANDR_CLOUDFLARE_ORIGIN=http://127.0.0.1:5590 node tests/cloudflare_server.mjs
+GANDR_CLOUDFLARE_ORIGIN=http://127.0.0.1:5590 node tests/cloudflare_website.mjs
+python3 website/cloudflare/verify.py
+wrangler deploy --config website/cloudflare/wrangler.jsonc --dry-run
+```
+
+The live publication command is `wrangler deploy --config website/cloudflare/wrangler.jsonc`.
+It uses the authenticated Cloudflare account and the domain configured in that
+file. Deployment changes the public website; the dry run only prepares the bundle.
+After publishing, rerun the HTTP and browser checks with
+`GANDR_CLOUDFLARE_ORIGIN=https://gandr.dev`.
+
+Python, Node, Playwright and Wrangler are contributor/deployment tools here.
+They are not added to an installed Gandr application's build or server runtime.
+The Worker uses JavaScript only for host integration; application behavior runs
+in Goose Wasm. See [the roadmap](https://gandr.dev/roadmap) for general application
+adapter packaging, provider bindings and the remaining storage/auth work.
+
 ## Build a local SDK bundle
 
 After preparing the pinned toolchain, generate a relocatable SDK:

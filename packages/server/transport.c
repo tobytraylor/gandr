@@ -22,7 +22,9 @@
 #define AUTH_BODY_LIMIT 1024
 #define BODY_LIMIT 262144
 #define WASM_ASSET_LIMIT (1024 * 1024)
-#define HTML_DOCUMENT_LIMIT (1024 * 1024)
+// Highlighted Source pages can exceed1MiB. Keep a finite document bound while
+// permitting the website's complete source closure to be prerendered.
+#define HTML_DOCUMENT_LIMIT (4 * 1024 * 1024)
 #define SCRIPT_ASSET_LIMIT (2 * 1024 * 1024)
 #define OP_LIMIT 8192
 // Async components can fan out several requests plus their deadline timer.

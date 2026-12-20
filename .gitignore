@@ -34,6 +34,9 @@ tools/environments/pixi/.pixi/
 /results/framework-benchmark/runs/*/results/*
 !/results/framework-benchmark/runs/*/results/*.json
 
+# Local Cloudflare runtime state and generated bundles.
+.wrangler/
+
 # SVG tracing/layer studies are retained locally. The live logo is logo.png.
 /website/public/logo*.svg
 

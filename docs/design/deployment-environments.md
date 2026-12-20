@@ -1,5 +1,56 @@
 # Deployment environments — requested direction
 
+## Cloudflare website implementation — December19
+
+B027 is in progress. The website deployment uses Workers Static Assets for
+prerendered HTML, source views, browser Wasm, styles and downloads. Matching
+assets bypass Worker execution. Backend routes use a precompiled server Wasm
+module and the provider capability adapter in `extensions/adapters/cloudflare`.
+There is no Container or native executable in the deployment.
+
+The first beta composition reuses existing generated server-function, rich-result,
+action, dashboard and server-boundary dispatchers, the canonical task runtime and
+both generated streaming renderers. It has one warm Worker-local Wasm instance,
+request IDs/owned frames, asynchronous in-process demo lookups, timers, cancellation,
+no-store RPC, same-origin request checks and bounded streaming writes. Responses
+leave placeholders and subsequently send the existing patch format. Streaming
+responses explicitly use identity encoding/no-transform: workerd's automatic gzip
+otherwise buffered the small shell until the patches completed, reproduced in
+the HTTP test. Static asset compression remains provider-owned.
+
+This is a bounded beta host: eight root requests and32 total request contexts;
+generated RPC admission is four frames per dispatcher (eight for the dashboard). The Wasm limit is96MiB;
+current startup memory is about72MiB. Exhausted admission returns503 rather than
+an unbounded queue. A Wasm trap poisons the instance. Ordinary code is not moved
+into JavaScript. Application globals, including the action demo's process-memory
+preferences, remain ephemeral and are not durable/user-isolated storage.
+
+The user selected Code-only publication for `/database-reads`, `/auth-app` and
+`/auth-reads` until Cloudflare storage/hashing/session adapters are qualified.
+The exporter disables their Preview controls and supplies explicit explanatory
+pages; it does not capture personalized initial state or simulate successful
+backend behavior. Their source remains available. No production auth claim.
+
+Website contributor assembly is in `website/cloudflare`. The ordinary consumer
+SSG/export implementation remains Goose-owned; this site's custom native host
+is prerendered through its actual HTTP renderer. Exact static bytes, hashes,
+source generation and unresolved dependencies are recorded in
+`build/cloudflare/export-report.json`; any failed dependency blocks promotion.
+Deployment builds use a pinned compatibility date supported by local workerd.
+Full native SQLite/libsodium support, generic external fetch bindings,
+the legacy malformed-orders HTTP diagnostic, first-class consumer adapter/build configuration and broader host qualification
+remain B027/B100 work. No released SDK capability is implied by this website host.
+
+Reuse review: Awesome Goose and Goose Index were rechecked for this host work.
+The existing `goose-http` candidate is a native host API; it does not supply a
+Workers host for the generated task/stream/RPC ABI. Adapt the existing Gandr
+dispatchers and generic Goose memory/runtime imports here. The native HTTP
+library migration remains its separately deferred review.
+
+The user explicitly authorized public hosting of the selected website graphics
+on gandr.dev. Their existing separate copyright notice remains in place; this
+does not relicense the effects under Apache2.0 or publish the graphics workshop.
+
 Recorded December 10, 2026. Toby wants environment-aware development/builds and
 deployment support, taking guidance from Solid/Vite. Initial target families:
 **Cloudflare Workers**, **server-side WebAssembly**, and **native executables**.

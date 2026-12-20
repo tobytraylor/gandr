@@ -12,13 +12,15 @@ const categories=[...new Set(entries.map(e=>e.category))];
 const displayed=categories.flatMap(category=>entries.filter(e=>e.category===category&&!e.parent).flatMap(root=>[root,...entries.filter(e=>e.category===category&&e.parent===root.title)]));
 assert(entries.length>0);
 const origin=process.env.GANDR_SITE_ORIGIN??'http://127.0.0.1:5575', checks=[];
-const {testPort}=await import('./ports.mjs');testPort(new URL(origin).port,5575);
+const {testPort}=await import('./ports.mjs');
+const siteUrl=new URL(origin);
+if(['localhost','127.0.0.1'].includes(siteUrl.hostname))testPort(siteUrl.port,5575);
 mkdirSync('build/features-review',{recursive:true});
 function executable(name,type){if(existsSync(type.executablePath()))return type.executablePath();const cache=path.join(os.homedir(),'.cache/ms-playwright');for(const entry of readdirSync(cache).filter(x=>x.startsWith(name==='chromium'?'chromium_headless_shell-':'firefox-')).sort().reverse()){const file=path.join(cache,entry,name==='chromium'?'chrome-headless-shell-linux64/chrome-headless-shell':'firefox/firefox');if(existsSync(file))return file;}throw Error('Missing browser '+name);}
 for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
  const browser=await type.launch({headless:true,executablePath:executable(name,type)});
  try{
- const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  assert.equal((await page.goto(origin+'/features')).status(),200);
  assert.deepEqual(await page.locator('.feature-list-group h2').allTextContents(),categories);
@@ -36,7 +38,9 @@ for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
  }
  assert.doesNotMatch(await page.locator('.feature-listing').textContent(),/B\d{3}/);
  for(const a of await page.locator('.feature-list-group li a').all()){
- const href=await a.getAttribute('href');assert.equal((await page.request.get(origin+href)).status(),200,href);
+ const href=await a.getAttribute('href');
+ const response=siteUrl.protocol==='https:'?await page.request.head(origin+href,{timeout:15000}):await page.request.get(origin+href);
+ assert.equal(response.status(),200,href);
  }
  checks.push({engine:name,check:'Exact categorized nested feature list, visible descriptions, optional end links and working documentation targets'});
  assert.equal((await page.request.get(origin+'/roadmap/implemented')).status(),404);

@@ -3141,6 +3141,13 @@ html.past-hero-logo .site:has(.hero-logo) .site-header .brand {
 .benchmark-table tbody tr:hover { background: #ffffff03; }
 .benchmark-table td { color: #d5dfec; }
 .benchmark-comparison { font-family: var(--mono); font-size: 12px; }
+.benchmark-comparison[data-comparison^="faster-"] { color: #9ce9b6; background: rgb(49 196 113 / var(--comparison-intensity)); }
+.benchmark-comparison[data-comparison^="slower-"] { color: #ffb0ad; background: rgb(238 76 76 / var(--comparison-intensity)); }
+.benchmark-comparison[data-comparison$="-1"] { --comparison-intensity: .04; }
+.benchmark-comparison[data-comparison$="-2"] { --comparison-intensity: .08; }
+.benchmark-comparison[data-comparison$="-3"] { --comparison-intensity: .14; }
+.benchmark-comparison[data-comparison$="-4"] { --comparison-intensity: .22; }
+.benchmark-comparison[data-comparison$="-5"] { --comparison-intensity: .32; }
 @media(max-width:1050px) {
   .nav { gap: 20px; }
   .nav-links { gap: 16px; }

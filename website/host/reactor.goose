@@ -12,6 +12,7 @@ import os;
 import sha256 from "../../packages/compiler";
 import syntax from "../../packages/highlight";
 import docs_navigation from ".";
+import docs_navigation.demo_sources;
 import dev_pages from "./development";
 import ports from "../../build/config";
 import customer_server from "../../examples/legacy/reactive";
@@ -238,13 +239,7 @@ fn request(id: i64, port: i32, path: const u8[:]) {
         reply(id, 200, data);
         return;
     }
-    if path == "/source/a" || path == "/source/b" || path == "/source/hang" {
-        frames[slot].kind = if path == "/source/a" { 1 } else if path == "/source/b" { 2 } else { 3 };
-        let delay: i64 = if path == "/source/a" { 300 } else if path == "/source/b" { 500 } else { 3000 };
-        if !r_timer(id, 0, delay) { reply(id, 503, "timer capacity"); }
-        return;
-    }
-    if path == "/source/fail" { reply(id, 500, "backend failure"); return; }
+    if demo_sources::handle(id, path) { return; }
     if path == "/join" || path == "/join-fail" || path == "/join-timeout" {
         frames[slot].kind = 4;
         let second = if path == "/join-fail" { "/source/fail" } else if path == "/join-timeout" { "/source/hang" } else { "/source/b" };
@@ -269,6 +264,7 @@ fn request(id: i64, port: i32, path: const u8[:]) {
 }
 
 fn complete(id: i64, token: i32, status: i32, data: const u8[:]) {
+    if demo_sources::complete(id, token, status, data) { return; }
     if compiled_stream_server::complete(id, token, status, data) { return; }
     if loading_stream_server::complete(id, token, status, data) { return; }
     if auth_app_rpc::complete(id, token, status, data) { return; }
@@ -317,9 +313,7 @@ fn complete(id: i64, token: i32, status: i32, data: const u8[:]) {
     let slot = id % 8192;
     if frames[slot].id != id { return; }
     let kind = frames[slot].kind;
-    if kind >= 1 && kind <= 3 {
-        reply(id, 200, if kind == 1 { "17" } else { "25" });
-    } else if kind == 5 {
+    if kind == 5 {
         reply(id, 200, "blocking work completed");
     } else if kind == 4 {
         if token < 0 || token > 1 { return; }
@@ -481,6 +475,7 @@ fn main() {
             server_function_page::closed(id);
             task_server::closed(id);
             customer_server::closed(id);
+            demo_sources::closed(id);
             graph_server::closed(id);
             if frames[id % 8192].id == id { frames[id % 8192] = Frame {}; }
         }

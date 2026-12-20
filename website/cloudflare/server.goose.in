@@ -1,0 +1,19 @@
+// A request-owned Worker entry over an existing Goose application dispatcher.
+import std;
+import async_tasks from "@TASKS@";
+import region_server from "@OUTPUT@";
+@IMPORTS@
+extern fn worker_input(id: i64, kind: i32, out: u8[>..]&);
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
+export fn request(id: i64) {
+    var path: u8[>..] = []; worker_input(id, 0, path);
+    @HANDLE@
+    r_reply_type(id, 404, 0, "Not found");
+}
+export fn complete(id: i64, tag: i32, status: i32) {
+    var body: u8[>..] = []; worker_input(id, 1, body);
+    @COMPLETE@
+}
+export fn dispose(id: i64) { @DISPOSE@ }
+export fn writable(id: i64) { @WRITABLE@ }
+fn main() {}
