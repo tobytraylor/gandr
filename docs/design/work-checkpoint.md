@@ -1,3 +1,20 @@
+# Current — shared preview spacing, December19
+
+User requested spacing within embedded previews. Updated only shared preview CSS:
+root gaps, paragraph/group spacing, button margins, label/control gaps, padded
+unstyled sections and wrapping bounded inputs. Fragment text gets its own row;
+counter value spans keep a spaced inline group. All new rules require the
+teaching-preview class; full /apps/ samples retain their own styles.
+Chromium and Firefox checks pass on desktop/mobile for effects, nested Counter,
+forms, actual button/input interactions and Todo sample exemption. Evidence:
+build/preview-spacing/proof.json and screenshots. The stylesheet is live on5575.
+CHANGELOG Unreleased and documentation-site notes updated. The user then
+explicitly authorized committing/pushing the current four-file CSS/docs change
+on main, following a31ec62. SDK0.1.0-beta.1 tags remain at bfe82a3. No SDK release
+change, benchmark or full-suite run accompanies this spacing update.
+
+--- Previous checkpoint ---
+
 # Current — beta published and preview output, December19
 
 Completed the authorized source push and first private beta release. Commit

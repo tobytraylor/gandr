@@ -38,6 +38,35 @@ html.gandr-teaching-preview {
 .gandr-teaching-preview body {
   background: var(--paper, #090c10);
   color: var(--ink, #f0f3f8);
+  gap: 16px;
+}
+.gandr-teaching-preview body > #solid-view { gap: 12px; flex-wrap: wrap; }
+.gandr-teaching-preview #solid-view > :where(h1,h2,h3,h4,p) {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+.gandr-teaching-preview :where(h1,h2,h3,h4,p,ul,ol,form,fieldset,section,article) {
+  margin-block: 0 12px;
+}
+.gandr-teaching-preview :where(section,article,fieldset):not([class]) { padding: 16px; }
+.gandr-teaching-preview :where(button) { margin: 4px; }
+.gandr-teaching-preview :where(label) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  margin: 4px 8px 4px 0;
+}
+.gandr-teaching-preview :where(input,textarea,select) { box-sizing: border-box; max-width: 100%; }
+/* Keep compact value groups readable without spacing individual text nodes. */
+.gandr-teaching-preview div:not([class]):has(> span + span) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .gandr-teaching-preview body > header { color: var(--muted); }
 .gandr-teaching-preview section:not([class]) {

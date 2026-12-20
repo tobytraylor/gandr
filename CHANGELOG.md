@@ -5,6 +5,8 @@ version keeps its dated entry here; GitHub release notes use that same entry.
 
 ## Unreleased
 
+- Shared teaching-preview CSS separates text, controls and fields while full sample applications retain their own styling.
+
 - Documentation previews show live program output beneath examples that print, including the initial effect run and subsequent interactions.
 
 ## 0.1.0-beta.1 — 2026-12-19

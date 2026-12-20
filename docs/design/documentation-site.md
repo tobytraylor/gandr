@@ -167,3 +167,16 @@ effect output, preserves equal printed occurrences and leaves developer-console
 logging intact. Clear only clears output; Code/Preview switching retains it.
 This is a host presentation capability, not a second reactive application model.
 The published0.1.0-beta.1 SDK remains immutable; this follow-up is Unreleased.
+
+## Teaching-preview spacing
+
+The injected website/public/preview-layout.css supplies spacing for class-free
+teaching examples: root gaps, paragraph/group margins, control margins, label
+gaps, bounded field widths and padded unstyled sections. Fragment text occupies
+a separate row, and compact counter values retain an inline flex group. New
+rules require gandr-teaching-preview; /apps/ full samples retain their own CSS.
+Desktop/mobile Chromium and Firefox checks cover effect fragments, the nested
+Counter, form labels/controls and sample exemption, with actual interactions.
+Proof/screenshots: build/preview-spacing/proof.json. No framework/source example
+changes, full-suite run, release rebuild or Git publication accompanies this CSS
+change.
