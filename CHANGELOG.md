@@ -5,6 +5,8 @@ version keeps its dated entry here; GitHub release notes use that same entry.
 
 ## Unreleased
 
+- Documentation previews show live program output beneath examples that print, including the initial effect run and subsequent interactions.
+
 ## 0.1.0-beta.1 — 2026-12-19
 
 The first installable Gandr beta for Linux x86_64. APIs and supported features

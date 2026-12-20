@@ -1,3 +1,41 @@
+# Current — beta published and preview output, December19
+
+Completed the authorized source push and first private beta release. Commit
+bfe82a3990983d1d12414ee2dbc1fbaebf9fb654 is published on origin/main and both tags
+0.1.0-beta.1 and beta. GitHub repository remains PRIVATE, as the user selected.
+The17,661,131-byte Linux SDK and SHA256SUMS are on the version release; installer
+and latest pointer are on beta. Archive round-trip hash matches
+bc4a11b98a0516018cbc1efe83ab471f4a125e90b43d54401af1637ef7d19d16.
+Actual authenticated GitHub install, version, doctor, scaffold, check, build and
+update all pass with Python/Node absent from consumer PATH. Project pin is
+0.1.0-beta.1. Canonical notes are CHANGELOG.md; GitHub uses that exact entry.
+Evidence: build/final-push-review/publication-proof.json and hosted-*.log.
+
+User then requested visible effect-console output. Implemented opt-in preview
+stdout/stderr capture using the existing bridge, bounded16KiB storage and one
+notification per microtask; parent accepts only owned same-origin frames and
+uses textContent. Initial prints survive iframe loading; ordinary apps retain
+no history. Output panel appears only when something is printed; Clear preserves
+app state and Code/Preview preserves output. Runtime console logging remains.
+Generated standard and inline-Markdown viewers carry the opt-in attribute.
+Native server logs remain on the server. This addition is Unreleased; the SDK
+release above remains immutable. tests/preview_output.mjs passes Chromium and
+Firefox for initial/live output, equality suppression, clear, retained tabs,
+quiet examples, inline viewer flag and mobile width.39 selected doc cases pass
+with2skips; API links, source formatting/syntax checks pass. Evidence:
+build/preview-output/browser-proof.json and documentation-examples.json.
+
+Website prerequisites were refreshed for SDK/tooling changes, then a source-only
+export fed the ordinary watcher while the last-good server remained available.
+New output viewer is live on5575. Supervisor2667090, producer2667098 and
+compiler2667099 use the same frozen SDK/project with cached prepared inputs.
+The old broad-input guard is cleared; current install docs are served and
+post-restart Chromium/Firefox output checks pass. The console follow-up is
+recorded on main under Unreleased, without moving the immutable beta SDK tags. No release/visibility/license or
+benchmark changes beyond the explicitly authorized private SDK publication.
+
+--- Previous checkpoint ---
+
 # Current — final source push and first beta SDK, December19
 
 User authorizes the final commit/push, uploading an installable SDK, and a root

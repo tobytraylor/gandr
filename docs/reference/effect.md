@@ -8,6 +8,11 @@ eyebrow: "LANGUAGE REFERENCE"
 
 A tracked computation followed by an untracked action.
 
+In the runnable examples below, select Preview to use the controls. Program
+prints appear in the Output panel beneath the preview, including the initial
+effect run. Clear empties the displayed output without resetting application state.
+This shows browser program output; server logs stay in the server terminal.
+
 ## Authoring form
 Effects use Goose-style trailing blocks. The input expression declares tracked dependencies; the block receives its committed result. Reads inside the apply block do not automatically extend the trigger.
 

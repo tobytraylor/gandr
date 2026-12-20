@@ -2588,6 +2588,15 @@ html:has(.docs-layout) {
 .docs-example-player .example-filename {
   margin-bottom: 0
 }
+.example-live-output {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding: 14px 18px;
+}
+.example-live-output-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.example-live-output-toolbar h3 { margin: 0; font-size: 14px; }
+.example-live-output-toolbar button { padding: 4px 8px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 12px; cursor: pointer; }
+.example-live-output pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; font: 13px/1.6 var(--mono); }
 /* Long package names must fit the available reading width on phones. */
 .benchmark-page h1 {
   overflow-wrap: anywhere;

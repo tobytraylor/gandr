@@ -2,6 +2,28 @@
 import { createGooseImports } from './vendor/runtime.js';
 import { createMemoryAccess } from './vendor/memory.js';
 
+// Opt-in program output for trusted embedded previews, independent of app state.
+function previewOutput(dom) {
+  try {
+    const view = dom.defaultView ?? globalThis;
+    if (!view.frameElement?.hasAttribute('data-gandr-capture-output')) return null;
+    const state = {text: '', truncated: false};
+    const decoders = {stdout: new TextDecoder(), stderr: new TextDecoder()};
+    view.gandrPreviewOutput = state;
+    let pending = false;
+    return (stream, bytes) => {
+      state.text += decoders[stream].decode(bytes, {stream: true});
+      if (state.text.length > 16384) { state.text = state.text.slice(-16384); state.truncated = true; }
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        view.parent.postMessage({type: 'gandr:preview-output'}, view.location.origin);
+      });
+    };
+  } catch { return null; }
+}
+
 function clickReplay(dom, root, enabled) {
   if (!enabled || !root?.addEventListener) return null;
   const queued=[]; let closed=false, dropped=0;
@@ -40,9 +62,10 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       : {imports:{},run:action=>action(),dispose(){},pending:()=>0,trace:[],clock:null};
   } catch(error) { replay?.fail(); throw error; }
   const metrics = { copies: 0, textWrites: [], attributeWrites: [], classWrites: [], propertyWrites: [], rowWrites: [], branchWrites: [], scheduledFlushes: 0, microtaskFlushes: 0, rejectedInputs: 0 };
+  const captureOutput = previewOutput(dom);
   const runtime = createGooseImports(mem, {
-    writeStdout,
-    writeStderr: b => console.error(new TextDecoder().decode(b)),
+    writeStdout: b => { writeStdout(b); captureOutput?.('stdout', b); },
+    writeStderr: b => { console.error(new TextDecoder().decode(b)); captureOutput?.('stderr', b); },
   });
   let listeners;
   let inputPayload = null;

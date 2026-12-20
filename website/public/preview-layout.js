@@ -2,8 +2,43 @@
 // Installing the stylesheet never starts or replaces a preview navigation.
 (() => {
   const selector = '.example-preview-panel iframe';
+  const outputs = new WeakMap();
+  const renderOutput = frame => {
+    if (!frame.matches(selector) || !frame.isConnected) return;
+    try {
+      const state = frame.contentWindow?.gandrPreviewOutput;
+      let panel = outputs.get(frame);
+      if (!panel && !state?.text) return;
+      if (!panel) {
+        panel = document.createElement('section');
+        panel.className = 'example-live-output';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'example-live-output-toolbar';
+        const title = document.createElement('h3'); title.textContent = 'Output';
+        const clear = document.createElement('button');
+        clear.type = 'button'; clear.textContent = 'Clear';
+        clear.addEventListener('click', () => {
+          const current = frame.contentWindow?.gandrPreviewOutput;
+          if (current) { current.text = ''; current.truncated = false; }
+          panel.querySelector('code').textContent = '';
+        });
+        const pre = document.createElement('pre'); pre.append(document.createElement('code'));
+        toolbar.append(title, clear); panel.append(toolbar, pre);
+        frame.after(panel); outputs.set(frame, panel);
+      }
+      panel.hidden = !state;
+      panel.querySelector('code').textContent = state ? (state.truncated ? '[Earlier output omitted]\n' : '') + state.text : '';
+    } catch { /* External documents retain their own output. */ }
+  };
+  addEventListener('message', event => {
+    if (event.origin !== location.origin || event.data?.type !== 'gandr:preview-output') return;
+    for (const frame of document.querySelectorAll(selector)) {
+      if (frame.contentWindow === event.source) { renderOutput(frame); break; }
+    }
+  });
   const install = frame => {
     if (!(frame instanceof HTMLIFrameElement) || !frame.matches(selector)) return;
+    renderOutput(frame);
     try {
       const doc = frame.contentDocument;
       if (!doc?.head || !doc.body || doc.URL === 'about:blank' ||

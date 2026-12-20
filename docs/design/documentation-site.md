@@ -154,3 +154,16 @@ the landing brand so the status remains visible while that logo is hidden.
 README, Quick start and Installation identify Gandr as beta and explain that
 APIs and supported features may change between SDK versions. This is release
 status copy, not a change to the SDK versioning or supported feature contracts.
+
+## Live preview output
+
+Source-backed iframe viewers opt into program stdout/stderr capture through
+data-gandr-capture-output. The existing browser bridge retains at most16KiB of
+UTF-8-decoded output and coalesces notifications per microtask; no logging history
+is retained for ordinary application mounts. The parent presentation helper
+accepts only same-origin messages from its own preview frames and writes text
+into an Output panel created when actual output arrives. This includes initial
+effect output, preserves equal printed occurrences and leaves developer-console
+logging intact. Clear only clears output; Code/Preview switching retains it.
+This is a host presentation capability, not a second reactive application model.
+The published0.1.0-beta.1 SDK remains immutable; this follow-up is Unreleased.
