@@ -1,30 +1,30 @@
 ---
 title: "Quick start / Gandr"
-description: "Create and run an app with the local developer-preview bundle."
+description: "Install the beta SDK and create a native-server and browser-Wasm app."
 eyebrow: "GETTING STARTED"
 ---
 
 # Quick start
 
+**Beta:** Gandr is under active development. APIs and supported features may
+change between SDK versions.
+
 Create a project, check its source, and run native rendering with browser Wasm.
 
-## Use the developer-preview bundle
+## Use the beta SDK
 
 The current relocatable bundle targets Linux x64. It includes the pinned Goose
 and Goose-to-Wasm compilers and Gandr commands. Application developers need Bash,
 a native C toolchain with its assembler/linker, pkg-config and libuv development
 files. Python and Node are not required to scaffold, check, build or run an app
-with this bundle. There is no published release download yet.
+with this bundle. Releases are hosted on GitHub; access to the private repository
+and an authenticated GitHub CLI are currently required to install or update.
 
 Use the [Linux installer and project-version guide](installation.md) for the
-one-line local-preview installer. It installs SDKs side by side, and new
-projects retain their chosen version in `.gandr-version`. No public release
-URL is available yet.
+one-line GitHub installer. It installs SDKs side by side, and new
+projects retain their chosen version in `.gandr-version`.
 
-For a local checkout, contributors generate the bundle with
-`python3 scripts/package-tool-dist.py` after installing the pinned toolchain.
-The resulting directory is `build/tool-dist`; it can be copied to a different
-location. Add that directory to your PATH, then run:
+After installation, run:
 
 ```sh
 gandr doctor
@@ -77,20 +77,6 @@ Edit the application's `src/App.gsx`, then rebuild or use the supported
 [development workflow](building/development.md). The minimal profile renders
 on the native server and resumes the same state in browser Wasm. It is a bounded
 synchronous starter, not the full set of experimental compiler profiles.
-
-## Build Gandr's own website
-
-Contributors working in the Gandr repository use these commands instead:
-
-```sh
-bash scripts/install-toolchain.sh
-make build
-make run
-```
-
-The documentation site runs at [localhost:5575](http://127.0.0.1:5575). These
-contributor commands need the repository's build tools; they are separate from
-the installed consumer workflow.
 
 Read [Goose foundations](goose.md), then [reactivity](concepts/reactivity.md).
 The [examples explorer](../../examples/README.md) shows the actual source and running

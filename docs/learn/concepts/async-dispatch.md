@@ -22,7 +22,20 @@ Result arrives -> fill its slot
 
 Play the timeline or use Step. Independent requests leave together. A child waiting for its parent's result becomes ready as soon as that result arrives, without waiting for another rendering visit.
 
-**Wait for all** overlaps requests first, then renders the completed results in order. **Stream as ready** shows a shared wait expiring: the renderer leaves a dashed placeholder, continues, and fills that place when its result arrives. The lower panels show sent output and the resulting page using the same simple shapes.
+**Stream as ready** is selected initially. Available static HTML is sent during
+the first traversal, while requests are still pending. At a pending region, the
+renderer can wait until the shared deadline. Once that expires, it emits a slot
+and continues; a ready sibling further down the tree may therefore wait behind
+that earlier region until the deadline. After the initial traversal, ready
+deferred regions send patches for their slots. A result that arrives during the
+traversal is retained until that patch phase. The lower panels summarize sent
+regions and the resulting page using the same simple shapes.
+
+**Wait for all** is a buffered comparison: requests still overlap, but the
+completed result is rendered only after all dependencies are ready. Starting
+requests early and streaming HTML are separate choices. The supported streaming
+profile supplies progressive HTML; ordinary buffered async routes do not
+automatically become streaming routes.
 
 This is a slowed teaching simulation, not a recording or performance measurement. The [streaming example](../building/streaming.md) runs the current bounded static implementation. General streaming UI boundaries and dynamic children remain outside that prototype.
 

@@ -18,7 +18,7 @@ The separate database subproject explores schema-generated record and column typ
 
 ## What the proof covers
 
-[Read the actual native query example →](../../../extensions/db/smoke.goose)
+[Read the typed insert and lookup example →](../../../extensions/db/smoke.goose)
 
 A small users schema, parameterized SQLite insert and lookup, and typed result selection. Focused checks execute the native example and verify that invalid column or value types fail compilation.
 
@@ -28,7 +28,7 @@ Application data is copied into Goose-owned storage. This initial execution adap
 
 The separate native task adapter moves SQLite work to bounded libuv workers, copies inputs and owned results, and preserves cancellation-safe job lifetimes. Its schema and parameterized SQL still come from the generator.
 
-[Read the actual async source and verified output →](../../../extensions/db/async/AsyncSQLite.goose) · [Learn the task boundary →](async-tasks.md)
+[Explore asynchronous queries and cancellation →](../../../extensions/db/async/AsyncSQLite.goose) · [Learn the task boundary →](async-tasks.md)
 
 Cancelling result delivery does not promise rollback of a write already running. The CLI proof remains available alongside the shared-reactor server-read example below.
 

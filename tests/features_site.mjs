@@ -4,8 +4,12 @@ import {chromium,firefox} from 'playwright';
 import {readFileSync,readdirSync,existsSync,writeFileSync,mkdirSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-const entries=[...readFileSync('website/features/catalog.goose','utf8').matchAll(/^\s*add\("([^"]+)",\s*"([^"]+)"/gm)].map(m=>({category:m[1],title:m[2]}));
+const entries=[...readFileSync('website/features/catalog.goose','utf8').matchAll(/^\s*add\((.*)\);$/gm)].map(m=>{
+ const [category,title,description,href='',parent='']=JSON.parse('['+m[1]+']');
+ return {category,title,description,href,parent};
+});
 const categories=[...new Set(entries.map(e=>e.category))];
+const displayed=categories.flatMap(category=>entries.filter(e=>e.category===category&&!e.parent).flatMap(root=>[root,...entries.filter(e=>e.category===category&&e.parent===root.title)]));
 assert(entries.length>0);
 const origin=process.env.GANDR_SITE_ORIGIN??'http://127.0.0.1:5575', checks=[];
 const {testPort}=await import('./ports.mjs');testPort(new URL(origin).port,5575);
@@ -18,17 +22,23 @@ for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
  page.on('pageerror',e=>errors.push(String(e)));
  assert.equal((await page.goto(origin+'/features')).status(),200);
  assert.deepEqual(await page.locator('.feature-list-group h2').allTextContents(),categories);
- assert.deepEqual(await page.locator('.feature-list-group summary strong').allTextContents(),entries.map(e=>e.title));
- assert.equal(await page.locator('.capability-card, .capability-status').count(),0);
- assert.equal(await page.locator('.feature-list-group details').count(),entries.length);
- const feature=page.locator('.feature-list-group details').first();
- assert.equal(await feature.getAttribute('open'),null);
- await feature.locator('summary').click();assert(await feature.locator('p').isVisible());
+ assert.deepEqual(await page.locator('.feature-list-group li > strong').allTextContents(),displayed.map(e=>e.title));
+ assert.equal(await page.locator('.capability-card, .capability-status, .feature-list-group details, .feature-list-group summary').count(),0);
+ const rows=page.locator('.feature-list-group li');
+ for(let i=0;i<displayed.length;i++){
+ const feature=displayed[i],row=rows.nth(i),description=row.locator(':scope > .feature-description');
+ assert(await description.isVisible(),feature.title);
+ assert.equal(await description.textContent(),feature.description);
+ const link=row.locator(':scope > a');
+ assert.equal(await link.count(),feature.href?1:0,feature.title);
+ if(feature.href)assert.equal(await link.getAttribute('href'),feature.href);
+ assert.deepEqual(await row.locator(':scope > ul > li > strong').allTextContents(),entries.filter(e=>e.category===feature.category&&e.parent===feature.title).map(e=>e.title));
+ }
  assert.doesNotMatch(await page.locator('.feature-listing').textContent(),/B\d{3}/);
  for(const a of await page.locator('.feature-list-group li a').all()){
  const href=await a.getAttribute('href');assert.equal((await page.request.get(origin+href)).status(),200,href);
  }
- checks.push({engine:name,check:'Exact canonical categories/features, no repeated categories or work-item cards, and working guide/example links'});
+ checks.push({engine:name,check:'Exact categorized nested feature list, visible descriptions, optional end links and working documentation targets'});
  assert.equal((await page.request.get(origin+'/roadmap/implemented')).status(),404);
  assert.equal((await page.request.get(origin+'/source/backlog')).status(),404);
  checks.push({engine:name,check:'Completed backlog archive is kept private while curated Features remains public'});

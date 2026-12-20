@@ -13,7 +13,9 @@ fn Page() {
                 >FROM WORKING FOUNDATIONS TO A FULL-STACK FRAMEWORK</p>
                 <h1>Release criteria and pending roadmap</h1>
                 <p>
-                    <a href="/roadmap">← Pending work by release phase</a>
+                    <a
+                        href="/roadmap"
+                    >← Pending work by release phase</a>
                 </p>
                 <p
                     class="docs-lead"
@@ -46,7 +48,9 @@ fn Page() {
                             <a href="/typed-tasks">Try tasks →</a>
                         </li>
                         <li>Owned output streams, bounded producers and progressive placeholders.
-                            <a href="/regions">Try output scopes →</a>
+                            <a
+                                href="/regions"
+                            >Try output scopes →</a>
                         </li>
                         <li>Retained keyed DOM, measured optimizations and stored benchmark evidence.
                             <a href="/benchmarks">Measurements →</a>
@@ -55,7 +59,9 @@ fn Page() {
                             <a href="/learn/routing">Routing →</a>
                         </li>
                         <li>A Goose-written browser bindings generator with a tested raw SDK slice.
-                            <a href="/source/readme">Project overview →</a>
+                            <a
+                                href="/source/readme"
+                            >Project overview →</a>
                         </li>
                     </ul>
                     <p>These are tested subsets. Several still use restricted schemas, separate
@@ -71,10 +77,16 @@ fn Page() {
                                 href="/roadmap/async-direction"
                             >Async language direction</a> — syntax and lowering sketch.</li>
                         <li><a href="/roadmap/ui">Gandr UI plan</a> — native primitives exist; richer behavior remains planned.
-                            <a href="/extensions/ui">Current package →</a>
+                            <a
+                                href="/extensions/ui"
+                            >Current package →</a>
                         </li>
-                        <li><a href="/roadmap/search">Static search plan</a> — index/query foundations exist; the website search field remains planned.
-                            <a href="/extensions/search">Current package →</a>
+                        <li><a
+                                href="/roadmap/search"
+                            >Static search plan</a> — index/query foundations exist; the website search field remains planned.
+                            <a
+                                href="/extensions/search"
+                            >Current package →</a>
                         </li>
                         <li><a
                                 href="/roadmap/optimizations"
@@ -123,7 +135,10 @@ fn Page() {
                     <ul class="release-list">
                         <li id="R01" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R01">R01</a>
+                                <a
+                                    class="release-id"
+                                    href="#R01"
+                                >R01</a>
                                 <h3>Compiler and shared application types</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -139,7 +154,10 @@ fn Page() {
                         </li>
                         <li id="R02" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R02">R02</a>
+                                <a
+                                    class="release-id"
+                                    href="#R02"
+                                >R02</a>
                                 <h3>Reactive ownership, tracking and effects</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -155,7 +173,10 @@ fn Page() {
                         </li>
                         <li id="R03" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R03">R03</a>
+                                <a
+                                    class="release-id"
+                                    href="#R03"
+                                >R03</a>
                                 <h3>Compiler-generated async functions</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -171,7 +192,10 @@ fn Page() {
                         </li>
                         <li id="R04" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R04">R04</a>
+                                <a
+                                    class="release-id"
+                                    href="#R04"
+                                >R04</a>
                                 <h3>Loading, failure and coherent async UI</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -192,7 +216,10 @@ fn Page() {
                         </li>
                         <li id="R05" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R05">R05</a>
+                                <a
+                                    class="release-id"
+                                    href="#R05"
+                                >R05</a>
                                 <h3>Typed server functions and transport</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -208,7 +235,10 @@ fn Page() {
                         </li>
                         <li id="R06" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R06">R06</a>
+                                <a
+                                    class="release-id"
+                                    href="#R06"
+                                >R06</a>
                                 <h3>A real persistence integration</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -224,7 +254,10 @@ fn Page() {
                         </li>
                         <li id="R07" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R07">R07</a>
+                                <a
+                                    class="release-id"
+                                    href="#R07"
+                                >R07</a>
                                 <h3>Persistent reference application (1.0)</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -246,7 +279,10 @@ fn Page() {
                     <ul class="release-list">
                         <li id="R08" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R08">R08</a>
+                                <a
+                                    class="release-id"
+                                    href="#R08"
+                                >R08</a>
                                 <h3>Reusable component composition</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -262,7 +298,10 @@ fn Page() {
                         </li>
                         <li id="R09" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R09">R09</a>
+                                <a
+                                    class="release-id"
+                                    href="#R09"
+                                >R09</a>
                                 <h3>Stores, keyed state and nested collections</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -278,7 +317,10 @@ fn Page() {
                         </li>
                         <li id="R10" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R10">R10</a>
+                                <a
+                                    class="release-id"
+                                    href="#R10"
+                                >R10</a>
                                 <h3>Routing and client navigation</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -294,7 +336,10 @@ fn Page() {
                         </li>
                         <li id="R11" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R11">R11</a>
+                                <a
+                                    class="release-id"
+                                    href="#R11"
+                                >R11</a>
                                 <h3>SSR and validated client activation</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -310,7 +355,10 @@ fn Page() {
                         </li>
                         <li id="R12" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R12">R12</a>
+                                <a
+                                    class="release-id"
+                                    href="#R12"
+                                >R12</a>
                                 <h3>Everyday DOM, inputs and forms</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -326,7 +374,10 @@ fn Page() {
                         </li>
                         <li id="R13" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R13">R13</a>
+                                <a
+                                    class="release-id"
+                                    href="#R13"
+                                >R13</a>
                                 <h3>Compiled streaming SSR and handoff</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -342,7 +393,10 @@ fn Page() {
                         </li>
                         <li id="R14" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R14">R14</a>
+                                <a
+                                    class="release-id"
+                                    href="#R14"
+                                >R14</a>
                                 <h3>Actions and optimistic updates</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -358,7 +412,10 @@ fn Page() {
                         </li>
                         <li id="R15" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R15">R15</a>
+                                <a
+                                    class="release-id"
+                                    href="#R15"
+                                >R15</a>
                                 <h3>Reactive document metadata</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -374,7 +431,10 @@ fn Page() {
                         </li>
                         <li id="R16" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R16">R16</a>
+                                <a
+                                    class="release-id"
+                                    href="#R16"
+                                >R16</a>
                                 <h3>Browser bindings integrated with the framework</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -396,7 +456,10 @@ fn Page() {
                     <ul class="release-list">
                         <li id="R17" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R17">R17</a>
+                                <a
+                                    class="release-id"
+                                    href="#R17"
+                                >R17</a>
                                 <h3>Installable tooling and a normal dev workflow</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -412,7 +475,10 @@ fn Page() {
                         </li>
                         <li id="R18" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R18">R18</a>
+                                <a
+                                    class="release-id"
+                                    href="#R18"
+                                >R18</a>
                                 <h3>Documentation and actionable diagnostics</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -434,7 +500,10 @@ fn Page() {
                     <ul class="release-list">
                         <li id="R19" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R19">R19</a>
+                                <a
+                                    class="release-id"
+                                    href="#R19"
+                                >R19</a>
                                 <h3>Production HTTP and external I/O</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -450,7 +519,10 @@ fn Page() {
                         </li>
                         <li id="R20" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R20">R20</a>
+                                <a
+                                    class="release-id"
+                                    href="#R20"
+                                >R20</a>
                                 <h3>Application security and auth integration</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -466,7 +538,10 @@ fn Page() {
                         </li>
                         <li id="R21" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R21">R21</a>
+                                <a
+                                    class="release-id"
+                                    href="#R21"
+                                >R21</a>
                                 <h3>Deployment, configuration and operations</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -482,7 +557,10 @@ fn Page() {
                         </li>
                         <li id="R22" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R22">R22</a>
+                                <a
+                                    class="release-id"
+                                    href="#R22"
+                                >R22</a>
                                 <h3>Platform, accessibility and reliability evidence</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -498,7 +576,10 @@ fn Page() {
                         </li>
                         <li id="R23" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R23">R23</a>
+                                <a
+                                    class="release-id"
+                                    href="#R23"
+                                >R23</a>
                                 <h3>Measured performance and LLM authoring</h3>
                                 <span class="release-state partial"><span
                                         aria-hidden="true"
@@ -514,7 +595,10 @@ fn Page() {
                         </li>
                         <li id="R24" class="release-item">
                             <div class="release-item-heading">
-                                <a class="release-id" href="#R24">R24</a>
+                                <a
+                                    class="release-id"
+                                    href="#R24"
+                                >R24</a>
                                 <h3>Compatibility, packaging and release signoff</h3>
                                 <span class="release-state open"><span
                                         aria-hidden="true"
@@ -544,7 +628,8 @@ fn Page() {
                 <section id="decisions" class="release-section">
                     <p class="eyebrow">NEXT DISCUSSION</p>
                     <h2>Close out small0.1 items.</h2>
-                    <p>The <a href="/samples/todo">ToDo sample</a> already includes browser persistence,
+                    <p>The
+                        <a href="/samples/todo">ToDo sample</a> already includes browser persistence,
                         project files, configuration, build commands, tests and a running preview.
                         Its durable backend extension is deferred until1.0.</p>
                     <p>Typed server calls, bounded async ownership and optional SQLite/auth foundations
@@ -559,14 +644,18 @@ fn Page() {
                             href="/optimizations"
                         >Separate optimization roadmap →</a>
                         <span> · </span>
-                        <a href="/learn/leptos">Implementation tradeoffs →</a>
+                        <a
+                            href="/learn/leptos"
+                        >Implementation tradeoffs →</a>
                     </p>
                 </section>
                 <section
                     id="burndown"
                     class="release-section capability-section"
                 >
-                    <p class="eyebrow">IMPLEMENTATION STATUS / B-NUMBERS</p>
+                    <p
+                        class="eyebrow"
+                    >IMPLEMENTATION STATUS / B-NUMBERS</p>
                     <h2>Detailed feature burndown</h2>
                     <p>These pending entries are generated from the canonical project backlog.
                         Completed capabilities and their current limits are summarized on the

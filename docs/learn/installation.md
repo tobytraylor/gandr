@@ -6,23 +6,34 @@ eyebrow: "GETTING STARTED"
 
 # Installation and SDK versions
 
-The current developer preview supports Linux x86_64. Each SDK contains the
+**Beta:** Gandr is under active development. APIs and supported features may
+change between SDK versions. Pin each project's SDK as described below.
+
+The current beta supports Linux x86_64. Each SDK contains the
 Gandr commands, framework sources and paired Goose native/browser-Wasm tools.
 Application development requires Bash, a C compiler and its assembler/linker,
 `pkg-config` and libuv development files. The installer additionally uses curl,
 tar and sha256sum. Consumer commands do not require Python or Node.
 
-## Install the local preview
+## Install the beta SDK
 
-With the Gandr documentation server running, copy this one line:
+Download the installer from [Gandr's GitHub Releases](https://github.com/tobytraylor/gandr/releases).
+The repository is currently private: your GitHub account needs repository access,
+and [GitHub CLI](https://cli.github.com/) must be installed and authenticated:
 
 ```sh
-curl -fsSL http://localhost:5575/downloads/sdk/install.sh | bash
+gh auth login
 ```
 
-This endpoint serves the local development snapshot. A public release download
-has not been published. Release packaging accepts a configured HTTPS download
-base; it does not change the installation or project-selection model.
+Then copy this one line:
+
+```sh
+gh release download beta --repo tobytraylor/gandr --pattern install.sh --output - | bash
+```
+
+The beta channel selects a versioned, matched SDK. Installation and SDK updates
+use authenticated GitHub downloads while the repository is private. GitHub CLI
+is not needed to build or run an application after installation.
 
 The installer checks the archive checksum, verifies the extracted SDK manifest
 and installs beneath `~/.gandr`. It leaves shell startup files alone. Enable the

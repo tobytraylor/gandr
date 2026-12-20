@@ -8,7 +8,7 @@ eyebrow: "GETTING STARTED"
 
 Learn the language foundation before Gandr adds signals and components.
 
-The examples below are adapted from the Goose authors’ [Goose by example tutorial](https://aardappel.github.io/goose/docs/tutorial.html). We took their teaching material as the starting point and adapted the programs for this site. Read [Why Goose](why-gandr.md#why-goose) for the language’s design choices.
+The examples below are adapted from the Goose authors’ [Goose by example tutorial](https://aardappel.github.io/goose/docs/tutorial.html). We took their teaching material as the starting point and adapted the programs for this site. Read [Why Goose](why-goose.md) for the language’s design choices.
 
 ## Values and functions
 Gandr is based on Goose. Ordinary Goose functions have typed parameters. let prevents reassignment of the binding; var permits it. Neither declaration makes an entire object graph deeply immutable.
@@ -28,8 +28,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-The verified native output comes from that same source:
-
+**Output**
 <!-- gandr:example {"ref":"DocGooseBasicsOutput"} -->
 ```text
 answer=42 count=1
@@ -54,6 +53,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocGooseInlineOutput"} -->
 ```text
 ["page-0", "page-1", "page-2"]
@@ -80,6 +80,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocGooseReferencesOutput"} -->
 ```text
 11
@@ -103,6 +104,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocGooseRecordsOutput"} -->
 ```text
 Gandr is published
@@ -132,6 +134,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocGooseBlocksOutput"} -->
 ```text
 2
@@ -155,6 +158,7 @@ fn main() { print(greeting("Ada")); }
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocGooseResultsOutput"} -->
 ```text
 Hello, Ada!

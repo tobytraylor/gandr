@@ -21,7 +21,9 @@ fn ExecutionNode(
                         "node-grandchild": depth == 2,
                         "node-ready": phase >= ready,
                         "node-pending": phase >= 1 && phase < ready,
-                        "node-visiting":(!streaming && phase == visit)
+                        "node-visiting":(
+                            !streaming && phase == visit
+                        )
                             ||(
                             streaming
                                 &&(
@@ -30,12 +32,15 @@ fn ExecutionNode(
                                     slot > 0
                                         &&(
                                         phase == slot
-                                            ||(slot == 4 && phase == 3)
+                                            ||(
+                                            slot == 4 && phase == 3
+                                        )
                                     )
                                 )
                             )
                         ),
-                        "node-patching": streaming && patch > 0 && phase
+                        "node-patching": streaming && patch > 0
+                            && phase
                             == patch
                     }
                 ]
@@ -47,7 +52,10 @@ fn ExecutionNode(
                     phase >= ready ? "Ready": phase > 0 ? "Waiting": "Not started"
                 }
             >
-                <span class="render-pointer" aria-hidden="true">▸</span>
+                <span
+                    class="render-pointer"
+                    aria-hidden="true"
+                >▸</span>
                 <span
                     class={
                         phase >= 1 && phase < ready ? "node-spinner": "node-spinner is-hidden"
@@ -55,16 +63,27 @@ fn ExecutionNode(
                     aria-hidden="true"
                 ></span>
             </div>
-            <div class={request ? "node-network": "node-network no-request"}>
-                <div class={request ? "node-wire": "node-wire is-hidden"}>
+            <div
+                class={
+                    request ? "node-network": "node-network no-request"
+                }
+            >
+                <div
+                    class={
+                        request ? "node-wire": "node-wire is-hidden"
+                    }
+                >
                     <span
                         class={
                             [
                                 "request-flight",
                                 {
-                                    "flight-out": phase >= 1 && phase < returning,
-                                    "flight-back": phase >= returning && phase < ready,
-                                    "flight-hidden": phase == 0 || phase >= ready
+                                    "flight-out": phase >= 1
+                                        && phase < returning,
+                                    "flight-back": phase >= returning
+                                        && phase < ready,
+                                    "flight-hidden": phase == 0
+                                        || phase >= ready
                                 }
                             ]
                         }
@@ -72,7 +91,9 @@ fn ExecutionNode(
                     ></span>
                 </div>
                 <span
-                    class={request ? "service-box": "service-box is-hidden"}
+                    class={
+                        request ? "service-box": "service-box is-hidden"
+                    }
                     aria-hidden="true"
                 ></span>
             </div>
@@ -80,7 +101,13 @@ fn ExecutionNode(
     );
 }
 
-fn OutputBlock(phase: i64, show: i64, ready: i64, patch: i64, depth: i64) {
+fn OutputBlock(
+    phase: i64,
+    show: i64,
+    ready: i64,
+    patch: i64,
+    depth: i64
+) {
     return (
         <div
             class={
@@ -92,11 +119,14 @@ fn OutputBlock(phase: i64, show: i64, ready: i64, patch: i64, depth: i64) {
                         "output-grandchild": depth == 2,
                         "output-hole": phase < ready,
                         "output-filled": phase >= ready,
-                        "output-patching": patch > 0 && phase == patch
+                        "output-patching": patch > 0 && phase
+                            == patch
                     }
                 ]
             }
-            aria-label={phase < ready ? "Placeholder": "Ready output"}
+            aria-label={
+                phase < ready ? "Placeholder": "Ready output"
+            }
         ></div>
     );
 }
@@ -114,22 +144,22 @@ fn OutputShapes(phase: i64, streaming: bool) {
             <OutputBlock
                 phase={phase}
                 show={streaming ? 4: 13}
-                ready={streaming ? 5: 13}
-                patch={streaming ? 5: -1}
-                depth={1}
-            />
-            <OutputBlock
-                phase={phase}
-                show={streaming ? 5: 14}
-                ready={streaming ? 9: 14}
+                ready={streaming ? 9: 13}
                 patch={streaming ? 9: -1}
                 depth={1}
             />
             <OutputBlock
                 phase={phase}
+                show={streaming ? 5: 14}
+                ready={streaming ? 11: 14}
+                patch={streaming ? 11: -1}
+                depth={1}
+            />
+            <OutputBlock
+                phase={phase}
                 show={streaming ? 6: 15}
-                ready={streaming ? 7: 15}
-                patch={streaming ? 7: -1}
+                ready={streaming ? 10: 15}
+                patch={streaming ? 10: -1}
                 depth={1}
             />
             <OutputBlock
@@ -153,7 +183,7 @@ fn OutputShapes(phase: i64, streaming: bool) {
 fn Page() {
     signal phase = 0;
     signal playing = false;
-    signal streaming = false;
+    signal streaming = true;
     signal slow = true;
     signal last = streaming ? 13: 18;
     return (
@@ -161,7 +191,9 @@ fn Page() {
             class={
                 [
                     "execution-demo",
-                    { "execution-paused": !playing || phase >= last }
+                    {
+                        "execution-paused": !playing || phase >= last
+                    }
                 ]
             }
         >
@@ -179,14 +211,22 @@ fn Page() {
                     type="button"
                     aria-pressed={!streaming}
                     onClick={
-                        () => { streaming = false; phase = 0; playing = false; }
+                        () => {
+                            streaming = false;
+                            phase = 0;
+                            playing = false;
+                        }
                     }
                 >Wait for all</button>
                 <button
                     type="button"
                     aria-pressed={streaming}
                     onClick={
-                        () => { streaming = true; phase = 0; playing = false; }
+                        () => {
+                            streaming = true;
+                            phase = 0;
+                            playing = false;
+                        }
                     }
                 >Stream as ready</button>
             </div>
@@ -204,7 +244,10 @@ fn Page() {
                             phase = phase >= last ? 0: phase;
                         }
                     }
-                >{phase >= last ? "Replay": playing ? "Pause": "Play"}</button>
+                >{
+                    phase >= last ? "Replay": playing ? "Pause": "Play"
+                }
+                </button>
                 <button
                     type="button"
                     disabled={phase >= last}
@@ -218,7 +261,9 @@ fn Page() {
                     type="button"
                     onClick={() => slow = !slow}
                 >{slow ? "Speed: slow": "Speed: normal"}</button>
-                <span class="execution-frame">{phase} / {last}</span>
+                <span
+                    class="execution-frame"
+                >{phase} / {last}</span>
                 <button
                     type="button"
                     class="gandr-document-clock"
@@ -226,7 +271,11 @@ fn Page() {
                     disabled={!playing || phase >= last}
                     aria-hidden="true"
                     tabindex="-1"
-                    onClick={() => { phase = phase < last ? phase + 1: phase; }}
+                    onClick={
+                        () => {
+                            phase = phase < last ? phase + 1: phase;
+                        }
+                    }
                 >Advance playback clock</button>
             </div>
             <progress
@@ -248,7 +297,7 @@ fn Page() {
                 phase == 0 ? "Ready to start.":
                 phase == 1 ? "Independent requests start together.":
                 phase == 2 ? (
-                    streaming ? "Rendering starts while requests are pending.": "Requests continue together."
+                    streaming ? "Available static HTML is sent while requests are pending.": "Requests continue together."
                 ):
                 phase == 3 ? (
                     streaming ? "A pending item briefly holds the renderer.": "Each request progresses independently."
@@ -257,22 +306,26 @@ fn Page() {
                     streaming ? "The shared wait expires. Leave a placeholder and continue.": "A response is returning."
                 ):
                 phase == 5 ? (
-                    streaming ? "A result fills its placeholder. The renderer keeps moving.": "A result also makes its waiting child ready."
+                    streaming ? "A result is ready. Its slot waits for the initial traversal to finish.": "A result also makes its waiting child ready."
                 ):
                 phase == 6 ? (
                     streaming ? "Another pending item becomes a placeholder.": "A later item returns first."
                 ):
                 phase == 7 ? (
-                    streaming ? "A faster result fills its own place.": "A later item is ready before an earlier item."
+                    streaming ? "A faster sibling is ready. Initial HTML continues streaming.": "A later item is ready before an earlier item."
                 ):
                 phase == 8 ? (
-                    streaming ? "Initial output is sent. Later results fill the gaps.": "Another response returns."
+                    streaming ? "Initial traversal finishes. Ready results can now patch their slots.": "Another response returns."
                 ):
                 phase == 9 ? (
-                    streaming ? "Another placeholder is filled.": "Only one request is still pending."
+                    streaming ? "The first queued result fills its slot.": "Only one request is still pending."
                 ):
-                phase == 10 ? "Ready work is retained while the last request finishes.":
-                phase == 11 ? "The last response returns.":
+                phase == 10 ? (
+                    streaming ? "A later sibling fills its own slot.": "Ready work is retained while the last request finishes."
+                ):
+                phase == 11 ? (
+                    streaming ? "Another slot fills while the final response returns.": "The last response returns."
+                ):
                 phase == 12 ? (
                     streaming ? "The final result and its waiting child fill the remaining gap.": "All results are ready. Rendering begins."
                 ):
@@ -313,7 +366,7 @@ fn Page() {
                     returning={0}
                     visit={13}
                     slot={4}
-                    patch={5}
+                    patch={9}
                 />
                 <ExecutionNode
                     phase={phase}
@@ -325,7 +378,7 @@ fn Page() {
                     returning={8}
                     visit={14}
                     slot={5}
-                    patch={9}
+                    patch={11}
                 />
                 <ExecutionNode
                     phase={phase}
@@ -337,7 +390,7 @@ fn Page() {
                     returning={6}
                     visit={15}
                     slot={6}
-                    patch={7}
+                    patch={10}
                 />
                 <ExecutionNode
                     phase={phase}
@@ -365,14 +418,20 @@ fn Page() {
                 />
             </div>
             <div class="execution-bottom">
-                <section class="execution-stream" aria-label="Sent output">
+                <section
+                    class="execution-stream"
+                    aria-label="Sent output"
+                >
                     <h2>Sent</h2>
                     <p
                         class={
                             phase < (streaming ? 2: 12) ? "output-empty": "is-hidden"
                         }
                     >Nothing sent yet</p>
-                    <OutputShapes phase={phase} streaming={streaming} />
+                    <OutputShapes
+                        phase={phase}
+                        streaming={streaming}
+                    />
                 </section>
                 <section
                     class="execution-browser"
@@ -385,7 +444,10 @@ fn Page() {
                                 phase < (streaming ? 2: 12) ? "output-empty": "is-hidden"
                             }
                         >Waiting…</p>
-                        <OutputShapes phase={phase} streaming={streaming} />
+                        <OutputShapes
+                            phase={phase}
+                            streaming={streaming}
+                        />
                     </div>
                 </section>
             </div>

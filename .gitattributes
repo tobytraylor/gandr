@@ -20,6 +20,8 @@
 /results/** -text
 **/third_party/** -text
 /packages/browser/vendor/** -text
+# Preserve upstream Three.js bytes, including its original indentation.
+/website/public/graphics/shared/vendor/** -text -whitespace
 /bindings/idl/** -text
 
 # Parser/formatter fixtures can deliberately contain CRLF or unusual bytes.

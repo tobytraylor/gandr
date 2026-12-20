@@ -16,6 +16,12 @@ Documentation is ordinary Markdown under `docs/`. Headings, explanations, links,
 code and expected output are readable directly in the repository. The website
 applies its GSX layout and enhances selected example regions.
 
+The current website renderer supports paragraphs, headings, unordered lists,
+fenced code, inline emphasis/code and simple links. Pipe-delimited Markdown
+tables are displayed as text; use lists for comparisons in website articles.
+Keep each list item on one source line: wrapped list continuations are not yet
+joined into the same item by this renderer.
+
 When prose names an implemented API, component, keyword or CLI command, link the
 inline code to its canonical Reference page. Use an ordinary relative Markdown
 link so the repository remains self-contained, for example
@@ -24,6 +30,15 @@ link so the repository remains self-contained, for example
 code fences, invent links for planned APIs, or rely on a website-only URL. The
 small audited registry in [API links](api-links.md) records the
 canonical targets used by the site checker.
+
+## Explain behavior before build mechanics
+
+Write application guides around what readers can do: the inputs a function
+accepts, the state an interaction changes, the result it produces and when to
+use it. Introduce examples by explaining their behavior rather than announcing
+that they are complete, source-backed or compiled during the website build.
+Keep website extraction and publication details in contributor documentation.
+Retain useful source links, upstream credit and implementation limits.
 
 ## An example authored in Markdown
 
@@ -49,6 +64,10 @@ Examples needing async functions, capabilities or a multi-file project use their
 existing registered build profile instead.
 
 ## Native output
+
+Label printed results consistently with **Output** immediately above their
+output block. Use a bold paragraph label for repeated output blocks rather than
+repeating section headings, so articles keep unique heading anchors.
 
 A run example can assert terminal output with the following `output` fence:
 
@@ -96,25 +115,5 @@ under `examples/apps`; documentation links to their real source tree.
 
 ## Develop the documentation website
 
-The website producer exports content, layouts and example source into
-`build/website-source`. The ordinary [`gandr dev`](../reference/compiler.md#build-and-check)
-watcher compiles that project and serves successful updates. Installed application
-builds do not require the website's Python producer.
-
-```sh
-make dev
-# After prerequisites have already been prepared:
-make dev ARGS="--prepared"
-```
-
-A prose edit generates changed source bytes, then the native watcher rebuilds
-affected pages and reloads the browser. CSS replacement retains live values;
-ordinary page replacement currently restarts the host and resets browser state.
-Documentation fences are extracted into source previews during development.
-Use the strict website build to rerun compilation/output proofs before publishing;
-a development refresh does not create a verification receipt.
-
-If executable demo or extension source changes, the producer reports that its
-prepared inputs need refreshing. Run `python3 website/build.py --prepare-only`
-and restart the development session. The repository design note `docs/design/website-watch.md` records the
-contributor/consumer boundary and generated output locations.
+See [Building Gandr and the website](development.md) for checkout prerequisites,
+local serving, watch builds, SDK packaging and regression tests.

@@ -1,3 +1,168 @@
+# Current — final source push and first beta SDK, December19
+
+User authorizes the final commit/push, uploading an installable SDK, and a root
+release-note file maintained for future releases. User selects GitHub-authenticated
+private downloads; keep tobytraylor/gandr private. The selected release is
+0.1.0-beta.1, with immutable version assets and a separate beta installer/latest
+channel. CHANGELOG.md is canonical and supplies the GitHub release description.
+No public license/visibility change is authorized or performed.
+
+Final source hygiene:2558 files/about14.7MB,331 Python syntax parses, no matching
+high-confidence secrets or executable/Wasm/archive artifacts; only the logo and
+9-byte fixture binaries. LICENSE/vendor notices remain. Existing graphics effect
+public-license exception remains pending. Native compiler CLI14, changed source
+formatting/API links/syntax and final hero/README browser checks pass.
+
+The17MB matched SDK uses Goosev2026.6/goosew2026.6-10;259manifest file checks pass.
+Bash bootstrap and Goose updater resolve GitHub beta metadata/version assets,
+trying HTTPS then authenticated gh downloads. Public downloads do not need gh.
+Tests/sdk_github.py passes both local transport fixtures; tests/sdk_install.py
+passes actual install/new/check/build/export, two project SDK pins, update,
+rollback and failed-update retention without consumer Python/Node. The bundle
+is build/final-push-review/sdk; archive/checksum/installer/notes and proof logs
+are under build/final-push-review. Binaries remain ignored Git contents.
+
+Next sequence for this authorized operation: commit reviewed source on main,
+push the existing local history to the verified empty private origin, create
+version/channel prereleases at that exact commit, upload verified assets,
+then download and install from actual GitHub and verify origin/main. Update the
+local development site's prepared source baseline after the SDK-only tooling
+change; do not change deployment/repository visibility. Record final remote
+commit/release hashes and hosted proof in build/final-push-review. No benchmark
+rerun, full regression suite, external benchmark repo or graphics license change.
+
+--- Previous checkpoint ---
+
+# Current — authorized final commit and private push, December19
+
+User asked to perform the last commit and push. Review confirms the existing
+GitHub destination tobytraylor/gandr is empty and PRIVATE. Authenticated account
+matches its owner. No origin was configured locally; use that exact HTTPS
+repository and keep visibility unchanged. Commit the reviewed pending work on
+main, preserving existing two local commits. No release/tag/publication or
+benchmark-repository changes are part of this operation.
+
+Eligible tree:2556 files/about14.7MB; no native/Wasm/archive artifacts; only logo
+and9-byte fixture binaries. No high-confidence secret-pattern matches.330 Python
+files parse;25 changed/new JavaScript files syntax-check;14 compiler CLI checks,
+API links, changed Goose/GSX format and whitespace checks pass. Focused final
+browser checks run with logs under build/final-push-review. Historical results
+remain immutable. Graphics effect public-license treatment remains unresolved;
+its notice is preserved for this private push. See pre-push-review.md.
+
+--- Previous checkpoint ---
+
+# Current — beta status and server declarations, December19
+
+Added a shared Beta badge linking to /roadmap, outside the landing brand so it
+remains visible before the mascot scrolls away. README, Installation and Quick
+start state that APIs/supported features may change between SDK versions.
+SDK versions and feature contracts are unchanged. Native landing compilation,
+formatting/API-link checks and the README rendering proof pass. Both-browser
+checks cover home, Installation, Quick start and README at1440/1024/768/390/320:
+visible/unobscured badge, working destination and no document overflow. Evidence:
+build/beta-notice/browser-proof.json. The old host's startup nav/README snapshots
+were stale after page hot-swap; website/server.goose now refreshes those exact
+local assets in watch mode (README only when changed). Production keeps startup
+snapshots. Existing server stayed available throughout publication.
+
+Clarified Reference/actions and Reference/async, with a Learn server-functions
+cross-link: public server reads vs explicit event writes, private synchronous
+vs asynchronous capability declarations, ordinary Goose extern/FFI distinction,
+server/browser execution and actual preferences/score call paths. Async RPC does
+not imply a worker or nonblocking synchronous backend implementation. Compared
+against compiler async.goose checks and actual example/adaptor files; no syntax
+or runtime behavior changed. API links and source sync pass. Chromium/Firefox
+check all4 declaration descriptions, links and mobile width. Evidence:
+build/beta-notice/declarations-proof.json. Site is current on5575. No full suite,
+benchmarks, GPU lock, results edits, commit or remote push.
+
+--- Previous checkpoint ---
+
+# Current — documentation copy and readable README, December19
+
+User-requested documentation subagent review is complete (read-only findings in
+build/docs-reader-review/findings.md). Root applied11 learner/extension prose
+fixes and a contributor rule: explain behavior instead of website extraction.
+Source fences/directives unchanged.39 selected documentation cases pass with2
+explicit skips; API links and source-sync checks pass.
+
+Landing lower-content refresh is live and checked in both browsers: Explore
+samples opens Todo; current Learn/Reference/Samples/Extensions links, compiler
+output, quick start and inspirations replace stale/dead prototype copy.
+Proof: build/landing-refresh/browser-proof.json (19 destinations).
+
+Footer Project README now targets /readme; native rendering passes5tables,
+11headers and92rows, links, escaping and14pinned vendor hashes. Raw /source/readme
+is preserved. Website-only MIT goose-markdown v1.1.1 source is vendored with its
+license and hashes; no consumer/compiler Markdown migration.
+The ordinary watcher published the host on5575. tests/readme_site.mjs passes
+Chromium/Firefox: footer navigation,5tables/11headers/92rows, desktop/mobile
+widths, rewritten first-component copy and exact raw source. Evidence:
+build/readme-render/browser-proof.json and proof.json.
+No full suite, benchmark, GPU lock, results changes, commit or public push.
+
+--- Previous checkpoint ---
+
+# Current — hero examples and Boundaries guide, December19
+
+Current user requests are implemented locally. The hero has seven GSX-authored
+slides, runtime word decoration after resumption, and 800ms/100ms reveal timing.
+Native title: "Native execution. No lifetime annotations. No garbage collector."
+The memory-model text is a smaller76% text block below Native execution.
+Goose receives the native/memory-model credit; SolidJS credits signals and
+fine-grained reactivity, SolidJS 2 built-in async, Qwik resumption, and
+SolidJS/Leptos out-of-order streaming SSR. Public copy says placeholders rather
+than slots. These are inspiration credits, not equivalent-implementation claims.
+
+Latest layout: mascot581px (480→528→581), responsive sizes retained; hero
+targets75svh and grows for content; reaction background ends with its section;
+carousel controls align at its bottom. Intro and preview are back in normal
+flow beneath it, with no negative preview margin. Both-browser hero checks pass
+all seven slides at desktop/tablet/phone widths, pinned credits, controls/timing,
+smaller subheading, source fidelity, reduced motion and Counter. The agent slide
+and intro say "Built for agents and the people that love them." The latest
+signals example contains price/quantity sources, the total memo and its effect;
+the async example shows a memo/effect over async results. Both displays use actual
+registered snippet files. The real async wrapper passes native-owner execution
+and Wasm compilation (not Wasm execution): tests/hero_async_code.py,
+build/hero-async-code/proof.json. Documentation checks pass39 cases with2 explicit
+skips; use build/packages/db/dependencies.json environment for SQLite examples.
+The first attempt omitted that environment; its failure log remains retained.
+Seven earlier graphics checks also pass. Evidence:
+build/hero-slideshow/browser-proof.json and build/graphics-site/browser-proof.json.
+
+New Learn overview: docs/learn/concepts/boundaries.md, live at
+/learn/concepts/boundaries, first under Loading/errors/reveal in the sidebar.
+It explains readiness, local typed failure/retry, release policies, nesting,
+completed SSR versus streaming, current scope and Solid2 attribution. Its
+Code/Preview embeds the exact existing LoadingErrored source. API links and
+gsdoc source sync check pass. tests/boundaries_concepts_site.mjs passes Chromium
+and Firefox: pagination/sidebar, lookup pills, exact source, actual failure,
+working independent sibling, recovery, outline selection and mobile width.
+Proof: build/boundaries-concepts/browser-proof.json. No runtime feature added.
+
+B059 formatter keeps single attributes beside the tag name, reindents existing
+multiline text and aligns safe closing tags using opening/child line breaks.
+Significant inline whitespace remains preserved. Applied to shared components
+and the real landing Counter; gsdoc sync updated its four Markdown copies.
+33 checks pass normally and under ASan/UBSan across333GSX sources and seven
+compiler-output profiles. Dependency hashes are verified against actual source
+bytes before manifest comparison. Editor tests and API-link checks also pass.
+Current reports: build/formatter-review; historical results remain unchanged.
+
+Website is running on5575 under the ordinary watcher. Tool/library edits needed
+explicit prerequisite preparation and manual source export; after publication,
+the supervisor was refreshed from prepared inputs to reset the producer baseline.
+Current supervisor2478509; coordinator record build/website-dev/coordinator.json.
+Project build/toolchain-upgrade-dec18/website and frozen live-sdk remain in use.
+Normal website edits are picked up automatically again. A queued source edit
+correctly failed the consistency guard once and retained the old server; the
+following build published successfully without weakening guards. No full
+suite, benchmark timing, GPU lock, commit or public push performed in this pass.
+
+--- Previous checkpoint ---
+
 # Local source checkpoint — December19
 
 The user requests a local Git commit of the current Gandr work. Existing parent

@@ -75,3 +75,30 @@ about8GiB of obsolete private duplicate results and regenerated outputs after
 comparison, preserving original evidence and the verified external archive.
 Main5575 serves the tested bundle; owned5590 is stopped. Detailed logs, source
 inventories, failed attempts and review-summary.json are under build/prepush-review.
+
+## December 19 final private push review
+
+The user explicitly requested the final commit and push. The existing destination
+is github.com/tobytraylor/gandr, verified empty and private. This operation keeps
+that visibility; it does not publish a public SDK or change repository access.
+The eligible source tree has2558 files/about14.7MB, with no executable, Wasm or
+archive artifacts. Its only binary files are the supplied682KB logo and a9-byte
+public-asset fixture. The largest text asset is the1.4MB pinned Three.js module.
+Builds, toolchains, traces and logo-vector studies remain ignored; compact
+benchmark JSON remains tracked. No matching high-confidence secret patterns
+were found;330 Python files parse and25 changed/new JavaScript files syntax-check.
+14 native compiler CLI checks, API links, changed Goose/GSX formatting and diff
+whitespace checks pass. Focused browser outcomes are recorded under
+build/final-push-review; this is not a new full-suite or performance run.
+
+LICENSE remains Apache-2.0 for Gandr's original work. Website vendor MIT notices
+are present. The selected private Graphics Experiments effects retain their
+explicit unresolved public-distribution notice; settle that treatment before
+making this repository public. No broader licensing grant is inferred here.
+
+The user additionally requests uploading the SDK and canonical release notes.
+CHANGELOG.md records0.1.0-beta.1. GitHub URL/authentication adaptation passes
+local private/public transport fixtures and the existing real installation,
+update,rollback,app-build and project-version proof. Final version assets and
+beta installer channel stay in GitHub Releases; private repo authentication is
+required until visibility is deliberately changed. Hosted proof follows upload.

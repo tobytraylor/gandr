@@ -127,7 +127,7 @@ running preview). Reports and screenshots belong under build/solid-examples-revi
 not immutable historical results. The three receipts associate existing behavior
 with its actual authoring files; they do not add framework runtime features.
 
-Teaching entries share the Learn sidebar and native outline with the guides. The catalog, source files and Code/Preview players are unchanged in ownership: one canonical source feeds both locations. Old `/examples/*` and Source URLs remain compatible aliases. Multi-file entries use one List/Tree file picker above the full-width code area, backed by the same Goose signals. Complete applications remain in Samples.
+Teaching entries share the Learn sidebar and native outline with the guides. The catalog, source files and Code/Preview players are unchanged in ownership: one canonical source feeds both locations. Old `/examples/*` and Source URLs remain compatible aliases. Multi-file entries use one file picker above the full-width code area, backed by the same Goose signals. Files spanning directories open in Tree mode and offer List/Tree controls. Files all sharing one directory show only their list, without either view control or unused tree state. Complete applications remain in Samples.
 
 ### Per-page generated includes
 

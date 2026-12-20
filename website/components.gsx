@@ -5,7 +5,13 @@ fn SiteNav() {
             <a class="skip-link" href="#content">Skip to content</a>
             <nav class="nav container" aria-label="Main navigation">
                 <a class="brand" href="/" aria-label="Gandr home">
-                    <img class="brand-logo" src="/logo.png" alt="" />
+                    <span class="brand-symbol">
+                        <img
+                            class="brand-logo"
+                            src="/logo.png"
+                            alt=""
+                        />
+                    </span>
                     <strong>Gandr</strong>
                 </a>
                 <div class="nav-links">
@@ -19,6 +25,22 @@ fn SiteNav() {
                 </div>
                 <a class="nav-source" href="/source">Source
                     <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                    class="nav-beta"
+                    href="/roadmap"
+                    title="Gandr is in beta. APIs may change."
+                >Beta</a>
+                <a
+                    class="nav-github"
+                    href="https://github.com/tobytraylor/gandr"
+                    aria-label="Gandr on GitHub"
+                    title="Gandr on GitHub"
+                >
+                    <span
+                        class="github-mark"
+                        aria-hidden="true"
+                    ></span>
                 </a>
             </nav>
         </header>
@@ -38,7 +60,10 @@ fn Showcase() {
             </pre>
             <div class="live-preview">
                 <div class="preview-heading">
-                    <span class="live-dot" aria-hidden="true"></span>
+                    <span
+                        class="live-dot"
+                        aria-hidden="true"
+                    ></span>
                     <span>Try it. This is the real thing.</span>
                     <small>WASM</small>
                 </div>
@@ -48,31 +73,258 @@ fn Showcase() {
     );
 }
 
+fn HeroFeatures() {
+    signal slide = 0;
+    signal playing = true;
+    return (
+        <section
+            class="hero-features"
+            aria-label="Gandr feature highlights"
+            data-clock-viewport="true"
+        >
+            <div class="hero-feature-stage">
+                <div class="hero-feature-slide" hidden={slide != 0}>
+                    <p class="eyebrow">NATIVE FOUNDATION</p>
+                    <h2 class="hero-feature-title word-reveal">Native execution.
+                        <span class="hero-feature-detail">No lifetime annotations. No garbage collector.</span>
+                    </h2>
+                    <p class="hero-feature-description">Aiming for Rust-class speed and shorter compile times, built on Goose's checked memory model.</p>
+                    <p class="hero-feature-note">Native compilation and memory model by
+                        <a href="https://aardappel.github.io/goose/">Goose</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 1}>
+                    <p class="eyebrow">FIRST-CLASS SIGNALS</p>
+                    <h2 class="hero-feature-title word-reveal">Signals built into the language.</h2>
+                    <p class="hero-feature-description">Read values by name. Let the compiler connect their dependencies.</p>
+                    <pre class="hero-feature-code">
+                        <DocDerivedSource />
+                    </pre>
+                    <p class="hero-feature-note">price and quantity hold values. total is a memo. The effect runs when total changes.</p>
+                    <p class="hero-feature-note">Signals inspired by
+                        <a href="https://docs.solidjs.com/tutorial/signals/">SolidJS</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 2}>
+                    <p class="eyebrow">REACTIVE BY DESIGN</p>
+                    <h2 class="hero-feature-title word-reveal">Fine-grained reactivity.</h2>
+                    <p class="hero-feature-description">Signal changes flow through dependent values to the DOM bindings that use them.</p>
+                    <div
+                        class="hero-feature-flow"
+                        aria-label="Signal to derived value to DOM binding"
+                    >
+                        <strong>Signal</strong>
+                        <span aria-hidden="true">→</span>
+                        <strong>Derived value</strong>
+                        <span aria-hidden="true">→</span>
+                        <strong class="hero-flow-ready">DOM binding</strong>
+                    </div>
+                    <p class="hero-feature-note">Fine-grained reactivity inspired by
+                        <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 3}>
+                    <p class="eyebrow">ASYNC BUILT IN</p>
+                    <h2 class="hero-feature-title word-reveal">Async belongs in the graph.</h2>
+                    <p class="hero-feature-description">Independent requests start early. Dependent work continues when its inputs are ready.</p>
+                    <pre class="hero-feature-code">
+                        <DocAsyncMemoEffectSource />
+                    </pre>
+                    <p class="hero-feature-note">first and second are async results. total is a memo; the effect receives its ready value.</p>
+                    <p class="hero-feature-note">Built-in async inspired by
+                        <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 4}>
+                    <p class="eyebrow">SERVER TO BROWSER</p>
+                    <h2 class="hero-feature-title word-reveal">Resume where the server left off.</h2>
+                    <p class="hero-feature-description">Server-rendered HTML carries its state. Browser Wasm resumes it, without repeating completed async reads.</p>
+                    <div
+                        class="hero-feature-flow"
+                        aria-label="Server HTML and state become an interactive Wasm page"
+                    >
+                        <strong>HTML + state</strong>
+                        <span aria-hidden="true">→</span>
+                        <strong class="hero-flow-ready">Wasm resumes</strong>
+                    </div>
+                    <p class="hero-feature-note">Resumability inspired by
+                        <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 5}>
+                    <p class="eyebrow">OUT-OF-ORDER STREAMING SSR</p>
+                    <h2 class="hero-feature-title word-reveal">Stream now. Fill placeholders later.</h2>
+                    <p class="hero-feature-description">Available HTML goes first. Pending regions get placeholders after a shared wait; later HTML fragments replace them in place.</p>
+                    <div
+                        class="hero-feature-flow"
+                        aria-label="Available HTML, a placeholder, then its replacement"
+                    >
+                        <strong class="hero-flow-ready">HTML</strong>
+                        <span aria-hidden="true">→</span>
+                        <strong class="hero-flow-slot">Placeholder</strong>
+                        <span aria-hidden="true">→</span>
+                        <strong class="hero-flow-ready">Patch</strong>
+                    </div>
+                    <p class="hero-feature-note">Streaming inspired by
+                        <a href="https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream/">SolidJS</a> and
+                        <a href="https://leptos.dev/">Leptos</a>.
+                    </p>
+                </div>
+                <div class="hero-feature-slide" hidden={slide != 6}>
+                    <p class="eyebrow">AGENT-FIRST AUTHORING</p>
+                    <h2 class="hero-feature-title word-reveal">Built for agents and the people that love them.</h2>
+                    <p class="hero-feature-description">Concise source. Clear compiler feedback. One language from server to browser.</p>
+                    <p class="hero-feature-note">An agent-first design, built on
+                        <a href="https://aardappel.github.io/goose/">Goose</a>.
+                    </p>
+                </div>
+            </div>
+            <div
+                class="hero-feature-controls"
+                role="group"
+                aria-label="Feature slideshow controls"
+            >
+                <button
+                    type="button"
+                    aria-label="Previous feature"
+                    onClick={
+                        () => {
+                            playing = false;
+                            slide = slide == 0 ? 6: slide - 1;
+                        }
+                    }
+                >←</button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show native compilation"
+                    aria-pressed={slide == 0}
+                    onClick={() => { playing = false; slide = 0; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show signals"
+                    aria-pressed={slide == 1}
+                    onClick={() => { playing = false; slide = 1; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show fine-grained reactivity"
+                    aria-pressed={slide == 2}
+                    onClick={() => { playing = false; slide = 2; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show built-in async"
+                    aria-pressed={slide == 3}
+                    onClick={() => { playing = false; slide = 3; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show resumability"
+                    aria-pressed={slide == 4}
+                    onClick={() => { playing = false; slide = 4; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show streaming HTML"
+                    aria-pressed={slide == 5}
+                    onClick={() => { playing = false; slide = 5; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    class="hero-feature-dot"
+                    aria-label="Show agent-first authoring"
+                    aria-pressed={slide == 6}
+                    onClick={() => { playing = false; slide = 6; }}
+                >
+                    <span aria-hidden="true"></span>
+                </button>
+                <button
+                    type="button"
+                    aria-label="Next feature"
+                    onClick={
+                        () => {
+                            playing = false;
+                            slide = slide == 6 ? 0: slide + 1;
+                        }
+                    }
+                >→</button>
+                <button
+                    type="button"
+                    class="hero-feature-play"
+                    onClick={() => playing = !playing}
+                >{playing ? "Pause": "Play"}
+                </button>
+                <span class="hero-feature-count">{slide + 1} / 7</span>
+            </div>
+            <p class="hero-motion-note">Reduced motion: use the arrows to explore.</p>
+            <button
+                type="button"
+                class="gandr-document-clock"
+                value={8500}
+                disabled={!playing}
+                data-clock-motion="respect"
+                aria-hidden="true"
+                tabindex="-1"
+                onClick={() => slide = slide == 6 ? 0: slide + 1}
+            >Advance feature slideshow</button>
+        </section>
+    );
+}
+
 fn Hero() {
     return (
-        <section class="hero container">
+        <section class="hero">
+            <div
+                id="hero-reactions"
+                class="hero-visualization"
+                aria-hidden="true"
+            ></div>
+            <div class="hero-inner container">
+                <div class="hero-brand">
+                    <img
+                        class="hero-logo"
+                        src="/logo.png"
+                        alt="Gandr mascot"
+                    />
+                </div>
+                <HeroFeatures />
+            </div>
+        </section>
+    );
+}
+
+fn LiveExample() {
+    return (
+        <section class="hero-workbench container" id="live-example">
             <div class="hero-copy">
-                <img
-                    class="hero-logo"
-                    src="/logo.png"
-                    alt="Gandr goose mascot and wordmark"
-                />
-                <a class="announcement" href="/learn#status"><span
-                        class="status-dot"
-                        aria-hidden="true"
-                    ></span>EARLY
-                    PREVIEW<span class="announcement-divider">/</span>Made with
-                    Gandr<span aria-hidden="true">↗</span>
-                </a>
                 <h1>Think in signals.<span class="headline-second">Ship in
                         <em>binaries.</em>
                     </span>
                 </h1>
-                <p
-                    class="hero-description"
-                >Perfect for LLMs and the developers who love them.</p>
+                <p class="hero-description">Built for agents and the people that love them.</p>
                 <p class="section-intro">A full-stack reactive framework built on
-                    <a href="https://aardappel.github.io/goose/">Goose</a>. Designed for simpler code and faster builds than Rust-based frameworks, and built to compete with the fastest JavaScript frameworks in the browser.</p>
+                    <a href="https://aardappel.github.io/goose/">Goose</a>.
+                    Designed for simpler code and faster builds than Rust-based frameworks,
+                    and built to compete with the fastest JavaScript frameworks in the browser.</p>
                 <ul
                     class="project-goals"
                     aria-label="Project goals and capabilities"
@@ -81,23 +333,32 @@ fn Hero() {
                     <li>Signals built into the language.</li>
                     <li>Independent async requests dispatched in parallel.</li>
                 </ul>
-                <p class="goal-status">Fast for the user. Fast for the agent. Build-speed and runtime comparisons are goals we are validating. We love
+                <div class="hero-actions">
+                    <a
+                        class="button button-primary"
+                        href="/learn"
+                    >Meet Gandr
+                        <span aria-hidden="true">→</span>
+                    </a>
+                    <a
+                        class="button button-secondary"
+                        href="/samples/todo"
+                    >Explore samples
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+                <p class="hero-note">Built for people who make things.
+                    <span>And the agents helping them.</span>
+                </p>
+                <p class="goal-status">Fast for the user. Fast for the agent.
+                    Build-speed and runtime comparisons are goals we are validating.
+                    We love
                     <a href="https://www.solidjs.com/">SolidJS</a> and
                     <a href="https://leptos.dev/">Leptos</a>; see our
                     <a
                         class="text-link"
                         href="/benchmarks"
-                    >saved benchmarks →</a>.</p>
-                <div class="hero-actions">
-                    <a class="button button-primary" href="/learn">Meet Gandr
-                        <span aria-hidden="true">→</span>
-                    </a>
-                    <a class="button button-secondary" href="#language">See the language
-                        <span aria-hidden="true">↓</span>
-                    </a>
-                </div>
-                <p class="hero-note">Built for people who make things.<span>And the agents helping
-                    them.</span>
+                    >saved benchmarks →</a>.
                 </p>
             </div>
             <Showcase />
@@ -123,52 +384,56 @@ fn Language() {
         <section class="section container" id="language">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">LESS TO HOLD IN YOUR HEAD</p>
-                    <h2>Small surface.<span>Serious foundations.</span></h2>
+                    <p class="eyebrow">THE CORE MODEL</p>
+                    <h2>Signals, async and rendering.<span>Connected by the compiler.</span>
+                    </h2>
                 </div>
-                <p
-                    class="section-intro"
-                >Express what depends on what. Let the compiler handle the
-                    wiring. Keep the code you read close to the idea you had.</p>
+                <p class="section-intro">Start with ordinary values and components.
+                    Add reactive dependencies, concurrent reads and the boundaries
+                    that decide what becomes visible.</p>
             </div>
             <div class="principles">
                 <article class="principle">
                     <span class="principle-number">01 / STATE</span>
-                    <h3>Signals, naturally.</h3>
-                    <p>Declare a value. Read its name. Write an assignment. Derived values follow
-                        their inputs without a second vocabulary.</p>
-                    <DocDerivedSource />
-                    <span class="feature-status"><span
-                            class="status-dot"
-                            aria-hidden="true"
-                        ></span>Working
-                        scalar subset</span>
-                </article>
-                <article class="principle">
-                    <span class="principle-number">02 / EXECUTION</span>
-                    <h3>Independent work, together.</h3>
-                    <p>Typed tasks already overlap I/O across native and Wasm. Automatic
-                        dependency-driven authoring is the next compiler step.</p>
-                    <code
-                        class="inline-example"
-                    >Start together. Join when needed.</code>
+                    <h3>Signals, memos and effects.</h3>
+                    <p>Declare source values and derived signals. Read them by name.
+                        Staged writes publish dependent values before DOM updates
+                        and effects.</p>
                     <a
                         class="text-link"
-                        href="/typed-tasks"
-                    >Explore the task runtime ↗</a>
+                        href="/learn/concepts/reactivity"
+                    >Learn reactivity →</a>
+                    <a class="text-link" href="/reference/signal">Signal reference →</a>
                 </article>
                 <article class="principle">
-                    <span class="principle-number">03 / OWNERSHIP</span>
-                    <h3>Give work a home.</h3>
-                    <p>Scopes own running work. Cancellation and bounded admission belong in the
-                        foundation, rather than in every application.</p>
-                    <code
-                        class="inline-example"
-                    >A lifetime, not a loose callback.</code>
+                    <span class="principle-number">02 / ASYNC</span>
+                    <h3>Dependencies drive the work.</h3>
+                    <p>Independent async calls start without waiting for each other.
+                        Loading, Errored and Reveal control readiness, recovery
+                        and visibility while that work progresses.</p>
                     <a
                         class="text-link"
-                        href="/regions"
-                    >See progressive output ↗</a>
+                        href="/learn/concepts/async-dispatch"
+                    >How async requests start →</a>
+                    <a
+                        class="text-link"
+                        href="/learn/concepts/boundaries"
+                    >Understand boundaries →</a>
+                </article>
+                <article class="principle">
+                    <span class="principle-number">03 / RENDERING</span>
+                    <h3>HTML first. Wasm interaction.</h3>
+                    <p>Render on the native server and resume completed state in
+                        the browser. The streaming profile sends available HTML
+                        before pending regions finish.</p>
+                    <a
+                        class="text-link"
+                        href="/learn/building/rendering"
+                    >Rendering and resumption →</a>
+                    <a
+                        class="text-link"
+                        href="/learn/building/streaming"
+                    >Streaming initial HTML →</a>
                 </article>
             </div>
         </section>
@@ -183,32 +448,40 @@ fn Architecture() {
                     <p class="eyebrow">ONE SOURCE. TWO TARGETS.</p>
                     <h2>The server gets native.<span>The browser gets Wasm.</span>
                     </h2>
-                    <p
-                        class="section-intro"
-                    >Application logic stays in Goose. A small host bridge
-                        connects browser capabilities. The same ideas travel across both sides.</p>
+                    <p class="section-intro">Follow a real component from GSX to generated Goose,
+                        native HTML and browser Wasm. Inspect the state and update
+                        functions the compiler produces from the same source.</p>
                     <a
                         class="text-link"
-                        href="/learn#architecture"
-                    >Follow the compilation path →</a>
+                        href="/learn/building/compiler-output"
+                    >Inspect the compiler output →</a>
                 </div>
                 <div
                     class="target-diagram"
                     aria-label="GSX is compiled by a Goose compiler to native binaries and WebAssembly"
                 >
                     <div class="diagram-source">
-                        <span class="diagram-icon" aria-hidden="true">g</span>
+                        <span
+                            class="diagram-icon"
+                            aria-hidden="true"
+                        >g</span>
                         <div>
                             <strong>Your application</strong>
                             <code>.gsx + .goose</code>
                         </div>
                     </div>
-                    <div class="diagram-stem" aria-hidden="true"></div>
+                    <div
+                        class="diagram-stem"
+                        aria-hidden="true"
+                    ></div>
                     <div class="diagram-compiler">
                         <span>THE GOOSE-WRITTEN COMPILER</span>
                         <span aria-hidden="true">↓</span>
                     </div>
-                    <div class="diagram-fork" aria-hidden="true"></div>
+                    <div
+                        class="diagram-fork"
+                        aria-hidden="true"
+                    ></div>
                     <div class="diagram-targets">
                         <div class="diagram-target">
                             <span
@@ -237,72 +510,92 @@ fn AgentSection() {
     return (
         <section class="section container agent-section">
             <div class="agent-title">
-                <p class="eyebrow">A LANGUAGE YOU CAN KEEP IN CONTEXT</p>
-                <h2>For your next idea.<span>And your next prompt.</span></h2>
+                <p class="eyebrow">FEEDBACK WHILE YOU BUILD</p>
+                <h2>Less ceremony.<span>Clearer feedback.</span>
+                </h2>
             </div>
             <div class="agent-body">
-                <p class="large-copy">Fast feedback is part of the language.</p>
+                <p class="large-copy">Make the next change easier to understand.</p>
                 <h3 id="design-assertions">Our design assertions</h3>
                 <ul>
-                    <li>A minimal vocabulary and one canonical way to do a task leave more context
-                        for the application. Minimize language-required bookkeeping, including
-                        manual lifetime annotations.</li>
-                    <li>Static types, compiler checks and lint rules help agents catch and repair
-                        mistakes while writing code.</li>
-                    <li>Feedback should be fast, thorough and actionable: show the source location,
-                        explain the rule and point to a supported fix.</li>
+                    <li>A minimal vocabulary and one canonical way to do a task
+                        leave more context for the application, without manual
+                        lifetime annotations.</li>
+                    <li>Static types and compiler checks help people and agents
+                        catch mistakes while writing code.</li>
+                    <li>Useful diagnostics point to the source, explain the rule
+                        and show a supported fix.</li>
                 </ul>
-                <p>These assertions guide our design. The prototype has a bounded compiler subset;
-                    the preview does not provide complete linting or generated-code source maps.</p>
+                <p>The development workflow brings together checking, formatting,
+                    incremental builds and editor feedback.</p>
                 <a
                     class="text-link"
-                    href="/learn#motivation"
-                >Read the motivation →</a>
+                    href="/learn/building/development"
+                >Application development →</a>
+                <a class="text-link" href="/reference/editor">Editor and language-server support →</a>
             </div>
         </section>
     );
 }
 
-fn Progress() {
+fn ExploreSite() {
     return (
-        <section class="section container progress-section" id="progress">
+        <section
+            class="section container progress-section"
+            id="explore"
+        >
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">A WORKING EXPERIMENT</p>
-                    <h2>Real code.<span>Honest edges.</span></h2>
+                    <p class="eyebrow">EXPLORE GANDR</p>
+                    <h2>Find your next step.<span>From the first signal to an app.</span>
+                    </h2>
                 </div>
-                <p
-                    class="section-intro"
-                >This site is part of the experiment. The page is authored
-                    in GSX, rendered by a native Goose server, and activated with generated
-                    Wasm.</p>
+                <p class="section-intro">Follow a learning path, look up an API,
+                    inspect a complete application or choose an optional package.</p>
             </div>
             <div class="progress-list">
-                <a href="/solid">
+                <a href="/learn">
                     <span class="progress-index">01</span>
                     <div>
-                        <h3>Signals & static components</h3>
-                        <p>Fine-grained scalar updates, native HTML and preserved DOM on
-                            activation.</p>
+                        <h3>Learn</h3>
+                        <p>Goose foundations, reactive state, async boundaries,
+                            routing and building applications.</p>
                     </div>
-                    <span class="pill pill-working">Working prototype</span>
-                    <span aria-hidden="true">↗</span>
+                    <span aria-hidden="true">→</span>
                 </a>
-                <a href="/regions">
+                <a href="/reference">
                     <span class="progress-index">02</span>
                     <div>
-                        <h3>Progressive component output</h3>
-                        <p>Immediate handles, shared wait budgets, late patches and bounded
-                            producers.</p>
+                        <h3>Reference</h3>
+                        <p>Find the syntax, component contracts and compiler
+                            commands, with their current supported scope.</p>
                     </div>
-                    <span class="pill pill-working">Runtime prototype</span>
-                    <span aria-hidden="true">↗</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+                <a href="/samples/todo">
+                    <span class="progress-index">03</span>
+                    <div>
+                        <h3>Samples</h3>
+                        <p>Browse complete Todo, filesystem-routing and dashboard
+                            applications, with source files and running previews.</p>
+                    </div>
+                    <span aria-hidden="true">→</span>
+                </a>
+                <a href="/extensions">
+                    <span class="progress-index">04</span>
+                    <div>
+                        <h3>Extensions</h3>
+                        <p>Explore the current ORM, authentication, i18n, UI,
+                            search and CLI prompt packages and their guides.</p>
+                    </div>
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
-            <p
-                class="progress-note"
-            >Early research software. Full async GSX, production HTTP and
-                client-side routing are still ahead.</p>
+            <p class="progress-note">Browse
+                <a href="/features">implemented features</a>, compare
+                <a href="/benchmarks">saved benchmark results</a>, or follow
+                <a href="/roadmap">the roadmap</a> for planned work.
+            </p>
         </section>
     );
 }
@@ -311,26 +604,29 @@ fn Influences() {
     return (
         <section class="influences container">
             <p class="eyebrow">GOOD IDEAS HAVE GOOD ANCESTORS</p>
-            <p
-                class="source-intro"
-            >SolidJS inspires our reactive behavior and high-level API design.
-                Leptos guides our WebAssembly engineering. Both help us pursue the goals above.</p>
+            <p class="source-intro">Goose provides the language and memory model.
+                SolidJS 2, Leptos, Qwik and Par guide different parts of Gandr's
+                reactive, rendering and concurrency design.</p>
             <div class="influence-links">
-                <a href="https://github.com/aardappel/goose">
+                <a href="https://aardappel.github.io/goose/">
                     <strong>Goose</strong>
-                    <span>The foundation ↗</span>
+                    <span>Native execution and memory model ↗</span>
                 </a>
                 <a href="https://docs.solidjs.com/">
-                    <strong>Solid 2.0</strong>
-                    <span>Reactive inspiration & guidance ↗</span>
+                    <strong>SolidJS 2</strong>
+                    <span>Signals and async reactivity ↗</span>
                 </a>
-                <a href="https://github.com/leptos-rs/leptos">
+                <a href="https://leptos.dev/">
                     <strong>Leptos</strong>
-                    <span>Wasm engineering guidance ↗</span>
+                    <span>Wasm and rendering guidance ↗</span>
+                </a>
+                <a href="https://qwik.dev/docs/concepts/resumable/">
+                    <strong>Qwik</strong>
+                    <span>Resumability inspiration ↗</span>
                 </a>
                 <a href="https://par.run/">
                     <strong>Par</strong>
-                    <span>Concurrent thinking ↗</span>
+                    <span>Scoped concurrency inspiration ↗</span>
                 </a>
             </div>
         </section>
@@ -341,11 +637,12 @@ fn GetStarted() {
     return (
         <section class="get-started container">
             <div>
-                <p class="eyebrow">DOGFOOD, SERVED FRESH</p>
-                <h2>This site speaks Gandr.</h2>
-                <p>A landing page is a good place to find out what your language is missing.</p>
+                <p class="eyebrow">YOUR FIRST GANDR APP</p>
+                <h2>Start with a working project.</h2>
+                <p>Use the developer-preview SDK to create a starter,
+                    check its source and run it locally.</p>
             </div>
-            <a class="button button-ink" href="/learn#setup">Build it locally
+            <a class="button button-ink" href="/learn/quick-start">Create your first app
                 <span aria-hidden="true">→</span>
             </a>
         </section>
@@ -358,8 +655,8 @@ fn SiteFooter() {
             <a class="brand footer-brand" href="/">Gandr</a>
             <p>A small language. An ambitious experiment.</p>
             <div class="footer-links">
-                <a href="/learn">Documentation</a>
-                <a href="/learn/examples">Examples</a>
+                <a href="/learn">Learn</a>
+                <a href="/reference">Reference</a>
                 <a href="/samples">Samples</a>
                 <a href="/extensions">Extensions</a>
                 <a href="/tools">Developer tools</a>
@@ -367,7 +664,7 @@ fn SiteFooter() {
                 <a href="/benchmarks">Benchmarks</a>
                 <a href="/roadmap">Roadmap and burndown</a>
                 <a href="/source">Source</a>
-                <a href="/source/readme">Project README</a>
+                <a href="/readme">Project README</a>
             </div>
         </footer>
     );
@@ -378,214 +675,252 @@ fn DocsSidebar() {
         <aside class="docs-sidebar">
             <p class="eyebrow">DOCUMENTATION</p>
             <nav class="docs-learn-links" aria-label="Learn topics">
-                <section class="docs-nav-group">
-                    <h3>Getting Started</h3>
-                    <a href="/learn">Overview</a>
-                    <a href="/learn/learning-path">Learning path</a>
-                    <a href="/learn/by-example">Gandr by Example</a>
-                    <a href="/learn/goose">Getting started with Goose</a>
-                    <a href="/learn/why-gandr">Why Gandr</a>
-                    <a
-                        href="/learn/installation"
-                    >Installation and SDK versions</a>
-                    <a href="/learn/quick-start">Quick start</a>
-                    <a href="/learn/first-component">Your first component</a>
-                    <a href="/learn/project-structure">Project structure</a>
-                    <a href="/learn/glossary">Glossary</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Concepts</h3>
-                    <a href="/learn/concepts/reactivity">Reactivity</a>
-                    <a href="/learn/concepts/text">Owned text and input</a>
-                    <a href="/learn/concepts/components">Components and GSX</a>
-                    <a
-                        href="/learn/concepts/async-dispatch"
-                    >How async requests start</a>
-                    <a
-                        href="/learn/concepts/ownership"
-                    >Async component lifecycle</a>
-                    <a
-                        href="/learn/concepts/conditional-children"
-                    >Conditional async children</a>
-                    <a
-                        href="/learn/concepts/loading"
-                    >First readiness and refresh</a>
-                    <a href="/learn/concepts/errored">Typed failure recovery</a>
-                    <a
-                        href="/learn/concepts/nested-errored"
-                    >Nested error recovery</a>
-                    <a href="/learn/concepts/reveal">Reveal ordering</a>
-                    <a
-                        href="/learn/concepts/nested-reveal"
-                    >Nested Reveal groups</a>
-                    <a
-                        href="/learn/concepts/boundary-composition"
-                    >Composing async boundaries</a>
-                    <a href="/learn/concepts/async">Async dependencies</a>
-                    <a
-                        href="/learn/concepts/conditional-dependencies"
-                    >Selected dependencies</a>
-                    <a href="/learn/concepts/fragments">Fragment composition</a>
-                    <a href="/learn/concepts/children">Children and slots</a>
-                    <a
-                        href="/learn/concepts/visibility"
-                    >Visibility and retained state</a>
-                    <a
-                        href="/learn/concepts/collections"
-                    >Collections and identity</a>
-                    <a
-                        href="/learn/concepts/stores"
-                    >Draft updates and stores</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Building Apps</h3>
-                    <a href="/learn/first-component">Your first component</a>
-                    <a
-                        href="/learn/building/compiler-output"
-                    >From GSX to Goose</a>
-                    <a
-                        href="/learn/building/modules"
-                    >Shared modules and helpers</a>
-                    <a
-                        href="/learn/building/shared-helpers"
-                    >Transitive Goose helpers</a>
-                    <a
-                        href="/learn/building/url-query"
-                    >Typed URL query values</a>
-                    <a href="/learn/routing">Routing and layouts</a>
-                    <a href="/learn/building/layouts">Route layouts</a>
-                    <a
-                        href="/learn/building/server-functions"
-                    >Server functions</a>
-                    <a
-                        href="/learn/building/full-stack-boundaries"
-                    >Full-stack async UI</a>
-                    <a
-                        href="/learn/building/rendering"
-                    >Rendering and resumption</a>
-                    <a
-                        href="/learn/building/streaming"
-                    >Streaming initial HTML</a>
-                    <a href="/learn/building/styling">Styling and assets</a>
-                    <a
-                        href="/learn/building/conditional-classes"
-                    >Conditional classes</a>
-                    <a href="/learn/building/metadata">Head and metadata</a>
-                    <a href="/learn/building/testing">Testing and examples</a>
-                    <a
-                        href="/learn/building/development"
-                    >Development workflow</a>
-                    <a
-                        href="/learn/building/checkboxes"
-                    >Checkboxes and typed events</a>
-                    <a href="/learn/building/forms">Forms and submission</a>
-                    <a
-                        href="/learn/concepts/async-checkbox"
-                    >Checkbox-driven async reads</a>
-                    <a
-                        href="/learn/concepts/async-choice"
-                    >Select and radio async choices</a>
-                    <a
-                        href="/learn/concepts/keyed-checkbox"
-                    >Checkboxes in keyed rows</a>
-                    <a href="/learn/building/server-actions">Server actions</a>
-                    <a href="/learn/building/todo">Todo application</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Contributing</h3>
-                    <a
-                        href="/learn/contributing/documentation"
-                    >Writing documentation</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>First-party extensions</h3>
-                    <a href="/extensions">Extensions overview</a>
-                    <a href="/extensions/auth/guide">Authentication</a>
-                    <a href="/extensions/database">Database</a>
-                    <a href="/extensions/i18n/guide">Internationalization</a>
-                    <a href="/extensions/ui/guide">UI components</a>
-                    <a href="/extensions/search/guide">Static search</a>
-                    <a href="/extensions/prompts/guide">CLI prompts</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Further Reading</h3>
-                    <a href="/tools">Developer tools</a>
-                    <a href="/learn/leptos">Gandr and Leptos</a>
-                    <a href="/learn/examples">Code and live examples</a>
-                    <a href="/roadmap">Release checklist</a>
-                </section>
+                <details class="docs-nav-group">
+                    <summary>Getting Started</summary>
+                    <div class="docs-nav-content">
+                        <a href="/learn">Overview</a>
+                        <a href="/learn/why-gandr">Why Gandr</a>
+                        <a href="/learn/why-goose">Why Goose</a>
+                        <a href="/learn/learning-path">Learning path</a>
+                        <a href="/learn/by-example">Gandr by Example</a>
+                        <a href="/learn/goose">Getting started with Goose</a>
+                        <a href="/learn/installation">Installation and SDK versions</a>
+                        <a href="/learn/quick-start">Quick start</a>
+                        <a href="/learn/first-component">Your first component</a>
+                        <a href="/learn/project-structure">Project structure</a>
+                        <a href="/learn/glossary">Glossary</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Concepts</summary>
+                    <div class="docs-nav-content">
+                        <details class="docs-nav-subgroup">
+                            <summary>Reactive state</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/concepts/reactivity">Reactivity</a>
+                                <a href="/learn/concepts/text">Owned text and input</a>
+                                <a href="/learn/concepts/collections">Collections and identity</a>
+                                <a href="/learn/concepts/stores">Draft updates and stores</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Component composition</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/concepts/components">Components and GSX</a>
+                                <a href="/learn/concepts/fragments">Fragment composition</a>
+                                <a href="/learn/concepts/children">Children and slots</a>
+                                <a href="/learn/concepts/visibility">Visibility and retained state</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Async execution</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/concepts/async-dispatch">How async requests start</a>
+                                <a href="/learn/concepts/async">Async dependencies</a>
+                                <a href="/learn/concepts/conditional-dependencies">Selected dependencies</a>
+                                <a href="/learn/concepts/ownership">Async component lifecycle</a>
+                                <a href="/learn/concepts/conditional-children">Conditional async children</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Loading, errors and reveal</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/concepts/boundaries">Boundaries</a>
+                                <a href="/learn/concepts/loading">First readiness and refresh</a>
+                                <a href="/learn/concepts/errored">Typed failure recovery</a>
+                                <a href="/learn/concepts/nested-errored">Nested error recovery</a>
+                                <a href="/learn/concepts/reveal">Reveal ordering</a>
+                                <a href="/learn/concepts/nested-reveal">Nested Reveal groups</a>
+                                <a href="/learn/concepts/boundary-composition">Composing async boundaries</a>
+                            </div>
+                        </details>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Building Apps</summary>
+                    <div class="docs-nav-content">
+                        <details class="docs-nav-subgroup">
+                            <summary>Project structure and modules</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/building/compiler-output">From GSX to Goose</a>
+                                <a href="/learn/building/modules">Shared modules and helpers</a>
+                                <a href="/learn/building/shared-helpers">Transitive Goose helpers</a>
+                                <a href="/learn/building/todo">Todo application</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Routing and content</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/routing">Filesystem Routing</a>
+                                <a href="/learn/building/layouts">Route layouts</a>
+                                <a href="/learn/building/url-query">Typed URL query values</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Forms and events</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/building/checkboxes">Checkboxes and typed events</a>
+                                <a href="/learn/building/forms">Forms and submission</a>
+                                <a href="/learn/concepts/async-checkbox">Checkbox-driven async reads</a>
+                                <a href="/learn/concepts/async-choice">Select and radio async choices</a>
+                                <a href="/learn/concepts/keyed-checkbox">Checkboxes in keyed rows</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Server calls and rendering</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/building/server-functions">Server functions</a>
+                                <a href="/learn/building/server-actions">Server actions</a>
+                                <a href="/learn/building/full-stack-boundaries">Full-stack async UI</a>
+                                <a href="/learn/building/rendering">Rendering and resumption</a>
+                                <a href="/learn/building/streaming">Streaming initial HTML</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Styling and metadata</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/building/styling">Styling and assets</a>
+                                <a href="/learn/building/conditional-classes">Conditional classes</a>
+                                <a href="/learn/building/metadata">Head and metadata</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Development and testing</summary>
+                            <div class="docs-nav-content">
+                                <a href="/learn/building/development">Development workflow</a>
+                                <a href="/learn/building/testing">Testing and examples</a>
+                            </div>
+                        </details>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Contributing</summary>
+                    <div class="docs-nav-content">
+                        <a href="/learn/contributing/development">Building Gandr and the website</a>
+                        <a href="/learn/contributing/documentation">Writing documentation</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>First-party extensions</summary>
+                    <div class="docs-nav-content">
+                        <a href="/extensions">Extensions overview</a>
+                        <a href="/extensions/auth/guide">Authentication</a>
+                        <a href="/extensions/database">Database</a>
+                        <a href="/extensions/i18n/guide">Internationalization</a>
+                        <a href="/extensions/ui/guide">UI components</a>
+                        <a href="/extensions/search/guide">Static search</a>
+                        <a href="/extensions/prompts/guide">CLI prompts</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Further Reading</summary>
+                    <div class="docs-nav-content">
+                        <a href="/tools">Developer tools</a>
+                        <a href="/learn/leptos">Gandr and Leptos</a>
+                        <a href="/learn/examples">Code and live examples</a>
+                    </div>
+                </details>
                 <DocsExampleLinks />
             </nav>
-            <nav class="docs-reference-links" aria-label="Reference topics">
-                <section class="docs-nav-group">
-                    <h3>Language</h3>
-                    <a href="/reference">Reference overview</a>
-                    <a href="/reference/text">Text and inputs</a>
-                    <a href="/reference/forms">Forms</a>
-                    <a
-                        href="/reference/attributes"
-                    >ARIA, data and visibility</a>
-                    <a href="/reference/request-context">RequestContext</a>
-                    <a href="/reference/actions">Server actions</a>
-                    <a href="/reference/signal">signal</a>
-                    <a href="/reference/bindings">let / var</a>
-                    <a href="/reference/async">async / await</a>
-                    <a href="/reference/effect">effect</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Reactive Operations</h3>
-                    <a href="/reference/untrack">untrack</a>
-                    <a href="/reference/flush">flush</a>
-                    <a href="/reference/latest">latest</a>
-                    <a href="/reference/update">update</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Components</h3>
-                    <a
-                        href="/reference/components"
-                    >Components and props</a>
-                    <a href="/reference/fragments">Fragments</a>
-                    <a href="/reference/children">Children</a>
-                    <a href="/reference/class">class</a>
-                    <a
-                        href="/reference/ownership"
-                    >Static async ownership</a>
-                    <a href="/reference/show">Show</a>
-                    <a href="/reference/loading">Loading</a>
-                    <a href="/reference/errored">Errored</a>
-                    <a href="/reference/reveal">Reveal</a>
-                    <a
-                        href="/reference/server-boundaries"
-                    >Server-function boundaries</a>
-                    <a href="/reference/callbacks">Component callbacks</a>
-                    <a href="/reference/for">For</a>
-                    <a href="/reference/head">Title / Meta</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Routing and Tooling</h3>
-                    <a href="/reference/routing">Route files</a>
-                    <a href="/reference/markdown">Markdown templates</a>
-                    <a href="/reference/compiler">Compiler commands</a>
-                    <a
-                        href="/reference/editor"
-                    >Editor and language server</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>Contributing</h3>
-                    <a
-                        href="/learn/contributing/documentation"
-                    >Writing documentation</a>
-                </section>
-                <section class="docs-nav-group">
-                    <h3>First-party extensions</h3>
-                    <a href="/extensions">Extensions overview</a>
-                    <a href="/extensions/auth/guide">Authentication</a>
-                    <a href="/extensions/database">Database</a>
-                    <a href="/extensions/i18n/guide">Internationalization</a>
-                    <a href="/extensions/ui/guide">UI components</a>
-                    <a href="/extensions/search/guide">Static search</a>
-                    <a href="/extensions/prompts/guide">CLI prompts</a>
-                </section>
+            <nav
+                class="docs-reference-links"
+                aria-label="Reference topics"
+            >
+                <details class="docs-nav-group">
+                    <summary>Language</summary>
+                    <div class="docs-nav-content">
+                        <a href="/reference">Reference overview</a>
+                        <a href="/reference/bindings">let / var</a>
+                        <a href="/reference/async">async / await</a>
+                        <a href="/reference/text">Text and inputs</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Reactive Operations</summary>
+                    <div class="docs-nav-content">
+                        <a href="/reference/signal">signal</a>
+                        <a href="/reference/effect">effect</a>
+                        <a href="/reference/untrack">untrack</a>
+                        <a href="/reference/flush">flush</a>
+                        <a href="/reference/latest">latest</a>
+                        <a href="/reference/update">update</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Components</summary>
+                    <div class="docs-nav-content">
+                        <details class="docs-nav-subgroup">
+                            <summary>Composition</summary>
+                            <div class="docs-nav-content">
+                                <a href="/reference/components">Components and props</a>
+                                <a href="/reference/fragments">Fragments</a>
+                                <a href="/reference/children">Children</a>
+                                <a href="/reference/callbacks">Component callbacks</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Control flow</summary>
+                            <div class="docs-nav-content">
+                                <a href="/reference/show">Show</a>
+                                <a href="/reference/for">For</a>
+                            </div>
+                        </details>
+                        <details class="docs-nav-subgroup">
+                            <summary>Async boundaries</summary>
+                            <div class="docs-nav-content">
+                                <a href="/reference/ownership">Static async ownership</a>
+                                <a href="/reference/loading">Loading</a>
+                                <a href="/reference/errored">Errored</a>
+                                <a href="/reference/reveal">Reveal</a>
+                            </div>
+                        </details>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>DOM and forms</summary>
+                    <div class="docs-nav-content">
+                        <a href="/reference/forms">Forms</a>
+                        <a href="/reference/attributes">ARIA, data and visibility</a>
+                        <a href="/reference/class">class</a>
+                        <a href="/reference/head">Title / Meta</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Server APIs</summary>
+                    <div class="docs-nav-content">
+                        <a href="/reference/request-context">RequestContext</a>
+                        <a href="/reference/actions">Server actions</a>
+                        <a href="/reference/server-boundaries">Server-function boundaries</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Routing and Tooling</summary>
+                    <div class="docs-nav-content">
+                        <a href="/reference/routing">Route files</a>
+                        <a href="/reference/markdown">Markdown templates</a>
+                        <a href="/reference/compiler">Compiler commands</a>
+                        <a href="/reference/editor">Editor and language server</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Contributing</summary>
+                    <div class="docs-nav-content">
+                        <a href="/learn/contributing/development">Building Gandr and the website</a>
+                        <a href="/learn/contributing/documentation">Writing documentation</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>First-party extensions</summary>
+                    <div class="docs-nav-content">
+                        <a href="/extensions">Extensions overview</a>
+                        <a href="/extensions/auth/guide">Authentication</a>
+                        <a href="/extensions/database">Database</a>
+                        <a href="/extensions/i18n/guide">Internationalization</a>
+                        <a href="/extensions/ui/guide">UI components</a>
+                        <a href="/extensions/search/guide">Static search</a>
+                        <a href="/extensions/prompts/guide">CLI prompts</a>
+                    </div>
+                </details>
             </nav>
         </aside>
     );
@@ -770,7 +1105,8 @@ fn GooseAdvantages() {
                 <summary>
                     <strong>Errors can return across call frames</strong>
                 </summary>
-                <p>Goose’s checked <code>return ... from ...</code> mechanism lets a deeply nested parser return an error to its designated caller while intermediate functions keep ordinary signatures. Gandr documentation references this foundation but does not redefine the Goose construct.</p>
+                <p>Goose’s checked
+                    <code>return ... from ...</code> mechanism lets a deeply nested parser return an error to its designated caller while intermediate functions keep ordinary signatures. Gandr documentation references this foundation but does not redefine the Goose construct.</p>
             </details>
             <details>
                 <summary>
@@ -813,17 +1149,19 @@ fn WhyGandr() {
             <div class="section-heading">
                 <div>
                     <p class="eyebrow">WHY GANDR</p>
-                    <h2>Full-stack reactivity. Signals built into the language.</h2>
+                    <h2>Goose underneath.<span>Reactivity across the stack.</span>
+                    </h2>
                 </div>
+                <p class="section-intro">A concise language foundation with
+                    first-class signals, components and typed async server calls.</p>
             </div>
-            <p
-                class="section-intro"
-            >Gandr is a full-stack fine-grained reactive framework built on Goose: first-class signals, native server binaries and reactive WebAssembly clients, with typed async server calls.</p>
-            <p>Why Goose? Its compiler checks memory safety without handwritten lifetime annotations or manual allocation and freeing. That gives Gandr a compact systems-language foundation for people and LLMs.</p>
-            <a
-                class="text-link"
-                href="/learn/why-gandr"
-            >Why Gandr, then why Goose →</a>
+            <p>Goose supplies native compilation and a checked memory model without
+                lifetime annotations or a garbage collector. Gandr adds reactive
+                application authoring for the server and browser.</p>
+            <div class="section-links">
+                <a class="text-link" href="/learn/why-gandr">Why Gandr →</a>
+                <a class="text-link" href="/learn/why-goose">Why Goose →</a>
+            </div>
         </section>
     );
 }
@@ -847,9 +1185,7 @@ fn ExtensionsSidebar() {
                 <section class="docs-nav-group">
                     <h3>ORM</h3>
                     <a href="/extensions/database">Introduction</a>
-                    <a
-                        href="/extensions/database/async-tasks"
-                    >Async database tasks</a>
+                    <a href="/extensions/database/async-tasks">Async database tasks</a>
                     <a href="/extensions/database/mutations">Typed mutations</a>
                 </section>
                 <section class="docs-nav-group">

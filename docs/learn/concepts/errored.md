@@ -8,6 +8,9 @@ eyebrow: "ASYNC CONCEPT"
 
 Keep failure state local, expose only a safe FailureInfo value, and make retry an explicit boundary action.
 
+The [Boundaries overview](boundaries.md) explains where failure handling belongs
+alongside loading and reveal order.
+
 ## The shape
 
 An [`Errored`](../../reference/errored.md) boundary wraps one async child and names a typed fallback:

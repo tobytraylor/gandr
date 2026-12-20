@@ -13,8 +13,7 @@ async function. Gandr keeps the event payload typed as
 `event.currentTarget.checked`. Flushing the staged input starts the next async
 read; the new source and its result become visible together when ready.
 
-The example below is a complete source-backed application. Toggle the control
-to see the new async result arrive; the browser does not refetch the completed
+Toggle the control to start a new async read. The browser does not refetch the completed
 SSR snapshot during hydration.
 
 <!-- gandr:example {"ref":"ExampleAsyncCheckboxPlayer"} -->

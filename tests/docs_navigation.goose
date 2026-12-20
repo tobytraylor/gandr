@@ -17,4 +17,16 @@ fn main() {
     print("PASS Learn selection survives trailing-slash navigation");
     out.clear(); docs_navigation::decorate(out, "<article><h2>Ordinary</h2></article>", "/learn"); assert(out == "<article><h2>Ordinary</h2></article>");
     print("PASS unrelated pages remain untouched");
+    let reading = "<nav class=\"docs-learn-links\"><a href=\"/learn\">Overview</a><a href=\"/extensions\">Extensions</a><a href=\"/learn/start\">Get <code>started</code></a><a href=\"/learn/finish\">Finish</a><a href=\"/learn/start\">Duplicate</a></nav><nav class=\"docs-reference-links\"><a href=\"/reference\">Reference</a><a href=\"/reference/signal\">signal</a></nav><article class=\"docs-content\">Content</article>";
+    out.clear(); docs_navigation::decorate(out, reading, "/learn/start/");
+    assert(find(out, "rel=\"prev\" href=\"/learn\"") >= 0 && find(out, "<strong>Overview</strong>") >= 0);
+    assert(find(out, "rel=\"next\" href=\"/learn/finish\"") >= 0 && find(out, "<strong>Finish</strong>") >= 0);
+    assert(find(out, "</nav></article>") >= 0);
+    out.clear(); docs_navigation::decorate(out, reading, "/learn");
+    assert(find(out, "rel=\"prev\"") < 0 && find(out, "<strong>Get started</strong>") >= 0);
+    out.clear(); docs_navigation::decorate(out, reading, "/learn/finish");
+    assert(find(out, "rel=\"next\"") < 0 && find(out, "rel=\"prev\" href=\"/learn/start\"") >= 0);
+    out.clear(); docs_navigation::decorate(out, reading, "/reference/signal");
+    assert(find(out, "rel=\"prev\" href=\"/reference\"") >= 0 && find(out, "rel=\"next\"") < 0);
+    print("PASS article navigation follows unique sidebar order, section boundaries and endpoint links");
 }

@@ -340,3 +340,21 @@ per root in a multi-root/multi-SDK editor workspace need a focused integration
 pass. The current single-workspace LSP uses its workspace working directory for
 SDK selection. Do not describe CLI project selection as a complete multi-root
 editor environment implementation.
+
+## Proposed public download hosting — December 19
+
+Use GitHub Releases for matched SDK archives, SHA256SUMS and the generated small
+bootstrap installer, with exact version tags and a documented latest channel.
+The installer source remains an ordinary repository file; compiled archives
+belong in release assets rather than Git history. GitHub Packages is not needed
+for a tarball-based native SDK. A stable website installation URL may redirect
+to the released installer after the public host/domain is established.
+
+Current `scripts/install.sh` and `packages/cli/sdk_manager.goose` resolve a
+mirror-style `latest` file and `<version>/SHA256SUMS`/archive layout. GitHub
+release tag/asset URLs differ: adapt both shell bootstrap and native updater,
+including latest versus explicit versions, before replacing local documentation
+links. Preserve checksum/manifest validation, immutable installed SDK versions,
+project `.gandr-version` pins, local test sources and explicit upgrade/rollback.
+No public release, URL change or publication was performed in this discussion.
+This is B082/B085 follow-up to the completed local B324 installer proof.

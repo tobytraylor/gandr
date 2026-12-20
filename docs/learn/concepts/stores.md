@@ -10,7 +10,7 @@ Gandr keeps ordinary reads committed and makes structured writes explicit throug
 
 ## A draft is a short update scope
 
-The default compiler slice supports owner-controlled updates on flat record signals with integer, boolean and bounded owned UTF-8 string fields. The exact source is compiled as part of the documentation build:
+The default compiler slice supports owner-controlled updates on flat record signals with integer, boolean and bounded owned UTF-8 string fields. A draft groups edits into one replacement record, so readers observe the changed fields together:
 
 <!-- gandr:example {"ref":"ExampleStoresPlayer"} -->
 

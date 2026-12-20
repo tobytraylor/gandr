@@ -130,3 +130,19 @@ Potrace on the cumulative masks before writing another tracing algorithm. Tool
 existence does not guarantee exact shading or a smaller final SVG. This research
 does not authorize uploading the original to an external service or adding more
 logo layers; the next active task is B052 runtime development.
+
+## Clean mascot reconstruction — December 19
+
+The renewed goal is a mascot without the lower wordmark and ornaments, with a
+smooth, intentional lower-neck contour. Removing the text pixels alone cannot
+recover artwork that the lettering obscures; cropping at the lettering also
+creates an uneven silhouette. Keep the original PNG and previous vector studies.
+
+Recommended sequence: repair only the obscured lower region in a separate raster
+candidate, retaining the face, beak, eye and upper silhouette. Review its
+transparent outline on both light and dark backgrounds, then vectorize the
+approved shape using a few layered fills. Compare the untouched upper region
+against the original independently of the deliberately reconstructed lower
+region. A whole-image similarity score would penalize the intended removal and
+cannot alone establish quality. No new raster or SVG was generated in this
+renewed design discussion, and the production asset has not been replaced.

@@ -13,6 +13,13 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 - [x] **B059 — Reusable GSX formatter and VS Code Format Document support. Completed December 10.** [Goose layout engine](../../src/lib/formatter.goose) and [CLI](../../tools/format.goose), launched by `scripts/gsxfmt`, format named files or stdin and support check mode, indentation settings and atomic source writes. Preserve lexical tokens, comment/literal bytes and compiler-normalized template text; verify stable output before any write, with conservative spacing fallback. [Contract](formatting.md), [source-backed tooling example](../../website/routes/examples/formatting.gsx), [22 formatter checks](../../results/formatter-checks.json), [same suite under native ASan/UBSan](../../results/formatter-sanitizer-checks.json), 49-source idempotence corpus and five compiler-profile equivalence cases pass. VS Code extension 0.0.2 is packaged and installed in the existing Remote profile; its thin GSX provider uses stdin without a shell, honors workspace trust, cancellation/timeout and stale edit guards. [14 adapter checks](../../results/editor-formatting-checks.json) use the real tool with a mocked VS Code API; [13 real TextMate checks](../../results/editor-highlighting-checks.json) and all [48 site checks](../../results/site-checks.json) pass. This is structural formatting, not a language server/full syntax or type validation; native Goose formatting remains upstream. No declaration-column alignment, range or Markdown-fence formatter is claimed. The normal prototype workflow includes formatter checks; the public explorer now has fourteen sources/twelve previews. Historical December 8 work manually formatted the four site components; [that evidence](../../results/site-formatting-checks.json) is retained. [Installation verification](../../results/editor-formatting-installation.json).
 
 December 11 B059 follow-up implemented: multiline mixed-content closing tags now align with their opening tags (landing Counter). `--print-width 40..240` defaults to 80, counts indentation and wraps attributes, argument lists, statement blocks and binary continuations at safe breaks. VS Code 0.0.5 exposes `gsx.format.printWidth`. Literal/comment/prose bytes may exceed the target; significant text spaces are preserved. Canonical example/snippet sources were formatted without display-only copies. Twenty-eight native formatter checks and the same suite under ASan/UBSan pass over 90 authored GSX sources; 17 editor-adapter and 13 TextMate checks pass. Focused site publication checks verify exact source, resumed Counter behavior and mobile fit. Full suite remains deferred.
+
+December 19 B059 layout follow-up: keep a single attribute beside its tag name,
+independent of child prose width; retain nested layout inside structured values.
+Reindent existing multiline paragraph text and include opening-tag line breaks
+when aligning closing tags. Preserve significant inline text spacing and the
+formatter's token/text-equivalence and idempotence guards. Evidence is recorded
+under `build/formatter-review`; historical results remain unchanged.
 - [x] **B058 — VS Code TextMate support.** Implemented December 7 in [editors/vscode](../../editors/vscode/README.md): theme-compatible GSX/Goose grammars, file associations, comments/brackets, basic indentation and fenced Markdown highlighting. A private, declarative VSIX was originally packaged and installed in the existing VS Code Remote profile; installed contributions/grammars were verified against the tested sources. The current renamed package uses `gandr.gsx`. [12 real TextMate/Oniguruma checks](../../results/editor-highlighting-checks.json), including 29 actual GSX/Goose corpus files, pass. [Installation evidence](../../results/editor-installation.json). This is lexical editor support; language-server diagnostics/completion/semantic signal classification remain later work.
 - [x] **B057 — Goose/GSX syntax highlighting.** Implemented December 7 in [syntax.goose](../../src/lib/syntax.goose): escaped lexical tokens for Goose/GSX, plain GSX child text, expression/tag distinctions and Goose/GSX fences in raw Markdown views. Literal `<code class="language-gsx">` examples are highlighted at GSX compile time; native source views use the same lexer. No browser highlighting dependency or lexer in Wasm. Example selection switches static highlighted blocks using existing signals. [Usage/limits](../../src/lib/README.md), [11 lexer checks](../../results/highlight-checks.json), [23 site checks](../../results/site-checks.json) across Chromium/Firefox with no-JS colors, exact source preservation and unchanged activation behavior; 41 compiler checks and eight CLI checks also pass. Preview rebuilt/restarted on 5575 and highlighted landing/docs/source responses verified. This is a presentation lexer, not syntax validation, a Markdown document renderer or editor grammar.
 - [x] **B056 — Coordinated local port block.** Implemented December 7: `config/ports.json` configures reactor/site 5575, original prototype 5576, fixed tests 5577–5589 and alternate 5590 within reserved 5575–5599. Native constants are generated, servers reject out-of-block listeners, test suites read the JSON and native load tests no longer bind arbitrary ephemeral ports. All 493 regression checks passed on assigned ports, including four registry/configuration safety checks. After approval settings were corrected, the shared local port-inventory reservation was applied and verified; the collision-checked updater now reports an exact match. Persistent preview started on 5575 and `/`, `/docs` and `/site.wasm` each returned HTTP 200. [Port guide](ports.md), [updater](../../scripts/register-local-ports.py).
@@ -177,7 +184,7 @@ December 11 B059 follow-up implemented: multiline mixed-content closing tags now
 
 - [x] **B088 — Landing content and Learn/Reference documentation structure — current structure complete for0.1 December17.** Learn and Reference have distinct navigation, grouped supported topics, source-backed articles/examples and a native heading outline with independent browser scroll tracking. Why Gandr explains the framework goals and credits Goose's language benefits without adopting upstream performance claims. Canonical articles are standalone Markdown under docs/learn and docs/reference, mounted through GSX layouts; the guided tour is B091. Source views expose the actual Markdown/templates and shared source. Existing native outline/navigation evidence is retained; the0.1 close-out adds12 Chromium/Firefox guide observations covering exact code/source, upward/downward outline selection, working Counter preview, navigation, terminal output and no-JavaScript reading. Evidence: build/initial-closeout/docs-browser-checks.json. Unsupported feature topics remain B104; major visual design remains B089. This closes the existing documentation structure, not Solid documentation/API parity.
 
-- [ ] **B089 — Modern developer-facing visual redesign and chain-reaction hero background. Queued.** The visual direction calls for a modern, dynamic, polished developer aesthetic, taking inspiration from Railway and SolidJS while retaining our own identity. Improve typography, code presentation, hierarchy, navigation, spacing and responsive layouts; do not copy Goose’s look. Specific hero concept: a decorative animation **behind the main text** with spheres/dots travelling toward small clusters; impact causes an outward burst whose dots aim at other clusters, producing a continuing chain reaction. Many additional particles drift slowly through the background. Preserve that directed cluster-to-cluster behavior rather than reducing it to generic floating particles. Keep text/CTAs readable, respect reduced motion, provide a useful static presentation and bound animation/CPU/GPU cost. Choose implementation during pickup, preserving Goose/GSX app logic and generic browser capabilities. Coordinate B088/B090/B086; no animation/design implementation is authorized by this queued entry.
+- [ ] **B089 — Modern developer-facing visual redesign and chain-reaction hero background. Partial: local visual design and both animation modes implemented; final visual review and public distribution treatment pending.** The visual direction calls for a modern, dynamic, polished developer aesthetic, taking inspiration from Railway and SolidJS while retaining our own identity. Improve typography, code presentation, hierarchy, navigation, spacing and responsive layouts; do not copy Goose’s look. Specific hero concept: a decorative animation **behind the main text** with spheres/dots travelling toward small clusters; impact causes an outward burst whose dots aim at other clusters, producing a continuing chain reaction. Many additional particles drift slowly through the background. Preserve that directed cluster-to-cluster behavior rather than reducing it to generic floating particles. Keep text/CTAs readable, respect reduced motion, provide a useful static presentation and bound animation/CPU/GPU cost. Choose implementation during pickup, preserving Goose/GSX app logic and generic browser capabilities. Coordinate B088/B090/B086; the later direct December19 instructions authorize the local implementation; publication remains separate.
 
 - [ ] **B090 — Gandr brand, logo and companion mascot — partial: name selected December 10.** **Gandr** is the preferred working name, paired with Goose, with recorded candidate-domain availability; [name-ideas.md](name-ideas.md) already tracks Gandr/gandr.dev and prior name/domain research. Explore a distinctive logo and/or character that complements Goose’s mascot, suitable for the website, docs, repository identity and small icons. Gandr was selected on December 10 (B097); logo/mascot exploration remains queued. Preserve existing-use/domain evidence and verify current details when the naming/domain task is picked up. This entry does not confirm exclusive name use, register a domain or authorize renaming packages/source URLs. Coordinate the identity with B088/B089. December 11 scope: produce a faithful vector SVG replica of the supplied PNG, with rendered visual/numerical image comparison and iterative refinement. A dedicated subagent produced `website/public/logo.svg`, a reproducible tracing helper, rendered comparisons, a labeled 520px light/dark comparison sheet and a SHA256 manifest under `build/logo-svg`. Main-agent visual review rejected a striped candidate; extending scanline coverage fixed that defect. The selected SVG uses 37,634 vector shapes without embedded raster and is 3989634 bytes versus the 682,094-byte PNG. It is a close approximation with shading/rasterization differences and a substantial size cost, not an exact or compact hand-vectorized master. The original PNG and live site references remain unchanged; final brand/mascot work and any production asset switch remain open.
 
@@ -2474,3 +2481,69 @@ matrix/evidence checks pass; full suites/extra workloads were not run.
 
 
 - [ ] **B345 — Type generated conditional dependency masks as unsigned values.** Nested conditional derived signals can emit an i64-valued branch mask used with `dirty:u64`, which Goosev2026.6 rejects with “operands of & have no common type.” Reproducer: a string source plus a derived string chosen through nested ternaries. Normalize generated branch/leaf mask types to u64 while preserving active-branch tracking and conservative async behavior. Add focused native/Wasm compile-and-update regression coverage with the installed toolchains; refresh the consumer compiler distribution when qualified. December19 benchmark-selector dogfooding exposed this in `packages/compiler/lower.goose::dependency_mask`/conditional emission and the settle mask use in `emit.goose`. The website uses the supported controlled-select event to stage its reference and all comparison labels in one atomic batch; no compiler/toolchain patch was applied during the presentation change.
+
+
+December19 B089/B090 website direction: shift the live site to a dark,
+developer-oriented visual design. Landing hero uses descriptive text on the
+left over a full-width decorative background; the reaction visualization is
+being authored separately and must plug into that area later. Preserve a clean,
+readable foreground and reduced-motion behavior. Do not publish/push the previous
+source snapshot before reviewing these visual changes.
+
+B090 logo repair renewed: remove the wordmark/ornaments from the mascot while
+reconstructing the lower neck hidden by the letters. Cropping or making text
+transparent is insufficient because the underlying artwork is missing. Preserve
+head/beak/eye/expression, restore a deliberate smooth lower contour on transparent
+background, review the clean raster silhouette, then trace a small number of
+layered vector shapes. Keep originals/previous SVG studies; no automatic asset
+replacement until the repaired silhouette is reviewed. This is the current
+proposed process; no new logo asset was generated in the styling discussion.
+
+December19 B089 graphics coordination: the supplying graphics-experiments thread
+confirmed distinct current prototype quantum hero and distant-background presets, a
+seven-file source/license closure, browser-only WebGL2 lifecycle, and known
+fallback/device limitations. See [the handoff](website-animations.md). Animation
+integration remains pending; no effect source copied or published. Record the
+selected effect source's distribution/license treatment separately from the
+Three.js MIT notice before a public release.
+
+December19 B082/B085 public download follow-up: proposed GitHub Release assets
+for the SDK archive, checksums and generated installer; keep binaries out of Git
+history. Both Bash bootstrap and native SDK updater need release URL resolution
+rather than a localhost-only base substitution. Keep the working local install
+links until a release exists. See [hosting notes](toolchain-management.md#proposed-public-download-hosting--december-19).
+
+December19 B089 implementation supersedes the earlier handoff-only note: the
+selected source closure now runs locally in the native website. The hero uses
+the quantum reaction scene; other pages use the distant renderer, with one
+background retained across document navigation. The raised large mascot masks
+the desktop navbar locally, the compact brand appears after it scrolls past,
+and the code panel forms a roughly one-third teaser above the intro section.
+Seven Chromium software-WebGL2 integration checks passed, including actual
+frame changes, exact asset delivery, reduced motion and no-WebGL fallback.
+See [source/license/evidence and delivery follow-ups](website-animations.md).
+Selected effect license treatment before public distribution, artistic approval,
+real-device validation and website asset transfer optimizations remain pending.
+
+December 19 B045/B328 correctness follow-up: edits during website builds left
+generated page manifests with obsolete dependency hashes for the shared
+components or generated example-navigation module while their reuse markers
+were still accepted. The Wasm dependency guard correctly rejected publication.
+Recovery archived the affected generated GSX cache markers and rebuilt; restarting
+the whole supervisor also stopped its owned serving process. Audit cache-key
+publication against the exact compiled input snapshot, add a focused mid-build
+edit regression, and provide recovery that preserves the serving host. The exact
+root cause remains unisolated; no guard was weakened. One recovery rebuild of
+265 routes took 218.22 seconds from coordinator startup to HTTP readiness, with
+other artifacts retained; this is not a clean-build or ordinary page-edit timing.
+Evidence: `build/docs-ui-review/cache-recovery.json` and `build-timing.json`.
+
+December19 B082/B085 beta distribution: user authorizes an installable GitHub
+Release with the final source commit/push. Keep the repository private for now;
+use GitHub CLI authentication for private downloads. SDK0.1.0-beta.1 is packaged
+with matched Goosev2026.6/goosew2026.6-10. Bash/bootstrap and Goose SDK manager
+resolve beta metadata and immutable version assets, with HTTPS first and gh
+fallback. Local transport fixtures and existing installation/update/rollback/app
+build proof pass; hosted upload and download verification remain in progress.
+CHANGELOG.md is the canonical dated release-note source, with future changes
+under Unreleased and the same entry used for GitHub release descriptions.

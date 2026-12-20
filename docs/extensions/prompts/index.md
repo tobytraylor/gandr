@@ -14,7 +14,7 @@ The caller uses `prompts::text`, `prompts::confirm` and `prompts::select`. Initi
 
 ## Buffered example
 
-This example is source-backed by the package's actual Goose program. Its output is verified during the documentation build.
+Feed `Ada`, `y`, and option `2` into a buffered session to answer all three questions without an interactive terminal. The assertions check the accepted text, confirmation and selected value.
 
 <!-- gandr:example {"ref":"DocPromptsBasic"} -->
 ```goose
@@ -37,8 +37,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-### Output
-
+**Output**
 <!-- gandr:example {"ref":"DocPromptsBasicOutput"} -->
 ```text
 Name: Ada

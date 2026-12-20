@@ -12,7 +12,9 @@ fn AsyncIllustrationPlayer() {
                 src="/demos/async-execution"
             ></iframe>
             <p class="illustration-links">
-                <a href="/demos/async-execution">Open illustration ↗</a>
+                <a
+                    href="/demos/async-execution"
+                >Open illustration ↗</a>
                 <a
                     href="/source/page/demos/async-execution"
                 >View illustration source ↗</a>

@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/rekanalar/goose-markdown",
+  "version": "v1.1.1",
+  "tree": "a968ec31d68c7f18a1f65759295f64dcbd975fa1",
+  "license": "MIT",
+  "scope": "website README rendering only",
+  "files": {
+    "LICENSE": "6929284ad17d960271d53a62666d50a3e1c3de65df92118d910d81e2e3e75cc7",
+    "blocks.goose": "7c3278242d9072a96b22373b92b3e55cc347b3f4c2b77d1b26497525f9c7f6f3",
+    "blocktree.goose": "4b35c0cb2a7066871a125b4d248743620b8657e035272009fe973e749086c65c",
+    "delims.goose": "5b5d1b112e9d9682b9de01fdb0615367732475885d7ed4b75e27c0a0efdd85fb",
+    "entities.goose": "1e9a62d68f5bccb1edf966c9552d2fa5262e08415dca0f8ee616b2aa8fcde8ce",
+    "entity.goose": "39d2e7d9691f170c31058a7a6903abc5964e6a29d6c7564b8aba448fa990a87e",
+    "escape.goose": "0499487311f2280474dd89119fa117408eeadac9b069beff85fb2c185b6d6337",
+    "htmlblock.goose": "0a10a7ebd975b77c42ee12b0650a6fd5ca6d81372ff405f919958db0c7a0030e",
+    "htmltag.goose": "55f248ed657d3354e872fad73ff8ca2766cf8eca331b54528ca1b0ed1adbf04a",
+    "inline.goose": "898b7a117c93ae702fc3c3e6578d804f5cb4edc78c8dd411965c5a61db2b362d",
+    "markdown.goose": "d7af4eff02485749e5ef88e9afa51a7c96902ebeec427c8747537ed84a2c6b13",
+    "types.goose": "0c6ace6b09e75cc10c590f7d976d1b117e015a96938f9f8e46edb08887fb0509",
+    "unicode.goose": "91050018025a229a35b4d3387f3f7a287bc3d92e2effe22d6e36628bd6d16828",
+    "unicode_fold.goose": "5df17c558739a181539be0989ec552ca3d743a560f9f152efb69e813a2be9436"
+  }
+}

@@ -2,9 +2,18 @@
 // state, dependency, response, render decision and playback control.
 (() => {
   const timers = new Map();
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let attached = false;
-  const eligible = button => button.isConnected && !button.disabled &&
-    document.visibilityState === 'visible';
+  const eligible = button => {
+    if (!button.isConnected || button.disabled || document.visibilityState !== 'visible') return false;
+    if (button.dataset.clockMotion === 'respect' && motion.matches) return false;
+    const viewport = button.closest('[data-clock-viewport]');
+    if (viewport) {
+      const bounds = viewport.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= innerHeight) return false;
+    }
+    return true;
+  };
   function sync() {
     const buttons = new Set(document.querySelectorAll('button.gandr-document-clock'));
     for (const [button, record] of timers) {
@@ -39,6 +48,9 @@
     timers.clear(); observer.disconnect(); attached = false;
   };
   document.addEventListener('visibilitychange', sync);
+  motion.addEventListener('change', sync);
+  addEventListener('scroll', sync, {passive: true});
+  addEventListener('resize', sync, {passive: true});
   addEventListener('pagehide', stop);
   addEventListener('pageshow', start);
   start();

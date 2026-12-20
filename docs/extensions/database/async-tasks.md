@@ -53,8 +53,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-### Output
-
+**Output**
 <!-- gandr:example {"ref":"DocDatabaseTasksOutput"} -->
 ```text
 Loaded: Ada

@@ -169,20 +169,23 @@ fn source_language(file: const u8[:]) -> const u8[:] {
     if ends_with(file, ".goose") { return "language-goose"; }
     return "language-text";
 }
-// Multi-file previews open as a tree when their files span directories. A
-// project whose files all share one parent remains a compact list by default;
-// the user can always switch views with the controls below.
+// Multi-directory examples offer a List/Tree choice. A single directory uses
+// only the file list, without redundant controls or reactive tree state.
 fn parent_folder(path: const u8[:]) -> const u8[:] {
     var slash: i64 = -1; var cursor = path.len;
     while cursor > 0 { cursor--; if path[cursor] == '/' { slash = cursor; break; } }
     if slash < 0 { return path[..0]; }
     return path[..slash];
 }
-fn file_tree_default(files: const gs::Text[:]) -> const u8[:] {
-    if files.len < 2 { return "false"; }
+fn file_tree_available(files: const gs::Text[:]) -> bool {
+    if files.len < 2 { return false; }
     let first = parent_folder(gs::view(files[0]));
-    for file in files { if parent_folder(gs::view(file)) != first { return "true"; } }
-    return "false";
+    for file in files { if parent_folder(gs::view(file)) != first { return true; } }
+    return false;
+}
+fn file_state(out: u8[>..]&, files: const gs::Text[:], default_file: i64) {
+    format(out, "signal sourceFile=", default_file, ";");
+    if file_tree_available(files) { out.append("signal fileTree=true;"); }
 }
 fn project_file(out: u8[>..]&, root: gs::Text, relative: const u8[:], index: i64) -> bool {
     var path:  u8[>..] = []; format(path, gs::view(root), "/", relative);
@@ -213,9 +216,15 @@ recursive fn file_tree(out: u8[>..]&, files: const gs::Text[:], prefix: gs::Text
     }
 }
 fn file_explorer(out: u8[>..]&, files: const gs::Text[:]) {
-    out.append("<div class=\"example-file-explorer\" aria-label=\"Project files\"><div class=\"example-file-view\" role=\"group\" aria-label=\"File display\"><button type=\"button\" aria-pressed={!fileTree} class={fileTree ? \"\" : \"selected\"} onClick={() => fileTree=false}>List</button><button type=\"button\" aria-pressed={fileTree} class={fileTree ? \"selected\" : \"\"} onClick={() => fileTree=true}>Tree</button></div><div role=\"group\" aria-label=\"Project source files\" class={fileTree ? \"is-hidden\" : \"example-file-list\"}>");
+    let tree = file_tree_available(files);
+    out.append("<div class=\"example-file-explorer\" aria-label=\"Project files\">");
+    if tree { out.append("<div class=\"example-file-view\" role=\"group\" aria-label=\"File display\"><button type=\"button\" aria-pressed={!fileTree} class={fileTree ? \"\" : \"selected\"} onClick={() => fileTree=false}>List</button><button type=\"button\" aria-pressed={fileTree} class={fileTree ? \"selected\" : \"\"} onClick={() => fileTree=true}>Tree</button></div>"); }
+    out.append("<div role=\"group\" aria-label=\"Project source files\" class=");
+    out.append(if tree { "{fileTree ? \"is-hidden\" : \"example-file-list\"}" } else { "\"example-file-list\"" }); out.append(">");
     for file, index in files { file_button(out, file, index, gs::view(file), true); }
-    out.append("</div><ul class={fileTree ? \"example-file-tree\" : \"is-hidden\"}>"); file_tree(out, files, gs::Text {}); out.append("</ul></div>");
+    out.append("</div>");
+    if tree { out.append("<ul class={fileTree ? \"example-file-tree\" : \"is-hidden\"}>"); file_tree(out, files, gs::Text {}); out.append("</ul>"); }
+    out.append("</div>");
 }
 fn project_paths(root: gs::Text) -> gs::Text[>..] {
     var path: u8[>..] = []; format(path, gs::view(root), "/app.json"); var raw: u8[>..] = [];
@@ -251,7 +260,7 @@ fn project_manifest(out: u8[>..]&, root: gs::Text, files: gs::Text[:]) {
 // and tab switching use the same GSX/Wasm model as the explorer.
 fn documentation_player(out: u8[>..]&, entry: example_catalog::Entry, files: const gs::Text[:], default_file: i64) {
     format(out, "fn ", gs::view(entry.component), "Player() { signal preview=false;signal started=false;");
-    if files.len > 0 { format(out, "signal sourceFile=", default_file, ";signal fileTree=", file_tree_default(files), ";"); }
+    if files.len > 0 { file_state(out, files, default_file); }
     format(out, "return(<div class=\"docs-example-player\" data-example-player=\"", gs::view(entry.component), "Source\">");
     out.append("<div class=\"example-tabs\" role=\"group\" aria-label=\"Example view\"><button type=\"button\" class={preview ? \"example-tab\" : \"example-tab selected\"} aria-pressed={!preview} onClick={() => preview=false}>Code</button><button type=\"button\" class={preview ? \"example-tab selected\" : \"example-tab\"} aria-pressed={preview} onClick={() => {started=true;preview=true;}}>Preview</button><a href={"); json::format_string(out, gs::view(entry.preview)); out.append("}>Open demo ↗</a></div>");
     out.append("<section class={preview ? \"example-code-panel is-hidden\" : \"example-code-panel\"}>");
@@ -270,7 +279,8 @@ fn documentation_player(out: u8[>..]&, entry: example_catalog::Entry, files: con
 // Code-only compiler walkthroughs use the same file controls without implying
 // that an unrelated preview is executing the displayed generated modules.
 fn documentation_code_player(out: u8[>..]&, entry: example_catalog::Entry, files: const gs::Text[:], default_file: i64) {
-    format(out, "fn ", gs::view(entry.component), "Player() { signal sourceFile=", default_file, ";signal fileTree=", file_tree_default(files), ";return(<div class=\"docs-example-player\" data-example-player=\"", gs::view(entry.component), "Source\"><section class=\"example-code-panel\"><div class=\"example-project-files\">");
+    format(out, "fn ", gs::view(entry.component), "Player() { "); file_state(out, files, default_file);
+    format(out, "return(<div class=\"docs-example-player\" data-example-player=\"", gs::view(entry.component), "Source\"><section class=\"example-code-panel\"><div class=\"example-project-files\">");
     file_explorer(out, files); out.append("<div class=\"example-source-files\">");
     for file, index in files { project_file(out, entry.project, gs::view(file), index); }
     out.append("</div></div></section></div>); }\n");
@@ -326,10 +336,10 @@ fn main() {
         format(out, "\" aria-current={active == ", i, " ? \"page\" : \"false\"}>"); text(out, gs::view(entry.title)); out.append("</a></li>");
     }
     out.append("</ul></li></ul></nav><p class=\"example-tree-note\">Examples grow with the language. Each page labels its implemented scope.</p><a href=\"/roadmap\">Release checklist →</a></aside>); }\n");
-    out.append("fn DocsExampleLinks() {return(<section class=\"docs-nav-group docs-example-links\"><h3>Examples</h3><a href=\"/learn/examples\">All examples</a>");
+    out.append("fn DocsExampleLinks() {return(<details class=\"docs-nav-group docs-example-links\"><summary>Examples</summary><div class=\"docs-nav-content\"><a href=\"/learn/examples\">All examples</a>");
     var last_group = gs::Text {};
     for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul></details>"); } out.append("<details><summary>"); text(out, gs::view(entry.group)); out.append("</summary><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a></li>"); }
-    out.append("</ul></details></section>); }\n");
+    out.append("</ul></details></div></details>); }\n");
     out.append("fn DocsExamplesIndex() {return(<div class=\"site\"><Title>Examples / Learn / Gandr</Title><SiteNav /><main id=\"content\" class=\"container docs-layout\"><DocsSidebar /><article class=\"docs-content\"><p class=\"eyebrow\">LEARN / EXAMPLES</p><h1>Examples</h1><p class=\"docs-lead\">Working examples use the same source and Code/Preview players as the guides.</p>");
     last_group = gs::Text {};
     for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul>"); } out.append("<h2>"); text(out, gs::view(entry.group)); out.append("</h2><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a><p>"); text(out, gs::view(entry.summary)); out.append("</p></li>"); }
@@ -379,7 +389,7 @@ fn main() {
         if !live && files.len > 0 { documentation_code_player(out, entry, files, default_file); }
         format(out, "fn ", gs::view(entry.component), "() {\n");
         if live { out.append("    signal preview = false;\n    signal previewStarted = false;\n"); }
-        if files.len > 0 { format(out, "    signal sourceFile = ", default_file, ";\n    signal fileTree = ", file_tree_default(files), ";\n"); }
+        if files.len > 0 { file_state(out, files, default_file); }
         out.append("    return (<div class=\"site\"><Title>");
         var title: u8[>..] = []; format(title, gs::view(entry.title), if gs::same(entry.section, gs::store("samples")) { " / Samples / Gandr" } else { " / Examples / Gandr" }); text(out, title);
         if gs::eq(entry.section, "samples") { format(out, "</Title><SiteNav /><main id=\"content\" class=\"container examples-layout\"><SamplesTree active={", sample_component_index, "} /><article class=\"example-content\">"); }

@@ -46,10 +46,14 @@ fn Layout(children: Children) {
             <Title>Layout default / Gandr</Title>
             <h1>Route layouts</h1>
             <p>Outer count: {count}</p>
-            <button onClick={() => count++}>Increment outer layout</button>
+            <button
+                onClick={() => count++}
+            >Increment outer layout</button>
             <nav>
                 <a href="/demos/route-layouts">Index page</a>
-                <a href="/demos/route-layouts/details">Nested page</a>
+                <a
+                    href="/demos/route-layouts/details"
+                >Nested page</a>
             </nav>
             {children}
         </main>
@@ -68,7 +72,9 @@ fn Page() {
         <h2>Index page</h2>
         <p>Page count: {count}</p>
         <button onClick={() => count++}>Increment page</button>
-        <a href="/source/page/demos/route-layouts">View route sources</a>
+        <a
+            href="/source/page/demos/route-layouts"
+        >View route sources</a>
     </>;
 }
 ```
@@ -83,7 +89,9 @@ fn Layout(children: Children) {
         <section>
             <h2>Nested layout</h2>
             <p>Nested count: {count}</p>
-            <button onClick={() => count++}>Increment nested layout</button>
+            <button
+                onClick={() => count++}
+            >Increment nested layout</button>
             {children}
         </section>
     );

@@ -18,9 +18,25 @@ for installer_tool in curl tar sha256sum mktemp chmod mkdir cp mv rm; do
 done
 installer_tmp="$(mktemp -d)"
 trap 'rm -rf -- "$installer_tmp"' EXIT
-fetch() { curl --fail --silent --show-error --location --connect-timeout 15 --max-time 180 --max-filesize 134217728 --proto '=https,http,file' --output "$2" -- "$1"; }
+fetch() {
+  local url="$1" destination="$2" github_path repo release tag asset
+  if [[ "$url" == https://github.com/*/releases/download/* ]]; then
+    if curl --fail --silent --show-error --location --connect-timeout 15 --max-time 180 --max-filesize 134217728 --proto '=https' --output "$destination" -- "$url" 2>/dev/null; then return; fi
+    github_path="${url#https://github.com/}"
+    repo="${github_path%%/releases/download/*}"
+    release="${github_path#*/releases/download/}"
+    tag="${release%%/*}"; asset="${release#*/}"
+    [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$tag" =~ ^[A-Za-z0-9.-]+$ && "$asset" != */* ]] || { printf '%s\n' 'Invalid GitHub release URL.' >&2; return 1; }
+    command -v gh >/dev/null || { printf '%s\n' 'Private GitHub downloads require GitHub CLI: install gh and run gh auth login.' >&2; return 1; }
+    gh release download "$tag" --repo "$repo" --pattern "$asset" --output "$destination" --clobber
+  else
+    curl --fail --silent --show-error --location --connect-timeout 15 --max-time 180 --max-filesize 134217728 --proto '=https,http,file' --output "$destination" -- "$url"
+  fi
+}
 if [[ "$installer_version" == latest ]]; then
-  fetch "$installer_base/latest" "$installer_tmp/latest"
+  installer_latest="$installer_base/latest"
+  if [[ "$installer_base" == https://github.com/*/releases/download ]]; then installer_latest="$installer_base/beta/latest"; fi
+  fetch "$installer_latest" "$installer_tmp/latest"
   IFS= read -r installer_version < "$installer_tmp/latest"
 fi
 [[ "$installer_version" =~ ^[0-9][A-Za-z0-9.-]{0,95}$ && "$installer_version" != *..* ]] || { printf '%s\n' 'Invalid SDK version.' >&2; exit 1; }

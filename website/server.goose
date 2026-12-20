@@ -1,4 +1,5 @@
 import application_dev from "../packages/server/development";
+import website_graphics from "./host/graphics";
 // Native shell/assets. Page URLs and dispatch are generated from website/routes/.
 namespace site_server;
 import std;
@@ -6,6 +7,7 @@ import os;
 import base64;
 import syntax from "../packages/highlight";
 import docs_navigation from "./host";
+import project_readme from "./host/readme";
 import routes from "../build/site_routes";
 import benchmark_assets from "../build/benchmark-site";
 import registry from "../build/benchmark-site/history-compiled";
@@ -17,34 +19,57 @@ extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bo
 var css:                    u8[>..] = []; var logo: u8[>..] = []; var chrome: u8[>..] = [];
 var components:             u8[>..] = [];
 var server_source:          u8[>..] = []; var readme: u8[>..] = [];
+var readme_html:            u8[>..] = [];
 var release_plan:           u8[>..] = [];
 var documentation_examples: u8[>..] = [];
 var error_design:           u8[>..] = [];
 var preload_bridge:         u8[>..] = [];
 var nav_fragment:           u8[>..] = [];
 var document_clock:         u8[>..] = [];
-var execution_css:          u8[>..] = [];
-var typed_content:          u8[>..] = [];
-var focus_async_demo:       u8[>..] = []; var focus_async_wasm: u8[>..] = [];
-var constant_async_demo:    u8[>..] = []; var constant_async_wasm: u8[>..] = [];
-var text_helper_demo:       u8[>..] = []; var text_helper_wasm: u8[>..] = [];
-var async_keyboard_demo:    u8[>..] = []; var async_keyboard_wasm: u8[>..] = [];
-var async_submit_demo:      u8[>..] = []; var async_submit_wasm: u8[>..] = [];
+var preview_layout_js:      u8[>..] = [];
+var preview_layout_css:     u8[>..] = [];
+var landing_brand_js:       u8[>..] = [];
+var github_mark:            u8[>..] = [];
+var docs_sidebar_js:        u8[>..] = [];
+var word_reveal_js:         u8[>..] = [];
+var source_css:             u8[>..] = [];
+var source_css_current = false;
+var execution_css:       u8[>..] = [];
+var typed_content:       u8[>..] = [];
+var focus_async_demo:    u8[>..] = []; var focus_async_wasm: u8[>..] = [];
+var constant_async_demo: u8[>..] = []; var constant_async_wasm: u8[>..] = [];
+var text_helper_demo:    u8[>..] = []; var text_helper_wasm: u8[>..] = [];
+var async_keyboard_demo: u8[>..] = []; var async_keyboard_wasm: u8[>..] = [];
+var async_submit_demo:   u8[>..] = []; var async_submit_wasm: u8[>..] = [];
 fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
     if !r_reply_type(id, status, mime, body) {
         // A rejected site response must not leave a live request unanswered.
         r_reply_type(id, 500, 0, "response exceeds site capacity");
     }
 }
+fn presentation_asset(id: i64, mime: i32, source: const u8[:], captured: const u8[:]) {
+    var watch: u8[>..] = []; var fresh: u8[>..] = [];
+    if env("GANDR_WATCH", watch) && watch == "1" && read_file(source, fresh) {
+        reply(id, 200, mime, fresh); return;
+    }
+    reply(id, 200, mime, captured);
+}
 fn load_assets() {
+    website_graphics::load_assets();
     page_routes::load_assets();
     dev_pages::load();
     assert(page_routes::has_site_css()); css.append(page_routes::site_css());
     assert(read_file("website/public/logo.png", logo));
+    assert(read_file("website/public/github.svg", github_mark));
+    assert(read_file("website/public/docs-sidebar.js", docs_sidebar_js));
+    assert(read_file("website/public/word-reveal.js", word_reveal_js));
     assert(read_file("packages/browser/site-chrome.js", chrome));
     assert(read_file("packages/browser/route-preload.js", preload_bridge));
     assert(read_file("build/site-nav/navbar.html", nav_fragment));
     assert(read_file("website/public/document-clock.js", document_clock));
+    assert(read_file("website/public/preview-layout.js", preview_layout_js));
+    assert(read_file("website/public/preview-layout.css", preview_layout_css));
+    assert(read_file("website/public/landing-brand.js", landing_brand_js));
     assert(read_file("website/routes/demos/async-execution.css", execution_css));
     assert(read_file("build/public/typed-content.html", typed_content));
     assert(read_file("build/public/async-constants.html", constant_async_demo));
@@ -65,6 +90,7 @@ fn load_assets() {
     assert(shared_found);
     assert(read_file("website/server.goose", server_source));
     assert(read_file("README.md", readme));
+    project_readme::render(readme_html, readme);
     assert(read_file("docs/design/release-plan.md", release_plan));
     assert(read_file("docs/executable-examples.md", documentation_examples));
     assert(read_file("docs/design/error-boundary-review.md", error_design));
@@ -73,15 +99,33 @@ fn load_assets() {
 fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const u8[:] = "") {
     out.append("""<!doctype html><html lang="en"><head><meta charset="utf-8"><base target="_top"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/logo.png" type="image/png"><link rel="stylesheet" href="/site.css" data-gandr-dev-css="true"><script src="/site-chrome.js" defer></script>""");
     application_dev::head(out);
+    out.append("<script src=\"/preview-layout.js\" defer></script>");
+    out.append("<script src=\"/landing-brand.js\" defer></script>");
+    out.append("<script src=\"/docs-sidebar.js\" defer></script>");
+    out.append("<script src=\"/word-reveal.js\" defer></script>");
+    out.append("<script type=\"module\" src=\"/site-graphics.js\"></script>");
     if dev_pages::enabled() { out.append("<script src=\"/__gandr/dev/client.js\" defer></script>"); }
     if site_config::PRELOAD_ENABLED { format(out, "<script type=\"module\" src=\"/route-preload.js\" data-intent-delay=\"", site_config::PRELOAD_INTENT_DELAY_MS, "\"></script>"); }
-    if page >= 0 && (page == page_routes::find("/demos/async-execution") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
+    if page >= 0 && (page == page_routes::find("/") || page == page_routes::find("/demos/async-execution") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
     if page >= 0 && page == page_routes::find("/demos/async-execution") { out.append("<link rel=\"stylesheet\" href=\"/async-execution.css\">"); }
     if provided_head.len > 0 { out.append(provided_head); }
     else if page >= 0 { page_routes::head(page, out); }
     else { out.append("<title>"); syntax::escaped(out, title); out.append("</title>"); }
-    out.append("</head><body>");
-    if page < 0 { out.append(nav_fragment); }
+    out.append("</head><body><div id=\"site-reactions\" class=\"site-reactions\" aria-hidden=\"true\"></div>");
+    if page < 0 {
+        // Ordinary page modules hot-swap without restarting this host. Keep
+        // its non-route pages on the same current navigation in development.
+        var watch: u8[>..] = []; var fresh: u8[>..] = [];
+        if env("GANDR_WATCH", watch) && watch == "1" && read_file("build/site-nav/navbar.html", fresh) { out.append(fresh); }
+        else { out.append(nav_fragment); }
+    }
+}
+fn refresh_readme() {
+    var watch: u8[>..] = []; var fresh: u8[>..] = [];
+    if env("GANDR_WATCH", watch) && watch == "1" && read_file("README.md", fresh) && fresh != readme {
+        readme.clear(); readme.append(fresh); readme_html.clear();
+        project_readme::render(readme_html, readme);
+    }
 }
 fn source_page(out: u8[>..]&, name: const u8[:], bytes: const u8[:], language: i32) {
     head(out, "Gandr / Source");
@@ -107,10 +151,13 @@ fn source_definitions(out: u8[>..]&, file: const u8[:], bytes: const u8[:], pref
     out.append("</ul></div>");
 }
 fn source_input_with_map(out: u8[>..]&, file: const u8[:], bytes: const u8[:], target: const u8[:], prefix: const u8[:], source_map: const u8[:]) {
+    // CSS replacement can advance without relinking this host. Show the same
+    // development stylesheet that /site.css serves; production keeps snapshots.
+    let shown = if file == "website/site.css" && source_css_current { source_css } else { bytes };
     out.append("<section class=\"source-input\"><h2>"); syntax::escaped(out, if starts_with(file, "website/") { file[8..] } else { file }); out.append("</h2>");
     source_definitions(out, file, bytes, prefix); out.append("<pre><code>");
     let language = if ends_with(file, ".css") { syntax::CSS } else if ends_with(file, ".md") { syntax::MARKDOWN } else { syntax::GSX };
-    if language == syntax::GSX { let definitions = if file == "website/components.gsx" { components } else { bytes }; syntax::code_links_with_sources(out, bytes, language, definitions, target, components, "/source/components", prefix, source_map); } else { syntax::code(out, bytes, language); }
+    if language == syntax::GSX { let definitions = if file == "website/components.gsx" { components } else { bytes }; syntax::code_links_with_sources(out, bytes, language, definitions, target, components, "/source/components", prefix, source_map); } else { syntax::code(out, shown, language); }
     out.append("</code></pre></section>");
 }
 fn source_input(out: u8[>..]&, file: const u8[:], bytes: const u8[:], target: const u8[:], prefix: const u8[:] = "") {
@@ -172,6 +219,8 @@ fn extension_alias(path: u8[>..]&) {
     if path == "/learn/building/internationalization" || path == "/learn/building/internationalization/" { path.clear(); path.append("/extensions/i18n/guide"); return; }
 }
 fn handle(id: i64, target: const u8[:]) -> bool {
+    source_css.clear(); source_css_current = false;
+    if target == "/source" || starts_with(target, "/source/") { source_css_current = application_dev::asset("/__gandr_dev/css", source_css) == 4; }
     var path: u8[>..] = [];
     if !page_routes::normalize(path, target) { return false; }
     documentation_alias(path);
@@ -179,15 +228,25 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/samples" { path.clear(); path.append("/samples/todo"); }
     if path == "/examples" || starts_with(path, "/examples/") { var next: u8[>..] = []; next.append("/learn"); next.append(path); path.clear(); path.append(next); }
     if path == "/source/page/examples" || starts_with(path, "/source/page/examples/") { var next: u8[>..] = []; next.append("/source/page/learn"); next.append(path[12..]); path.clear(); path.append(next); }
+    // A persistent development host must serve the current stylesheet on the
+    // initial request too, before the browser's CSS replacement poll runs.
+    if path == "/site.css" {
+        var fresh: u8[>..] = [];
+        if application_dev::asset("/__gandr_dev/css", fresh) == 4 { reply(id, 200, 4, fresh); return true; }
+    }
     if dev_pages::enabled() {
         var dev_asset: u8[>..] = []; let mime = dev_pages::asset(path, dev_asset);
         if mime >= 0 { reply(id, 200, mime, dev_asset); return true; }
         if path == "/site.css" { var fresh: u8[>..] = []; if read_file("website/site.css", fresh) { reply(id, 200, 4, fresh); return true; } }
     }
     if todo_server::handle(id, path) { return true; }
+    if website_graphics::handle(id, path) { return true; }
     // Compatibility entry after renaming the comparison page to Benchmarks.
     if path == "/performance" || path == "/performance/" { path.clear(); path.append("/benchmarks"); }
     if path == "/site-chrome.js" { reply(id, 200, 2, chrome); return true; }
+    if path == "/preview-layout.js" { presentation_asset(id, 2, "website/public/preview-layout.js", preview_layout_js); return true; }
+    if path == "/preview-layout.css" { presentation_asset(id, 4, "website/public/preview-layout.css", preview_layout_css); return true; }
+    if path == "/landing-brand.js" { presentation_asset(id, 2, "website/public/landing-brand.js", landing_brand_js); return true; }
     if path == "/document-clock.js" { reply(id, 200, 2, document_clock); return true; }
     if path == "/demos/async-submit" { reply(id, 200, 1, async_submit_demo); return true; }
     if path == "/async-submit.wasm" { reply(id, 200, 3, async_submit_wasm); return true; }
@@ -207,6 +266,9 @@ fn handle(id: i64, target: const u8[:]) -> bool {
         page_routes::preload_routes(plan); plan.append("}"); reply(id, 200, 6, plan); return true;
     }
     if path == "/logo.png" { reply(id, 200, 7, logo); return true; }
+    if path == "/github.svg" { reply(id, 200, 9, github_mark); return true; }
+    if path == "/docs-sidebar.js" { presentation_asset(id, 2, "website/public/docs-sidebar.js", docs_sidebar_js); return true; }
+    if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
     var out: u8[>..] = [];
     if benchmark_assets::read(path, out) { reply(id, 200, 6, out); return true; }
@@ -266,7 +328,13 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     else if path == "/source/docs" { page_source(out, page_routes::find("/learn"), "/learn"); }
     else if path == "/source/styles" { source_page(out, "website/site.css", css, 0); }
     else if path == "/source/server" { source_page(out, "website/server.goose", server_source, syntax::GOOSE); }
-    else if path == "/source/readme" { source_page(out, "README.md", readme, syntax::MARKDOWN); }
+    else if path == "/readme" {
+        refresh_readme();
+        head(out, "Gandr / Project README");
+        out.append("<main class=\"container readme-content\"><p><a href=\"/source/readme\">View Markdown source</a></p><article class=\"docs-content\">");
+        out.append(readme_html); out.append("</article></main></body></html>");
+    }
+    else if path == "/source/readme" { refresh_readme(); source_page(out, "README.md", readme, syntax::MARKDOWN); }
     else if path == "/source/release-plan" { source_page(out, "docs/design/release-plan.md", release_plan, syntax::MARKDOWN); }
     else if path == "/source/errored-design" { source_page(out, "docs/design/error-boundary-review.md", error_design, syntax::MARKDOWN); }
     else if path == "/source/documentation" { source_page(out, "docs/executable-examples.md", documentation_examples, syntax::MARKDOWN); }

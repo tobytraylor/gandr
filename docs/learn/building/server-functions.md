@@ -11,6 +11,13 @@ Call a server implementation through one typed authoring model.
 ## Declare server-only work
 For reactive reads, server async fn declarations in the server input become public generated functions. Explicit writes use the separate [server-action profile](server-actions.md). Private helpers and native capabilities stay out of the browser build. Shared code can compose these functions through ordinary async calls.
 
+The declaration controls the boundary: `server async fn` exposes a server read,
+while `extern async fn` declares a private operation supplied by a native
+adapter. An ordinary [`async fn`](../../reference/async.md) can compose calls in shared code; [`async`](../../reference/async.md) alone
+does not select the server. For saving data from an event, use `server action fn`.
+See [the declaration comparison](../../reference/actions.md#choose-the-declaration)
+for the call paths and the synchronous `extern fn` capability form.
+
 ## Native and browser calls
 During native SSR the implementation is called in process. Browser Wasm calls a generated typed POST reference. Arguments and results use generated strict codecs; zero-argument functions require an empty body. Function identities and build schemas protect against incompatible signatures.
 

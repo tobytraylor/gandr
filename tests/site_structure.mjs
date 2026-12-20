@@ -16,9 +16,12 @@ try{
  assert.equal(await page.locator('.docs-example-links li a').count(),catalog.examples.filter(e=>e.section==='examples').length);
  assert.equal(await page.locator('.nav-links a[href="/examples"]').count(),0);assert.equal(await page.locator('.docs-sidebar').count(),1);
  assert.equal((await page.request.get(origin+'/examples')).status(),200);
- assert.equal((await page.request.get(origin+'/learn/why-goose')).status(),404);
- await page.goto(origin+'/learn/why-gandr');assert.equal(await page.locator('#why-goose').count(),1);assert.equal(await page.locator('.docs-content details').count(),14);
- checks.push({engine:name,check:'Examples share Learn, old links work, Why Goose is consolidated with attribution'});
+ await page.goto(origin+'/learn/why-goose');assert.equal(await page.locator('.docs-content h1').textContent(),'Why Goose');
+ assert.equal(await page.locator('.docs-content h3').count(),14);
+ assert(await page.locator('.docs-content a[href="https://aardappel.github.io/goose/index.html"]').count()>0);
+ await page.goto(origin+'/learn/why-gandr');assert.equal(await page.locator('#why-goose').count(),0);
+ assert((await page.locator('.docs-content').textContent()).includes('waiting for a language like Goose'));
+ checks.push({engine:name,check:'Examples share Learn, old links work, separate Why Gandr and attributed Why Goose articles'});
  await page.goto(origin+'/learn/routing');const headings=await page.locator('.docs-content h2').allTextContents();
  for(const name of ['The application root','Parentheses have two distinct meanings','The active route and query parameters'])assert(headings.includes(name));
  await Promise.all([page.waitForURL('**/source/page/learn/routing'),page.locator('.nav-source').click()]);const manifest=JSON.parse(readFileSync('build/website-source/build/gandr/manifest.json')),route=manifest.routes.find(r=>r.path==='/learn/routing');

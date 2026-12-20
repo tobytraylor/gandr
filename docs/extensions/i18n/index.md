@@ -20,7 +20,7 @@ The same English/Spanish example runs natively and as Wasm. Unknown messages/loc
 
 [Try reactive locale and plural updates in GSX →](../../../examples/i18n_gsx/Component.gsx)
 
-[Read the actual example, catalogs and verified output →](../../../extensions/i18n/examples/Messages.goose)
+[Compare message catalogs and typed calls →](../../../extensions/i18n/examples/Messages.goose)
 
 ## Explicit locale, ordinary functions
 
@@ -32,7 +32,7 @@ Generated applications contain functions and translations, without a catalog par
 
 A bounded ICU-style catalog syntax now generates ordinary Goose branches for string selects, exact integer cases and English/Spanish integer plurals. The same source executes natively and as Wasm.
 
-[Read the actual catalogs, calls and verified output →](../../../extensions/i18n/examples/Variants.goose)
+[Explore plural and select messages →](../../../extensions/i18n/examples/Variants.goose)
 
 ## What remains
 

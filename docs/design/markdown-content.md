@@ -68,6 +68,9 @@ code, strong/emphasis and simple links. Raw HTML is displayed as text. Link safe
 is checked by the ordinary GSX compiler. This bounded parser does not implement
 all CommonMark constructs, rich link destinations, tables, embedded expressions
 or user-authored raw HTML. Duplicate generated heading slugs are rejected.
+List items currently occupy one source line; indented continuation lines are
+not folded into that item. Website comparison prose should use single-line
+list items rather than unsupported pipe tables.
 
 `:::example ComponentName` includes an already supplied code-display component
 inside a preformatted block, or an explicitly source-backed generated Player.

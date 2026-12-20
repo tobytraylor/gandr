@@ -466,3 +466,24 @@ it successfully. Reuse/adapt, preserving Gandr discovery/content verification
 and process supervision. See packages/cli/third_party/goose_watch/PATCHES.md for
 the sole capacity adaptation and third_party/dependencies.json for shipped
 hashes. General platform/process migrations remain separate follow-ups.
+
+## December 19 readable project README
+
+Rechecked Awesome Goose and Goose Index; inspected rekanalar/goose-markdown
+v1.1.1 source, render_with/Options API and MIT license. Reuse its unmodified
+pure-Goose renderer with tables, heading anchors and escaped raw HTML for the
+website README, rendered once at startup. Native compatibility is checked by
+tests/readme_render.py. The website-only pinned source/license/hash inventory
+lives in website/host/third_party/goose-markdown. It introduces no C or consumer
+SDK dependency. Compiler Markdown/layout/executable-fence integration remains
+unchanged; the broader B300 replacement review remains deferred.
+
+## December19 GitHub SDK delivery
+
+Consulted Awesome Goose and Goose Index again. Adapt the existing Goose SDK
+manager and checksum/manifest protocol; reuse the installed GitHub CLI for
+private-release authentication rather than build a token store or GitHub API
+client. No new Goose or C dependency is introduced. gh is only needed for
+private install/update; HTTPS delivery of public releases and ordinary app
+builds keep their existing prerequisites. General process-library migration
+remains the separately deferred B302 review.

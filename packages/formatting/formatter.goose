@@ -228,6 +228,25 @@ fn newline(w: Writer&, count: i64 = 1) {
     for unused in max(0, count - trailing) { raw(w, gs::view(eol)); }
 }
 fn put(w: Writer&, bytes: const u8[:], depth: i64) { indent(w, depth); raw(w, bytes); }
+fn markup_text(w: Writer&, text: gs::Text, depth: i64) {
+    // Reindent existing text lines without adding spaces at inline boundaries.
+    let bytes = gs::view(text); var i: i64 = 0;
+    while i < bytes.len {
+        if blank(w) {
+            while i < bytes.len && (bytes[i] == ' ' || bytes[i] == '\t') { i++; }
+            if i == bytes.len { return; }
+            if bytes[i] != '\r' && bytes[i] != '\n' { indent(w, depth); }
+        }
+        let start = i;
+        while i < bytes.len && bytes[i] != '\r' && bytes[i] != '\n' { i++; }
+        raw(w, bytes[start..i]);
+        if i < bytes.len {
+            let first = i; i++;
+            if bytes[first] == '\r' && i < bytes.len && bytes[i] == '\n' { i++; }
+            raw(w, bytes[first..i]);
+        }
+    }
+}
 fn surface(id: i64) -> gs::Text {
     let n = nodes[id]; if n.kind == GROUP { var out: u8[>..] = []; out.push(n.close); return gs::store(out); } return n.text;
 }
@@ -320,12 +339,16 @@ recursive fn code_group(w: Writer&, id: i64, depth: i64) {
     var closing: u8[>..] = []; closing.push(n.close); put(w, closing, depth);
 }
 recursive fn markup(w: Writer&, id: i64, depth: i64) {
-    let n = nodes[id]; let start_column = if blank(w) { depth * w.width } else { column(w) };
+    let n = nodes[id];
     put(w, "<", depth); raw(w, gs::view(n.name));
+    let opening_line = w.line;
     var multiline = false; var length = column(w) + 1; var p = n.attrs.head;
     while p >= 0 { let a = nodes[gs::edges[p].value]; if breaks(a.gap) > 0 { multiline = true; } length += columns(gs::view(a.name), w.width) + 1; if a.value >= 0 { let value = nodes[a.value]; length += 1 + flat_width(a.value, w.width); if value.kind == GROUP { if has_element(value.children) || breaks(gs::store(gs::source[value.pos..value.end])) > 0 { multiline = true; } } else if breaks(value.text) > 0 { multiline = true; } } p = gs::edges[p].next; }
     if length + (if n.flag { 2 } else { 0 }) > w.print_width { multiline = true; }
-    if n.attrs.count > 0 && !has_element(n.children) && start_column + flat_width(id, w.width) > w.print_width { multiline = true; }
+    // A lone attribute stays with its tag. Child text width must not turn a
+    // short opening tag into an attribute block; expression values still lay
+    // out their own multiline contents below.
+    if n.attrs.count == 1 { multiline = false; }
     p = n.attrs.head;
     while p >= 0 {
         let a = nodes[gs::edges[p].value]; p = gs::edges[p].next;
@@ -338,7 +361,6 @@ recursive fn markup(w: Writer&, id: i64, depth: i64) {
     }
     if multiline { newline(w); indent(w, depth); }
     if n.flag { raw(w, if multiline { "/>" } else { " />" }); return; } raw(w, ">");
-    let content_line = w.line;
     var mixed = false; p = n.children.head;
     while p >= 0 { let child = nodes[gs::edges[p].value]; if child.kind == TEXT && normalized(child.text).len > 0 { mixed = true; } p = gs::edges[p].next; }
     let children_block = !mixed && has_element(n.children);
@@ -360,13 +382,13 @@ recursive fn markup(w: Writer&, id: i64, depth: i64) {
         if child.kind == ELEMENT { markup(w, child_id, depth + 1); }
         else if child.kind == GROUP { code_group(w, child_id, if children_block { depth + 1 } else { depth }); }
         else if child.kind == COMMENT { put(w, gs::view(child.text), depth + 1); }
-        else { raw(w, gs::view(child.text)); }
+        else { markup_text(w, child.text, depth + 1); }
     }
     // Mixed text can wrap too. Align its closing tag when a newline adds only
     // an ignored whitespace node (or retains an existing trailing text space).
     // Never introduce a significant trailing space into nonempty text.
     var close_line = children_block;
-    if (w.line != content_line || column(w) + n.name.len + 3 > w.print_width) && last_child >= 0 {
+    if (w.line != opening_line || column(w) + n.name.len + 3 > w.print_width) && last_child >= 0 {
         let last = nodes[last_child];
         if last.kind != TEXT { close_line = true; }
         else {

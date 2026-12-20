@@ -49,13 +49,13 @@ try{
    await page.waitForFunction(id=>document.querySelector('#docs-outline [aria-current="location"]')?.getAttribute('href')==='#'+id,targets[4]);
    await page.goForward();await page.waitForURL(origin+'/reference');assert(await page.locator('.docs-reference-links').isVisible());
    check('real Back and Forward restore the heading selection and correct documentation section',name);
-   await page.locator('.docs-reference-links a[href="/reference/signal"]').click();assert.equal(await page.locator('.docs-sidebar a[aria-current="page"]').textContent(),'signal');assert.equal(await page.locator('.nav-links a[aria-current="true"]').textContent(),'Reference');
+   await page.locator('.docs-reference-links a[href="/reference/signal"]').evaluate(link=>{for(let parent=link.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;});await page.locator('.docs-reference-links a[href="/reference/signal"]').click();assert.equal(await page.locator('.docs-sidebar a[aria-current="page"]').textContent(),'signal');assert.equal(await page.locator('.nav-links a[aria-current="true"]').textContent(),'Reference');
    assert.equal(await page.locator('.docs-content pre').first().textContent(),readFileSync(path.join(root,'website/snippets/Counter.gsx'),'utf8'));check('Reference navigation selects actual keyword pages and displays the checked source',name);
    await page.locator('.nav-source').click();const route=routes.find(r=>r.path==='/reference/signal');assert.deepEqual(await page.locator('.source-input pre code').allTextContents(),routeSourceBytes(root,route));check('Reference Source views retain exact Markdown and GSX template provenance',name);
    await page.goto(origin+'/learn/concepts/stores');
    assert.equal(await page.locator('#doc-store-update').textContent(),readFileSync(path.join(root,'examples/reactivity/StoreUpdate.gsx'),'utf8'));
    assert.equal(await page.locator('.docs-sidebar a[aria-current="page"]').textContent(),'Draft updates and stores');
-   await page.locator('.docs-learn-links a[href="/learn/building/todo"]').click();
+   await page.locator('.docs-learn-links a[href="/learn/building/todo"]').evaluate(link=>{for(let parent=link.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;});await page.locator('.docs-learn-links a[href="/learn/building/todo"]').click();
    assert.equal(await page.locator('.docs-content a[href="/samples/todo"]').count(),1);
    assert((await page.locator('.docs-content').textContent()).includes('client-only'));
    await page.goto(origin+'/reference/update');
@@ -67,7 +67,7 @@ try{
    await page.setViewportSize({width:390,height:844});await page.goto(origin+'/reference/signal');
    await page.screenshot({path:path.join(root,`results/docs-${name}-mobile.png`)});
    await page.setViewportSize({width:1440,height:1000});await page.goto(origin+'/learn');await page.screenshot({path:path.join(root,`results/docs-${name}-desktop.png`)});assert.deepEqual(errors,[]);
-   const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:1000}});const staticPage=await nojs.newPage();await staticPage.goto(origin+'/learn');assert(await staticPage.locator('#docs-outline a').count()>6);await staticPage.locator('.nav-links a',{hasText:'Reference'}).click();assert(await staticPage.locator('.docs-reference-links').isVisible());await staticPage.locator('.docs-reference-links a[href="/reference/async"]').click();assert.equal(await staticPage.locator('h1').textContent(),'async / await');await nojs.close();check('Learn, Reference and outline links remain useful with JavaScript disabled',name);
+   const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:1000}});const staticPage=await nojs.newPage();await staticPage.goto(origin+'/learn');assert(await staticPage.locator('#docs-outline a').count()>6);await staticPage.locator('.nav-links a',{hasText:'Reference'}).click();assert(await staticPage.locator('.docs-reference-links').isVisible());await staticPage.locator('.docs-reference-links > details > summary').filter({hasText:/^Language$/}).click();await staticPage.locator('.docs-reference-links a[href="/reference/async"]').click();assert.equal(await staticPage.locator('h1').textContent(),'async / await');await nojs.close();check('Learn, Reference and outline links remain useful with JavaScript disabled',name);
   }finally{await browser.close();}
  }
  assert(!log.includes('runtime error'),log);

@@ -9,7 +9,9 @@ fn Page() {
             <SiteNav />
             <main id="content" class="container benchmark-page">
                 <article class="docs-content">
-                    <p class="eyebrow"><a href="/roadmap">ROADMAP</a> / SEARCH PACKAGE</p>
+                    <p class="eyebrow"><a
+                            href="/roadmap"
+                        >ROADMAP</a> / SEARCH PACKAGE</p>
                     <h1>Static search</h1>
                     <p
                         class="docs-lead"
@@ -20,7 +22,9 @@ fn Page() {
                             <strong>Index/query foundation implemented · website integration pending</strong>
                         </p>
                         <p>The optional Goose package builds static token postings and queries the same bytes on native and Wasm. See the current
-                            <a href="/extensions/search">package guide</a>. The site does not yet have a search field or public package installation command.</p>
+                            <a
+                                href="/extensions/search"
+                            >package guide</a>. The site does not yet have a search field or public package installation command.</p>
                     </section>
                     <section class="benchmark-method">
                         <h2>Preserved scope</h2>
@@ -28,7 +32,9 @@ fn Page() {
                         <p>A future runtime indexer may reuse the library; that is separate from the first build-time integration.</p>
                     </section>
                     <p>
-                        <a href="/roadmap">Return to the release roadmap →</a>
+                        <a
+                            href="/roadmap"
+                        >Return to the release roadmap →</a>
                     </p>
                 </article>
             </main>

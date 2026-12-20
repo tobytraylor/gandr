@@ -58,3 +58,99 @@ example checks.
 
 The private VS Code extension already exists (B058/B059). Download/publication
 work is B107; the Svelte integration/tooling discussion inventory is B106.
+
+## Dark visual direction — December 19
+
+The shared site uses charcoal surfaces, orange accents drawn from the mascot,
+bright headings, and a consistent sticky navigation bar across Learn,
+Reference, samples, extensions, features, benchmarks and roadmap pages.
+The landing hero reserves its background for the reaction animation and places
+the large mascot on the left. Below that band, the title and intro occupy the
+left column and the source-backed live Counter occupies the right. Smaller
+screens stack the two columns.
+
+`Hero` in `website/components.gsx` reserves `#hero-reactions` for the separately
+authored decorative reaction visualization. This element fills the hero behind
+its content, receives no pointer events, and is hidden from assistive technology.
+A contrast overlay keeps the mascot clear. The integrated WebGL2 hero sizes
+to this container, pauses offscreen and respects reduced motion. A separate
+fixed quiet background serves the other site pages and stays mounted across
+document navigation. The native shell serves the selected runtime modules
+locally; static gradients remain the fallback. See [animation integration](website-animations.md).
+
+The original PNG remains the served mascot asset, including a prominent
+landing-page mascot above the intro, raised into the desktop navbar with a
+soft local blur mask. The code panel is lifted into the hero/intro transition
+to show a partial code preview before scrolling. The compact navigation brand is hidden
+on the landing page until the large mascot has scrolled above the sticky header;
+other pages show it immediately. The website presentation adapter measures the
+actual image/header bounds and handles restored scroll positions and document
+navigation. The navigation crops the image to emphasize the head while the clean
+mascot artwork is revisited;
+this does not modify the image or complete B090. Main-repository publication
+remains pending visual review.
+
+Focused validation: Chromium and Firefox passed 18 checks covering dark initial
+rendering with JavaScript disabled, exact live CSS bytes, six shared-navigation
+pages, desktop/mobile overflow, exact Counter source, and increment/reset.
+Reports and screenshots are local under `build/dark-site-review`. The website
+shell now uses the existing development CSS capability for the initial
+`/site.css` response, avoiding a flash of an older embedded stylesheet before
+CSS replacement runs. Production still serves its captured stylesheet.
+
+## Reader navigation and content organization — December 19
+
+Learn and Reference use collapsible sections and topic subgroups, with vertical
+guides beside their contents. The selected article opens its ancestors and is
+scrolled into view only when needed. Previous/Next article links derive their
+titles and reading order from the sidebar, staying within the current section.
+Getting Started keeps Why Gandr immediately after Overview; Why Goose is a
+separate, attributed article. Framework/website setup and SDK packaging belong
+under Contributing, while Quick Start and application development use installed
+commands. Printed-result blocks consistently use an Output label; repeated
+labels are bold paragraphs rather than duplicate heading anchors.
+
+Prose links across content pages are visibly underlined. Inline-code lookup
+terms retain their boxed treatment, without turning ordinary links into pills.
+Teaching previews share the website theme and center without squeezing the
+Counter's derived-value row; full sample applications retain their own styles.
+Learn/Reference article backgrounds are transparent over the distant animation.
+The landing reaction canvas covers the initial viewport independently of the
+logo/intro/example layout, and the compact brand blurs in with a reduced-motion
+alternative.
+
+Development Source views show the same hot-reloaded root stylesheet as the
+served page. This snapshot is obtained before parsing Source metadata, preserving
+Goose's borrow checks; production retains captured bytes. The async illustration
+starts in streaming mode and separates available shell output, shared-deadline
+slots, and the subsequent deferred patch phase. It remains a teaching simulation.
+Focused native and Chromium/Firefox reports are under `build/docs-ui-review`.
+
+## December 19 reader-facing copy and footer README
+
+The landing page now links to Samples rather than a dead in-page CTA. Its
+remaining sections describe current authoring, compilation and navigation, with
+Learn/Reference/Samples/Extensions entry points and Goose/Solid/Leptos/Qwik/Par
+credits. tests/landing_content.mjs verifies navigation, Counter,19 destinations
+and responsive widths in Chromium/Firefox.
+
+A separate documentation reader-value review removed website-pipeline narration
+from11 Learn/extension pages, replacing it with example behavior. The contributor
+guide records this authoring rule. Source fences, directives, attribution and
+supported-scope limits are preserved;39 selected documentation cases pass with2
+explicit skips. See build/docs-reader-review/findings.md for the review.
+
+The footer Project README now opens /readme, rendered from the unchanged root
+README once at startup by pinned goose-markdown v1.1.1 with tables and heading
+anchors. /source/readme remains its exact escaped source. The website adapter
+resolves repository-relative links and maps Learn/Reference files to their local
+articles. This does not change compiler Markdown/executable-fence support.
+Native checks: tests/readme_render.py; browser publication: tests/readme_site.mjs.
+
+## Beta notice
+
+The shared SiteNav includes a Beta badge linking to the roadmap, separate from
+the landing brand so the status remains visible while that logo is hidden.
+README, Quick start and Installation identify Gandr as beta and explain that
+APIs and supported features may change between SDK versions. This is release
+status copy, not a change to the SDK versioning or supported feature contracts.

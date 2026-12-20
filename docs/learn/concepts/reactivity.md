@@ -27,9 +27,7 @@ fn Counter() {
                     <strong>{doubled}</strong>
                 </span>
             </div>
-            <button
-                onClick={() => count++}
-            >+1</button>
+            <button onClick={() => count++}>+1</button>
             <button
                 disabled={count == 0}
                 onClick={() => count = 0}

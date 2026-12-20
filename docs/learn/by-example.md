@@ -6,8 +6,7 @@ eyebrow: "LEARN / BY EXAMPLE"
 
 # Gandr by Example
 
-This is a short, source-first tour. Each displayed program comes from the file actually compiled by the project.
-Source annotations keep these readable fences synchronized with that file. The [Goose by example tutorial](https://aardappel.github.io/goose/docs/tutorial.html)
+Start with ordinary Goose values and functions, then add reactive state and a browser interface. The [Goose by example tutorial](https://aardappel.github.io/goose/docs/tutorial.html)
 is the source of the introductory Goose teaching pattern. We adapted its
 examples and credit the Goose project; Gandr-specific behavior is described
 separately below.
@@ -21,8 +20,7 @@ the language foundation; this guide explains what Gandr adds.
 
 Before GSX, learn the language that the compiler emits. The checked examples
 for values, inline strings, references, records, blocks and results are listed
-in [Goose foundations](goose.md). The first example is source-linked and
-checked during the site build:
+in [Goose foundations](goose.md). This program doubles a number and increments a mutable counter:
 
 <!-- gandr:example {"ref":"DocGooseBasics"} -->
 
@@ -41,24 +39,22 @@ fn main() {
 
 <!-- /gandr:example -->
 
-The same program produces:
-
+**Output**
 <!-- gandr:example {"ref":"DocGooseBasicsOutput"} -->
 ```text
 answer=42 count=1
 ```
 <!-- /gandr:example -->
 
-Its authored source lives in
-[`GooseBasics.goose`](../../website/snippets/GooseBasics.goose) and its expected terminal output
-is verified during the site build. This is Goose behavior, not a Gandr runtime
-feature.
+In [`GooseBasics.goose`](../../website/snippets/GooseBasics.goose), the immutable
+`answer` holds 42 while the mutable `count` increases to 1. These are ordinary
+Goose bindings; reactive signals come next.
 
 ## 2. Render a component
 
 The smallest Gandr component is a function that returns a GSX tree. The
-source-linked Counter below is the same file used by the signal reference and
-landing-page player:
+Counter below derives a doubled value from its count. Clicking +1 updates both
+values; Reset returns the count to zero:
 
 <!-- gandr:example {"ref":"ExampleIntroCounterPlayer"} -->
 
@@ -74,9 +70,7 @@ fn Counter() {
                     <strong>{doubled}</strong>
                 </span>
             </div>
-            <button
-                onClick={() => count++}
-            >+1</button>
+            <button onClick={() => count++}>+1</button>
             <button
                 disabled={count == 0}
                 onClick={() => count = 0}

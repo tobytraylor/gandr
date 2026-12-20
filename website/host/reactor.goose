@@ -1,5 +1,6 @@
 import module_loader from "../../packages/server/development/modules";
 import application_dev from "../../packages/server/development";
+import website_graphics from "./graphics";
 import example_sources from "../../build/site-examples/source-map";
 import text from "../../packages/runtime/tasks/third_party/goose_text";
 // Application routing and continuation state stay in Goose. No C-to-Goose callbacks.
@@ -69,6 +70,8 @@ import record_function_model_rpc from "../../build/async_records";
 import record_function_model_rpc.record_function_page;
 import region_server from "../../packages/runtime/output";
 import server from "../../website";
+import project_readme from "./readme";
+import markdown from "./third_party/goose-markdown";
 import ui_example from "../../build/packages/ui/generated";
 import ui_example_page from "../../build/packages/ui";
 import children_model_page from "../../build/core-examples/children-slots";

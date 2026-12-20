@@ -32,7 +32,7 @@ Fewer repair cycles and smaller complete applications are goals to evaluate, not
 
 ## Getting started with Goose
 
-These examples adapt ideas from the Goose project's [Goose, by example](https://aardappel.github.io/goose/docs/tutorial.html) tutorial. Their source is compiled and run during this site's build; the code and verified output below are generated from that same source.
+These examples adapt ideas from the Goose project's [Goose, by example](https://aardappel.github.io/goose/docs/tutorial.html) tutorial. Start with values and functions, then learn how Goose stores strings, references and records. Gandr adds signals and components on top of these foundations.
 
 ### Values and functions
 
@@ -53,8 +53,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-#### Values output
-
+**Output**
 <!-- gandr:example {"ref":"DocGooseBasicsOutput"} -->
 ```text
 answer=42 count=1
@@ -80,8 +79,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-#### Scope output
-
+**Output**
 <!-- gandr:example {"ref":"DocGooseInlineOutput"} -->
 ```text
 ["page-0", "page-1", "page-2"]
@@ -109,8 +107,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-#### Reference output
-
+**Output**
 <!-- gandr:example {"ref":"DocGooseReferencesOutput"} -->
 ```text
 11
@@ -141,9 +138,7 @@ fn Counter() {
                     <strong>{doubled}</strong>
                 </span>
             </div>
-            <button
-                onClick={() => count++}
-            >+1</button>
+            <button onClick={() => count++}>+1</button>
             <button
                 disabled={count == 0}
                 onClick={() => count = 0}
@@ -195,23 +190,8 @@ Bounded async components support [Loading](concepts/loading.md), [Errored](conce
 
 [GSX components ↗](../../examples/reactivity/Counter.gsx) · [Typed tasks ↗](../../packages/runtime/tasks/job_model.goose) · [Event streams ↗](../../packages/runtime/streams/demo.goose) · [Progressive output ↗](../../packages/runtime/output/demo.goose)
 
-## Build the site locally.
+## Contributing
 
-The pinned development setup targets Linux x64. Install a C toolchain, Python 3, pkg-config and libuv development files. Run these commands from the project root:
-
-```text
-bash scripts/install-toolchain.sh
-make build
-make run
-```
-
-Open `http://127.0.0.1:5575/`. The landing page and this notebook are discovered from separate `website/routes/` files and share [components.gsx](../../website/components.gsx).
-
-For the complete regression suite, also build the original experiments and install the browser test dependencies:
-
-```text
-make build
-npm ci
-npx playwright install chromium firefox
-npm test
-```
+To work on Gandr itself or its documentation website, see
+[Building Gandr and the website](../contributing/development.md). Application
+developers can continue with [Quick start](quick-start.md).

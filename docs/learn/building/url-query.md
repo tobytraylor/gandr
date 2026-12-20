@@ -14,8 +14,8 @@ It is not yet a browser history adapter or a two-way signal binding.
 
 ## Read and update typed values
 
-The source-backed example below is a complete Goose program. It reads an
-integer and UTF-8 value, updates those owned keys, and leaves the unrelated
+This program reads an integer `page` and UTF-8 `filter`, updates those owned
+keys, and leaves the unrelated
 `view` parameter in place.
 
 <!-- gandr:example {"ref":"DocRouterQuery"} -->
@@ -39,9 +39,10 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-The output is produced by running that same source, rather than a handwritten
-copy in the documentation.
+The serialized query contains the updated page and filter, with the unrelated
+view preserved:
 
+**Output**
 <!-- gandr:example {"ref":"DocRouterQueryOutput"} -->
 ```text
 page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&view=grid

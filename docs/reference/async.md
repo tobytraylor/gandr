@@ -11,6 +11,28 @@ Dependency-driven calls with explicit sequencing barriers.
 ## Functions and values
 Defined async functions accept zero to four integer, boolean or bounded UTF-8 string arguments and return an eventual integer, boolean, bounded UTF-8 string or flat shared record. Pure helpers accept supported scalar/bounded-text parameters and return one scalar expression. External capability adapters remain one integer to one integer. Local flat-record argument forwarding is shown separately; it is not a general transport codec.
 
+## Backend capability declarations
+
+An `async fn` has a body that Gandr lowers into resumable task steps. It does not
+automatically run on the server: shared async code has native and browser
+implementations. A `server async fn` explicitly keeps its body on the server;
+browser calls use a generated typed endpoint.
+
+An `extern async fn` has no GSX body. It declares an operation supplied by the
+capability adapter, which creates a task request and receives completion from
+the host. For example, the private `lookupNumber` declaration in the
+[server input](../../examples/server_functions/Server.gsx) is implemented through
+the native request adapter in `capabilities.goose`.
+It is not itself a public server endpoint.
+
+The `async` modifier allows work to suspend; it does not promise a new thread.
+The host capability determines whether the operation uses nonblocking I/O or
+native worker execution.
+
+The synchronous `extern fn` form in an action server input calls an immediate
+native implementation instead. Use the [server action declaration guide](actions.md#choose-the-declaration)
+to distinguish explicit writes from rerunnable server reads and private capabilities.
+
 ## Fixed async inputs
 
 An async signal may call a defined function with literal or stable arguments:

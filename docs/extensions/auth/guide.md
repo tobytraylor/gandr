@@ -21,9 +21,9 @@ It does not embed Better Auth, React or a TypeScript auth runtime.
 
 Run `python3 extensions/auth/build.py` to execute the native example, or
 `python3 extensions/auth/check.py` for focused lifecycle/type checks and the
-separate public-model native/Wasm proof. The [example explorer](../../../extensions/auth/examples/Sessions.goose)
-shows the actual program, public model and server module in source tabs,
-followed by terminal output verified during the documentation build.
+separate public-model native/Wasm proof. The [session example](../../../extensions/auth/examples/Sessions.goose)
+creates a session for a verified identity, looks up its public data, then signs
+out. The output shows the transition from signed in to signed out.
 
 ## Verify local email/password credentials
 

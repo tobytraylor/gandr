@@ -18,11 +18,15 @@ try{
  await page.getByRole('link',{name:'Test next article',exact:true}).click();
  await page.waitForFunction(()=>location.pathname==='/learn/concepts/reactivity'&&document.querySelector('h1')?.textContent.includes('Reactivity'));
  assert(await page.evaluate(()=>window.sidebarIdentity===document.querySelector('.docs-sidebar')),'sidebar node retained');
- assert.equal(await page.evaluate(()=>sidebarIdentity.scrollTop),await page.evaluate(()=>sidebarPosition));
+ await page.waitForFunction(()=>{
+ const panel=document.querySelector('.docs-sidebar'),active=panel.querySelector('[aria-current="page"]');
+ const bounds=panel.getBoundingClientRect(),item=active.getBoundingClientRect();
+ return item.top>=bounds.top&&item.bottom<=bounds.bottom;
+ });
  assert(await page.locator('#docs-outline a').count()>0);assert((await page.locator('.nav-source').getAttribute('href')).includes('/learn/concepts/reactivity'));
  await page.waitForFunction(()=>globalThis.gooseSolid?.accepted===true);
  const player=page.locator('.docs-example-player').first();await player.getByRole('button',{name:'Preview',exact:true}).click();assert(await player.locator('iframe').isVisible());
- checks.push({engine:name,check:'Retained sidebar/scroll, native article, Source, outline and resumed Code/Preview'});
+ checks.push({engine:name,check:'Retained sidebar, visible selected entry, native article, Source, outline and resumed Code/Preview'});
  await page.goBack();await page.waitForFunction(()=>location.pathname==='/learn/routing'&&document.querySelector('h1')?.textContent.includes('Files'));
  assert(await page.evaluate(()=>window.sidebarIdentity===document.querySelector('.docs-sidebar')));
  await page.goForward();await page.waitForFunction(()=>location.pathname==='/learn/concepts/reactivity'&&document.querySelector('h1')?.textContent.includes('Reactivity'));

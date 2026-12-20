@@ -119,6 +119,44 @@ fn primary_nav(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
     }
     out.append(html[cursor..]);
 }
+// The sidebar is the single source of reading order and destination titles.
+fn article_navigation(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
+    let current = if path.len > 1 && path[path.len - 1] == '/' { path[..path.len - 1] } else { path };
+    let reference = current == "/reference" || starts_with(current, "/reference/");
+    if !reference && !(current == "/learn" || starts_with(current, "/learn/")) { out.append(html); return; }
+    let nav = element(html, "nav", "class", if reference { "docs-reference-links" } else { "docs-learn-links" });
+    let article = element(html, "article", "class", "docs-content");
+    if nav < 0 || article < 0 { out.append(html); return; }
+    let nav_end = find(html[nav..], "</nav>"); let article_end = find(html[article..], "</article>");
+    if nav_end < 0 || article_end < 0 { out.append(html); return; }
+    var arena: u8[>..] = []; var paths: Text[>..] = []; var labels: Text[>..] = [];
+    var i = nav; var selected: i64 = -1;
+    while i < nav + nav_end {
+        if !starts_with(html[i..], "<a ") { i++; continue; }
+        let length = find(html[i..], ">"); if length < 0 { break; }
+        let close = i + length; let finish = find(html[close + 1..nav + nav_end], "</a>"); if finish < 0 { break; }
+        var href: u8[>..] = []; attribute(html[i..close], "href", href);
+        let in_section = if reference { href == "/reference" || starts_with(href, "/reference/") } else { href == "/learn" || starts_with(href, "/learn/") };
+        if in_section && find(href, "#") < 0 && !used(arena, paths, href) {
+            var label: u8[>..] = []; plain(label, html[close + 1..close + 1 + finish]);
+            if href == current { selected = paths.len; }
+            paths.push(store(arena, href)); labels.push(store(arena, label));
+        }
+        i = close + 1 + finish + 4;
+    }
+    if selected < 0 || paths.len < 2 { out.append(html); return; }
+    let insert = article + article_end; out.append(html[..insert]);
+    out.append("<nav class=\"docs-pagination\" aria-label=\"Article navigation\">");
+    if selected > 0 {
+        format(out, "<a class=\"docs-previous\" rel=\"prev\" href=\"", view(arena, paths[selected - 1]), "\"><span>← Previous</span><strong>", view(arena, labels[selected - 1]), "</strong></a>");
+    }
+    if selected + 1 < paths.len {
+        format(out, "<a class=\"docs-next\" rel=\"next\" href=\"", view(arena, paths[selected + 1]), "\"><span>Next →</span><strong>", view(arena, labels[selected + 1]), "</strong></a>");
+    }
+    out.append("</nav>"); out.append(html[insert..]);
+}
 fn decorate(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
-    var selected: u8[>..] = []; primary_nav(selected, html, path); decorate_body(out, selected, path);
+    var selected:  u8[>..] = []; primary_nav(selected, html, path);
+    var decorated: u8[>..] = []; decorate_body(decorated, selected, path);
+    article_navigation(out, decorated, path);
 }

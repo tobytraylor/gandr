@@ -41,7 +41,7 @@ for (const [engine, type] of [['chromium', chromium], ['firefox', firefox]]) {
         checks.push({engine, check: 'six current optional extension cards and consistent main navigation'});
         await page.goto(origin + '/learn');
         for (const selector of ['.docs-learn-links', '.docs-reference-links']) {
-            const section = page.locator('.docs-sidebar ' + selector + ' .docs-nav-group').filter({has: page.locator('h3').filter({hasText: /^First-party extensions$/})});
+            const section = page.locator('.docs-sidebar ' + selector + ' .docs-nav-group').filter({has: page.locator('summary').filter({hasText: /^First-party extensions$/})});
             assert.equal(await section.count(), 1);
             for (const slug of ['auth/guide', 'database', 'i18n/guide', 'ui/guide', 'search/guide', 'prompts/guide']) assert.equal(await section.locator(`a[href="/extensions/${slug}"]`).count(), 1);
         }

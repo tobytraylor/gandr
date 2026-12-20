@@ -9,7 +9,9 @@ fn Page() {
             <SiteNav />
             <main id="content" class="container benchmark-page">
                 <article class="docs-content">
-                    <p class="eyebrow"><a href="/roadmap">ROADMAP</a> / UI PACKAGE</p>
+                    <p class="eyebrow"><a
+                            href="/roadmap"
+                        >ROADMAP</a> / UI PACKAGE</p>
                     <h1>Gandr UI</h1>
                     <p
                         class="docs-lead"
@@ -28,7 +30,9 @@ fn Page() {
                         <p>Ordinary CSS, semantic classes, shared theme tokens and selected Lucide SVGs follow Gandr's styling direction. shadcn/ui, Radix and Base UI remain behavior and authoring references, not dependencies.</p>
                     </section>
                     <p>
-                        <a href="/roadmap">Return to the release roadmap →</a>
+                        <a
+                            href="/roadmap"
+                        >Return to the release roadmap →</a>
                     </p>
                 </article>
             </main>

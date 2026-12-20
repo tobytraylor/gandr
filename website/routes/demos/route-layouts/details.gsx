@@ -4,7 +4,9 @@ fn Layout(children: Children) {
         <section>
             <h2>Nested layout</h2>
             <p>Nested count: {count}</p>
-            <button onClick={() => count++}>Increment nested layout</button>
+            <button
+                onClick={() => count++}
+            >Increment nested layout</button>
             {children}
         </section>
     );

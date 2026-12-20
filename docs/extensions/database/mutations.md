@@ -64,6 +64,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocDatabaseMutationsOutput"} -->
 ```text
 async mutation proof passed

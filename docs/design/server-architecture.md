@@ -154,3 +154,11 @@ for a live dispatched request that is not replying (1–60000 ms). Original
 `r_get` and other routes retain the configured reactor deadline (1500 ms in
 the development server). These prototype controls do not imply production
 HTTP configuration or streaming support.
+
+
+December 19 website graphics integration adds a separate **2 MiB JavaScript
+response** cap for correctly typed browser modules, alongside the existing
+1 MiB Wasm/image/HTML caps and 256 KiB ordinary response cap. It does not raise
+request/RPC/body or the 16 MiB aggregate output bound. The graphics HTTP proof
+checks exact bytes and JavaScript MIME for Three.js core (1,403,455 bytes);
+see [website animation evidence](website-animations.md#local-implementation-and-evidence).

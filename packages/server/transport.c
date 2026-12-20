@@ -23,6 +23,7 @@
 #define BODY_LIMIT 262144
 #define WASM_ASSET_LIMIT (1024 * 1024)
 #define HTML_DOCUMENT_LIMIT (1024 * 1024)
+#define SCRIPT_ASSET_LIMIT (2 * 1024 * 1024)
 #define OP_LIMIT 8192
 // Async components can fan out several requests plus their deadline timer.
 #define OPS_PER_CONNECTION 32
@@ -267,7 +268,7 @@ bool r_stream_abort(int64_t id) {
     close_conn(c); return true;
 }
 static size_t response_limit(int mime) {
-    return (mime == 3 || mime == 7) ? WASM_ASSET_LIMIT : mime == 1 ? HTML_DOCUMENT_LIMIT : BODY_LIMIT;
+    return (mime == 3 || mime == 7) ? WASM_ASSET_LIMIT : mime == 1 ? HTML_DOCUMENT_LIMIT : mime == 2 ? SCRIPT_ASSET_LIMIT : BODY_LIMIT;
 }
 static int valid_cookie(const char *cookie) {
     if (!cookie || strncmp(cookie, "gandr_session=", 14)) return 0;

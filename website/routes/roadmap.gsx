@@ -7,11 +7,19 @@ fn Page() {
                 content="Pending Gandr features grouped by release phase, with backlog IDs and short descriptions."
             />
             <SiteNav />
-            <main id="content" class="container release-page roadmap-page">
+            <main
+                id="content"
+                class="container release-page roadmap-page"
+            >
                 <h1>Roadmap</h1>
-                <nav class="release-jumps" aria-label="Release phases">
+                <nav
+                    class="release-jumps"
+                    aria-label="Release phases"
+                >
                     <a href="#core">0.1 Core Language</a>
-                    <a href="#framework">0.2 Framework and Workflow</a>
+                    <a
+                        href="#framework"
+                    >0.2 Framework and Workflow</a>
                     <a href="#extensions">0.3 Extensions</a>
                     <a href="#performance">0.4 Benchmarks</a>
                     <a href="#one">1.0 Stabilizing</a>

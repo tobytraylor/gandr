@@ -23,8 +23,12 @@ fn Page() {
                 <p><a
                         href="/optimizations"
                     >Implemented optimization evidence →</a> ·
-                    <a href="/benchmarks">Benchmark measurements →</a> ·
-                    <a href="/roadmap">Return to the release roadmap →</a>
+                    <a
+                        href="/benchmarks"
+                    >Benchmark measurements →</a> ·
+                    <a
+                        href="/roadmap"
+                    >Return to the release roadmap →</a>
                 </p>
             </main>
             <SiteFooter />

@@ -8,14 +8,20 @@ fn Page() {
             />
             <SiteNav />
             <main id="content" class="container benchmark-page">
-                <p class="eyebrow">IMPLEMENTATION / EVIDENCE / NEXT STEPS</p>
+                <p
+                    class="eyebrow"
+                >IMPLEMENTATION / EVIDENCE / NEXT STEPS</p>
                 <h1>Optimization roadmap</h1>
                 <p
                     class="docs-lead"
                 >Make ordinary applications faster while preserving concise Goose code,
                     keyed identity and coherent publication.</p>
-                <p><a href="/benchmarks">Benchmark measurements →</a> ·
-                    <a href="/learn/leptos">Gandr and Leptos tradeoffs →</a>
+                <p><a
+                        href="/benchmarks"
+                    >Benchmark measurements →</a> ·
+                    <a
+                        href="/learn/leptos"
+                    >Gandr and Leptos tradeoffs →</a>
                 </p>
                 <section id="implemented" class="benchmark-method">
                     <h2>Implemented</h2>
@@ -26,9 +32,13 @@ fn Page() {
                         3.2 to 1.7 ms; swap total time remained slightly higher.</p>
                     <p>Structural benefits do not establish separate timing wins for every mechanism.
                         Read the
-                        <a href="/benchmarks">immutable runs and methodology</a> alongside
+                        <a
+                            href="/benchmarks"
+                        >immutable runs and methodology</a> alongside
                         the
-                        <a href="/benchmarks">complete comparison matrix</a>.</p>
+                        <a
+                            href="/benchmarks"
+                        >complete comparison matrix</a>.</p>
                 </section>
                 <section id="current" class="benchmark-method">
                     <h2>Latest measured change</h2>

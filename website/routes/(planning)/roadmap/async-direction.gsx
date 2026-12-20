@@ -9,7 +9,9 @@ fn Page() {
             <SiteNav />
             <main id="content" class="container benchmark-page">
                 <article class="docs-content">
-                    <p class="eyebrow"><a href="/roadmap">ROADMAP</a> / DESIGN SKETCH</p>
+                    <p class="eyebrow"><a
+                            href="/roadmap"
+                        >ROADMAP</a> / DESIGN SKETCH</p>
                     <h1>Async language direction</h1>
                     <p
                         class="docs-lead"
@@ -18,9 +20,12 @@ fn Page() {
                         <DocAsyncSource />
                     </pre>
                     <p>This unrestricted authoring sketch is exploratory. Bounded concurrent requests and generated continuations already work in the documented compiler profiles. The implemented async profiles and their limits are listed
-                        in the <a href="/features">feature overview</a>.</p>
+                        in the
+                        <a href="/features">feature overview</a>.</p>
                     <p>
-                        <a href="/roadmap">Return to the release roadmap →</a>
+                        <a
+                            href="/roadmap"
+                        >Return to the release roadmap →</a>
                     </p>
                 </article>
             </main>

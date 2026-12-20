@@ -43,18 +43,26 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
 
             // Switch to List so full relative paths are unambiguous, then
             // verify every selected panel is the exact authored source.
-            await explorer.getByRole('button', {name: 'List', exact: true}).click();
+            if (item.defaultView === 'tree') {
+                await explorer.getByRole('button', {name: 'List', exact: true}).click();
+            } else {
+                assert.equal(await explorer.locator('.example-file-view').count(), 0);
+                assert.equal(await explorer.getByRole('button', {name: 'List', exact: true}).count(), 0);
+                assert.equal(await explorer.getByRole('button', {name: 'Tree', exact: true}).count(), 0);
+            }
             for (const [index, file] of item.files.entries()) {
                 await explorer.getByRole('button', {name: file, exact: true}).click();
                 assert.equal(await player.locator(`#example-file-panel-${index} pre code`).textContent(),
                     readFileSync(path.join(item.project, file), 'utf8'), `${name}: ${item.url}/${file}`);
             }
-            await explorer.getByRole('button', {name: 'Tree', exact: true}).click();
-            assert(await explorer.locator('.example-file-tree').isVisible());
-            await explorer.getByRole('button', {name: 'List', exact: true}).click();
-            assert(await explorer.locator('.example-file-list').isVisible());
+            if (item.defaultView === 'tree') {
+                await explorer.getByRole('button', {name: 'Tree', exact: true}).click();
+                assert(await explorer.locator('.example-file-tree').isVisible());
+                await explorer.getByRole('button', {name: 'List', exact: true}).click();
+                assert(await explorer.locator('.example-file-list').isVisible());
+            }
             await page.close();
-            checks.push({engine: name, url: item.url, defaultView: item.defaultView, controlsSwitch: true, exactSource: true});
+            checks.push({engine: name, url: item.url, defaultView: item.defaultView, controlsSwitch: item.defaultView === 'tree', exactSource: true});
         }
     } finally {
         await browser.close();

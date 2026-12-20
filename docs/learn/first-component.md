@@ -6,9 +6,9 @@ eyebrow: "GETTING STARTED"
 
 # Your first component
 
-A signal holds the counter value. Clicking the button stages an ordinary write;
-the framework publishes it and updates the text. This complete example is
-written here in Markdown. The website builds its preview from these same bytes.
+A signal holds the counter value. Clicking the button stages an increment;
+Gandr publishes the write at the event boundary and updates the button text.
+You do not need to update the DOM yourself.
 
 <!-- gandr:example {"id":"first-counter","mode":"compile","preview":true} -->
 ```gsx
@@ -22,10 +22,6 @@ fn App() {
 }
 ```
 <!-- /gandr:example -->
-
-An HTML comment marks the complete example for the website build. GitHub still
-shows a normal code block. Smaller explanatory fragments can remain ordinary
-fences; they do not need a browser preview.
 
 Continue with [signals](concepts/reactivity.md) and
 [components](concepts/components.md).

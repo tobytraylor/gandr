@@ -9,17 +9,21 @@ fn Page() {
             <SiteNav />
             <main id="content">
                 <Hero />
+                <LiveExample />
                 <FoundationStrip />
                 <WhyGandr />
+                <ExploreSite />
                 <Language />
                 <Architecture />
                 <AgentSection />
-                <Progress />
                 <Influences />
                 <GetStarted />
             </main>
             <SiteFooter />
-            <p class="boot-status" id="solid-boot">Server rendered</p>
+            <p
+                class="boot-status"
+                id="solid-boot"
+            >Server rendered</p>
         </div>
     );
 }

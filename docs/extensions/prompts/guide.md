@@ -52,6 +52,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
+**Output**
 <!-- gandr:example {"ref":"DocPromptsBasicOutput"} -->
 ```text
 Name: Ada

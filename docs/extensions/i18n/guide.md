@@ -24,9 +24,9 @@ the example. Run `python3 extensions/i18n/check.py` for native/Wasm output and
 representative compiler/catalog checks. This is a workspace package proof;
 general application dependency configuration is outside this profile.
 
-The [actual example](../../../extensions/i18n/examples/Messages.goose) shows its Goose source, declaration and
-translation files in source tabs, followed by verified terminal output. That
-source is compiled and executed during the website documentation build.
+The [message example](../../../extensions/i18n/examples/Messages.goose) calls generated functions with an
+explicit locale. Compare the English and Spanish catalogs with the typed calls
+and their printed results.
 
 The [GSX integration demo](../../../examples/i18n_gsx/Component.gsx) keeps the same generated module at the
 component boundary: `App` owns a typed locale and count signal, while
@@ -133,8 +133,7 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-### Output
-
+**Output**
 <!-- gandr:example {"ref":"DocI18nVariantsOutput"} -->
 ```text
 No messages

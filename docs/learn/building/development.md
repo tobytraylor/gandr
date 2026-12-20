@@ -4,19 +4,19 @@ description: "Create and build an external Gandr starter with the Goose develope
 eyebrow: "BUILDING APPS"
 ---
 
-# A project outside the checkout.
+# Application development
 
 Create a small project, check its source, and run native rendering with browser Wasm resumption.
 
 ## Create and check a project
 
-Use `gandr` from the developer-preview bundle described in [quick start](../quick-start.md). Contributors may instead use `scripts/gandr` from the checkout. The commands below use the checkout launcher:
+Use the installed `gandr` command described in [Quick start](../quick-start.md):
 
 ```sh
-scripts/gandr new /tmp/hello-gandr
-scripts/gandr check /tmp/hello-gandr
-scripts/gandr build /tmp/hello-gandr
-scripts/gandr dev /tmp/hello-gandr
+gandr new /tmp/hello-gandr
+gandr check /tmp/hello-gandr
+gandr build /tmp/hello-gandr
+gandr dev /tmp/hello-gandr
 ```
 
 Open the alternate development port, `http://localhost:5590/`. Stop this process before starting another app on that port. `doctor` checks local toolchain prerequisites; `check` also checks the actual GSX and generated Goose source.
@@ -25,7 +25,7 @@ The starter copies the [actual minimal component](../../../examples/reactivity/M
 
 ## Native rendering and browser state
 
-The native Goose host renders the initial page and state image. Browser Wasm resumes that image and handles signal updates through the generic browser bridge. The Goose-written executor owns the consumer build and stage cache. Python bootstraps tools in a contributor checkout; Node is optional browser-test tooling. Neither supplies the application server runtime.
+The native Goose host renders the initial page and state image. Browser Wasm resumes that image and handles signal updates through the generic browser bridge. The Goose-written executor owns the application build and stage cache. Application development does not need Python or Node.
 
 This starter is a bounded synchronous profile. It does not establish general application imports, dynamic routing, async UI boundaries, database support or production deployment.
 
@@ -48,7 +48,7 @@ GSX and Goose files. Editing an imported file invalidates its dependent stages;
 an unrelated unimported source can reuse them. Missing or stale dependency
 metadata falls back to the complete source tree until a fresh build succeeds.
 Package directory membership and toolchain inputs remain conservatively tracked. See [shared GSX modules](modules.md)
-for source reuse and the website's transitive page-dependency cache. This is not
+for source reuse and dependency tracking. This is not
 incremental compilation of individual C functions. An invalid check fails before
 replacing the running app's output.
 
@@ -113,7 +113,7 @@ The experimental state-preserving path is opt-in for a developer preview. Set
 the internal state flag when launching the dev host:
 
 ```sh
-GANDR_DEV_STATE=1 scripts/gandr dev /tmp/hello-gandr
+GANDR_DEV_STATE=1 gandr dev /tmp/hello-gandr
 ```
 
 The Goose coordinator watches the entry, project source tree and known imported
@@ -136,19 +136,6 @@ automatic rebuild path requires the opt-in flag above.
 The [development rebuild example](../../../examples/development-reload/src/App.gsx) shows the
 actual component and imported helper used to check successful edits, failed
 builds and repairs. CSS refresh stays independent and does not restart the backend.
-
-## Safe tool bootstrap builds
-
-The nine framework tool launchers share a content-checked native bootstrap.
-Unchanged source, toolchain, command and output bytes reuse the existing tool;
-backdated file edits still invalidate it. A per-output lock prevents competing
-builds. Failed compilation, observed input changes or cancellation preserve the
-previous executable, and interruption retires the compiler's owned processes.
-
-This protects tool bootstrap publication. It does not provide a general import
-graph, file watching, hot replacement or a transaction over every application
-build output. Executable and cache metadata are separate atomic replacements.
-See [incremental builds](../../design/release-plan.md) for the remaining incremental-build work.
 
 ## Editor support
 
@@ -436,8 +423,7 @@ routes, streaming SSR and route-specific stylesheet composition.
 
 ## Export a static website
 
-For the filesystem-site profile, run [`gandr export PROJECT`](../../reference/compiler.md#build-and-check) (or
-`scripts/gandr export PROJECT` in a contributor checkout). It builds the current
+For the filesystem-site profile, run [`gandr export PROJECT`](../../reference/compiler.md#build-and-check). It builds the current
 routes and writes `PROJECT/build/gandr/static` for a plain static host.
 Each URL becomes an `index.html` file at its matching path. Interactive pages
 include their native-rendered state and matching Wasm; static pages omit the

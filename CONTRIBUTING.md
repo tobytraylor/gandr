@@ -1,7 +1,7 @@
 # Contributing to Gandr
 
-Gandr is an experimental framework. Working features and partial profiles share
-this source repository; the first Git publication is not a versioned release.
+Gandr is a beta framework. Working features and partial profiles share
+this source repository; SDK release notes describe the supported scope.
 See the [release plan](docs/design/release-plan.md) and
 [capability limits](README.md) before expanding an implementation.
 
@@ -84,3 +84,11 @@ Historical evidence is immutable. Keep new proof output in `build/` unless an
 explicit publication/import is requested. Benchmark execution lives in separate
 upstream repositories under the sibling `gandr-benchmarks/` workspace, not in
 this source repository. See [evidence retention](docs/design/evidence-retention.md).
+## Release notes
+
+Keep user-facing changes in the root [CHANGELOG.md](CHANGELOG.md) under
+Unreleased. Before publishing an SDK, move those changes into a dated version
+entry and use that exact entry for the GitHub release description. Store SDK
+archives and checksums as GitHub release assets rather than in Git history.
+See [SDK distribution](docs/design/tool-distribution.md) for the versioned assets
+and beta installer channel.

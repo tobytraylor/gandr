@@ -5,6 +5,8 @@ fn Page() {
         <h2>Index page</h2>
         <p>Page count: {count}</p>
         <button onClick={() => count++}>Increment page</button>
-        <a href="/source/page/demos/route-layouts">View route sources</a>
+        <a
+            href="/source/page/demos/route-layouts"
+        >View route sources</a>
     </>;
 }

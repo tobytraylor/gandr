@@ -1,0 +1,67 @@
+/* Applied only inside the website's embedded demo documents. */
+html {
+  min-height: 100%;
+  scrollbar-gutter: auto;
+}
+body {
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px !important;
+}
+body > main, body > .container, #solid-view > main {
+  flex: none;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+}
+body > #solid-view {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+html.gandr-teaching-preview {
+  background: var(--paper, #090c10);
+  color-scheme: dark;
+}
+.gandr-teaching-preview body {
+  background: var(--paper, #090c10);
+  color: var(--ink, #f0f3f8);
+}
+.gandr-teaching-preview body > header { color: var(--muted); }
+.gandr-teaching-preview section:not([class]) {
+  background: var(--surface-1);
+  border-color: var(--line);
+}
+.gandr-teaching-preview :is(button,input,textarea,select) {
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  padding: 8px 12px;
+}
+.gandr-teaching-preview button:hover { border-color: var(--accent); }
+.gandr-teaching-preview input:is([type="checkbox"],[type="radio"]) {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.gandr-teaching-preview .live-preview > div { flex-wrap: wrap; }
+.gandr-teaching-preview .live-preview > div > div {
+  flex: none;
+  white-space: nowrap;
+}
+body > main > .live-preview {
+  margin: 0;
+}

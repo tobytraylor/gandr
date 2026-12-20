@@ -28,7 +28,7 @@
       "id": "doc-derived-example",
       "file": "website/snippets/Derived.gsx",
       "mode": "compile",
-      "prefix": "fn App() {\n    signal price = 10;\n    signal quantity = 2;\n",
+      "prefix": "fn App() {\n",
       "suffix": "\n    return (<p>{total}</p>);\n}\n",
       "component": "DocDerivedSource"
     },
@@ -39,6 +39,14 @@
       "prefix": "fn App() {\n    signal count = 0;\n    signal doubled = count * 2;\n",
       "suffix": "\n    return (<p>{doubled}</p>);\n}\n",
       "component": "DocEffectSource"
+    },
+    {
+      "id": "doc-async-memo-effect",
+      "file": "website/snippets/AsyncMemoEffect.gsx",
+      "mode": "compile",
+      "prefix": "fn App() {\n    signal first = 70;\n    signal second = 110;\n",
+      "suffix": "\n    return <p>{total}</p>;\n}\n",
+      "component": "DocAsyncMemoEffectSource"
     },
     {
       "id": "doc-store-update",

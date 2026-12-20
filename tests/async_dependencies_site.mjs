@@ -26,7 +26,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox]]) {
         const example = await page.goto(origin + '/learn/examples/async-dependencies');
         assert.equal(example.status(), 200);
         await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
-        await page.getByRole('button', {name: 'List', exact: true}).click();
+        assert.equal(await page.locator('.example-file-view').count(), 0);
         for (const [index, file] of sourceFiles.entries()) {
             const button = page.locator('.example-project-files').getByRole('button', {name: file, exact: true});
             await button.click();

@@ -129,7 +129,15 @@ def main() -> None:
             "website/site.css",
             "build/site-nav/navbar.html",
             "website/public/logo.png",
+            "website/public/github.svg",
+            "website/public/docs-sidebar.js",
+            "website/public/word-reveal.js",
+            "website/public/OCTICONS-LICENSE",
             "website/public/document-clock.js",
+            "website/public/preview-layout.js",
+            "website/public/preview-layout.css",
+            "website/public/landing-brand.js",
+            "website/public/site-graphics.js",
             "website/routes/demos/async-execution.css",
             "examples/async/reveal.css",
             "website/routes/index.gsx",
@@ -154,6 +162,7 @@ def main() -> None:
         # generated Wasm and browser assets as one coherent set.
         copy_tree(ROOT, stage, "build/public")
         copy_tree(ROOT, stage, "packages/browser")
+        copy_tree(ROOT, stage, "website/public/graphics")
         copy_tree(ROOT, stage, "examples/interop/public")
 
         # Completed work stays in the repository Markdown history; it is not

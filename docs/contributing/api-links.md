@@ -10,6 +10,11 @@ Documentation prose links implemented Gandr APIs to their canonical Reference
 sections. The links remain ordinary relative Markdown links so the repository
 articles stand alone; the website styles those links as compact reference pills.
 
+Use inline code for lookup terms such as language keywords, GSX element names,
+API names and commands. Linked inline-code terms receive the boxed treatment
+regardless of the destination; ordinary prose links retain their normal link
+appearance. Unlinked inline-code terms also keep their standard code box.
+
 The registry is explicit and covers the implemented public Reference surface.
 It is intentionally a registry rather than a blind text linkifier: ordinary
 English words are not matched, and a name inside a code fence is not a prose

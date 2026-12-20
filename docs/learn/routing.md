@@ -1,12 +1,18 @@
 ---
-title: "File routing / Gandr"
+title: "Filesystem Routing / Gandr"
 description: "Lay out a Gandr application with descriptive route files, named indexes and nested GSX layouts."
 eyebrow: "LEARN / BUILDING APPS"
 ---
 
-# Files become pages.
+# Filesystem Routing
 
 Put pages in routes/ at the application root. The build discovers their URLs and generates the native route table.
+
+Gandr’s filesystem routing follows in the footsteps of
+[SolidJS](https://docs.solidjs.com/routing/overview/) and
+[SolidStart’s file-routing conventions](https://v1.solidjs.com/solid-start/v2/building-your-application/routing).
+Their descriptive route files and matching layout folders helped shape Gandr’s
+conventions. This guide covers the subset currently implemented in Gandr.
 
 ## The application root
 
@@ -125,20 +131,9 @@ configuration lives in the website application's `config.goose`.
 
 For a consumer project, run [`gandr build PROJECT`](../reference/compiler.md#build-and-check) for native rendering or [`gandr export PROJECT`](../reference/compiler.md#build-and-check) for a static directory with matched browser assets. See [the developer workflow](building/development.md).
 
-From this repository's root, contributors can build the complete documentation server and run it:
-
-```sh
-make build
-make run
-```
-
-To build only the documentation website's discovered pages, contributors can run its entry from the website directory:
-
-```sh
-python3 build.py
-```
-
-The page-only build updates generated files; publishing a changed native route table still requires relinking and restarting the server. Builds verify source/output hashes and reuse unchanged page outputs. Editing Markdown rebuilds that page; editing a layout invalidates its dependent pages. Generated files belong in `build/`, outside the authored `routes/` tree.
+Builds verify source and output hashes and reuse unchanged pages. Editing a
+layout invalidates its dependent pages. Generated files belong in `build/`,
+outside the authored `routes/` tree.
 
 ## Conventions that are not implemented
 

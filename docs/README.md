@@ -5,6 +5,8 @@ readable directly in the repository. Code blocks contain the actual examples;
 HTML-comment annotations let the site add checked Code/Preview or Output views.
 
 - [Introduction](learn/index.md)
+- [Why Gandr](learn/why-gandr.md)
+- [Why Goose](learn/why-goose.md)
 - [Installation and SDK versions](learn/installation.md)
 - [Quick start](learn/quick-start.md)
 - [Goose foundations](learn/goose.md)
@@ -16,6 +18,7 @@ HTML-comment annotations let the site add checked Code/Preview or Output views.
 - [Editor and language server](reference/editor.md)
 - [Static and server rendering](learn/building/rendering.md)
 - [Signals reference](reference/signal.md)
+- [Building Gandr and the website](contributing/development.md)
 - [Writing and checking documentation](contributing/documentation.md)
 
 ## Core platform and first-party extensions

@@ -2,6 +2,10 @@
 
 **An experimental full-stack language designed for LLM coding agents and the people directing them, with native servers and WebAssembly clients.** Gandr is built on Goose; GSX is the current JSX-style component format.
 
+**Beta:** Gandr is under active development. APIs and supported features may change between SDK versions.
+
+See [release notes](CHANGELOG.md) for SDK versions and installation changes.
+
 Our goal is a full-stack language and framework that:
 
 1. **Makes full-stack code simple, concise and reliable for LLMs to author.** Avoid repeated compiler repair cycles to work through Rust lifetime issues; keep language conventions and feedback clear.
@@ -187,7 +191,7 @@ For editor colors, install the local [VS Code Goose/GSX extension](editors/vscod
 
 The project's own [landing and documentation site](website/README.md) is built from discovered [GSX route files](website/routes/index.gsx), with [shared components](website/components.gsx), CSS and a thin Goose asset/document shell. Learn and Reference pages use [Markdown with typed GSX templates](docs/design/markdown-content.md); its live signals/example selector run in page-specific Wasm; the native server renders the page before activation. Static docs need no Wasm. [Routing conventions and limits](docs/design/routing.md) include verified page-build reuse.
 
-The pinned setup targets Linux x64. Contributor builds need Bash, Git, curl and tar for the tool bootstrap, plus a C toolchain, Python 3, `pkg-config`, libuv and SQLite development files. Building this repository’s website also runs embedded-example verification using Node.js; browser/editor checks additionally use npm dependencies and Playwright. The [local tool-bundle proof](docs/design/tool-distribution.md) includes Goose and the Wasm toolchain, and removes Python/Node from the consumer workflow; a Linux one-line installer and per-project SDK selection are verified against the local preview download endpoint. Public release downloads are not yet published. See [installation and versions](docs/learn/installation.md). The installed native server does not run Node. The source, license and release-readiness boundaries are recorded in the [provenance guide](docs/design/source-provenance.md).
+The pinned setup targets Linux x64. Contributor builds need Bash, Git, curl and tar for the tool bootstrap, plus a C toolchain, Python 3, `pkg-config`, libuv and SQLite development files. Building this repository’s website also runs embedded-example verification using Node.js; browser/editor checks additionally use npm dependencies and Playwright. The [SDK bundle](docs/design/tool-distribution.md) includes Goose and the Wasm toolchain, and removes Python/Node from the consumer workflow. Beta SDK archives and the one-line installer are hosted on [GitHub Releases](https://github.com/tobytraylor/gandr/releases); private-beta access currently requires an authenticated GitHub CLI. SDK updates preserve per-project version pins. See [installation and versions](docs/learn/installation.md). The installed native server does not run Node. The source, license and release-readiness boundaries are recorded in the [provenance guide](docs/design/source-provenance.md).
 
 Local listeners use **5575–5599**, configured in [config/ports.json](config/ports.json) and registered in the shared local inventory: landing/reactor **5575**, original prototype **5576**, and fixed test ports inside the block. See [port allocation](docs/design/ports.md) for the mapping and launch instructions.
 

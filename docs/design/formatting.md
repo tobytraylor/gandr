@@ -17,6 +17,26 @@ The [source-backed formatting example](../../website/routes/docs/examples/format
 
 The approach follows upstream Goose's token-preserving formatter, implemented here in Goose with GSX-specific structure. It uses four-space indentation by default, conservative token spacing, aligned nesting, element-only child lines and long/multiline attribute lists. Most authored code line breaks remain; nested markup gets its own readable lines. Multiline mixed-content closing tags align with the opening tag when that preserves compiler-normalized text. Tight inline content stays inline. The formatter does not add significant spaces between adjacent words/elements or reflow prose. Quoted attributes, string escapes, raw multiline strings and comment contents remain data. Line endings outside literal contents follow the input's LF/CRLF style.
 
+A single attribute stays on the opening-tag line, even when child prose exceeds
+the preferred width or the attribute was previously on its own line. A structured
+attribute value can still contain indented code or markup. Child width no longer
+forces an otherwise short opening tag into multiple lines. Existing multiline
+text is indented one level inside its parent, and closing-tag alignment considers
+line breaks in the opening tag as well as its children. Significant trailing
+inline text remains attached when moving the closing tag would add a text space.
+
+December 19 reuse review: consulted Awesome Goose and Goose Index for formatting
+alternatives. Adapt the existing Goose-written GSX formatter and its shared
+community UTF-8 dependency; native Goose formatting remains upstream. No new
+dependency or parser is needed for these layout rules.
+
+The follow-up passes 33 checks normally and under ASan/UBSan, including
+idempotence across 333 authored GSX files and seven compiler-output equivalence
+profiles. Dependency hashes are checked against the actual before/after source
+bytes before comparing manifests. Editor highlighting, formatting-adapter and
+LSP-client checks also pass. Current evidence is under `build/formatter-review`;
+immutable historical results are unchanged.
+
 `--print-width 40..240` sets a preferred line width (default 80). Layout counts indentation, tabs at the chosen indentation width and Unicode codepoints. Long opening tags/attributes, argument lists, statement blocks and binary continuations wrap at token-safe breaks; mixed-content child tags may wrap at existing whitespace boundaries. This is a target rather than a hard cap: literals, comments, prose and indivisible tokens remain intact even when longer. Source tabs always show the real formatted file, rather than a separately wrapped code copy. In VS Code, `gsx.format.printWidth` supplies the same setting.
 
 Before returning or writing a result, the tool reparses its layout and compares a structural signature: the same tokens, comments, literal bytes, tag/attribute structure and template text normalized by the compiler's existing text rule. Whitespace-only template nodes are ignored exactly as the compiler ignores them. If canonical code spacing changes tokenization, it retries with conservative spacing. It also checks that formatting its output produces the same output. Failure leaves the file/editor unchanged.

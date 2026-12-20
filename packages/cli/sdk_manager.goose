@@ -26,7 +26,20 @@ fn safe_relative(path: const u8[:]) -> bool { if path.len == 0 || path[0] == '/'
 fn bundle(version: const u8[:]) -> u8[>..] { if !version_ok(version) { fail("invalid SDK version"); } return str(home, "/versions/", version); }
 fn installed(version: const u8[:]) { let root = bundle(version); no_links(root); if !file_exists(str(root, "/gandr")) || text_file(str(root, "/VERSION")) != version { fail(str("SDK is not installed: ", version, "; run gandr sdk install VERSION")); } }
 fn base_url() -> u8[>..] { var url: u8[>..] = []; if !env("GANDR_DIST_URL", url) || url.len == 0 { url.append(text_file(str(home, "/source"))); } while url.len > 0 && url[url.len - 1] == '/' { url.pop(); } if !(starts_with(url, "https://") || starts_with(url, "file:///") || starts_with(url, "http://127.0.0.1:") || starts_with(url, "http://localhost:")) { fail("distribution URL requires HTTPS or an explicit local source"); } for c in url { if c < 32 || c == 127 { fail("invalid distribution URL"); } } return url; }
-fn fetch(url: const u8[:], destination: const u8[:]) { var c: u8[>..] = []; c.append("curl --fail --silent --show-error --location --connect-timeout 15 --max-time 180 --max-filesize 134217728 --proto '=https,http,file' --output "); quoted(c, destination); c.append(" -- "); quoted(c, url); run(c); }
+fn github_base(url: const u8[:]) -> bool { return starts_with(url, "https://github.com/") && ends_with(url, "/releases/download"); }
+fn fetch(url: const u8[:], destination: const u8[:]) {
+    var c: u8[>..] = []; c.append("curl --fail --silent --show-error --location --connect-timeout 15 --max-time 180 --max-filesize 134217728 --proto '=https,http,file' --output "); quoted(c, destination); c.append(" -- "); quoted(c, url);
+    let prefix = "https://github.com/"; let marker = "/releases/download/";
+    let at = if starts_with(url, prefix) { find(url[prefix.len..], marker) } else { -1 };
+    if at < 0 { run(c); return; }
+    c.append(" 2>/dev/null"); if gandr_exec(c, c.len) == 0 { return; }
+    let repo = url[prefix.len..prefix.len + at]; let release = url[prefix.len + at + marker.len..]; let slash = find(release, "/");
+    if slash <= 0 { fail("invalid GitHub release URL"); }
+    let tag = release[..slash]; let asset = release[slash + 1..];
+    if (tag != "beta" && !version_ok(tag)) || (asset != "latest" && asset != "SHA256SUMS" && asset != "gandr-linux-x86_64.tar.gz") { fail("invalid GitHub SDK asset URL"); }
+    c.clear(); c.append("gh release download "); quoted(c, tag); c.append(" --repo "); quoted(c, repo); c.append(" --pattern "); quoted(c, asset); c.append(" --output "); quoted(c, destination); c.append(" --clobber");
+    if gandr_exec(c, c.len) != 0 { fail("GitHub download failed; private repositories require gh auth login and repository access"); }
+}
 fn begin() { ensure(str(home, "/.staging")); var out: u8[8192] = [0; 8192]; let n = gandr_sdk_temp(str(home, "/.staging"), out); if n <= 0 { fail("cannot create SDK transaction"); } transaction.append(out[..n]); }
 fn checksum(value: const u8[:]) -> bool { if value.len != 64 { return false; } for c in value { if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) { return false; } } return true; }
 fn verify(root: const u8[:], version: const u8[:]) {
@@ -40,12 +53,12 @@ fn verify(root: const u8[:], version: const u8[:]) {
 }
 fn install(requested: const u8[:]) -> u8[>..] {
     begin(); let base = base_url(); var version: u8[>..] = []; version.append(requested);
-    if version == "latest" { fetch(str(base, "/latest"), str(transaction, "/latest")); version.clear(); version.append(text_file(str(transaction, "/latest"))); }
+    if version == "latest" { fetch(str(base, if github_base(base) { "/beta/latest" } else { "/latest" }), str(transaction, "/latest")); version.clear(); version.append(text_file(str(transaction, "/latest"))); }
     let target = bundle(version); fetch(str(base, "/", version, "/SHA256SUMS"), str(transaction, "/SHA256SUMS")); let sums = text_file(str(transaction, "/SHA256SUMS"));
     if sums.len != 64 + 2 + 25 || !checksum(sums[..64]) || sums[64..] != "  gandr-linux-x86_64.tar.gz" { fail("invalid archive checksum metadata"); }
     let expected = sums[..64]; ensure(str(home, "/versions")); ensure(str(home, "/receipts"));
     if is_dir(target) { if text_file(str(home, "/receipts/", version)) != expected { fail("installed SDK version has different archive bytes; refusing replacement"); } verify(target, version); cleanup(); return version; }
-    let archive = str(transaction, "/sdk.tar.gz"); fetch(str(base, "/", version, "/gandr-linux-x86_64.tar.gz"), archive); var bytes: u8[>..] = []; if !read_file(archive, bytes) || bytes.len > 134217728 || sha256::hex(bytes) != expected { fail("archive checksum mismatch"); }
+    let archive = str(transaction, "/sdk.tar.gz"); fetch(str(base, "/", version, "/gandr-linux-x86_64.tar.gz"), archive); var bytes: u8[>..] = []; if read_file(archive, 0, 134217729, bytes) < 0 || bytes.len > 134217728 || sha256::hex(bytes) != expected { fail("archive checksum mismatch"); }
     var c: u8[>..] = []; c.append("tar -tzf "); quoted(c, archive); c.append(" > "); quoted(c, str(transaction, "/names")); run(c); let names = small(str(transaction, "/names")); var start: i64 = 0;
     for ch, i in names { if ch == '\n' { let name = names[start..i]; if name != "sdk/" && (!starts_with(name, "sdk/") || !safe_relative(name)) { fail("archive contains an unsafe path"); } start = i + 1; } }
     c.clear(); c.append("tar -tvzf "); quoted(c, archive); c.append(" > "); quoted(c, str(transaction, "/types")); run(c); let types = small(str(transaction, "/types")); var line = true; for ch in types { if line && ch != '-' && ch != 'd' { fail("archive links and special files are not supported"); } line = ch == '\n'; }

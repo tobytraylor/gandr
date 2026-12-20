@@ -1,0 +1,37 @@
+{
+  "sourceProject": "/home/toby/ideas/graphics-experiments",
+  "scope": "selected effect runtime only; local integration, no publication",
+  "effectLicense": "private; public distribution treatment pending",
+  "threeVersion": "0.180.0",
+  "threeLicense": "MIT",
+  "files": {
+    "effects/reactivity.js": {
+      "bytes": 19723,
+      "sha256": "0535a1828d4c249dac454b584cdc90127698f321e1127421d4247a921c3845f3"
+    },
+    "effects/reactivity-model.js": {
+      "bytes": 13308,
+      "sha256": "d84b4333743601522ec44eca16c85887d5b30d0d78cb8b6a4b5f216734f81b6a"
+    },
+    "effects/reactivity-distant.js": {
+      "bytes": 11784,
+      "sha256": "61f7aef1b6fdd84b708983f5efb334854803e4c5ff6d0027b322ba3eea0665e6"
+    },
+    "effects/quantum-particles.js": {
+      "bytes": 2534,
+      "sha256": "e1bc125dead7f558a83ee109464305e928f197a6558a860628b3b7818e7b4691"
+    },
+    "shared/vendor/three.module.js": {
+      "bytes": 603113,
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a"
+    },
+    "shared/vendor/three.core.js": {
+      "bytes": 1403455,
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20"
+    },
+    "shared/vendor/THREE-LICENSE": {
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    }
+  }
+}

@@ -12,7 +12,7 @@ fn Page() {
                 <h1>Features</h1>
                 <p
                     class="docs-lead"
-                >A signal-native language, native server code and browser Wasm. Explore the prototype’s capabilities below; each link explains the supported scope.</p>
+                >A signal-native language, native server code and browser Wasm. Explore the implemented capabilities below, with links to available guides, reference pages and examples.</p>
                 <p>Optional packages are listed separately at the end. Choose first-party extensions, another library or your own implementation.</p>
                 <p>
                     <a href="/roadmap">Release roadmap →</a>

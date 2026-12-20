@@ -1,0 +1,69 @@
+// Decorative website surfaces; application state remains in generated Goose/Wasm.
+// The imported effect sources retain their separate notice under graphics/.
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let runtime, generation = 0, hero, background, heroHost, backgroundHost;
+let heroObserver, heroVisible = false, stopped = false;
+const heroOptions = Object.freeze({
+  appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
+  speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
+  nearbyRadius: 5.5, nearbyWindow: 3.8, burst: 1, depth: 2.4,
+  quality: 1, fps: 30, haze: 0.7, particleOpacity: 0.65, jitter: 0.45,
+});
+function activity() {
+  if (hero) motion.matches || !heroVisible ? hero.pause() : hero.resume();
+  if (background) motion.matches || heroVisible ? background.pause() : background.resume();
+}
+function releaseHero() {
+  heroObserver?.disconnect(); heroObserver = undefined;
+  hero?.destroy(); hero = undefined; heroHost = undefined; heroVisible = false;
+}
+function destroy() {
+  generation++; releaseHero(); background?.destroy(); background = undefined;
+  backgroundHost = undefined;
+}
+function create(module, host, options) {
+  try {
+    const effect = module.createReactivity(host, options);
+    host.dataset.graphicsState = 'ready';
+    return effect;
+  } catch (_) {
+    host.replaceChildren(); host.dataset.graphicsState = 'unavailable';
+    return undefined; // Keep the authored static CSS background.
+  }
+}
+async function reconcile() {
+  if (stopped || window !== window.top || !document.querySelector('.site-header')) return;
+  const next = ++generation;
+  const nextHero = document.getElementById('hero-reactions');
+  const nextBackground = document.getElementById('site-reactions');
+  try {
+    const module = await (runtime ||= import('/graphics/effects/reactivity.js'));
+    if (next !== generation || stopped) return;
+    if (nextBackground !== backgroundHost) {
+      background?.destroy(); backgroundHost = nextBackground;
+      background = nextBackground && create(module, nextBackground, {
+        ...moduleBackground, backgroundOpacity: 0.3, backgroundParallax: 0.22,
+      });
+    }
+    if (nextHero !== heroHost) {
+      releaseHero(); heroHost = nextHero;
+      if (nextHero && nextHero.getBoundingClientRect().width > 0) {
+        hero = create(module, nextHero, heroOptions);
+        heroVisible = nextHero.getBoundingClientRect().bottom > 0 && nextHero.getBoundingClientRect().top < innerHeight;
+        heroObserver = new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; activity(); });
+        heroObserver.observe(nextHero);
+      }
+    }
+    activity();
+  } catch (_) {
+    if (nextBackground) nextBackground.dataset.graphicsState = 'unavailable';
+    if (nextHero) nextHero.dataset.graphicsState = 'unavailable';
+  }
+}
+// Freeze the supplied distant prototype preset independently of workshop controls.
+const moduleBackground = Object.freeze({appearance:'distant', cameraDistance:125, focus:0, speed:0.45, burst:0.45, fps:24});
+motion.addEventListener('change', activity);
+document.addEventListener('gandr:document-mounted', reconcile);
+addEventListener('pagehide', () => { stopped = true; destroy(); });
+addEventListener('pageshow', () => { stopped = false; reconcile(); });
+reconcile();

@@ -6,14 +6,49 @@ eyebrow: "LANGUAGE REFERENCE"
 
 # Server actions
 
-Explicit invocation, owned pending work and confirmed scalar results.
+Use an action for a server write that should happen only when explicitly invoked,
+such as saving a form. Use a server async function for a reactive read that may
+run again when its inputs change.
+
+## Choose the declaration
+
+- **`server action fn` — public write.** The body runs on the server. A supported event handler invokes it through generated typed RPC; rendering or updating a dependency does not invoke it.
+- **`server async fn` — public read.** The body runs on the server. An async signal or shared async function can call it; changing a tracked input can start a replacement read. See [server functions](../learn/building/server-functions.md).
+- **`extern fn` — private synchronous capability.** This declaration has a signature and a semicolon, with no GSX body. The native support module supplies the implementation. In the action profile, an action can call it, but reactive server reads cannot.
+- **`extern async fn` — private asynchronous capability.** The native support adapter describes work for the task runtime to start and complete later. A server async function can call it without exposing that capability directly to the browser. See [async functions](async.md#backend-capability-declarations).
+
+The two `server` forms define public operations; the two `extern` forms connect
+those operations to backend implementations. An external declaration does not
+create an RPC endpoint by itself. These are different roles, rather than four
+interchangeable ways to declare the same function.
 
 ## Server declaration
 
-`server action fn` declares a public mutation in the explicit server input.
-Private native capabilities use `extern fn` there; ordinary Goose implements
-them in the native support module. A `server async fn` read cannot invoke those
-mutation capabilities or start an action through reactive evaluation.
+Declare the public action in the explicit server input. In the
+[preferences example](../learn/building/server-actions.md), `savePreferences` is
+the public action and `persistPreferences` is its private synchronous capability.
+The implementation of `persistPreferences` is an ordinary Goose function in
+`Backend.goose`. It validates the submitted
+values, copies them into process memory and returns a revision number.
+
+The call travels from the form's submit handler to the generated POST endpoint,
+then into `savePreferences` and its call to `persistPreferences`. Only the typed
+endpoint reference and codecs enter browser Wasm; the native implementation stays
+on the server. The result comes back to the form's `response` signal.
+
+Calling the action is asynchronous from the browser's perspective. That does
+not make its synchronous capability nonblocking or move it onto a worker thread.
+The example performs a small in-memory update; do not substitute blocking
+database or network work on the HTTP event loop.
+
+A `server async fn` read cannot call these synchronous mutation capabilities or
+start an action through reactive evaluation. Keep writes out of read functions:
+reads may be repeated. This rule is not a proof that an external driver has no
+side effects.
+
+Here, `extern fn` is Gandr's capability declaration in a GSX server input. In
+ordinary Goose source, `extern fn` also declares foreign functions such as C
+bindings; it does not mean a browser-callable server function there either.
 
 Calls accept zero to four `i64`, `bool` or bounded `string` arguments. Results
 are `i64` or `bool`. The browser and native programs use matching generated
@@ -28,6 +63,13 @@ restoration do not start the action.
 
 The [actual form](../../examples/actions/Component.gsx) and
 [Learn player](../learn/building/server-actions.md) show the complete working source.
+
+Compare the [read example](../../examples/server_functions/Server.gsx): its public
+`getScore` function calls the private `lookupNumber` asynchronous capability.
+The native adapter in `capabilities.goose` creates
+the task request; the runtime completes it when the HTTP response arrives.
+Changing the score input can repeat that read. Editing the preferences form
+does not save it; submitting the form invokes the action.
 
 ## Pending state
 

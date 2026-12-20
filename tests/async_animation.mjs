@@ -29,6 +29,8 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   assert.equal(await page.locator('.execution-tree code, .execution-bottom code').count(),0);
   assert.doesNotMatch(await page.locator('.execution-demo').innerText(),/Lumen Studio|Metric|Profile|Dashboard|GET \/api|PATCH #/);
   assert.equal(await page.locator('.node-shape').count(),6);
+  assert.equal(await page.getByRole('button',{name:'Stream as ready',exact:true}).getAttribute('aria-pressed'),'true','streaming is the initial teaching mode');
+  await page.getByRole('button',{name:'Wait for all',exact:true}).click();
   assert.equal(await phase(),0);await step(1);
   assert.equal(await page.locator('.node-network:not(.no-request) .flight-out').count(),4,'four independent requests start together');
   assert.equal(await page.locator('.node-visiting').count(),0,'rendering does not discover the requests');
@@ -43,12 +45,16 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   if(name==='chromium')await page.screenshot({path:out+'/completed.png',fullPage:true});
   await page.getByRole('button',{name:'Stream as ready',exact:true}).click();assert.equal(await phase(),0);await step(4);
   assert.equal(await page.locator('.execution-stream .output-hole:visible').count(),1);
-  await step(5);assert(await rows.nth(1).evaluate(n=>n.classList.contains('node-patching')));assert(await rows.nth(2).evaluate(n=>n.classList.contains('node-visiting')));
+  await step(5);assert(await rows.nth(1).evaluate(n=>n.classList.contains('node-ready')));assert(!await rows.nth(1).evaluate(n=>n.classList.contains('node-patching')),'ready deferred results wait for shell completion');assert(await rows.nth(2).evaluate(n=>n.classList.contains('node-visiting')));
   await step(7);
-  assert(await page.locator('.execution-stream .output-block').nth(3).evaluate(n=>n.classList.contains('output-filled')));
+  assert(await page.locator('.execution-stream .output-block').nth(3).evaluate(n=>n.classList.contains('output-hole')));
   assert(await page.locator('.execution-stream .output-block').nth(2).evaluate(n=>n.classList.contains('output-hole')));
   await step(8);assert.equal(await page.locator('.execution-stream .output-block:visible').count(),5);
   await page.evaluate(()=>globalThis.outputShapes=[...document.querySelectorAll('.execution-bottom .output-block')]);
+  assert.equal(await page.locator('.execution-stream .output-filled:visible').count(),1,'only static shell sent before the deferred patch phase');
+  await step(9);assert(await rows.nth(1).evaluate(n=>n.classList.contains('node-patching')));
+  await step(10);assert(await page.locator('.execution-stream .output-block').nth(3).evaluate(n=>n.classList.contains('output-filled')));
+  assert(await page.locator('.execution-stream .output-block').nth(2).evaluate(n=>n.classList.contains('output-hole')),'later sibling can patch before earlier sibling');
   if(name==='chromium')await page.screenshot({path:out+'/streaming.png',fullPage:true});
   await step(12);
   assert.equal(await page.locator('.execution-bottom .output-hole:visible').count(),0);
@@ -63,7 +69,9 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   if(!fixture){
     await page.goto(origin+'/learn/concepts/reactivity');
     await page.evaluate(()=>{globalThis.animationNavMarker='retained';globalThis.animationSidebar=document.querySelector('.docs-sidebar');});
-    await page.locator('.docs-sidebar').getByRole('link',{name:'How async requests start',exact:true}).click();
+    const illustrationLink=page.locator('.docs-sidebar a[href="/learn/concepts/async-dispatch"]');
+    await illustrationLink.evaluate(link=>{for(let parent=link.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;});
+    await illustrationLink.click();
     await page.waitForURL('**/learn/concepts/async-dispatch');
     assert.equal(await page.evaluate(()=>globalThis.animationNavMarker),'retained');
     assert(await page.evaluate(()=>animationSidebar===document.querySelector('.docs-sidebar')));

@@ -8,6 +8,9 @@ eyebrow: "CONCEPTS"
 
 A Loading boundary gives a new child somewhere to wait without replacing content that is already ready.
 
+Start with [Boundaries](boundaries.md) for how readiness, failure and reveal
+order fit together.
+
 ## Give the waiting child a fallback
 
 An async signal still receives the result of an ordinary async function. Add a

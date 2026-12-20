@@ -27,7 +27,9 @@ fn Page() {
                     <p><a
                             href="/reference/bindings"
                         >Binding reference →</a> ·
-                        <a href="/examples/bindings">Source example →</a>
+                        <a
+                            href="/examples/bindings"
+                        >Source example →</a>
                     </p>
                     <h3>VS Code integration</h3>
                     <p>GSX and Goose highlighting plus a formatter adapter. This is lexical highlighting, not a language server.</p>

@@ -14,14 +14,26 @@ fn Page() {
                     class="docs-lead"
                 >Gandr, Solid, Leptos, React, Vue, Svelte, Vanilla JS, Vue Vapor, Dioxus and Marko. The same workload,
                     browser and machine, with every measurement kept for review.</p>
+                <p class="benchmark-repositories">Source and reproduction:
+                    <a
+                        href="https://github.com/tobytraylor/gandr-js-framework-benchmark"
+                    >Browser benchmark repository</a>
+                    <span> · </span>
+                    <a
+                        href="https://github.com/tobytraylor/gandr-framework-benchmarks"
+                    >Server-side rendering benchmark repository</a>.
+                </p>
                 <PerformanceResults />
                 <section id="wasm-size" class="benchmark-method">
                     <h2>Wasm delivery size</h2>
                     <p>The same table workload, using saved Gandr and Leptos build artifacts.
-                        Gandr has <strong>55% smaller gzipped Wasm</strong> and a
+                        Gandr has
+                        <strong>55% smaller gzipped Wasm</strong> and a
                         <strong>46% smaller combined Wasm and JavaScript payload</strong> in these builds.</p>
                     <div class="benchmark-table-scroll">
-                        <table class="benchmark-table wasm-size-matrix">
+                        <table
+                            class="benchmark-table wasm-size-matrix"
+                        >
                             <caption>Application payload sizes in KiB (1,024 bytes).</caption>
                             <thead>
                                 <tr>
@@ -77,7 +89,10 @@ fn Page() {
                         >Leptos build manifest</a>
                     </p>
                 </section>
-                <section id="optimizations" class="benchmark-method">
+                <section
+                    id="optimizations"
+                    class="benchmark-method"
+                >
                     <h2>Implemented optimizations</h2>
                     <p>These mechanisms are implemented in the client collection renderer.
                         The timing matrix above uses one complete ten-framework run.
@@ -89,7 +104,10 @@ fn Page() {
                         >Gandr versus Leptos: implementation benefits and tradeoffs →</a>
                     </p>
                 </section>
-                <section id="latest-optimizations" class="benchmark-method">
+                <section
+                    id="latest-optimizations"
+                    class="benchmark-method"
+                >
                     <h2>Latest optimization results</h2>
                     <DirtyRowResults />
                     <p>Planned investigations are tracked on the

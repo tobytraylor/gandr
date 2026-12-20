@@ -8,6 +8,9 @@ eyebrow: "ASYNC CONCEPT"
 
 Let work run concurrently while keeping the order of visible results deliberate.
 
+The [Boundaries overview](boundaries.md) introduces readiness, failure and visible
+order before this guide explores the release policies.
+
 ## Start work together, release content deliberately
 
 A Reveal group coordinates the first visibility of its direct Loading slots.
