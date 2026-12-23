@@ -60,13 +60,13 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     if path == "/solid-bool-callbacks.wasm" { r_reply_type(id, 200, 3, bool_callbacks_wasm); return true; }
     if path == "/solid/examples/bool-callbacks" {
         let image: bool_callbacks_model::State[1] = [bool_callbacks_model::initial()];
-        var out: u8[>..] = []; begin(out); bool_callbacks_model::html(out, image[0]); end(out, bytes_of(image), "/solid-bool-callbacks.wasm");
+        var out: u8[>..] = []; begin(out); bool_callbacks_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-bool-callbacks.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid-keyed.wasm" { r_reply_type(id, 200, 3, keyed_wasm); return true; }
     if path == "/solid/examples/keyed" {
         let image: keyed_model::State[1] = [keyed_model::initial()];
-        var out: u8[>..] = []; begin(out); keyed_model::html(out, image[0]); end(out, bytes_of(image), "/solid-keyed.wasm");
+        var out: u8[>..] = []; begin(out); keyed_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-keyed.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples" {
@@ -74,37 +74,37 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     }
     if path == "/solid/examples/shipping" {
         let image: shipping_model::State[1] = [shipping_model::initial()];
-        var out: u8[>..] = []; begin(out); shipping_model::html(out, image[0]); end(out, bytes_of(image), "/solid-shipping.wasm");
+        var out: u8[>..] = []; begin(out); shipping_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-shipping.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/cart" {
         let image: cart_model::State[1] = [cart_model::initial()];
-        var out: u8[>..] = []; begin(out); cart_model::html(out, image[0]); end(out, bytes_of(image), "/solid-cart.wasm");
+        var out: u8[>..] = []; begin(out); cart_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-cart.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/props" {
         let image: props_model::State[1] = [props_model::initial()];
-        var out: u8[>..] = []; begin(out); props_model::html(out, image[0]); end(out, bytes_of(image), "/solid-props.wasm");
+        var out: u8[>..] = []; begin(out); props_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-props.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/stores" {
         let image: stores_model::State[1] = [stores_model::initial()];
-        var out: u8[>..] = []; begin(out); stores_model::html(out, image[0]); end(out, bytes_of(image), "/solid-stores.wasm");
+        var out: u8[>..] = []; begin(out); stores_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-stores.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/callbacks" {
         let image: callbacks_model::State[1] = [callbacks_model::initial()];
-        var out: u8[>..] = []; begin(out); callbacks_model::html(out, image[0]); end(out, bytes_of(image), "/solid-callbacks.wasm");
+        var out: u8[>..] = []; begin(out); callbacks_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-callbacks.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/flush" {
         let image: flush_model::State[1] = [flush_model::initial()];
-        var out: u8[>..] = []; begin(out); flush_model::html(out, image[0]); end(out, bytes_of(image), "/solid-flush.wasm");
+        var out: u8[>..] = []; begin(out); flush_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-flush.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path == "/solid/examples/checkbox" {
         let image: checkbox_model::State[1] = [checkbox_model::initial()];
-        var out: u8[>..] = []; begin(out); checkbox_model::html(out, image[0]); end(out, bytes_of(image), "/solid-checkbox.wasm");
+        var out: u8[>..] = []; begin(out); checkbox_model::html(out, image[0]); end(out, image.to_bytes(), "/solid-checkbox.wasm");
         r_reply_type(id, 200, 1, out); return true;
     }
     if path != "/solid" { return false; }
@@ -113,7 +113,7 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     html.append("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Goose Solid-style language prototype</title><link rel="stylesheet" href="/customer.css"><main><header><span>GOOSE / GENERATED COMPONENTS</span><span id="solid-boot">Server rendered</span></header><div id="solid-view">""");
     solid_model::html(html, images[0]);
     html.append("""</div><p><label>Notes<input id="solid-note" value="Preserved across activation"></label></p><button id="solid-dispose">Dispose app</button><footer>GSX → generated Goose → native / Wasm. Signals and derived values execute in Goose.</footer></main><script id="solid-state" type="application/octet-stream">""");
-    base64::encode(html, bytes_of(images));
+    base64::encode(html, images.to_bytes());
     html.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script></html>");
     r_reply_type(id, 200, 1, html);
     return true;

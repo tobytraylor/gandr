@@ -1,3 +1,5 @@
+// Retired public route archive. Preserves the former R01-R24 release checklist
+// for project history; it is not mounted or published by the website.
 fn Page() {
     return (
         <div class="site">

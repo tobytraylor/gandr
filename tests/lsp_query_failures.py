@@ -40,10 +40,10 @@ def wait_diagnostics(process):
             return message["params"]
 
 
-def query(process, ident, method, character=0):
+def query(process, ident, method, character=0, line=0):
     send(process.stdin, {
         "jsonrpc": "2.0", "id": ident, "method": method,
-        "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": character}},
+        "params": {"textDocument": {"uri": URI}, "position": {"line": line, "character": character}},
     })
     while True:
         response = receive(process)
@@ -86,7 +86,8 @@ with (OUT / "stderr.log").open("wb") as log:
         valid = (ROOT / "examples/tooling/lsp/Correct.gsx").read_text()
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": URI, "version": 3}, "contentChanges": [{"text": valid}]}})
         assert wait_diagnostics(process)["diagnostics"] == []
-        completion = query(process, 7, "textDocument/completion")["result"]
+        prefix = valid[:valid.index("<") + 1]
+        completion = query(process, 7, "textDocument/completion", len(prefix.rsplit("\n", 1)[-1].encode("utf-16-le")) // 2, prefix.count("\n"))["result"]
         assert any(item["label"] == "App" for item in completion["items"]), completion
         hover = query(process, 8, "textDocument/hover", 4)["result"]
         assert "App" in hover["contents"]["value"], hover

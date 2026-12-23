@@ -71,9 +71,11 @@ fn App() {
 - Signals use bare reads and ordinary assignments; authors do not call getter functions or maintain dependency masks.
 - The compiler generates shared Goose model code, native SSR and browser Wasm bindings. Scalar writes stage and commit together before DOM updates and effects.
 
-Effects use Goose-style trailing blocks: `effect(doubled) { value => print(value); }`. The default synchronous profile also supports ordinary Goose helper calls and multiple scalar-handle cleanup registrations through a support module. Cleanup runs in reverse registration order before a changed apply or disposal; equal triggers retain resources. Scalar, bounded-text and bounded record trigger values suppress semantic duplicates, including nested string, boolean and integer fields; effect bodies can read record members. General captures and asynchronous cleanup remain pending. See the [implemented language contract](docs/design/solid-language-prototype.md) for restrictions.
+Effects use Goose-style trailing blocks: `effect(doubled) { value => print(value); }`. The default synchronous profile also supports ordinary Goose helper calls and multiple scalar-handle cleanup registrations through a support module, with registration-time integer/boolean and bounded owned UTF-8 cleanup arguments. Cleanup runs in reverse registration order before a changed apply or disposal; equal triggers retain resources. Scalar, bounded-text and bounded record trigger values suppress semantic duplicates, including nested string, boolean and integer fields; effect bodies can read record members. General captures and asynchronous cleanup remain pending. See the [implemented language contract](docs/design/solid-language-prototype.md) for restrictions.
 
 ## Async execution and streams
+
+Mutable scalar, bounded UTF-8 and declared-record locals can be replaced across waits; immutable aliases retain their previous owned values. Payload storage stays bounded and append-only until invocation disposal.
 
 The bounded async compiler starts independent reached `let` initializers together and waits at their consumers. The [actual request example](examples/compilation/Requests.gsx) and [compiler walkthrough](docs/design/compilation-example.md) show the generated Goose and verified native/Wasm startup trace. Pure intermediate calculations do not impose an unnecessary request barrier. Real input dependencies, ordinary branches, short-circuit expressions and explicit `await` still constrain execution.
 
@@ -91,14 +93,22 @@ A download can produce a stream of byte chunks that are transformed and written 
 
 We prefer reusing Goose functions and trailing blocks over inventing several equivalent pipeline syntaxes. Exact processing APIs, async syntax and stream contracts remain under design. The [typed task runtime](docs/design/task-api.md), [stream library](docs/design/stream-runtime.md) and [component output runtime](docs/design/region-runtime.md) are working foundations, not proof that the entire authoring model exists.
 
-Bounded async functions and generated server calls now also return owned UTF-8 strings and flat typed records. See [the value contract](docs/design/async-values.md) and [live source-backed example](http://127.0.0.1:5575/learn/examples/async-records). These are first-slice limits: up to four integer/boolean/bounded-text arguments, up to eight fields and 256 UTF-8 bytes per string. Collections, nested values and rich errors remain pending.
+Bounded async functions and generated server calls now also return owned UTF-8 strings and flat typed records. See [the value contract](docs/design/async-values.md) and [live source-backed example](http://127.0.0.1:5575/learn/examples/async-records). These are first-slice limits: argument storage is derived from each admitted signature, while records have up to eight fields and strings have 256 UTF-8 bytes. Local standalone/async-view results also support declared nested records with at most two levels and eight scalar leaves, including owned UTF-8 text; completed native state resumes without refetch. Nested server/action wire codecs, collections and rich errors remain pending.
+
+Authored records can also retain nominal fieldless enum fields in standalone
+functions and private static async views. The source compiler validates ordinal
+payload cells before copying them into typed enum state; invalid tags fail
+before publication. Ordinary Goose record adapters with enum fields remain
+limited to default synchronous and standalone async code. Public scalar enum
+server calls are a separate supported boundary; enum-bearing record RPC codecs
+remain gated. See [the value contract](docs/design/async-values.md).
 
 Synchronous helpers in the async profile also return bounded owned text and use
 ordered pure local `let` bindings, `if`/`else` and typed returns. A helper waits for its
 async arguments before invocation; its body does not suspend on parameter reads.
 See [the checked helper example](examples/async_helpers/Functions.gsx).
 
-Defined local async functions additionally accept shared flat-record arguments containing integers, booleans and bounded text. Their owned fields survive suspension and nested calls. Generated server calls also accept bounded flat-record arguments through schema-ordered owned request codecs; the current framed request body is limited to384 bytes. See [server request codecs](docs/design/server-functions.md). See [the record-argument contract](docs/design/async-record-arguments.md). Functions retain the four-parameter bound. A source-less async signal such as `signal application = loadApplicationName();` runs once per owner, publishes with the coherent view and resumes without refetch. See [the zero-argument example](http://127.0.0.1:5575/learn/examples/zero-arguments); explicit same-input refresh/retry is now a bounded event action; returned refresh promises remain pending. Bounded Loading/Errored/Reveal profiles are implemented separately.
+Defined local async functions additionally accept shared flat-record arguments containing integers, booleans and bounded text. Their owned fields survive suspension and nested calls. The imported-helper bridge also accepts already-declared nominal nested record arguments and results in the default, standalone `--async` and private async-view profiles, with owned UTF-8 text checks; standalone async retains its two-record-level/eight-leaf bound and the default profile keeps its existing depth/expanded-size guards. Nested RPC/server-function codecs, actions and collections remain outside that qualification. Local synchronous GSX helpers inside async profiles may call ordinary imported functions with all-i64/bool signatures; richer imported values require async lowering. Generated server calls also accept bounded flat-record arguments through schema-ordered owned request codecs; the current framed request body is limited to384 bytes. See [server request codecs](docs/design/server-functions.md). See [the record-argument contract](docs/design/async-record-arguments.md). Signature-derived argument storage replaces the old four-parameter implementation limit. A source-less async signal such as `signal application = loadApplicationName();` runs once per owner, publishes with the coherent view and resumes without refetch. See [the zero-argument example](http://127.0.0.1:5575/learn/examples/zero-arguments); explicit same-input refresh/retry is now a bounded event action; returned refresh promises remain pending. Bounded Loading/Errored/Reveal profiles are implemented separately.
 
 The ordinary static async-view profile now supports eight async signals, with native lifecycle and actual Chromium/Firefox update/resumption checks. Sixteen signals exhausted the pinned browser compiler's activation stack; that failed attempt is documented instead of claimed as supported. The 63-field bound and separate task/network admission limits remain. Generated async programs now use conservatively sized fixed frame tables and value slots rather than the maximum layout for every job. See [frame layout and evidence](docs/design/async-frame-layout.md). See [capacity and memory evidence](docs/design/async-capacity.md).
 
@@ -106,9 +116,9 @@ An opt-in [initial streaming profile](docs/design/compiler-output-streams.md) no
 
 The [nested Show slice](docs/design/conditional-children.md) adds nested unkeyed boolean branches with reserved slots, fresh remount generations, descendant cancellation and late-result protection. Selectors use always-live inputs; nested keyed branches and arbitrary dynamic component types are rejected.
 
-The default component profile reuses components and record declarations through project-local GSX modules such as `import .shared.card;`. A bounded ordinary-Goose package bridge additionally supports qualified scalar, enum, checked UTF-8 text and flat record helpers on native and Wasm, including bounded text fields in record results, with compiler manifests recording dependencies and package roots for page caches and consumer builds. The generated-message i18n package drives a live GSX locale/plural example through that same helper bridge. Portable relative Goose helper closures are checked transitively, including dependency hashes and cycle/capability rejection. General package imports and richer native/browser visibility remain pending. See [the module contract](docs/design/application-modules.md) and [live example](http://localhost:5575/docs/examples/modules).
+The default component profile reuses components and record declarations through project-local GSX modules such as `import .shared.card;`. A bounded ordinary-Goose package bridge additionally supports qualified scalar, enum, checked UTF-8 text and bounded nominal record helpers on native and Wasm, including nested records and bounded text fields in record results, with compiler manifests recording dependencies and package roots for page caches and consumer builds. The generated-message i18n package drives a live GSX locale/plural example through that same helper bridge. Portable relative Goose helper closures are checked transitively, including dependency hashes and cycle/capability rejection. General package imports and richer native/browser visibility remain pending. See [the module contract](docs/design/application-modules.md) and [live example](http://localhost:5575/docs/examples/modules).
 
-Synchronous components support zero-argument, scalar, bounded-text, bounded flat/nested-record and imported-enum owner callbacks, plus bounded nested record values with whole-member or nested-field draft updates. Nested values remain outside async/RPC/keyed collection profiles. Static async-view checkboxes can update a boolean input and its dependent async result; static async-view selects and radio groups can similarly update bounded text inputs. Dynamic form controls remain separate work. Default bounded lists additionally allow indexed flat-record draft edits while retaining keyed row state, and keyed rows can receive typed checkbox changes. These are separate from runtime-sized experimental collections.
+Synchronous components support zero-argument, scalar, bounded-text, bounded flat/nested-record and imported-enum owner callbacks, plus bounded nested record values with whole-member or nested-field draft updates. Local bounded nested async results are supported; nested RPC and keyed collection values remain separate. Static async-view checkboxes can update a boolean input and its dependent async result; static async-view selects and radio groups can similarly update bounded text inputs. Dynamic form controls remain separate work. Default bounded lists additionally allow indexed flat-record draft edits while retaining keyed row state, and keyed rows can receive typed checkbox changes. These are separate from runtime-sized experimental collections.
 
 ## Components as scoped asynchronous composition
 
@@ -125,7 +135,7 @@ Additional agreed directions, still requiring compiler work:
 - Scoped work cannot silently become orphaned; intentional longer-lived work requires ownership transfer.
 - Selected exclusive resources get use-after-consumption checks plus scope cleanup, without making every value strictly linear.
 - Typed failures propagate through dependencies, with local recovery and explicit per-item outcome collection.
-- Inherited component inputs are declared separately using a proposed `from (...)` clause and must be available at composition time. Provider identity/matching remains open.
+- Bounded inherited component inputs use `from (...)` and resolve by name/type from the nearest rendered ancestor. Scalar, nominal record/enum and typed callback inputs are implemented; general interface matching remains open.
 - Shared data retrieval and cached rendered output are desired but deferred. Cache validity must include relevant inherited/ambient dependencies, not only explicit props.
 
 The [component source and ordinary-function expansion](docs/design/component-stream-example.md) explains the proposed authoring model. The [design discussion](docs/design/par-design-discussion.md) preserves decisions, alternatives and open contracts.
@@ -134,17 +144,18 @@ The [component source and ordinary-function expansion](docs/design/component-str
 
 | Area | Tested implementation | Important limit |
 | --- | --- | --- |
-| GSX compiler | Written in Goose; scalar/record signals, static composition plus bounded resumable keyed `For`; experimental client collection profile emits a cached DOM template for runtime-sized lists and stored UTF-8 labels | Resumable backend retains eight slots/63 fields. Client collection profile has a 20,000-row bound, 256-byte strings, synchronous helper/draft subset and no SSR/resumption or row-local state; general async lowering/nested collections remain pending |
+| GSX compiler | Written in Goose; scalar/record signals, static composition plus bounded resumable keyed `For` with direct integer or owned UTF-8 key fields; experimental client collection profile emits a cached DOM template for runtime-sized lists and stored UTF-8 labels | Resumable backend retains eight slots/63 fields; text-key pages keep the integer-only diagnostic `group_key` accessor fail-closed. Client collection profile has a 20,000-row bound, 256-byte strings, synchronous helper/draft subset and no SSR/resumption or row-local state; general async lowering/nested collections remain pending |
 | Conditional CSS classes | Static strings, boolean class objects and arrays in synchronous GSX; SSR/resumption and changed-token DOM writes | Literal class names, strict booleans and nonoverlapping tokens; no general dynamic object maps or stylesheet type checking. [Contract](docs/design/conditional-classes.md) |
-| Typed component callbacks | Static zero-argument, scalar, bounded-text, flat-record and imported-enum owner handlers passed/forwarded through typed component parameters; writes use normal staged publication | Synchronous signal-assignment bodies only; keyed/async/collection callbacks and escaping closures are rejected. [Contract](docs/design/component-callbacks.md) |
+| Typed component callbacks | Synchronous owner handlers, keyed forwarding, bounded inherited operations and pure returning projections retain their original owner dependencies; static void async-view callbacks support inline flush | Synchronous keyed flush rechecks generations; async-view publication holds pending frames. General async handlers, actions and escaping closures remain outside this slice. [Contract](docs/design/component-callbacks.md) |
+| Typed DOM refs | Static per-instance HTMLElement slots use matched scoped browser bindings to focus inputs without serializing DOM handles | Sixteen slots, one zero-payload focus operation per handler; dynamic refs and mixed model/ref handlers remain unsupported. [Contract](docs/design/logical-dom-refs.md) |
 | Developer workflow | Goose-written `new/check/build/export/dev` commands, an external single-root starter and a filesystem-site profile with per-page browser Wasm or plain-host static export | The local Linux-x64 tool bundle includes pinned Goose/native-Wasm tools and runs without consumer Python/Node; system C/pkg-config/libuv remain required. The single-root profile has four content-verified cached stages; filesystem sites reuse verified unchanged page GSX, Wasm and native hosts. `gandr dev --watch PROJECT` debounces normal app edits, retains the current backend on compilation failure and reloads the browser after success. CSS refresh and opt-in single-root scalar replacement preserve their supported browser values. General rich/async state migration and package visibility remain pending. [Commands](docs/design/developer-cli.md) |
 | Cross-target tasks | Typed owned results, parallel joins, deadlines, cancellation and stale-completion protection | Shared runtime; compiler integration currently limited to the scalar profile below |
-| Compiled async functions | Goose-written `--async` profile generates scalar function frames, independent/dependent calls, explicit await, branch barriers and owned completion on native/Wasm | Zero to four i64/bool/bounded-string arguments; scalar, bounded string or flat record results; bounded frames/tasks and explicit capability adapters; separate async signal bridge below; no local recovery. [Contract](docs/design/async-compiler.md) |
-| Async GSX signals | Separate `--async-view` profile starts user-defined functions, holds coherent refreshes, supports explicit same-input retries, cancels affected work, and resumes completed SSR without refetch; one source-driven conditional async initializer starts only its selected call | Static child lifetimes, independent updates and coherent shared changes; up to eight total async signals in the ordinary profile. A bounded Show slice mounts/removes nested unkeyed boolean children; arbitrary dynamic lists and partial activation remain open. Bounded Loading/Errored/Reveal composition is available in the static boundary profile. Nested Loading adds nearest-boundary first-readiness fallback and retained refresh content. [Contract](docs/design/async-signals.md) |
+| Compiled async functions | Goose-written `--async` profile generates scalar function frames, independent/dependent calls, explicit await, branch barriers and owned completion on native/Wasm | Signature-derived bounded scalar/text arguments, nominal fieldless enums and supported records; bounded text/nested record results and typed local enum helpers; bounded frames/tasks and explicit capability adapters; separate async signal bridge below; no local recovery. [Contract](docs/design/async-compiler.md) |
+| Async GSX signals | Separate `--async-view` profile starts user-defined functions, holds coherent refreshes, supports explicit same-input retries, cancels affected work, and resumes completed SSR without refetch; one source/memo-selected conditional async initializer starts only its selected call | Static child lifetimes, independent updates and coherent shared changes; up to eight total async signals in the ordinary profile. A bounded Show slice mounts/removes nested unkeyed boolean children; arbitrary dynamic lists and partial activation remain open. Bounded Loading/Errored/Reveal composition is available in the static boundary profile. Nested Loading adds nearest-boundary first-readiness fallback and retained refresh content. [Contract](docs/design/async-signals.md) |
 | Loading boundaries | Nearest-boundary nested readiness, static fallback, retained coherent refresh, eager child/sibling work and conditional remount reset | Up to eight boundaries (sixteen with Reveal), one component or direct built-in boundary child; completed-only SSR resumption. Handled error output satisfies only guarded readiness. No reactive/component Loading fallback, external async props, Loading on/reset, nested error escalation or streaming. [Contract](docs/design/loading-boundaries.md) |
 | Reveal ordering | Eager sibling work with sequential/together/natural first visibility, collapsed tails, retained refresh and independent keyed whole-group replay | Direct Loading/Reveal slots and static policies, including nested groups and nested Loading. Static error composition supports guarded slots or a whole group, including nested error scopes; keyed membership, fallback-thrown escalation and streaming remain open. [Contract](docs/design/reveal-boundaries.md) |
 | Basic forms | Controlled text, single selects, named radio groups and local submit handlers with native required validation | Default static components; no multi-select/dynamic options, async/keyed controls, general FormData or automatic server mutation. [Contract](docs/design/dom-forms.md) |
-| Errored boundaries | Typed named safe fallback, scoped retry, retained local state, independent sibling progress and completed-error SSR/resumption | Up to eight static scopes and pure fallbacks, with nearest handling and independent retries; no Show/For on the same page, fallback-thrown escalation, rich RPC errors or general local catch. Combined multi-error RPC is not yet validated. [Contract](docs/design/errored-boundaries.md) |
+| Errored boundaries | Typed named safe fallback, scoped retry, retained local state, independent sibling progress and completed-error SSR/resumption; direct Show membership can hide, retire and reopen a child in the same owner | Up to eight static scopes and pure fallbacks, with nearest handling and independent retries; runtime-sized `For`, fallback-thrown escalation, rich RPC errors or general local catch remain open. Combined multi-error RPC is not yet validated. [Contract](docs/design/errored-boundaries.md) |
 | Owned failure/retry groundwork | Canonical Goose state tracks safe failures and scoped reset authority in generated async jobs; native/Wasm/sanitizer checks | Internal lifecycle interop; the separate Errored slice now connects this foundation to error DOM and completed-error resumption. [Contract](docs/design/failure-runtime.md) |
 | Typed server functions | Separate server input generates native bodies, browser POST references and a public registry; read results feed ordinary async signals | Bounded arguments/results, public demos and restricted loopback POST. Bounded request-context/auth and SQLite-read examples are implemented separately; general policy, database durability and rich errors remain open. [Contract](docs/design/server-functions.md) |
 | Explicit server actions | A form event invokes a typed server-only write; confirmed scalar results and pending state publish through ordinary signals | Separate static action profile with a process-memory demo backend. No optimistic state, automatic retry/revalidation, database durability or auth. [Contract](docs/design/server-actions.md) |
@@ -344,12 +355,26 @@ Anonymous GSX fragments group sibling output without an HTML wrapper. Both
 See the [fragment example](examples/reactivity/Fragment.gsx) and
 [reference](docs/reference/fragments.md).
 
-Ordinary GSX components support a required `children: Children` parameter,
-placed once with `{children}` or forwarded through nested markup. Supplied
+Ordinary GSX components support typed `Children` parameters, including named
+markup props and optional empty-fragment defaults. Each supplied slot is placed
+once or forwarded through nested markup. Supplied
 content retains its caller's signal/handler bindings and uses the receiving
 component's existing output ownership, including static async children. The
 [contract](docs/design/children-slots.md) distinguishes this implemented slice
 from dynamic render factories and automatic runtime router layouts.
+
+The default synchronous profile also supports a typed `from` clause for values
+required from the nearest rendered ancestor. Ordinary ancestor props supply
+the values; inherited values retain reactive dependencies and remain readonly.
+Typed inherited callbacks use the existing parent-owned callback dispatch.
+This is a bounded nominal context mechanism, not structural interfaces or
+general async context. See the [context guide](docs/learn/concepts/context.md).
+
+Bounded list drafts support nested field updates and the ordinary Goose
+`push`, `insert_at`, `remove_at` and `clear` operations. They stage one validated
+list replacement; keyed reconciliation retains surviving rows and retires
+removed generations. These operations do not add general stores, nested lists
+or variable-sized resumable state.
 
 Matching GSX file/folder route layouts now apply `Layout(children: Children)`
 automatically to their descendants. Nested layouts retain independent state
@@ -368,7 +393,10 @@ explains ownership and synchronization.
 The native compiler includes a [stdio language server](docs/reference/editor.md)
 for unsaved synchronous GSX diagnostics, component-name completion, typed prop
 hover, component Go to Definition and current-document component outlines,
-including open imported components. Standard LSP document formatting uses the
+including open imported components. Imported Goose calls and record constructors
+have typed navigation; module member completion includes record constructors.
+Find References covers component opening tags and imported helper calls in the
+loaded source/import closure. Standard LSP document formatting uses the
 same native formatter over unsaved text without source writes.
 Filesystem projects can select
 [per-route prerendering](docs/learn/building/rendering.md#choose-static-routes)
@@ -378,3 +406,13 @@ The contributor website owns its [native composition](website/host/reactor.goose
 and [build assembly](website/build.py). Reusable consumer hosting remains under
 `packages/server`; installed applications do not include the Gandr website or demos.
 [Website/framework boundary](docs/design/website-boundary.md).
+
+
+The synchronous native profile supports [typed resource contracts](docs/reference/resources.md)
+for consuming adapter operations. Handles stay outside serialized state; unused
+handles close in reverse acquisition order. The checked native host returns500
+on cleanup failure, and failed prerenders preserve the last published static
+output. This is not general borrowing, async resource ownership or rollback.
+Event-only [latest previews](docs/reference/latest.md) can use generation-valid
+ready async results while retaining published sibling values without committing
+the coherent view early.

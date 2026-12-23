@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+import {appendFrameCapture, installFrameHost} from './frame_capture.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const source=path.join(root,'examples/reactivity/examples/Callbacks.gsx');
@@ -14,9 +15,10 @@ const tool=path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const dir=mkdtempSync(path.join(tmpdir(),'gandr-callback-runtime-'));
 const out=path.join(dir,'out');
 execFileSync(path.join(root,'scripts/gsxc'),[source,'--out',out,'--namespace','callbacks_model'],{cwd:root,stdio:'pipe'});
+appendFrameCapture(path.join(out,'client.goose'));
 execFileSync(path.join(tool,'bin/goosew'),[path.join(out,'client.goose'),'--stdlib',path.join(tool,'stdlib-web'),'-O2','-o',path.join(out,'callbacks.wasm')],{cwd:root,stdio:'pipe'});
 writeFileSync(path.join(out,'fixture.goose'),`import std; import os; import base64; import callbacks_model;
-fn main() { var s=callbacks_model::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); callbacks_model::apply(s,event as i32); } } var image: callbacks_model::State[1]=[s]; var out:u8[>..]=[]; out.append("{"); out.append("\\\"value\\\":"); format(out,callbacks_model::read(s,0)); out.append(",\\\"state\\\":\\\""); base64::encode(out,bytes_of(image)); out.append("\\\"}"); print(out); }
+fn main() { var s=callbacks_model::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); callbacks_model::apply(s,event as i32); } } var image: callbacks_model::State[1]=[s]; var out:u8[>..]=[]; out.append("{"); out.append("\\\"value\\\":"); format(out,callbacks_model::read(s,0)); out.append(",\\\"state\\\":\\\""); base64::encode(out,to_bytes(image)); out.append("\\\"}"); print(out); }
 `);
 execFileSync(path.join(root,'scripts/goose'),['build','--debug','-o',path.join(out,'fixture'),path.join(out,'fixture.goose')],{cwd:root,stdio:'pipe'});
 const initial=JSON.parse(execFileSync(path.join(out,'fixture'),[],{cwd:root,encoding:'utf8'}));
@@ -24,16 +26,16 @@ const after=JSON.parse(execFileSync(path.join(out,'fixture'),['0'],{cwd:root,enc
 const afterTwo=JSON.parse(execFileSync(path.join(out,'fixture'),['0','0'],{cwd:root,encoding:'utf8'}));
 assert.equal(initial.value,0); assert.equal(after.value,7);
 const wasm=readFileSync(path.join(out,'callbacks.wasm')); const module=new WebAssembly.Module(wasm);
-const state=Buffer.from(initial.state,'base64'); const memoryState={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(memoryState); const trace=[]; let pointer=0;
+const state=Buffer.from(initial.state,'base64'); const memoryState={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(memoryState); const trace=[];
 const imports={goose:createGooseImports(mem,{writeStdout(){},writeStderr(bytes){throw Error(new TextDecoder().decode(bytes));}}),env:{
-  host_copy_state(destination,size){if(Number(size)!==state.length)return 0;pointer=Number(destination);new Uint8Array(memoryState.memory.buffer,pointer,state.length).set(state);return 1;},
   host_text(id,...args){trace.push({id,text:mem.readSliceUtf8(args).text});},host_attribute(){},host_remove(){},host_schedule_flush(){},
 }};
+const capture=installFrameHost({env:imports.env,mem,frame:state});
 const api=new WebAssembly.Instance(module,imports).exports; memoryState.memory=api.memory; memoryState.reserve=api['goose.reserve']; api._start();
-assert.equal(api.resume(),1); assert.equal(trace.length,0); api.event(0); api.event(0); assert.notEqual(api.pending(),0n);
-assert.deepEqual(Buffer.from(new Uint8Array(memoryState.memory.buffer,pointer,state.length)),state);
+assert.equal(api.resume(),1); api.test_capture_state(); assert.equal(trace.length,0); assert.deepEqual(capture(),state); api.event(0); api.event(0); assert.notEqual(api.pending(),0n);
+api.test_capture_state(); assert.deepEqual(capture(),state);
 api.flush(); assert.equal(trace.at(-1).text,'14');
-const published=Buffer.from(new Uint8Array(memoryState.memory.buffer,pointer,state.length));
+api.test_capture_state(); const published=capture();
 assert.deepEqual(published,Buffer.from(afterTwo.state,'base64')); assert.equal(api.read(0),14n);
 api.dispose(); assert.equal(api.event(0),0n);
 // Two independent owners must retain their own callback environment/state.
@@ -45,10 +47,11 @@ fn App() { signal first = User { id: 2, age: 1 }; signal second = User { id: 5, 
 const isolated=mkdtempSync(path.join(tmpdir(),'gandr-callback-isolated-')), isolatedOut=path.join(isolated,'out'); writeFileSync(path.join(isolated,'input.gsx'),isolatedSource);
 execFileSync(path.join(root,'scripts/gsxc'),[path.join(isolated,'input.gsx'),'--out',isolatedOut,'--namespace','isolated_model'],{cwd:root,stdio:'pipe'});
 const isolatedManifest=JSON.parse(readFileSync(path.join(isolatedOut,'manifest.json')));
+appendFrameCapture(path.join(isolatedOut,'client.goose'));
 execFileSync(path.join(tool,'bin/goosew'),[path.join(isolatedOut,'client.goose'),'--stdlib',path.join(tool,'stdlib-web'),'-O2','-o',path.join(isolatedOut,'isolated.wasm')],{cwd:root,stdio:'pipe'});
 const count=isolatedManifest.fields.length;
 writeFileSync(path.join(isolatedOut,'fixture.goose'),`import std; import os; import base64; import isolated_model;
-fn main() { var s=isolated_model::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); isolated_model::apply(s,event as i32); } } var image: isolated_model::State[1]=[s]; var out:u8[>..]=[]; out.append("["); for i in ${count} { if i>0 { out.append(","); } format(out,isolated_model::read(s,i as i32)); } out.append("]|"); base64::encode(out,bytes_of(image)); print(out); }
+fn main() { var s=isolated_model::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); isolated_model::apply(s,event as i32); } } var image: isolated_model::State[1]=[s]; var out:u8[>..]=[]; out.append("["); for i in ${count} { if i>0 { out.append(","); } format(out,isolated_model::read(s,i as i32)); } out.append("]|"); base64::encode(out,to_bytes(image)); print(out); }
 `);
 execFileSync(path.join(root,'scripts/goose'),['build','--debug','-o',path.join(isolatedOut,'fixture'),path.join(isolatedOut,'fixture.goose')],{cwd:root,stdio:'pipe'});
 const isolatedNative=String(execFileSync(path.join(isolatedOut,'fixture'),['0','1'],{cwd:root,encoding:'utf8'})).trim().split('|');
@@ -56,8 +59,9 @@ const nativeValues=isolatedNative[0].slice(1,-1).split(',');
 const countFields=isolatedManifest.fields.map((field,index)=>field.name==='count'?index:-1).filter(index=>index>=0);
 assert.equal(countFields.length,2); assert.equal(nativeValues[countFields[0]],'2'); assert.equal(nativeValues[countFields[1]],'5');
 const isolatedWasm=readFileSync(path.join(isolatedOut,'isolated.wasm')); const isoModule=new WebAssembly.Module(isolatedWasm); const isoState=Buffer.from(String(execFileSync(path.join(isolatedOut,'fixture'),[],{cwd:root,encoding:'utf8'})).trim().split('|')[1],'base64');
-const isoMemory={memory:null,memory64:false,reserve:null}; const isoMem=createMemoryAccess(isoMemory); let isoPointer=0; const isoImports={goose:createGooseImports(isoMem,{writeStdout(){},writeStderr(b){throw Error(new TextDecoder().decode(b));}}),env:{host_copy_state(destination,size){if(Number(size)!==isoState.length)return 0;isoPointer=Number(destination);new Uint8Array(isoMemory.memory.buffer,isoPointer,isoState.length).set(isoState);return 1;},host_text(){},host_attribute(){},host_remove(){},host_schedule_flush(){}}};
-const isoApi=new WebAssembly.Instance(isoModule,isoImports).exports; isoMemory.memory=isoApi.memory; isoMemory.reserve=isoApi['goose.reserve']; isoApi._start(); assert.equal(isoApi.resume(),1); isoApi.event(0); isoApi.flush(); isoApi.event(1); isoApi.flush(); assert.equal(isoApi.read(countFields[0]),2n); assert.equal(isoApi.read(countFields[1]),5n);
+const isoMemory={memory:null,memory64:false,reserve:null}; const isoMem=createMemoryAccess(isoMemory); const isoImports={goose:createGooseImports(isoMem,{writeStdout(){},writeStderr(b){throw Error(new TextDecoder().decode(b));}}),env:{host_text(){},host_attribute(){},host_remove(){},host_schedule_flush(){}}};
+const isoCapture=installFrameHost({env:isoImports.env,mem:isoMem,frame:isoState});
+const isoApi=new WebAssembly.Instance(isoModule,isoImports).exports; isoMemory.memory=isoApi.memory; isoMemory.reserve=isoApi['goose.reserve']; isoApi._start(); assert.equal(isoApi.resume(),1); isoApi.test_capture_state(); assert.deepEqual(isoCapture(),isoState); isoApi.event(0); isoApi.flush(); isoApi.event(1); isoApi.flush(); assert.equal(isoApi.read(countFields[0]),2n); assert.equal(isoApi.read(countFields[1]),5n);
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const artifactDir=path.join(root,'build/component_callbacks'),receiptDir=path.join(root,'build/example-verification'); mkdirSync(artifactDir,{recursive:true}); mkdirSync(receiptDir,{recursive:true});
 copyFileSync(path.join(out,'callbacks_model.goose'),path.join(artifactDir,'callbacks_model.goose')); copyFileSync(path.join(out,'callbacks.wasm'),path.join(artifactDir,'callbacks.wasm')); copyFileSync(path.join(out,'fixture'),path.join(artifactDir,'callbacks-native-fixture'));

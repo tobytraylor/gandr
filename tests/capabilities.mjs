@@ -29,10 +29,10 @@ export async function checkCapabilities({root, origin, browser, name, check}) {
     assert.equal((await page.goto(origin + '/roadmap')).status(), 200);
     assert.deepEqual(await page.locator('.roadmap-items > li').evaluateAll(nodes => nodes.map(n => n.id).sort()), pending.map(e => e.id).sort());
     assert.equal(await page.locator('.capability-card,.release-acceptance').count(), 0); check('Roadmap publishes pending work only', name);
-    assert.equal((await page.goto(origin + '/roadmap/details#burndown')).status(), 200);
-    assert.deepEqual(await page.locator('#burndown .capability-card').evaluateAll(nodes => nodes.map(n => n.id)), pending.map(e => e.id));
-    for (const e of pending) assert.match(await page.locator(`#burndown #${e.id}`).getAttribute('class'), new RegExp(`capability-${e.status}`));
-    assert.equal(await page.locator('#R01').count(), 1); assert.equal(await page.locator('#R24').count(), 1); check('Pending statuses and release gates remain exact', name);
+    const item = await page.goto(origin + '/roadmap/' + pending[0].id); assert.equal(item.status(), 200);
+    assert.equal(await page.locator('.roadmap-item-status').textContent(), pending[0].status);
+    assert.equal(await page.locator('h1').count(), 1); check('Pending item pages expose typed status and standalone content', name);
+    assert.equal((await page.request.get(origin + '/roadmap/details')).status(), 404);
     assert.equal((await page.request.get(origin + '/roadmap/implemented')).status(), 404);
     assert.equal((await page.request.get(origin + '/source/backlog')).status(), 404);
     assert.equal((await page.request.get(origin + '/_content/features/' + '0'.repeat(64) + '.html')).status(), 404); check('Completed archive routes are private', name);

@@ -11,11 +11,14 @@ import {createSolid} from '../packages/browser/solid-bridge.js';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),checks=[],engines=[];
+const runtimeOnly=process.env.GANDR_ASYNC_SIGNALS_RUNTIME_ONLY==='1';
 const check=(name,target,evidence={})=>{checks.push({name,target,...evidence});console.log(`PASS ${target}: ${name}`);};
 const wait=async fn=>{for(let i=0;i<500;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Async signal check timed out');};
 const imagePath=path.join(root,'build/async_signals/state.bin');
+const invalidReadyPath=path.join(root,'build/async_signals/invalid-ready.frame');
+const invalidSchemaPath=path.join(root,'build/async_signals/invalid-schema.frame');
 for(const folder of ['async_signals','async_signal_dependencies']) {
-  const native=execFileSync(path.join(root,'build',folder,'conformance'),folder==='async_signals'?[imagePath]:[],{encoding:'utf8'});
+  const native=execFileSync(path.join(root,'build',folder,'conformance'),folder==='async_signals'?[imagePath,invalidReadyPath,invalidSchemaPath]:[],{encoding:'utf8'});
   for(const line of native.split('\n').filter(line=>line.startsWith('PASS ')))check(line.slice(5),'native');
   let output='';const memory={memory:null,memory64:false,reserve:null};
   const goose=createGooseImports(createMemoryAccess(memory),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
@@ -46,10 +49,11 @@ check('restoring a held source cancels obsolete I/O and late results cannot chan
 app.exports.event(0);await wait(()=>held.length===12);app.dispose();assert(removed);assert.equal(app.tasks.pending(),0);resolve(held.slice(8));
 assert.equal(app.exports.event(0),0n);
 check('component disposal cancels shared host capabilities and queued publication','wasm-host');
-for(const [name,bytes] of [['unready',(()=>{const b=Buffer.from(image);b.writeBigUInt64LE(0n,24);return b;})()],['truncated',image.subarray(0,-1)],['wrong schema',(()=>{const b=Buffer.from(image);b[8]^=1;return b;})()]]) {
+for(const [name,bytes] of [['unready',readFileSync(invalidReadyPath)],['truncated',image.subarray(0,-1)],['wrong schema',readFileSync(invalidSchemaPath)]]) {
   const rejected=await createSolid(module,bytes,{document:dom,fetch:()=>{throw Error('rejected state fetched');},writeStdout:()=>{throw Error('rejected state ran effects');}});assert(!rejected.accepted);rejected.dispose();
   check(name+' snapshots cannot activate async readers','wasm-host');
 }
+if (!runtimeOnly) {
 const origin=`http://127.0.0.1:${ports.site}`,server=spawn(path.join(root,'build/reactor'),[String(ports.site)],{cwd:root,stdio:['ignore','pipe','pipe']});let log='';server.stdout.on('data',b=>log+=b);server.stderr.on('data',b=>log+=b);
 function executable(name,type){if(existsSync(type.executablePath()))return type.executablePath();const cache=path.join(os.homedir(),'.cache/ms-playwright');for(const dir of readdirSync(cache).filter(d=>d.startsWith(name==='chromium'?'chromium_headless_shell-':'firefox-')).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}))){const file=path.join(cache,dir,name==='chromium'?'chrome-headless-shell-linux64/chrome-headless-shell':'firefox/firefox');if(existsSync(file))return file;}}
 try {
@@ -76,6 +80,7 @@ try {
     } finally {await browser.close();}
   }
 } finally {server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}
+}
 const sources=['packages/compiler/async_view.goose','packages/compiler/async.goose','packages/compiler/lower.goose','packages/compiler/emit.goose','examples/async/Signals.gsx','examples/async/Parallel.gsx','examples/async/signal-capabilities.goose','examples/async/signal-server.goose','packages/browser/solid-bridge.js','packages/browser/task-bridge.js'];
-writeFileSync(path.join(root,(process.env.GANDR_TEST_RESULTS_DIR||'build')+'/async-signals-checks.json'),JSON.stringify({date:new Date().toISOString(),checks,engines,snapshotBytes:image.length,wasmBytes:readFileSync(path.join(root,'build/public/async-signals.wasm')).length,scope:'One static scalar owner; no Loading/Errored/dynamic children/streaming SSR',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
+writeFileSync(path.join(root,(process.env.GANDR_TEST_RESULTS_DIR||'build')+'/async-signals-checks.json'),JSON.stringify({date:new Date().toISOString(),checks,engines,runtimeOnly,snapshotBytes:image.length,wasmBytes:readFileSync(path.join(root,'build/public/async-signals.wasm')).length,scope:runtimeOnly?'Runtime-only native/Wasm/bridge checks; server/browser checks skipped':'One static scalar owner; no Loading/Errored/dynamic children/streaming SSR',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
 console.log(`${checks.length} async signal checks passed`);

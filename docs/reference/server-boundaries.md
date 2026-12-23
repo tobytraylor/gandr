@@ -22,6 +22,15 @@ parameters use the checked v5 framing described in [Text](text.md); endpoint sch
 marker. Existing boundary manifest formats remain distinct and matched across
 targets. A changed or incompatible state image rejects before activation.
 
+## Imported type visibility
+
+Components and shared functions cannot construct records declared only in the
+server input or read members of server-private imported enums. Public records
+and enums declared in shared input remain available, while private server code
+may use its own imported types. This source guard prevents a type-shaped
+expression from pulling a native-only module into Wasm; it is not a general
+export annotation model or an RPC codec expansion.
+
 ## Readiness, failure and lifetime
 
 Loading uses nearest readiness and retains ready data during refresh. Errored

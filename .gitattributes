@@ -26,3 +26,5 @@
 
 # Parser/formatter fixtures can deliberately contain CRLF or unusual bytes.
 /tests/fixtures/** -text
+# Unified diffs contain significant blank context lines.
+/patches/in-progress/*.patch -whitespace

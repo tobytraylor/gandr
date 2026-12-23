@@ -10,7 +10,7 @@ fn all(m: owner::Owner&, work: const q::Work[:]) { for w in work { answer(m, w);
 fn event(m: owner::Owner&, id: i32) { owner::stage(m, id); owner::flush(m); }
 fn check(value: bool, label: const u8[:]) { assert(value); print("PASS ", label); }
 fn html(m: const owner::Owner&) -> u8[>..] { var out: u8[>..] = []; model::html(out, m.published); return out; }
-fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, bytes_of(image))); }
+fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, image.to_bytes())); }
 fn ready() -> owner::Owner { var m = owner::begin(); var work: q::Work[>..] = []; gather(m, work); assert(work.len == 4); all(m, work); assert(model::valid(m.published)); owner::published(m); return m; }
 fn main() {
     let argv = args(); var work: q::Work[>..] = []; var m = owner::begin();

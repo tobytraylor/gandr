@@ -16,6 +16,11 @@ assert any(event["instructions"][0]["code"] == "__gs_event_text" for event in ma
 client = (OUT / "client.goose").read_text()
 model = (OUT / "keyboard_model.goose").read_text()
 assert "event_text" in client and "data-gs-keydown" in model
+assert "fn main() {}" in client
+(OUT / "client.goose").write_text(client.replace(
+    "fn main() {}",
+    "extern fn host_test_state_frame(bytes:const u8[:]);\nexport fn test_capture_state(){var frame=to_bytes(image);host_test_state_frame(frame);}\nfn main() {}",
+))
 
 tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(OUT / "client.goose"), "--stdlib",
@@ -30,7 +35,7 @@ harness.write_text('import std; import os; import keyboard_model;\n'
     'for i in a.len {if i<3{continue;}if a[i]=="reset"{keyboard_model::stage(s[0],q,1,keyboard_model::commit);}'
     'else{keyboard_model::stage(s[0],q,0,0,-1,a[i],true,keyboard_model::commit);}keyboard_model::commit(s[0],q);}'
     'assert(keyboard_model::valid(s[0]));var h:u8[>..]=[];keyboard_model::html(h,s[0]);'
-    'assert(write_file(a[1],bytes_of(s)));assert(write_file(a[2],h));}\n')
+    'assert(write_file(a[1],to_bytes(s)));assert(write_file(a[2],h));}\n')
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(OUT / "fixture"), str(harness)], cwd=ROOT, check=True)
 for label,keys in [("initial",[]),("enter",["Enter"]),("unicode",["Enter","é"]),("reset",["Enter","é","reset"])]:
     subprocess.run([str(OUT/"fixture"),str(OUT/(label+".bin")),str(OUT/(label+".html")),*keys],cwd=ROOT,check=True)

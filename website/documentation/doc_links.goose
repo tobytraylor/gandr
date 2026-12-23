@@ -5,6 +5,28 @@ struct Link { file: gs::Text, path: gs::Text }
 var links: Link[>..] = [];
 fn add(file: const u8[:], path: const u8[:]) { links.push(Link { file: gs::store(file), path: gs::store(path) }); }
 fn load() {
+    add("examples/reactivity/KeyedCallbacks.gsx", "/learn/examples/keyed-callbacks");
+    add("examples/reactivity/KeyedContextCallbacks.gsx", "/learn/examples/keyed-context-callbacks");
+    add("examples/reactivity/LeafTracking.gsx", "/learn/examples/record-leaf-updates");
+    add("examples/reactivity/NestedLeafTracking.gsx", "/learn/examples/nested-record-leaf-updates");
+    add("examples/components/ReturningCallback.gsx", "/learn/examples/returning-callbacks");
+    add("examples/components/ReturningCallbackScalars.gsx", "/learn/examples/returning-callback-scalars");
+    add("examples/components/ReturningContextCallback.gsx", "/learn/examples/returning-context-callback");
+    add("examples/components/ReturningRecordProjection.gsx", "/learn/examples/returning-record-projections");
+    add("examples/components/ReturningEnumProjection.gsx", "/learn/examples/returning-enum-projections");
+    add("examples/components/ReturningEnumResult.gsx", "/learn/examples/returning-enum-results");
+    add("examples/components/CallbackArgumentSnapshot.gsx", "/learn/examples/callback-argument-snapshots");
+    add("examples/reactivity/KeyedCallbackFlush.gsx", "/learn/examples/keyed-callback-flush");
+    add("examples/async/VarInitializer.gsx", "/learn/examples/async-var-initializer");
+    add("examples/async/MutableAssignment.gsx", "/learn/examples/async-mutable-assignment");
+    add("examples/async_latest/Component.gsx", "/learn/examples/async-latest");
+    add("examples/async_latest/Comparison.js", "/learn/examples/async-latest");
+    add("examples/async_records/NestedViewComponent.gsx", "/learn/examples/nested-async-records");
+    add("examples/reactivity/EffectCapturedCleanup.gsx", "/learn/examples/effect-captured-cleanup");
+    add("examples/reactivity/effect-captured-support.goose", "/learn/examples/effect-captured-cleanup");
+    add("examples/resources/ResponseBody.gsx", "/learn/examples/resource-contracts");
+    add("examples/resources/body_adapter.goose", "/learn/examples/resource-contracts");
+
     add("README.md", "/features");
     add("website/benchmarks/README.md", "/benchmarks");
     add("bindings/examples/dom.goose", "/learn/examples/bindings");
@@ -72,6 +94,15 @@ fn load() {
     add("examples/forms/Preferences.gsx", "/learn/examples/forms");
     add("examples/i18n_gsx/Component.gsx", "/learn/examples/i18n-messages");
     add("examples/modules/app.gsx", "/learn/examples/modules");
+    add("examples/modules/record-text-args/App.gsx", "/learn/examples/record-text-arguments");
+    add("examples/modules/record-text-args/helpers/people.goose", "/learn/examples/record-text-arguments");
+    add("examples/reactivity/LogicalRef.gsx", "/learn/examples/logical-refs");
+    add("examples/reactivity/FlushValue.gsx", "/learn/examples/flush-values");
+    add("examples/components/CallbackFlush.gsx", "/learn/examples/callback-flush");
+    add("examples/async/MutableText.gsx", "/learn/examples/async-mutable-text");
+    add("examples/async/MutableRecord.gsx", "/learn/examples/async-mutable-record");
+    add("examples/reactivity/EffectTextCleanup.gsx", "/learn/examples/effect-text-cleanup");
+    add("examples/reactivity/effect-text-support.goose", "/learn/examples/effect-text-cleanup");
     add("examples/modules/record-args/App.gsx", "/learn/examples/record-arguments");
     add("examples/modules/record-text/App.gsx", "/learn/examples/imported-record-text");
     add("examples/modules/record-text/helpers/people.goose", "/learn/examples/imported-record-text");

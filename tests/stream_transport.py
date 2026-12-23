@@ -8,6 +8,7 @@ import os
 import signal
 import socket
 import subprocess
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,10 +42,25 @@ def main():
         conn.close()
         return response.status, body
 
-    def connect(path='/stream', version='HTTP/1.1'):
+    def connect(path='/stream', version='HTTP/1.1', receive_buffer=None):
         peer = socket.create_connection(('127.0.0.1', PORT), timeout=3)
+        if receive_buffer is not None:
+            peer.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, receive_buffer)
         peer.sendall(f'GET {path} {version}\r\nHost: localhost\r\n\r\n'.encode())
         return peer
+
+    def first_chunk(peer):
+        wire = peer.makefile('rb')
+        assert wire.readline() == b'HTTP/1.1 200 OK\r\n'
+        headers = {}
+        while (line := wire.readline()) != b'\r\n':
+            key, value = line.decode().split(':', 1)
+            headers[key.lower()] = value.strip()
+        assert headers['transfer-encoding'] == 'chunked'
+        size = int(wire.readline(), 16)
+        body = wire.read(size)
+        assert wire.read(2) == b'\r\n'
+        return wire, body
 
     try:
         for _ in range(100):
@@ -103,12 +119,91 @@ def main():
         with peer:
             assert peer.recv(4096).startswith(b'HTTP/1.1 400')
         assert get('/plain') == (200, b'ordinary reply')
+
+        # Mixed-load functional boundary: park one stream after its shell,
+        # continuously drain a second busy producer, and ensure short
+        # unrelated requests still complete. This detects a hang/starvation
+        # without making a latency or round-robin claim.
+        parked = busy = parked_wire = busy_wire = busy_reader = None
+        stop_busy = threading.Event()
+        busy_started = threading.Event()
+        busy_count = 0
+        busy_errors = []
+        expected_busy = b'x' * 16384
+
+        try:
+            parked = connect('/bulk', receive_buffer=1024)
+            parked_wire, parked_shell = first_chunk(parked)
+            assert parked_shell == b'<main>Shell is ready</main>'
+            busy = connect('/bulk')
+            busy_wire, busy_shell = first_chunk(busy)
+            assert busy_shell == b'<main>Shell is ready</main>'
+
+            def drain_busy():
+                nonlocal busy_count
+                try:
+                    while not stop_busy.is_set():
+                        line = busy_wire.readline()
+                        if not line:
+                            if not stop_busy.is_set():
+                                busy_errors.append('busy stream ended before cancellation')
+                            return
+                        size = int(line, 16)
+                        body = busy_wire.read(size)
+                        if size != 16384 or body != expected_busy or busy_wire.read(2) != b'\r\n':
+                            busy_errors.append('busy stream chunk mismatch')
+                            return
+                        busy_count += 1
+                        busy_started.set()
+                except (OSError, ValueError):
+                    if not stop_busy.is_set():
+                        busy_errors.append('busy stream read failed')
+
+            busy_reader = threading.Thread(target=drain_busy, daemon=True)
+            busy_reader.start()
+            assert busy_started.wait(3), 'busy producer did not make progress'
+            busy_before = busy_count
+            for _ in range(8):
+                assert busy_reader.is_alive(), 'busy producer stopped during short requests'
+                assert get('/plain') == (200, b'ordinary reply')
+                _, stats = get('/stats')
+                state = json.loads(stats)
+                assert state['output_bytes'] <= 2 * 17000 + 4096, state
+            assert not busy_errors and busy_count > busy_before
+        finally:
+            stop_busy.set()
+            for peer in (parked, busy):
+                if peer is not None:
+                    try:
+                        peer.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+            for wire in (parked_wire, busy_wire):
+                if wire is not None:
+                    wire.close()
+            for peer in (parked, busy):
+                if peer is not None:
+                    peer.close()
+            if busy_reader is not None and busy_reader.is_alive():
+                busy_reader.join(timeout=3)
+            assert busy_reader is None or not busy_reader.is_alive()
+
+        # This proves cleanup followed by subsequent admission; it does not
+        # claim a particular connection-slot reuse policy.
+        for _ in range(100):
+            _, stats = get('/stats')
+            state = json.loads(stats)
+            if state['active_ops'] == 0 and state['output_bytes'] == 0:
+                break
+            time.sleep(.02)
+        assert state['active_ops'] == 0 and state['output_bytes'] == 0, state
+        assert get('/plain') == (200, b'ordinary reply')
     finally:
         server.send_signal(signal.SIGTERM)
         code = server.wait(timeout=5)
         log.close()
     assert code == 0, (code, (OUT / ('asan.log' if args.sanitize else 'native.log')).read_text())
-    print('PASS streaming transport: early shell, late chunk, drain, disconnect, bounded writes, one-shot coexistence')
+    print('PASS streaming transport: early shell, late chunk, drain, mixed busy/parked progress, disconnect, bounded writes, subsequent admission')
 
 
 if __name__ == '__main__':

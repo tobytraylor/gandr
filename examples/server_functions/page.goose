@@ -49,7 +49,7 @@ fn publish(f: Frame&) {
     out.append("""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Typed server functions</title><link rel="stylesheet" href="/customer.css"></head><body><main><header><span id="solid-boot">Server rendered</span></header><div id="solid-view">""");
     model::html(out, f.state.published);
     out.append("""</div><p>Diagnostic host state (outside the held view):</p><pre id="solid-task-status"></pre><button id="solid-dispose">Dispose component</button><p>Public scalar demo: native SSR invokes the server body in process; browser refresh uses generated POST references with independently reactive integer and boolean arguments. The backend lookup is a controlled HTTP capability, not a database driver. Authentication, mutations and richer codecs are not supplied here.</p></main><script id="solid-state" type="application/octet-stream" data-wasm="/server-functions.wasm">""");
-    let image: model::State[1] = [f.state.published]; base64::encode(out, bytes_of(image));
+    let image: model::State[1] = [f.state.published]; base64::encode(out, image.to_bytes());
     out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script></body></html>"); r_reply_type(f.id, 200, 1, out);
 }
 fn handle(id: i64, port: i32, path: const u8[:]) -> bool {

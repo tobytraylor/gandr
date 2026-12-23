@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "status": "historical-static-pass-mixed-dispatcher-pending",
+  "currentFailure": "mixed 10-route dispatcher exits after route-0 find; html output assertion is empty; preserve prior eight-static PASS below",
+  "fixture": "fresh-eight-authored-gsx-routes",
+  "combinations": [
+    "jobs1/unit1",
+    "jobs1/unit4",
+    "jobs4/unit1",
+    "jobs4/unit4"
+  ],
+  "checks": [
+    "native unit counts",
+    "route identity/schema parity at same output",
+    "matching manifest/client/model bytes",
+    "generated dispatcher head/html",
+    "grouped ABI2 alternating head-before-html",
+    "wrong target/schema rejection",
+    "format-3 generation fence with legacy host retention",
+    "no-op cache",
+    "loader contract cache invalidation",
+    "checker failure retention",
+    "source fence failure retention",
+    "coordinator receipt fence after delayed source mutation",
+    "tool fence failure retention",
+    "held child cancellation/drain"
+  ],
+  "routeTimings": [
+    {
+      "module": "page_360311130954c0c02f446fc223877903460675cc6520a97d6b2eb6bc1c7b134b",
+      "path": "/a/two",
+      "unitId": "unit-0",
+      "sharedUnit": true,
+      "nativeElapsedUs": 653680
+    },
+    {
+      "module": "page_dc7dbbe40ca6cceb6524b2bed349e2fd76cddc61763b76cfc13c0c3ba69992af",
+      "path": "/b/seven",
+      "unitId": "unit-113",
+      "sharedUnit": true,
+      "nativeElapsedUs": 623257
+    },
+    {
+      "module": "page_4e2b4becef5a5c56762baaf24c7a06a8027f7231002d6316da8ce469ef51b56e",
+      "path": "/b/eight",
+      "unitId": "unit-0",
+      "sharedUnit": true,
+      "nativeElapsedUs": 653680
+    },
+    {
+      "module": "page_0ba020b67a03f2496455c67275202e0257d0692e6e1b0e809ffb85fb87ea98cd",
+      "path": "/a/four",
+      "unitId": "unit-0",
+      "sharedUnit": true,
+      "nativeElapsedUs": 653680
+    },
+    {
+      "module": "page_cf74ccac3808a625d10d6790a1e1b16c311f257228b8a66a7d3096b4be499c4a",
+      "path": "/b/five",
+      "unitId": "unit-113",
+      "sharedUnit": true,
+      "nativeElapsedUs": 623257
+    },
+    {
+      "module": "page_b95483a6f26c4c97d20a629f98a8c064e099f289eed26d9aa300e8650f354c17",
+      "path": "/a/three",
+      "unitId": "unit-113",
+      "sharedUnit": true,
+      "nativeElapsedUs": 623257
+    },
+    {
+      "module": "page_d4aa89f848ecaa2bbebbc66f13a0c1109d847820debaefa6cec060b685810452",
+      "path": "/b/six",
+      "unitId": "unit-113",
+      "sharedUnit": true,
+      "nativeElapsedUs": 623257
+    },
+    {
+      "module": "page_5ad050fd26aa22a5458d4aa09c8cac32aa6435abf7b585da813bf148cb098e43",
+      "path": "/a/one",
+      "unitId": "unit-0",
+      "sharedUnit": true,
+      "nativeElapsedUs": 653680
+    }
+  ],
+  "unitTimings": [
+    {
+      "unitId": "unit-0",
+      "nativeElapsedUs": 653680,
+      "routeCount": 4
+    },
+    {
+      "unitId": "unit-113",
+      "nativeElapsedUs": 623257,
+      "routeCount": 4
+    }
+  ],
+  "combinationElapsedUs": {
+    "jobs1/unit1": 6993476,
+    "jobs1/unit4": 2398753,
+    "jobs4/unit1": 2344875,
+    "jobs4/unit4": 1547585,
+    "baseline": 7007005,
+    "grouped": 1533739
+  },
+  "timingNote": "Native elapsed is emitted per route/unit; builder wall time is per combination. GSX discovery and checker are not separately instrumented in this focused report.",
+  "limits": [
+    "focused normal-builder run",
+    "no benchmark or speed claim",
+    "browser host not exercised",
+    "fresh authored routes, shared helper unchanged except mutation probes"
+  ]
+}

@@ -20,19 +20,20 @@ fn model_helpers(out: u8[>..]&) {
     out.append("fn error_epoch(s:const State&,boundary:i32) -> i64 { assert(boundary>=0 && boundary<ERROR_COUNT);return s.error_generation[boundary]; }\nfn public_error(s:const State&,boundary:i32) -> failures::FailureInfo {assert(boundary>=0 && boundary<ERROR_COUNT);return s.error_info[boundary];}\nfn handled_fields(s:const State&) -> u64 {var mask:u64=0;\n");
     for boundary, b in gs::error_boundaries { format(out, "    if (s.error_visible & ", (1 as u64) << b, ")!=0 {mask|=", gs::errored_fields(b), ";}\n"); }
     out.append("    return mask;\n}\nrecursive fn error_html(out:u8[>..]&,s:const State&,boundary:i32) {\n");
-    for boundary, b in gs::error_boundaries { format(out, "    if boundary==", b, " {if (s.error_visible & ", (1 as u64) << b, ")!=0 {\n", gs::view(boundary.fallback), "    }else{\n", gs::view(boundary.html), "    }}\n"); }
+    for boundary, b in gs::error_boundaries { format(out, "    if boundary==", b, " {if error_range_active(s,", b, "){if (s.error_visible & ", (1 as u64) << b, ")!=0 {\n", gs::view(boundary.fallback), "    }else{\n", gs::view(boundary.html), "    }}}\n"); }
     out.append("}\nrecursive fn errored_range(out:u8[>..]&,s:const State&,boundary:i32) {\n");
     for boundary, b in gs::error_boundaries { let id = gs::conditional_branches.len + gs::loading_boundaries.len + b; format(out, "    if boundary==", b, " {out.append(\"<!--gs-branch:", id, ":start-->\");error_html(out,s,", b, ");out.append(\"<!--gs-branch:", id, ":end-->\");}\n"); }
     out.append("}\nfn error_range_active(s:const State&,boundary:i32) -> bool {\n");
     for boundary, b in gs::error_boundaries {
         let errors = gs::error_ancestors(boundary.parent); let loading = gs::loading_ancestors(boundary.loading);
         format(out, "    if boundary==", b, " {return (s.error_visible & ", errors, ")==0");
+        if boundary.branch >= 0 { format(out, " && (s.branches & ", (1 as u64) << boundary.branch, ")!=0"); }
         if gs::loading_boundaries.len > 0 { format(out, " && (s.loading_content & ", loading, ")==", loading); }
         out.append(";}\n");
     }
-    out.append("    return false;\n}\nfn required_fields(s:const State&) -> u64 {return READY & ~handled_fields(s);}\nfn valid(s:const State&) -> bool {return well_formed(s) && (s.ready & required_fields(s))==required_fields(s)");
+    format(out, "    return false;\n}\nfn required_fields(s:const State&) -> u64 {return ", if gs::conditional_branches.len > 0 { "s.enabled" } else { "READY" }, " & ~handled_fields(s);}\nfn valid(s:const State&) -> bool {return well_formed(s) && (s.ready & required_fields(s))==required_fields(s)");
     for boundary, b in gs::loading_boundaries {
-        out.append(" && ("); if boundary.errored >= 0 { format(out, "(s.error_visible & ", gs::error_ancestors(boundary.errored), ")!=0 || "); }
+        out.append(" && ("); if boundary.branch >= 0 { format(out, "!loading_active(s,", b, ") || "); } if boundary.errored >= 0 { format(out, "(s.error_visible & ", gs::error_ancestors(boundary.errored), ")!=0 || "); }
         format(out, "(s.loading_content & ", (1 as u64) << b, ")!=0)");
     }
     out.append(";}\nfn renderable(s:const State&) -> bool {return well_formed(s) && (s.ready & ");
@@ -40,7 +41,7 @@ fn model_helpers(out: u8[>..]&) {
     else { out.append("required_fields(s))==required_fields(s);}\n"); }
 }
 fn client_globals(out: u8[>..]&) {
-    if gs::loading_boundaries.len == 0 { out.append("extern fn host_branch_remove(id:i32);\nextern fn host_branch_place(id:i32,html:const u8[:]);\n"); }
+    if gs::loading_boundaries.len == 0 && gs::conditional_branches.len == 0 { out.append("extern fn host_branch_remove(id:i32);\nextern fn host_branch_place(id:i32,html:const u8[:]);\n"); }
     let n = gs::error_boundaries.len;
     out.append("export fn event_component(id:i32,generation:i64) -> u64 {if !resumed || state.closed {return 0;}let mask=owner::event_component(state,id,generation);if state.writes.mask!=0 || state.writes.refresh_mask!=0 || reset_pending() {host_schedule_flush();}return mask;}\n");
     format(out, "var rendered_error_active:u64=0;var rendered_error_visible:u64=0;var rendered_error_generation:i64[", n, "]=[0;", n, "];\nfn restore_errored(){rendered_error_active=0;\n");
@@ -66,14 +67,19 @@ fn owner_helpers(out: u8[>..]&) {
     // Invalidating a parent computation must preserve independent child failures.
     for boundary, b in gs::error_boundaries { var mask: u64 = 0; for field, i in gs::fields { if gs::instances[field.instance].errored == b && !gs::instances[field.instance].error_fallback { mask |= (1 as u64) << i; } } format(out, "    if boundary==", b, "{return ", mask, ";}\n"); }
     out.append("    return 0;}\nfn error_dependencies(boundary:i32) -> u64 {\n");
-    for boundary, b in gs::error_boundaries { format(out, "    if boundary==", b, "{return ", gs::errored_fields(b) | gs::errored_dependencies(b), ";}\n"); }
+    for boundary, b in gs::error_boundaries {
+        var deps = gs::errored_fields(b) | gs::errored_dependencies(b);
+        for branch in gs::conditional_branches { if branch.first >= boundary.first && branch.end <= boundary.end { deps |= branch.condition.deps; } }
+        format(out, "    if boundary==", b, "{return ", deps, ";}\n");
+    }
     out.append("    return 0;}\nfn error_async(boundary:i32) -> u64 {\n");
     for boundary, b in gs::error_boundaries { var mask: u64 = 0; for signal in gs::async_signals { let bit = (1 as u64) << signal.field; if (gs::errored_fields(b) & bit) != 0 { mask |= bit; } } format(out, "    if boundary==", b, "{return ", mask, ";}\n"); }
     out.append("    return 0;}\nfn error_descendants(boundary:i32) -> u64 {\n");
     for boundary, b in gs::error_boundaries { var mask: u64 = 0; for child, c in gs::error_boundaries { if gs::error_descendant(c, b) { mask |= (1 as u64) << c; } } format(out, "    if boundary==", b, "{return ", mask, ";}\n"); }
     out.append("    return 0;}\nfn error_for_field(field:u64) -> i32 {\n");
     for signal in gs::async_signals { let boundary = gs::instances[gs::fields[signal.field].instance].errored; if boundary >= 0 { format(out, "    if field==", (1 as u64) << signal.field, "{return ", boundary, ";}\n"); } }
-    out.append("    return -1;}\nfn error_mask(m:const Owner&) -> u64 {var mask:u64=0;for b in ERROR_COUNT {if (m.error_latched & ((1 as u64)<<b))!=0 {mask|=error_fields(b as i32);}}return mask;}\n");
+    out.append("    return -1;}\nfn error_mask(m:const Owner&) -> u64 {var mask:u64=0;for b in ERROR_COUNT {if (m.error_latched & ((1 as u64)<<b))!=0 {mask|=error_fields(b as i32);}}return mask;}\nfn retire_error_branch(m:Owner&,fields:u64) {\n    for b in ERROR_COUNT { let bit=(1 as u64)<<b; let owned=error_fields(b as i32);\n        if (fields & owned)!=owned || (m.error_latched & bit)==0 { continue; }\n        m.error_latched &= ~bit; m.failed &= ~error_owned_fields(b as i32);\n        m.current.error_visible &= ~bit;\n        m.current.error_info[b]=failures::FailureInfo{};\n        if m.current.error_generation[b]<q::MAX { m.current.error_generation[b]+=1; }\n    }\n}\n");
+    out.append(if gs::conditional_branches.len > 0 { "fn error_ready(m:const Owner&) -> u64 { m.current.ready | ~m.current.enabled }\n" } else { "fn error_ready(m:const Owner&) -> u64 { m.current.ready }\n" });
     out.append("""
 fn error_invalidate(m:Owner&,mask:u64) {
     var clear:u64=0;
@@ -102,9 +108,9 @@ fn error_publish_mask(m:const Owner&,pending:u64,var mask:u64) -> u64 {
     for b in ERROR_COUNT {
         let bit=(1 as u64)<<b;let fields=error_fields(b as i32);let coherent=queued_matches_mask(m,m.current,error_dependencies(b as i32));
         if (m.error_latched & bit)!=0 && coherent && (pending & fields)!=0 {mask|=fields;}
-        if (m.published.error_visible & bit)!=0 && (m.error_latched & bit)==0 && (pending & fields)!=0 {
+        if (m.published.error_visible & bit)!=0 && (m.error_latched & bit)==0 && (pending & error_dependencies(b as i32))!=0 {
             // Preserve the recovery lane until descendants produce fresh output.
-            if (m.current.error_visible & bit)!=0 || ((m.current.ready|handled) & fields)!=fields || !coherent {return 0;}
+            if (m.current.error_visible & bit)!=0 || ((error_ready(m)|handled) & fields)!=fields || !coherent {return 0;}
             mask|=fields;
         }
     }
@@ -120,7 +126,7 @@ fn publish_error(m:Owner&,mask:u64) {
 fn recover_error(m:Owner&) {
     let handled=error_mask(m);
     for b in ERROR_COUNT {let bit=(1 as u64)<<b;let fields=error_fields(b as i32);
-        if (m.error_latched & bit)==0 && (m.current.error_visible & bit)!=0 && ((m.current.ready|handled) & fields)==fields && queued_matches_mask(m,m.current,error_dependencies(b as i32)) {
+        if (m.error_latched & bit)==0 && (m.current.error_visible & bit)!=0 && ((error_ready(m)|handled) & fields)==fields && queued_matches_mask(m,m.current,error_dependencies(b as i32)) {
             m.current.error_visible &= ~bit;m.current.error_info[b]=failures::FailureInfo{};
         }
     }

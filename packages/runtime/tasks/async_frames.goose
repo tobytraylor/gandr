@@ -6,7 +6,7 @@ import async_values;
 namespace q = async_tasks;
 const FRAMES: i64 = 16; const VALUES: i64 = 64;
 struct Frame {
-    active:  bool         = false, function: i32 = -1, pc: i32 = 0, argument: i64 = 0, extra_arguments: i64[3] = [0; 3],
+    active:  bool         = false, function: i32 = -1, pc: i32 = 0, argument_base: i64 = 0,
     result:  q::Task<i64> = q::Task<i64> {}, returning: bool = false, returned: i64 = 0,
     values:  i64[64]      = [0; 64], ready: bool[64] = [false; 64], enabled: bool[64] = [false; 64],
     started: bool[64]     = [false; 64], waiting: bool[64] = [false; 64], tasks: q::Task<i64>[64] = [q::Task<i64> {}; 64],
@@ -16,9 +16,9 @@ struct Program {
     // Native request identity, supplied by the generated RPC boundary.  It is
     // deliberately absent from browser payloads and copied with the program
     // across every async suspension.
-    context: i64 = 0,
-    scope:   q::Scope, pool: q::Store<i64>, frames: Frame[16], root: q::Task<i64>,
-    outcome: q::Outcome<i64>, changed: bool = false,
+    context:           i64                            = 0,
+    argument_capacity: i64                            = 4, scope: q::Scope, pool: q::Store<i64>, arguments: i64[64] = [0; 64], frames: Frame[16], root: q::Task<i64>,
+    outcome:           q::Outcome<i64>, changed: bool = false,
 }
 fn text<P>(m: P&, bytes: const u8[:]) -> i64 {
     let handle = async_values::put_text(m.payloads, bytes);
@@ -36,7 +36,7 @@ fn record<P>(m: P&, typ: i32, cells: const i64[:]) -> i64 {
 fn empty_frame() -> Frame { Frame {} }
 fn reset_frame<F>(frame: F&, function: i32, argument: i64, result: q::Task<i64>) {
     frame.active = true; frame.function = function; frame.pc = 0;
-    frame.argument = argument; frame.extra_arguments = [0; 3];
+    frame.argument_base = 0;
     frame.result = result; frame.returning = false; frame.returned = 0;
     for i in frame.values.len {
         frame.values[i] = 0; frame.ready[i] = false; frame.enabled[i] = false;
@@ -46,7 +46,7 @@ fn reset_frame<F>(frame: F&, function: i32, argument: i64, result: q::Task<i64>)
 }
 fn empty() -> Program {
     let pool = q::Store<i64> { owner: 0, id: 0, seed: 0, cells: [q::Cell<i64> { value: 0 }; 32] };
-    Program { scope: q::Scope {}, pool: pool, frames: [Frame {}; 16], root: q::Task<i64> {}, outcome: q::Outcome<i64> { status: q::PENDING, value: 0 } }
+    Program { argument_capacity: 4, scope: q::Scope {}, pool: pool, arguments: [0; 64], frames: [Frame {}; 16], root: q::Task<i64> {}, outcome: q::Outcome<i64> { status: q::PENDING, value: 0 } }
 }
 fn running<P>(m: const P&) -> bool { m.outcome.status == q::PENDING && m.scope.active }
 fn stop<P>(m: P&, status: i32, error: q::Error = q::Error {}) {
@@ -61,17 +61,23 @@ fn spawn<P>(m: P&, function: i32, argument: i64, timeout_ms: i64 = -1) -> q::Tas
         let task = q::deferred(m.scope, m.pool, timeout_ms);
         if task.admission.kind != 0 { stop(m, q::FAILED, task.admission); return task; }
         reset_frame(m.frames[i], function, argument, task);
+        // Preserve the legacy single-argument substrate contract.  The
+        // generalized entrypoint below replaces this cell range when it has
+        // more than one argument, while direct spawn() callers still observe
+        // their argument through the normal argument bank.
+        let base = i * m.argument_capacity; m.frames[i].argument_base = base; m.arguments[base] = argument;
         m.changed = true; return task;
     }
     let error = q::Error { kind: q::CAPACITY }; stop(m, q::FAILED, error); return q::Task<i64> { admission: error };
 }
 fn spawn_arguments<P>(m: P&, function: i32, arguments: const i64[:], timeout_ms: i64 = -1) -> q::Task<i64> {
-    if arguments.len > 4 { let error = q::Error { kind: q::INVALID }; stop(m, q::FAILED, error); return q::Task<i64> { admission: error }; }
+    if arguments.len > m.argument_capacity { let error = q::Error { kind: q::INVALID }; stop(m, q::FAILED, error); return q::Task<i64> { admission: error }; }
     let task = spawn(m, function, if arguments.len > 0 { arguments[0] } else { 0 }, timeout_ms);
     if !running(m) { return task; }
     for i in m.frames.len {
         if m.frames[i].active && q::same(m.frames[i].result.ticket, task.ticket) {
-            for j in max(0, arguments.len - 1) { m.frames[i].extra_arguments[j] = arguments[j + 1]; }
+            let base = i * m.argument_capacity; m.frames[i].argument_base = base;
+            for j in arguments.len { m.arguments[base + j] = arguments[j]; }
             return task;
         }
     }

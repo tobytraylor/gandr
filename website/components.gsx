@@ -661,6 +661,7 @@ fn SiteFooter() {
                 <a href="/extensions">Extensions</a>
                 <a href="/tools">Developer tools</a>
                 <a href="/features">Implemented features</a>
+                <a href="/community">Community</a>
                 <a href="/benchmarks">Benchmarks</a>
                 <a href="/roadmap">Roadmap and burndown</a>
                 <a href="/source">Source</a>
@@ -673,7 +674,29 @@ fn SiteFooter() {
 fn DocsSidebar() {
     return (
         <aside class="docs-sidebar">
-            <p class="eyebrow">DOCUMENTATION</p>
+            <div class="docs-sidebar-heading">
+                <p class="eyebrow">DOCUMENTATION</p>
+                <div
+                    class="docs-sidebar-controls"
+                    role="group"
+                    aria-label="Documentation sections"
+                >
+                    <button
+                        type="button"
+                        class="docs-sidebar-toggle"
+                        data-docs-expand-all
+                        aria-label="Expand all documentation groups"
+                        title="Expand all documentation groups"
+                    >+</button>
+                    <button
+                        type="button"
+                        class="docs-sidebar-toggle"
+                        data-docs-collapse-all
+                        aria-label="Collapse all documentation groups"
+                        title="Collapse all documentation groups"
+                    >−</button>
+                </div>
+            </div>
             <nav class="docs-learn-links" aria-label="Learn topics">
                 <details class="docs-nav-group">
                     <summary>Getting Started</summary>
@@ -707,8 +730,10 @@ fn DocsSidebar() {
                             <summary>Component composition</summary>
                             <div class="docs-nav-content">
                                 <a href="/learn/concepts/components">Components and GSX</a>
+                                <a href="/learn/concepts/control-flow">Control flow in GSX</a>
                                 <a href="/learn/concepts/fragments">Fragment composition</a>
                                 <a href="/learn/concepts/children">Children and slots</a>
+                                <a href="/learn/concepts/context">Ancestor context</a>
                                 <a href="/learn/concepts/visibility">Visibility and retained state</a>
                             </div>
                         </details>
@@ -743,17 +768,23 @@ fn DocsSidebar() {
                             <summary>Project structure and modules</summary>
                             <div class="docs-nav-content">
                                 <a href="/learn/building/compiler-output">From GSX to Goose</a>
+                                <a href="/learn/building/configuration">Application configuration</a>
                                 <a href="/learn/building/modules">Shared modules and helpers</a>
                                 <a href="/learn/building/shared-helpers">Transitive Goose helpers</a>
                                 <a href="/learn/building/todo">Todo application</a>
                             </div>
                         </details>
                         <details class="docs-nav-subgroup">
-                            <summary>Routing and content</summary>
+                            <summary>Router</summary>
                             <div class="docs-nav-content">
-                                <a href="/learn/routing">Filesystem Routing</a>
-                                <a href="/learn/building/layouts">Route layouts</a>
+                                <a href="/learn/routing">Routing overview</a>
+                                <a href="/learn/routing/setup">Setup</a>
+                                <a href="/learn/routing/configuration">Code and filesystem configuration</a>
+                                <a href="/learn/routing/route-definitions">Filesystem Routing</a>
+                                <a href="/learn/building/layouts">Nested routes and layouts</a>
+                                <a href="/learn/routing/navigation">Navigation</a>
                                 <a href="/learn/building/url-query">Typed URL query values</a>
+                                <a href="/learn/routing/data">Data loading</a>
                             </div>
                         </details>
                         <details class="docs-nav-subgroup">
@@ -855,6 +886,8 @@ fn DocsSidebar() {
                                 <a href="/reference/components">Components and props</a>
                                 <a href="/reference/fragments">Fragments</a>
                                 <a href="/reference/children">Children</a>
+                                <a href="/reference/context">Context</a>
+                                <a href="/reference/refs">DOM refs</a>
                                 <a href="/reference/callbacks">Component callbacks</a>
                             </div>
                         </details>
@@ -890,6 +923,7 @@ fn DocsSidebar() {
                     <div class="docs-nav-content">
                         <a href="/reference/request-context">RequestContext</a>
                         <a href="/reference/actions">Server actions</a>
+                        <a href="/reference/resources">Resource contracts</a>
                         <a href="/reference/server-boundaries">Server-function boundaries</a>
                     </div>
                 </details>
@@ -1028,24 +1062,6 @@ fn DirtyRowResults() {
                 href="/benchmarks/data/20261209T214153Z-d5e435a3/manifest.json"
             >Exact comparison and renderer provenance →</a>
         </div>
-    );
-}
-
-fn PlannedOptimizations() {
-    return (
-        <ol class="optimization-list">
-            <li><strong>Reduce remaining draft and discovery costs.</strong> Profile validation,
-                draft initialization and the row discovery scan. Evaluate safe write tracking
-                only with complete alias/helper coverage or an explicit conservative fallback.</li>
-            <li><strong>Dynamic text costs.</strong> Measure string comparison, copying,
-                UTF-8 decoding and value packets before choosing a representation change.</li>
-            <li><strong>Memory, startup and delivery.</strong> Add upstream memory/startup
-                coverage, retained high-water memory and complete payload measurements.
-                Revisit page-level splitting before exploring shared libraries or islands.</li>
-            <li><strong>Build-time comparison.</strong> Compare equivalent Gandr and Rust/Leptos
-                applications with cold, warm, incremental and unchanged builds. Record
-                toolchains, optimization flags and cache state separately.</li>
-        </ol>
     );
 }
 

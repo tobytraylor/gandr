@@ -16,7 +16,7 @@ fn main() {
     assert(work.len == 1 && work[0].request.key == 0 && !m.has_view);
     assert(owner::complete(m, work[0].ticket, 200, "0"));
     assert(m.has_view && av::view(m.published.v0) == "" && av::view(m.published.v1) == "" && m.published.v2 == 0);
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     if argv.len > 2 { var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::published(m); assert(owner::stage(m, 1, "Ada", true) != 0); owner::flush(m); gather(m, work);
     assert(work.len == 0 && av::view(m.published.v0) == "Ada" && av::view(m.published.v1) == "");

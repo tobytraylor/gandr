@@ -4,7 +4,7 @@ The default resumable backend described here retains its bounded layout. The new
 
 December 8, 2026. This is the bounded record/collection slice of B009/B010, not full stores, general component ownership or GSX async lowering. Compiler and application state remain Goose; the browser bridge provides mechanical DOM range operations.
 
-The integer/boolean baseline is [KeyedUsers.gsx](../../examples/reactivity/examples/KeyedUsers.gsx); the owned-text extension is [NamedUsers.gsx](../../examples/reactivity/NamedUsers.gsx). After the complete reactor build, visit [/solid/examples/keyed](http://localhost:5575/solid/examples/keyed).
+The integer/boolean baseline is [KeyedUsers.gsx](../../examples/reactivity/examples/KeyedUsers.gsx); [NamedUsers.gsx](../../examples/reactivity/NamedUsers.gsx) covers owned-text fields, and [KeyedTextKeys.gsx](../../examples/reactivity/KeyedTextKeys.gsx) covers bounded UTF-8 key fields. After the complete reactor build, visit [/solid/examples/keyed](http://localhost:5575/solid/examples/keyed).
 
 ```gsx
 struct User { id: i64, name: string, enabled: bool }
@@ -23,9 +23,9 @@ fn userKey(user: User) -> i64 {
 
 ## Authoring contract
 
-Records contain `i64`, `bool` and bounded owned UTF-8 `string` fields, with every field initialized exactly once in a literal. Record values can be stored in signals, passed through typed read-only GSX props, read with field syntax, and replaced as whole values. Arrays contain one record type; literals infer that type. Collection reads support `.len` and bounds-checked indexing. An empty literal is supported when assigning to an existing typed collection source. String bytes participate in whole-record comparison and are copied into retained row state; this is not field-level dependency tracking.
+Records contain `i64`, `bool`, bounded owned UTF-8 `string`, and previously declared nominal fieldless enum fields, with every field initialized exactly once in a literal. Enum fields are ordinary non-key row data: their validated ordinal participates in whole-record comparison and retained-row copies. Record values can be stored in signals, passed through typed read-only GSX props, read with field syntax, and replaced as whole values. Arrays contain one record type; literals infer that type. Collection reads support `.len` and bounds-checked indexing. An empty literal is supported when assigning to an existing typed collection source. String bytes participate in whole-record comparison and are copied into retained row state; this is not field-level dependency tracking.
 
-`For` requires a named source collection, an explicit `keyed` selector, and exactly one named child block. The initial selector subset is `fn name(item: Record) -> i64 { return item.field; }`: one integer identity field, without arbitrary helper execution, effects or suspension. Record types must precede use. Inline selectors and general helpers are follow-ups.
+`For` requires a named source collection, an explicit `keyed` selector, and exactly one named child block. The bounded selector subset is `fn name(item: Record) -> i64 { return item.field; }` or `fn name(item: Record) -> string { return item.field; }`: one direct integer or bounded owned UTF-8 identity field, without arbitrary helper execution, effects or suspension. Record types must precede use. Inline selectors and general helpers are follow-ups.
 
 The child block receives a live, read-only item binding. Passing it to a component preserves its item dependency. A changed record invalidates readers of that item as a whole. It does not notify sibling item bindings merely because a replacement collection was supplied. Components retain their setup state, including local signals and `untrack` seeds, while their key is retained.
 
@@ -33,7 +33,9 @@ Collection owners update a source by assigning a new record array. This follows 
 
 ## Identity and lifecycle
 
-Keys are scoped to one `For`. Same key and new data update the existing item cell. Reorder retains row nodes, local state and live props. Removal detaches the row and deactivates its bindings/events/effects. Reinsertion creates fresh local state and a new generation even if storage is reused. Keys are signed 64-bit integers, not JavaScript object identities or memory addresses.
+Keys are scoped to one `For`. Same key and new data update the existing item cell. Reorder retains row nodes, local state and live props. Removal detaches the row and deactivates its bindings/events/effects. Reinsertion creates fresh local state and a new generation even if storage is reused. Integer keys are signed 64-bit values; text keys use validated owned UTF-8 bytes and live-byte equality, not JavaScript object identities, pointers or memory addresses.
+
+The generated `group_key` diagnostic accessor remains `i64` for compatibility with integer-key pages. Calling it for a text-key group asserts and fails closed; text-key proofs inspect the framed state and DOM instead of adding a second public accessor.
 
 The generated model performs reconciliation, compares full records and owns scope generations. The host bridge receives placement/removal operations; it does not compute keys, retain application signal values or evaluate formulas. DOM templates delimit row ranges, allowing multiple sibling nodes per child. The bridge uses browser state-preserving moves where available, with input-focus/selection restoration as fallback.
 
@@ -46,7 +48,7 @@ Duplicate keys in a staged edit report diagnostic code `1` and restore the event
 ## Bounds and implementation limits
 
 - Eight item slots per `For`; the existing page-wide limit of 63 stored fields includes the row slots and local state. Capacity is a prototype bound, not a permanent language rule.
-- Sibling lists are supported; nested `For` requires nested dynamic ownership and is explicitly rejected. References, nested record/array fields, async collections, derived/filter/sort collections, index bindings and fallback children remain unsupported. Bounded string fields are supported, but arbitrary strings/reference values and string keys are not.
+- Sibling lists are supported; nested `For` requires nested dynamic ownership and is explicitly rejected. References, nested record/array fields, async collections, derived/filter/sort collections, index bindings and fallback children remain unsupported. Bounded string fields and direct bounded UTF-8 key fields are supported; arbitrary key expressions and reference values are not.
 - The compiler specializes row bodies into bounded slots. This validates live keyed behavior but grows code and reserves all slot state. It is not a general dynamic-template allocator. The initial example measured 347,189 bytes raw / 41,990 bytes gzip, with an 816-byte pointer-free native/Wasm state image. The preview serves raw Wasm; numbers must be refreshed after compiler changes.
 - Replacing a whole collection still scans its bounded records to match keys and compare values. Selective subscriber notification does not imply constant-time reconciliation or property-level tracking. Arrays used outside `For` retain coarse root dependencies.
 - Snapshot validation checks record booleans, collection bounds, duplicate keys, active slot/order/generation metadata and correspondence between source items and row cells, in addition to the existing header/schema checks. This is not an authentication boundary or a portable serialization contract for arbitrary Goose objects.
@@ -61,6 +63,8 @@ npm test -- --keyed-only
 ```
 
 `scripts/build-keyed.py` also builds this example and native oracle independently. The [keyed report](../../results/keyed-checks.json) covers native/Wasm state equality, per-item notification, staging, generations, duplicate diagnostics, bounded reuse, unsupported syntax and Chromium/Firefox no-JS rendering, activation, edits, reordering, focus/input preservation, removal and reinsertion. The normal full regression command includes these checks.
+
+The bounded UTF-8-key evidence is [keyed_text_keys.py](../../tests/keyed_text_keys.py), [keyed_text_keys.mjs](../../tests/keyed_text_keys.mjs), and the real [Chromium/Firefox harness](../../tests/keyed_text_keys_browser.mjs). Together they cover native/Wasm resume, Unicode-key reorder identity, fresh generations after key replacement, duplicate rejection, corrupt-frame rejection and retained DOM/local state in both browsers.
 
 The [design discussion](par-design-discussion.md) records the agreed progression: whole-object tracking, independently reactive keyed items, then finer field tracking. Remaining collection/store capabilities belong to B010/B013; this first slice does not implement Solid's entire `For`/store API.
 

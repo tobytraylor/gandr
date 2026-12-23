@@ -1,5 +1,5 @@
 <div>
-    <h2>Latest complete comparison</h2>
+    <h2>js-framework-benchmark</h2>
     <p class="benchmark-status">{@@RUN@@}</p>
     <p>{@@ENVIRONMENT@@}</p>
     <p>{@@SAMPLING@@}</p>

@@ -14,7 +14,7 @@ import string_effect;
 fn main() {
     var state:string_effect::State[1] = [string_effect::initial()];
     assert(string_effect::valid(state[0]));
-    assert(write_file("build/string-effects/state.bin", bytes_of(state)));
+    assert(write_file("build/string-effects/state.bin", to_bytes(state)));
     var html:u8[>..]=[]; string_effect::html(html,state[0]);
     assert(find(html,"alpha") >= 0);
     print("PASS string-trigger model state and HTML");

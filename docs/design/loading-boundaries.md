@@ -24,17 +24,22 @@ already-supported explicit retry works for a visible ready async signal.
 
 ## Conditional ownership
 
-A Show child may return Loading. Opening it publishes a ready shell/fallback
-and starts the child work. Closing it cancels exclusive tasks and removes the
-whole DOM range. Reopening creates a new generation, resets local state and
-first readiness, and rejects old results/events. Reveal itself does not create
-a new generation. Event dispatch, bindings and effects cannot target hidden
-content; the DOM range is placed before its first effect.
+A Show child may return Loading. Loading may also contain a direct Show child.
+The outer Loading lifetime is retained: an initially hidden child settles to an
+empty nested range, while an initially visible child uses the ordinary fallback
+until first readiness. Making a hidden child visible starts work without
+flashing fallback or rendering a zero-valued child. Closing cancels exclusive
+tasks and rejects stale results; reopening starts fresh child work without
+remounting the outer boundary. Reveal itself does not create a new generation.
+When a failed child branch is removed, its Error latch is retired conservatively
+only when all fields owned by that boundary are gone; unrelated sibling failures remain latched.
+Event dispatch, bindings and effects cannot target hidden content; the DOM range
+is placed before its first effect.
 
 The current slice accepts up to eight Loading boundaries, including nested scopes, each with
-exactly one component child and static intrinsic HTML as fallback. Child-owned
+exactly one component or supported direct-boundary/Show child and static intrinsic HTML as fallback. Child-owned
 async values can feed static descendants. Async values read from outside the
-boundary, reactive/component/async fallbacks, Show/For inside
+boundary, reactive/component/async fallbacks, For inside
 Loading, dynamic heads and `on`/reset controls are explicitly rejected. This
 conservative readiness scope includes all child fields, not only expressions
 currently read by the DOM. Bounds remain four async signals, 63 fields and 64
@@ -137,6 +142,7 @@ The restrictions above describe the original increment. Direct Loading/Loading,
 Loading/Reveal, Loading/Errored and Errored/Reveal composition now follow
 [the checked composition contract](boundary-composition.md). A handled error
 counts as output only within its scope; unrelated data still gates readiness.
-One Errored per page, static membership, completed-only SSR and existing bounds
-remain. Nested errors, Show/For error pages, server-function errors and streaming
-are still unsupported. Error composition uses format 13 / ownership 9.
+The original format-13 / ownership-9 composition milestone used one Errored
+per page. Current bounded profiles additionally support nested error scopes,
+typed server-function failures and direct Show children. Runtime-sized For
+membership, fallback escalation and streaming remain unsupported.

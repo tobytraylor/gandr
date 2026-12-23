@@ -28,7 +28,7 @@ import flush_model;
 fn main() {{
     let argv = args();
     var image: flush_model::State[1] = [flush_model::initial()];
-    assert(write_file(argv[1], bytes_of(image)));
+    assert(write_file(argv[1], to_bytes(image)));
     var s = image[0];
     flush_model::apply(s, 0);
     var rendered: u8[>..] = [];

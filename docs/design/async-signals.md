@@ -26,7 +26,7 @@ npm test -- --async-signals-only
 python3 scripts/check-async-sanitizers.py
 ```
 
-The Goose emitter [async_view.goose](../../packages/compiler/async_view.goose) generates a state model, async-function module, owned page coordinator and Wasm client. Functions and GSX share the expression AST. This profile supports **multiple statically expanded component instances with child lifetimes and dependency-coherent update groups**, up to **four async signals total**, integer/boolean, bounded string and flat record state with the existing 63-field limit. `examples/async/StaticComponents.gsx` covers a parent-provided async child input and an independent static sibling. Defined async functions take zero to four i64/bool/bounded-string arguments and return an eventual scalar, bounded string or flat record. Nonempty argument lists must contain a tracked dependency; dependencies from every argument participate in invalidation. A zero-argument initializer runs once per owner. Synchronous pure helpers use the function profile's restricted single-expression form.
+The Goose emitter [async_view.goose](../../packages/compiler/async_view.goose) generates a state model, async-function module, owned page coordinator and Wasm client. Functions and GSX share the expression AST. This profile supports **multiple statically expanded component instances with child lifetimes and dependency-coherent update groups**, up to **four async signals total**, integer/boolean, bounded string and flat record state with the existing 63-field limit. `examples/async/StaticComponents.gsx` covers a parent-provided async child input and an independent static sibling. Defined async functions take a bounded signature-sized sequence of i64/bool/bounded-string arguments and return an eventual scalar, bounded string or flat record. Nonempty argument lists must contain a tracked dependency; dependencies from every argument participate in invalidation. A zero-argument initializer runs once per owner. Synchronous pure helpers use the function profile's restricted single-expression form.
 
 Generated owners reuse canonical B003 scope-owned tasks, stores, outcomes and generation checks. A retiring function frame must drain cancellation commands before replacement. The December 11 static ownership slice assigns separate lifetimes and exclusive cancellation to each instance. Disjoint changes may publish independently; one shared-input change remains coherent. Renderer/test interop can retire a child without disrupting siblings; dynamic mounting, DOM removal and child output streams remain unimplemented. See [current ownership contract](independent-async-children.md). Allocation is deliberately bounded rather than a production sizing contract.
 
@@ -56,9 +56,46 @@ Failure or deadline retains the previous completed frame. A new input can recove
 
 The direction follows Solid 2's [async reactivity](https://docs.solidjs.com/concepts/async-reactivity/) and [Loading behavior](https://docs.solidjs.com/reference/solid-js/components-jsx/loading/): eventual values participate in reactive computations and refreshes retain a coherent prior view. This limited implementation does not establish full Solid compatibility. The [migration guide](https://docs.solidjs.com/migration/from-solid-1/) was checked; no removed resource, transition or explicit dependency API was introduced.
 
+## Cooperative continuations — December21 source
+
+The source compiler now applies the accepted cooperative yielding policy to
+matched async-view owners. Compiled `while` and long counted loops pause at the
+work budget and resume on a later host turn. Actions and server/RPC profiles
+remain gated. Synchronous Goose helpers and native calls are not preempted.
+
+Each job claims its program-scope owner when its `CONTINUE` work is drained.
+`continue_work` checks the active phase, exact owner, yielded state and drained
+wake before resuming. A fixed `i64[JOBS]` snapshot lets `continue_pending` resume
+all valid claims once without copying large programs or resuming replacement
+jobs. The Program-level pause remains effective through ordinary service,
+clock advancement and external completion; none can bypass the host wake.
+
+The browser reuses the existing task bridge's scope-owned `setTimeout(0)` turns
+and cancellation. Native adapters use one aggregate timer per frame with
+monotonic negative tags (`-2`, `-3`, ...; `-1` remains the deadline tag). A stale
+tag returns before clock advancement; a matching wake advances time before
+resuming work. Timer/tag admission failure disposes and drains the owner, then
+returns one503 response. This preserves held writes and current/published view
+coherence; it does not add a second scheduler or transfer native continuations
+to the browser.
+
+`tests/while_view.py` exercises aggregate claims in both owner emitters, actual
+Wasm, no-refetch resumption, coherent refresh and replacement/disposal before
+CPU timers run. `tests/while_view_browser.mjs` verifies the real DOM flow in
+Chromium and Firefox. `tests/while_view_http.py` runs the real libuv adapter with
+two pending owners, an unrelated timer, coherent SSR and disconnect cleanup;
+a test-only transport copy checks one aggregate timer and one503 on refused
+admission. It is not a benchmark or universal fairness/deadlock proof. The
+signal adapter has this real HTTP evidence; the remaining matched adapter
+changes do not imply separate runtime qualification of every auth/database
+host. Evidence is under `build/dec21-async-view-yield` and `build/while-view-http`.
+Private SDK15 includes this compiler/owner protocol. Its installed async-view
+aggregate-continuation probe passes native/Wasm execution outside the checkout;
+the local website publishes the matching code-only source group.
+
 ## Explicit limits
 
-- Async initializers must directly call a defined async function with zero arguments or one to four supported typed arguments. Fixed arguments are allowed. A zero-argument or constant-argument signal starts during initial owner service, waits for its owned work, publishes coherently and resumes from completed SSR without refetch. Its ready value survives unrelated source changes. Ordinary `flush()` with unchanged sources does not rerun it; explicit `refresh(target)` repeats the same input through the existing owned generation. String arguments are copied into the owned payload store before dispatch; the [async string argument example](../../examples/async_string_args/Component.gsx) uses this path. Wrap an external capability in an ordinary async function.
+- Async initializers must directly call a defined async function with a bounded signature-sized sequence of supported typed arguments. Fixed arguments are allowed. A zero-argument or constant-argument signal starts during initial owner service, waits for its owned work, publishes coherently and resumes from completed SSR without refetch. Its ready value survives unrelated source changes. Ordinary `flush()` with unchanged sources does not rerun it; explicit `refresh(target)` repeats the same input through the existing owned generation. String arguments are copied into the owned payload store before dispatch; the [async string argument example](../../examples/async_string_args/Component.gsx) uses this path. Wrap an external capability in an ordinary async function.
 - Async calls in dynamic markup, dynamic/nested ownership, nested/collection payloads, rich parameters/errors and iterators are rejected in this profile. Statically expanded component functions may contain the bounded async signal form, with static child lifetimes and dependency-coherent update groups. Other existing profiles retain their separate contracts.
 - `untrack` of async-dependent data, async-dependent `latest`, and event-source `flush()` are rejected pending their suspension/flush-scope contracts. The exported host flush starts a held update; it cannot synchronously force unavailable data to resolve.
 - `refresh(target)` accepts only a statically known async signal in the async-view profile. It is fire-and-forget and does not return a settled promise yet; refreshable stores, arbitrary accessors, and explicit `affects`/pending UI markers remain unimplemented.

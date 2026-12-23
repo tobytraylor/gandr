@@ -21,10 +21,11 @@ fn App() {
 }
 ```
 
-This is intentionally the smallest useful DOM/form step. General text input is
-blocked until the default profile has owned string storage and a defined UTF-8
-event payload path. Selects, radios, textarea, submit/default prevention,
-validation, files and form serialization remain outside this slice.
+This is intentionally the smallest useful DOM/form step. The preceding
+paragraphs are the historical December 11 checkbox-only slice; they do not
+describe the later B151–B153 controls documented below. At that checkpoint,
+general text input, selects, radios, textarea, submit/default prevention,
+validation, files and form serialization remained outside the slice.
 
 ## Authoring and browser semantics
 
@@ -77,9 +78,11 @@ cleanup. [Leptos forms](https://book.leptos.dev/view/05_forms.html),
    explicit publication behavior. A checked event cannot write another type.
 5. Scoped events retain the generated owner and generation guard. Disposal,
    stale keyed generations and an inactive owner reject the event before it can
-   stage a write. This slice must not claim keyed-row callback support merely
-   because the generic event path exists; keyed/async/collection checkbox use is
-   rejected initially.
+   stage a write. This historical checkbox ABI section did not claim keyed-row
+   support merely because the generic event path existed. The later bounded
+   default-profile keyed-checkbox slice is documented and tested separately;
+   async/keyed combinations and collection checkbox use remain outside that
+   slice; the separate static async-checkbox profile has its own qualification.
 
 ## Property binding and activation
 
@@ -99,7 +102,8 @@ not create a browser write.
 ## Verification and remaining limits
 
 `tests/checkbox_events.py` checks unsupported element/event/type/profile cases,
-including a valid collection fixture and explicit rejection of keyed handlers.
+including a valid collection fixture. Its historical rejection cases do not
+override the later bounded default-profile keyed-checkbox example.
 `tests/checkbox_events.mjs` compiles the real canonical example, executes native
 and Wasm state parity, true/false SSR, staged checked payloads, invalid/missing/
 wrong-kind payload rejection, retained pending writes and disposal. Chromium and

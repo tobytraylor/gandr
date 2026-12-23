@@ -21,6 +21,21 @@ deployment capability policy and checks the compiler generation before atomic
 promotion. A failed fetch leaves staging/report evidence and does not replace a
 previous successful export. Inspect/move previous staging before retrying.
 
+Source generation also runs the Goose-written website sitemap builder. It
+derives `build/public/sitemap.xml` from canonical discovered routes, including
+new public pages automatically, and writes `robots.txt` with the sitemap URL.
+Internal previews, Source views and old compatibility URLs stay out of the
+sitemap. The native website serves XML directly; this exporter captures both
+files as static assets for Cloudflare. Submit
+`https://gandr.dev/sitemap.xml` in Google Search Console after publishing.
+No guessed modification dates are emitted. See
+[Google's sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+The generator reuses the already pinned Apache-2.0 Goose URL encoder; both Goose
+library directories were checked and no sitemap-specific package was found.
+No XML parser or new consumer dependency is needed. Its focused proof is
+`python3 tests/website_sitemap.py`.
+
 For Cloudflare runtime checks, run `wrangler dev` on5590 with inspector5599, then
 `GANDR_CLOUDFLARE_ORIGIN=http://127.0.0.1:5590 node tests/cloudflare_server.mjs`.
 Only website contributors need Python/Node/Wrangler for this assembly. This is

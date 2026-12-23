@@ -125,13 +125,72 @@ wrapped descendants when the receiving wrapper is disposed. The outside sibling
 remains usable. Native SSR in this profile still waits for a completed image;
 children slots do not introduce streaming HTTP rendering.
 
+## Named and optional content
+
+Declare additional Children parameters for named content. Supply markup as an
+ordinary prop, such as `heading={<h1>Title</h1>}`, and forward an existing
+Children binding with `heading={heading}`. The original tags and caller's
+signal/handler bindings survive forwarding. A default of `<></>` makes a
+parameter optional; other default content is rejected.
+
+The heading's child-local button and the body's parent-local button update
+independently:
+
+<!-- gandr:example {"ref":"ExampleNamedChildrenPlayer"} -->
+
+**`examples/reactivity/NamedChildren.gsx`**
+
+```gsx
+// Named Children parameters use ordinary typed props; nested markup remains the
+// canonical body slot named children. The footer has an intentional empty default.
+fn Panel(heading: Children, children: Children, footer: Children =
+    <></>) {
+    return (
+        <section>
+            <Frame heading={heading} />
+            <main>{children}</main>
+            <footer>{footer}</footer>
+        </section>
+    );
+}
+
+fn Frame(heading: Children) {
+    return
+    <header>{heading}</header>
+    ;
+}
+
+fn Badge() {
+    signal count = 0;
+    return
+    <button onClick={() => count++}>Badge {count}</button>
+    ;
+}
+
+fn App() {
+    signal clicks = 0;
+    return (
+        <Panel heading={
+            <>
+                <h1>Named heading</h1>
+                <Badge />
+            </>}>
+            <button onClick={() => clicks++}>Nested body {clicks}</button>
+        </Panel>
+    );
+}
+```
+<!-- /gandr:example -->
+
 ## Scope
 
 This slice expands known component structure at compile time and uses existing
 runtime lifetimes. It does not store arbitrary Children values in signals or
-return them from helpers. There is one required slot per component; named and
-optional slots, render factories and persistent layout state across navigation
-are unsupported. [Matched GSX route layouts](../building/layouts.md) use this
-same Children contract. The experimental collection compiler rejects Children parameters.
+return them from helpers. The parameter named `children` is the nested body slot;
+other Children parameters use markup-valued props, and an empty-fragment default
+provides optional content. Render factories and persistent layout state across
+navigation are unsupported. [Matched GSX route layouts](../building/layouts.md)
+use this same Children contract. The experimental collection compiler rejects
+Children parameters.
 
 See the [Children reference](../../reference/children.md) for placement rules.

@@ -15,7 +15,7 @@ A component is authored as a function returning GSX structure. Lowercase tags ar
 Scalar components support typed integer and boolean props. Live derived props follow the parent value. Event code stages source writes instead of mutating committed state immediately. The [props example](../../../examples/reactivity/examples/ReactiveProps.gsx) shows the actual supported syntax.
 
 ## Composition today
-Static composition is supported. The keyed For slice retains child-local state and DOM across moves. Ordinary components support one required typed children slot and forwarding; [Children and slots](children.md) demonstrates live caller bindings and retained child state. Markdown templates retain their static layout contract. Typed inherited requirements are unsupported. Typed synchronous owner callbacks now let a child request updates without mutating its props; [the callback reference](../../reference/callbacks.md) describes the supported slice and profile limits.
+Static composition is supported. The keyed For slice retains child-local state and DOM across moves. Ordinary components support named children slots, optional empty slots and forwarding; [Children and slots](children.md) demonstrates live caller bindings and retained child state. Markdown templates retain their static layout contract. [Typed inherited requirements](context.md) resolve the nearest rendered ancestor's public prop. Typed synchronous owner callbacks let a child request updates without mutating its props; [the callback reference](../../reference/callbacks.md) describes the supported slice and profile limits.
 
 ## Supported composition examples
 
@@ -167,3 +167,103 @@ cannot mutate its read-only prop or retain an escaping callback.
 Callbacks also preserve [imported enum types](../../../examples/components/EnumCallback.gsx),
 such as the locale from a generated message library. See the
 [callback reference](../../reference/callbacks.md) for the supported signatures.
+
+### Callbacks in keyed rows
+
+The bounded keyed renderer accepts a typed callback prop inside a keyed row.
+The callback may be forwarded to a child while a callback declared by the row
+keeps its own local signal:
+
+```gsx
+fn Forward<onChange: fn(i64)>() {
+    return <button onClick={() => onChange(1)}>Forward</button>;
+}
+
+fn UserRow<onChange: fn(i64)>(user: User) {
+    signal clicks = 0;
+    fn rowLocal(value: i64) { clicks += value; }
+    return <><Forward onChange={onChange} /><Forward onChange={rowLocal} /></>;
+}
+```
+
+Key reordering retains the row-local signal and retired row generations reject
+late events. A descendant may also use [`from`](../../reference/context.md) to
+resolve a callback prop from its nearest rendered ancestor, including a keyed
+row. The handler retains its original parent or row owner. This does not add
+escaping or asynchronous callbacks. The complete source
+and native/Wasm proof are in
+[KeyedCallbacks.gsx](../../../examples/reactivity/KeyedCallbacks.gsx).
+
+
+### Parent-supplied calculations
+
+A child can also receive a pure returning projection. Its single return
+expression is specialized by the compiler and retains dependencies on signals
+captured from the parent. Scalar inputs and declared record inputs are
+supported, with scalar or bounded owned-text results. See
+[returning projections](../../reference/callbacks.md#returning-projections) for
+the current restrictions and record-input example.
+
+#### Record-input projection
+
+The record argument is nominal and remains owned by the parent. The projection
+returns only a scalar value; it is not a stored function or a child-state
+handle.
+
+<!-- gandr:example {"ref":"ExampleReturningRecordProjectionPlayer"} -->
+
+**`examples/components/ReturningRecordProjection.gsx`**
+
+```gsx
+// A pure returning projection may inspect a nominal record input. The record
+// remains owned by the parent; only the scalar projection result is rendered.
+struct Identity { name: string }
+struct Profile { identity: Identity, age: i64 }
+
+fn ProfileBadge<check: fn(Profile) -> bool>(profile: Profile) {
+    return
+    <p>{check(profile) ? "adult": "minor"}</p>
+    ;
+}
+
+fn ProfileName<nameOf: fn(Profile) -> string>(profile: Profile) {
+    return <p>{nameOf(profile)}</p>;
+}
+
+fn ProfileNameLength<lengthOf: fn(Profile) -> i64>(profile: Profile) {
+    return <p>{lengthOf(profile)}</p>;
+}
+
+fn App() {
+    signal profile = Profile { identity: Identity { name: "Ada" }, age: 17 };
+    signal threshold = 18;
+    fn isAdult(value: Profile) -> bool {
+        return value.age >= threshold && value.identity.name.len > 0;
+    }
+    fn profileName(value: Profile) -> string { return value.identity.name; }
+    fn profileNameLength(value: Profile) -> i64 { return value.identity.name.len; }
+    return (
+        <main>
+            <ProfileBadge profile={profile} check={isAdult} />
+            <ProfileName profile={profile} nameOf={profileName} />
+            <ProfileNameLength profile={profile} lengthOf={profileNameLength} />
+            <button onClick={
+                () => profile = Profile {
+                    identity: Identity { name: "Bea π 🪿" },
+                    age: 21
+                }
+            }>Promote</button>
+            <button onClick={() => threshold = 16}>Lower threshold</button>
+        </main>
+    );
+}
+```
+<!-- /gandr:example -->
+
+### Focus an owned element
+
+Use a [typed DOM ref](../../reference/refs.md) when an event needs to focus a
+specific element in its own component instance. Refs identify browser elements;
+use ordinary typed callbacks for changes to application state. Server rendering
+does not perform the browser operation. The current ref slice is static and
+synchronous; the reference lists supported events and lifetime limits.

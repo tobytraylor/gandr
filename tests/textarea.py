@@ -10,7 +10,7 @@ harness=OUT/'fixture.goose'
 harness.write_text('''import std;
 import os;
 import textarea_model;
-fn main(){let a=args();var s:textarea_model::State[1]=[textarea_model::initial()];for i in a.len {if i<3 {continue;}let event,ok=parse_int(a[i]);assert(ok);textarea_model::apply(s[0],event as i32);}assert(textarea_model::valid(s[0]));var h:u8[>..]=[];textarea_model::html(h,s[0]);assert(write_file(a[1],bytes_of(s)));assert(write_file(a[2],h));}
+fn main(){let a=args();var s:textarea_model::State[1]=[textarea_model::initial()];for i in a.len {if i<3 {continue;}let event,ok=parse_int(a[i]);assert(ok);textarea_model::apply(s[0],event as i32);}assert(textarea_model::valid(s[0]));var h:u8[>..]=[];textarea_model::html(h,s[0]);assert(write_file(a[1],to_bytes(s)));assert(write_file(a[2],h));}
 ''')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'fixture'),str(harness)],cwd=ROOT,check=True)
 subprocess.run([str(OUT/'fixture'),str(OUT/'state.bin'),str(OUT/'initial.html')],cwd=ROOT,check=True)

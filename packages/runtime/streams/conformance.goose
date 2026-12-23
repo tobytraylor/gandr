@@ -49,6 +49,14 @@ fn timers() {
     streams::send(zero, x, 1); streams::send(zero, x, 2); empty(zero); streams::advance(zero, 0); expect(zero, z, 2);
     checked("zero-delay debounce is queued rather than synchronously emitted");
 
+    var throttled = streams::scope(); let ti = streams::source(throttled); let tr = streams::throttle(throttled, ti, 10); streams::listen(throttled, tr);
+    streams::send(throttled, ti, 1); expect(throttled, tr, 1); streams::send(throttled, ti, 2); empty(throttled);
+    assert(streams::deadline(throttled) == 10); streams::advance(throttled, 9); empty(throttled); streams::advance(throttled, 10);
+    streams::send(throttled, ti, 3); expect(throttled, tr, 3);
+    streams::advance(throttled, 20); streams::send(throttled, ti, 3); expect(throttled, tr, 3);
+    streams::close(throttled, ti); expect(throttled, tr, 0, 0, 1, streams::END);
+    checked("leading throttle preserves equal occurrences in separate windows and closes cleanly");
+
     var delayed = streams::scope(); let input = streams::source(delayed);
     let held = streams::delay(delayed, input, 20, 2); streams::listen(delayed, held);
     streams::send(delayed, input, 1); streams::send(delayed, input, 2);

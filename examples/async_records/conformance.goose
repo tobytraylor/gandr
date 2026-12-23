@@ -29,7 +29,7 @@ fn owner_cases() {
     var control = state.published; control.v2 = av::text("line\r\nnul\x00 <&>"); html.clear(); model::html(html, control);
     assert(find(html, "line&#13;\nnul� &lt;&amp;&gt;") >= 0 && av::view(control.v2) == "line\r\nnul\x00 <&>");
     print("PASS native markup escapes Unicode, preserves carriage returns and displays NUL consistently without changing stored data");
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [state.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [state.published]; assert(write_file(argv[1], image.to_bytes())); }
     var corrupt = state.published; corrupt.v1.active = 2; assert(!model::valid(corrupt));
     corrupt = state.published; corrupt.v1.name.len = 257; assert(!model::valid(corrupt));
     corrupt = state.published; corrupt.v2.bytes[0] = 0xff; assert(!model::valid(corrupt));

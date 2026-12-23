@@ -7,6 +7,7 @@ export function createTaskHost(mem, { fetch: fetcher=globalThis.fetch, onResult=
   if (!Number.isInteger(traceLimit) || traceLimit<0 || traceLimit>65536) throw Error('Invalid trace limit');
   const pending=new Map(), trace=[];
   let api, clock, body=new Uint8Array();
+  const continuations=new Set(), continuationTimers=new Map();
   const key=(o,s,g,p)=>`${o}:${s}:${g}:${p}`;
   function cancel(id) {
     const job=pending.get(id); if (!job) return;
@@ -42,12 +43,19 @@ export function createTaskHost(mem, { fetch: fetcher=globalThis.fetch, onResult=
       const controller=new AbortController();
       const record={id,owner:String(owner),url,method:options.method||'GET',started:performance.now()};
       trace.push(record); if (trace.length>traceLimit) trace.splice(0,trace.length-traceLimit);
-      pending.set(id,{owner,controller,record});
+      const job={owner,controller,record};
+      pending.set(id,job);
       (async()=>{
         let status=0, bytes=new Uint8Array();
         try { const response=await fetcher(url,{...options,signal:controller.signal}); status=response.status; bytes=await bounded(response,controller); }
         catch (error) { record.error=error.name; status=0; }
-        finally { pending.delete(id); record.finished=performance.now(); }
+        finally { record.finished=performance.now(); }
+        // Cancellation/replacement removes the identity from pending. Check
+        // that before entering the clock: clock.run() advances the current
+        // Wasm scope before invoking api.completed(), so a stale completion
+        // must not even cause a scheduler tick or render on its replacement.
+        if (pending.get(id)!==job || record.cancelled) { record.accepted=false; return; }
+        pending.delete(id);
         clock.run(()=>{
           body=bytes;
           try { record.accepted=Boolean(api.completed(owner,slot,generation,store,status)); }
@@ -57,7 +65,28 @@ export function createTaskHost(mem, { fetch: fetcher=globalThis.fetch, onResult=
       return 1;
     },
     task_host_cancel(owner,slot,generation,store) { cancel(key(owner,slot,generation,store)); },
-    task_host_cancel_scope(owner) { for (const [id,job] of pending) if (job.owner===owner) cancel(id); },
+    task_host_cancel_scope(owner) {
+      for (const [id,job] of pending) if (job.owner===owner) cancel(id);
+      const keyOwner=String(owner), timer=continuationTimers.get(keyOwner);
+      if (timer!==undefined) { clearTimeout(timer); continuationTimers.delete(keyOwner); }
+      continuations.delete(keyOwner);
+    },
+    // CPU-only async frames yield after their work budget. Re-enter through
+    // the existing clock so continuation work gets a genuine later turn and
+    // cannot monopolize the browser microtask queue.
+    task_host_continue(owner) {
+      const keyOwner=String(owner); if (continuations.has(keyOwner)) return;
+      continuations.add(keyOwner);
+      const timer=setTimeout(()=>{
+        // A canceled/replaced scope may still deliver an already-captured
+        // timer callback in a host or test harness. Reject it before entering
+        // the clock, so even clock.advance/render cannot touch the replacement.
+        if (continuationTimers.get(keyOwner)!==timer || !continuations.has(keyOwner)) return;
+        continuationTimers.delete(keyOwner); continuations.delete(keyOwner);
+        clock?.run(()=>{ if (api?.continue_work) api.continue_work(owner); });
+      },0);
+      continuationTimers.set(keyOwner,timer);
+    },
     task_host_body(control) { mem.appendBuilder(control,body); },
     task_host_result(...args) { onResult(mem.readSliceUtf8(args).text); },
   };

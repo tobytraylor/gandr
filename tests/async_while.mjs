@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createTasks} from '../packages/browser/task-bridge.js';
+const app=await createTasks(new WebAssembly.Module(readFileSync('build/async-while/client.wasm')),{fetch:async()=>new Response('')});
+app.begin(5000);
+for(let i=0;i<600&&app.exports.status()===1;i++) await new Promise(resolve=>setTimeout(resolve,5));
+assert.equal(app.exports.status(),2); assert.equal(app.exports.total(),5000n);
+const peer=await createTasks(new WebAssembly.Module(readFileSync('build/async-while/client.wasm')),{fetch:async()=>new Response('')});
+app.begin(5000); peer.begin(1000000000);
+for(let i=0;i<600&&app.exports.status()===1;i++) await new Promise(resolve=>setTimeout(resolve,5));
+assert.equal(app.exports.status(),2); peer.exports.dispose(); assert.equal(peer.exports.status(),4);
+app.dispose(); peer.dispose(); console.log('PASS async while actual Wasm later-turn continuation, peer fairness, cancellation');

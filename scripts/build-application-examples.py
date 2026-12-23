@@ -71,7 +71,7 @@ def build(identifier):
     let argv=args(); assert(argv.len==3);
     """ + initialize + """
     assert(model::valid(state)); let image:model::State[1]=[state];
-    assert(write_file(argv[1],bytes_of(image)));
+    assert(write_file(argv[1],to_bytes(image)));
     var html:u8[>..]=[]; model::html(html,state); assert(write_file(argv[2],html));
 }
 """)

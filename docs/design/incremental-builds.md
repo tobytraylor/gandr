@@ -236,6 +236,22 @@ cache/invalidation, failed-publication and process-cancellation checks.
 
 ### Compiler processes versus compiler threads
 
+December22 B338 implementation is now authorized for the native development
+module stage: a bounded worker pool and small compatible multi-route units.
+The existing website page-job pool above remains a separate stage. Initial
+units are limited to four static synchronous routes, with singleton fallback;
+route artifacts and browser delivery stay separate. Source/tool fences,
+per-route schema checks, deterministic unit membership, failure retention and
+owned process draining are required before integration. This is in progress,
+not a measured reduction in build time or a claim of compiler thread safety.
+
+Reuse review: both Awesome Goose and Goose Index were consulted. The existing
+`gandr_process_*` native capabilities and `page_jobs.py` ownership rules supply
+the needed bounded execution mechanism. The earlier goose-process review
+identifies direct-child supervision as insufficient for this process-group
+contract; retain the deferred B302 migration rather than add a second scheduler
+dependency. Grouping remains Gandr-specific wrapper/cache/loader work.
+
 December17 discussion: a single-entry consumer build currently lowers its GSX
 entry/import graph once, builds one native Goose server, and separately compiles
 the browser Goose target to Wasm. A filesystem-routed project lowers per route,

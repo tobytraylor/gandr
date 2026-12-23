@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+import {framePayload} from './frame_capture.mjs';
+const out = path.resolve(process.argv[2]);
+const image = readFileSync(path.join(out,'before.bin')); const after = readFileSync(path.join(out,'after.bin'));
+const ssr = readFileSync(path.join(out,'before.html'),'utf8');
+const state={memory:null,memory64:false,reserve:null}; const memory=createMemoryAccess(state); let output=''; let stdoutBuffer=''; let hostTextCalls=0; const text=new Map([[0, /Locale\.[a-z]+/.exec(ssr)?.[0] ?? 'Locale.en']]); let effectLines=0;
+const writeStdout = bytes => { stdoutBuffer += new TextDecoder().decode(bytes); let newline; while((newline=stdoutBuffer.indexOf('\n'))>=0){const line=stdoutBuffer.slice(0,newline); stdoutBuffer=stdoutBuffer.slice(newline+1); if(line.startsWith('effect locale=')){effectLines++; assert.equal(text.get(0),line.slice('effect locale='.length),'DOM was published before enum effect');} output += line+'\n';}};
+const imports={goose:createGooseImports(memory,{writeStdout,writeStderr:b=>{throw Error(new TextDecoder().decode(b));}}),env:{host_copy_frame_v1(...args){const destination=memory.readSliceView(args);if(image.length>destination.len)return 0n;destination.view.set(image);return BigInt(image.length);},host_text(id,...args){hostTextCalls++;text.set(Number(id),memory.readSliceUtf8(args).text);},host_attribute(){},host_class(){},host_property(){},host_remove(){},host_schedule_flush(){}}};
+const api=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path.join(out,'client.wasm'))),imports).exports; state.memory=api.memory; state.reserve=api['goose.reserve']; api._start(); assert.equal(api.resume(),1); assert.equal(hostTextCalls,0,'resume must not rewrite initial DOM text'); assert.equal(effectLines,1); assert.equal(text.get(0),'Locale.en');
+text.clear(); const beforeOutput=output.length; assert.notEqual(api.event(0),0n); assert.notEqual(api.flush(),0n); assert.equal(text.get(0),'Locale.es'); assert(output.length>beforeOutput && effectLines===2);
+const equalOutput=output.length; text.clear(); assert.equal(api.event(1),0n); assert.equal(api.flush(),0n); assert.equal(output.length,equalOutput,'equal enum assignment suppresses effect'); assert.equal(effectLines,2);
+api.dispose(); const disposedOutput=output.length; assert.equal(api.event(0),0n); assert.equal(api.flush(),0n); assert.equal(output.length,disposedOutput,'disposed enum effect is inert');
+
+const schemaCorrupt=Buffer.from(image); framePayload(schemaCorrupt)[8]^=1;
+const makeBad = corrupt => { const bad={memory:null,memory64:false,reserve:null}; const badMem=createMemoryAccess(bad); let badText=0; let badOutput=''; const badImports={goose:createGooseImports(badMem,{writeStdout:b=>{badOutput+=new TextDecoder().decode(b);},writeStderr:b=>{throw Error(new TextDecoder().decode(b));}}),env:{host_copy_frame_v1(...args){const destination=badMem.readSliceView(args);if(corrupt.length>destination.len)return 0n;destination.view.set(corrupt);return BigInt(corrupt.length);},host_text(){badText++;},host_attribute(){},host_class(){},host_property(){},host_remove(){},host_schedule_flush(){}}}; const badApi=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path.join(out,'client.wasm'))),badImports).exports; bad.memory=badApi.memory; bad.reserve=badApi['goose.reserve']; badApi._start(); return {badApi, badText:()=>badText, badOutput:()=>badOutput}; };
+const schema=makeBad(schemaCorrupt); assert.equal(schema.badApi.resume(),0); assert.equal(schema.badText(),0); assert.equal(schema.badOutput(),'');
+const differingOffsets=[...image].map((v,i)=>v!==after[i]?i:-1).filter(i=>i>=0); assert.equal(differingOffsets.length,1,'native state images must isolate exactly one enum byte'); const enumOffset=differingOffsets[0]; const enumCorrupt=Buffer.from(image); enumCorrupt[enumOffset]=99; const invalid=makeBad(enumCorrupt); assert.equal(invalid.badApi.resume(),0,'invalid enum tag must fail closed during activation'); assert.equal(invalid.badText(),0); assert.equal(invalid.badOutput(),'');
+console.log('PASS enum effect Wasm change/equality/disposal/schema rejection/invalid-tag fail-closed proof');

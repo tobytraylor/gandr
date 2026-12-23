@@ -9,7 +9,7 @@ const CAPACITY:     i32 = 1; const INVALID: i32 = 2; const OVERFLOW: i32 = 3;
 const TIME:         i32 = 4; const SHAPE: i32 = 5;
 const SOURCE:       i32 = 1; const INTERVAL: i32 = 2; const DEBOUNCE: i32 = 3;
 const SAMPLE:       i32 = 4; const WITH_LATEST: i32 = 5; const COMBINE: i32 = 6;
-const ZIP:          i32 = 7; const SWITCH: i32 = 8; const DELAY: i32 = 9;
+const ZIP:          i32 = 7; const SWITCH: i32 = 8; const DELAY: i32 = 9; const THROTTLE: i32 = 10;
 const LIMIT:        i64 = 0x7fffffffffffffff;
 
 // Current prototype payloads are owned tuples of up to four i64s, not pointers.
@@ -120,6 +120,7 @@ fn consume(s: Scope&, id: i32, e: Event) {
             if n.fresh { enqueue(s, id, NEXT, n.first); n.fresh = false; }
             terminal(s, id, END);
         } else if n.kind == SAMPLE { terminal(s, id, END); }
+        else if n.kind == THROTTLE { terminal(s, id, END); }
         else if n.kind == WITH_LATEST {
             if left || !n.ready_b { terminal(s, id, END); }
         } else if n.kind == COMBINE {
@@ -138,6 +139,10 @@ fn consume(s: Scope&, id: i32, e: Event) {
     } else if n.kind == DEBOUNCE {
         if s.now > LIMIT - n.period { terminal(s, id, ERROR, TIME); return; }
         n.first = e.value; n.fresh = true; n.due = s.now + n.period;
+    } else if n.kind == THROTTLE {
+        // Leading-edge throttle: preserve the first occurrence in each
+        // window and drop later occurrences until the due time.
+        if n.due < 0 { enqueue(s, id, NEXT, e.value); if s.now > LIMIT - n.period { terminal(s, id, ERROR, TIME); } else { n.due = s.now + n.period; } }
     } else if n.kind == SAMPLE {
         if left { n.first = e.value; n.fresh = true; }
         else if n.fresh { enqueue(s, id, NEXT, n.first); n.fresh = false; }
@@ -195,6 +200,7 @@ fn unary(s: Scope&, input: Stream, kind: i32, period: i64 = 0, operation: i32 = 
          a: input.slot, period: period, operation: operation });
 }
 fn debounce(s: Scope&, input: Stream, milliseconds: i64) -> Stream { unary(s, input, DEBOUNCE, milliseconds) }
+fn throttle(s: Scope&, input: Stream, milliseconds: i64) -> Stream { unary(s, input, THROTTLE, milliseconds) }
 fn delay(s: Scope&, input: Stream, milliseconds: i64, capacity: i32 = 8) -> Stream {
     if capacity < 1 || capacity > 8 { stop(s, CAPACITY); return Stream {}; }
     if milliseconds < 0 { stop(s, INVALID); return Stream {}; }

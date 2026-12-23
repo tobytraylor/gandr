@@ -16,11 +16,13 @@ fixture=out/'fixture.goose';fixture.write_text('''import std;
 import os;
 import route_layout_test;
 namespace model=route_layout_test;
-fn main(){let argv=args();var s=model::initial();for i in argv.len{if i<3{continue;}let event,ok=parse_int(argv[i]);assert(ok);model::apply(s,event as i32);}var image:model::State[1]=[s];assert(model::valid(s));assert(write_file(argv[1],bytes_of(image)));var html:u8[>..]=[];model::head(html);model::html(html,s);assert(write_file(argv[2],html));}
+fn main(){let argv=args();var s=model::initial();for i in argv.len{if i<3{continue;}let event,ok=parse_int(argv[i]);assert(ok);model::apply(s,event as i32);}var image:model::State[1]=[s];assert(model::valid(s));assert(write_file(argv[1],to_bytes(image)));var html:u8[>..]=[];model::head(html);model::html(html,s);assert(write_file(argv[2],html));}
 ''')
 run([ROOT/'scripts/goose','build','--debug','-o',out/'fixture',fixture])
 for index,events in enumerate([[],[2],[2,0],[2,0,1],[2,0,1,2]]):run([out/'fixture',out/('state'+str(index)+'.bin'),out/('state'+str(index)+'.html'),*events])
 html=(out/'state0.html').read_text();check('native HTML is outer then inner then page, with page head overriding layout defaults',html.index('Outer count')<html.index('Nested count')<html.index('Page count') and '<title>Nested page / Gandr</title>' in html and '<Layout' not in html)
+client=(out/'client.goose').read_text(); assert 'fn main() {}' in client
+(out/'client.goose').write_text(client.replace('fn main() {}','extern fn host_test_state_frame(bytes:const u8[:]);\nexport fn test_capture_state(){var frame=to_bytes(image);host_test_state_frame(frame);}\nfn main() {}'))
 tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64';run([tool/'bin/goosew',out/'client.goose','--stdlib',tool/'stdlib-web','-O2','-o',out/'client.wasm'])
 run(['node','tests/route_layouts.mjs']);check('native/Wasm completed resumption and independent layout/page writes agree')
 with tempfile.TemporaryDirectory(prefix='route-layout-fixture-',dir=ROOT/'build') as scratch:

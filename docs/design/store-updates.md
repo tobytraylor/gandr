@@ -21,8 +21,37 @@ string, boolean and integer leaves, field assignment, `+=`, `-=`, `++` and
 `--`. Expressions on the right side are checked by the normal GSX type checker
 and can read the draft and committed bindings. Nested leaf paths remain
 synchronous and owner-scoped; they do not add dynamic property subscriptions.
-Indexed nested list paths, async/general draft recovery, general collection
+Bounded indexed nested record paths such as `draft[selected].address.city` are
+supported in this synchronous profile with the same transactional draft and
+committed-read rules as flat collection fields. The update is still one
+whole-list commit, not a fine-grained field subscription. See the
+[`NestedCollectionDraft.gsx`](../../examples/records/NestedCollectionDraft.gsx)
+source example and `python3 tests/nested_collection_draft.py` native/Wasm
+proof. Nested indexed lists, async/general draft recovery, general collection
 stores, typed recovery or arbitrary helper mutation remain unsupported.
+
+List drafts also support the standard Goose structural operations
+`draft.push(record)` and `remove_at(draft, index)`. They operate on the existing
+bounded list capacity, validate the index/capacity before publication and remain
+part of the same transactional commit. `insert_at(draft, index, record)` is also
+available for bounded lists: it shifts existing rows at the requested position
+and validates index/capacity before publication. Dynamic collection resizing
+remains unsupported. See
+[`CollectionStructure.gsx`](../../examples/reactivity/CollectionStructure.gsx)
+and [`CollectionInsertDraft.gsx`](../../examples/reactivity/CollectionInsertDraft.gsx)
+with `python3 tests/collection_insert_draft.py` for the keyed insertion proof.
+`draft.clear()` is the corresponding bounded operation for removing every row;
+it commits an empty list, retires existing keyed generations, and allows later
+repopulation to create fresh row-local state. See
+[`CollectionClearDraft.gsx`](../../examples/reactivity/CollectionClearDraft.gsx)
+and `python3 tests/collection_clear_draft.py`.
+
+When a list is used by the bounded keyed `For` profile, structural commits are
+reconciled by key: existing row-local state follows its key, a new key receives
+fresh state, and events carrying a retired row generation are rejected. The
+source-backed [`CollectionKeyedDraft.gsx`](../../examples/reactivity/CollectionKeyedDraft.gsx)
+proof exercises this in native and Wasm. This remains the bounded keyed slice,
+not general dynamic collection ownership or arbitrary nested lists.
 
 Only assignments to the named draft parameter are accepted. The parameter is a
 lexical alias to compiler-owned temporary storage; its spelling cannot shadow

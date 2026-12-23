@@ -3,10 +3,23 @@
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');
 const path=require('node:path');
-function compilerCommand(folder,configured=''){
-  if(configured)return {command:path.isAbsolute(configured)||!configured.includes(path.sep)?configured:path.resolve(folder,configured),args:['--lsp']};
+const PROFILE_FLAGS=new Set(['--async','--async-view','--actions','--stream-output','--native-host']);
+const PROFILE_VALUE_FLAGS=new Set(['--functions','--support','--server-functions','--support-namespace','--async-timeout-ms','--root','--include','--diagnostics']);
+function profileArguments(value=[]){
+  if(value===undefined||value===null||value==='')return [];
+  if(!Array.isArray(value)||value.length>32)throw Error('gsx.languageServer.arguments must be an array of at most 32 strings');
+  const result=[];for(let i=0;i<value.length;i++){
+    const item=value[i];if(typeof item!=='string'||item.length===0||item.length>2048)throw Error('gsx.languageServer.arguments contains an invalid value');
+    if(PROFILE_FLAGS.has(item)){result.push(item);continue;}
+    if(PROFILE_VALUE_FLAGS.has(item)){const next=value[++i];if(typeof next!=='string'||next.length===0||next.length>2048||next.startsWith('--'))throw Error(`${item} requires one value`);result.push(item,next);continue;}
+    throw Error(`unsupported language-server profile argument: ${item}`);
+  }return result;
+}
+function compilerCommand(folder,configured='',profile=[]){
+  const profileArgs=profileArguments(profile).map(value=>value.replace(/\$\{workspaceFolder\}/g,folder));
+  if(configured){const expanded=configured.replace(/\$\{workspaceFolder\}/g,folder);const command=path.isAbsolute(expanded)||!expanded.includes(path.sep)?expanded:path.resolve(folder,expanded);const base=path.basename(command).toLowerCase();return {command,args:(base==='gandr'||base==='gandr.exe'?['lsp']:['--lsp']).concat(profileArgs)};}
   const local=path.join(folder,'scripts','gsxc');
-  return fs.existsSync(local)?{command:local,args:['--lsp']}:{command:'gandr',args:['lsp']};
+  return fs.existsSync(local)?{command:local,args:['--lsp'].concat(profileArgs)}:{command:'gandr',args:['lsp'].concat(profileArgs)};
 }
 class Connection{
   constructor(child,onMessage,onError){
@@ -51,7 +64,7 @@ function activateLanguageServer(vscode,context){
     if(disposed||child||!vscode.workspace.isTrusted)return;
     const config=vscode.workspace.getConfiguration('gsx');if(!config.get('languageServer.enable',true))return;
     const folder=vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;if(!folder)return;
-    const selected=compilerCommand(folder,config.get('languageServer.path',''));
+    let selected;try{selected=compilerCommand(folder,config.get('languageServer.path',''),config.get('languageServer.arguments',[]));}catch(error){output.appendLine(String(error.message||error));return;}
     child=spawn(selected.command,selected.args,{cwd:folder,shell:false,stdio:['pipe','pipe','pipe'],windowsHide:true});
     const report=error=>output.appendLine(String(error.message||error));
     child.stderr.on('data',bytes=>output.append(bytes.subarray(0,8192).toString('utf8')));
@@ -78,9 +91,17 @@ function activateLanguageServer(vscode,context){
   );
   const providerDocument=(document,position,token,method,convert)=>request(method,{textDocument:{uri:document.uri.toString()},...(position?{position:{line:position.line,character:position.character}}:{})},document,token).then(result=>convert(result)).catch(()=>undefined);
   context.subscriptions.push(
-    vscode.languages.registerCompletionItemProvider('gsx',{provideCompletionItems(document,position,token){return providerDocument(document,position,token,'textDocument/completion',result=>{if(!result||!Array.isArray(result.items))return undefined;const items=result.items.filter(item=>item&&typeof item.label==='string').map(item=>{const kind=item.kind===7?vscode.CompletionItemKind.Class:undefined;return new vscode.CompletionItem(item.label,kind);});return new vscode.CompletionList(items,Boolean(result.isIncomplete));});}},'<'),
+    vscode.languages.registerCompletionItemProvider('gsx',{provideCompletionItems(document,position,token){return providerDocument(document,position,token,'textDocument/completion',result=>{if(!result||!Array.isArray(result.items))return undefined;const items=result.items.filter(item=>item&&typeof item.label==='string').map(item=>{const kind=item.kind===22?vscode.CompletionItemKind.Struct:item.kind===5?vscode.CompletionItemKind.Field:item.kind===3?vscode.CompletionItemKind.Function:item.kind===7?vscode.CompletionItemKind.Class:item.kind===14?vscode.CompletionItemKind.Keyword:item.kind===10?vscode.CompletionItemKind.Property:undefined;const completion=new vscode.CompletionItem(item.label,kind);if(item.textEdit&&item.textEdit.range&&typeof item.textEdit.newText==='string'){const r=item.textEdit.range;completion.range=new vscode.Range(r.start.line,r.start.character,r.end.line,r.end.character);completion.insertText=item.insertTextFormat===2?new vscode.SnippetString(item.textEdit.newText):item.textEdit.newText;}else if(typeof item.insertText==='string')completion.insertText=item.insertTextFormat===2?new vscode.SnippetString(item.insertText):item.insertText;if(typeof item.detail==='string')completion.detail=item.detail;if(typeof item.documentation==='string')completion.documentation=item.documentation;return completion;});return new vscode.CompletionList(items,Boolean(result.isIncomplete));});}},'<','/',' '),
+    vscode.languages.registerOnTypeFormattingEditProvider('gsx',{provideOnTypeFormattingEdits(document,position,ch,options,token){return request('textDocument/onTypeFormatting',{textDocument:{uri:document.uri.toString()},position:{line:position.line,character:position.character},ch,options},document,token).then(result=>{if(!Array.isArray(result))return undefined;return result.filter(edit=>edit&&edit.range&&typeof edit.newText==='string').map(edit=>new vscode.TextEdit(new vscode.Range(edit.range.start.line,edit.range.start.character,edit.range.end.line,edit.range.end.character),edit.newText));}).catch(()=>undefined);}},'>'),
     vscode.languages.registerHoverProvider('gsx',{provideHover(document,position,token){return providerDocument(document,position,token,'textDocument/hover',result=>{if(!result||!result.contents||result.contents.kind!=='markdown'||typeof result.contents.value!=='string')return undefined;const markdown=new vscode.MarkdownString(result.contents.value);markdown.isTrusted=false;return new vscode.Hover(markdown);});}}),
     vscode.languages.registerDefinitionProvider('gsx',{provideDefinition(document,position,token){return providerDocument(document,position,token,'textDocument/definition',result=>{if(!Array.isArray(result))return undefined;return result.filter(item=>item&&typeof item.uri==='string'&&item.range).map(item=>new vscode.Location(vscode.Uri.parse(item.uri),new vscode.Range(item.range.start.line,item.range.start.character,item.range.end.line,item.range.end.character)));});}}),
+    vscode.languages.registerReferenceProvider('gsx',{provideReferences(document,position,referenceContext,token){
+      const context={includeDeclaration:Boolean(referenceContext&&referenceContext.includeDeclaration)};
+      return request('textDocument/references',{textDocument:{uri:document.uri.toString()},position:{line:position.line,character:position.character},context},document,token).then(result=>{
+        if(!Array.isArray(result))return undefined;
+        return result.filter(item=>item&&typeof item.uri==='string'&&item.range&&item.range.start&&item.range.end).map(item=>new vscode.Location(vscode.Uri.parse(item.uri),new vscode.Range(item.range.start.line,item.range.start.character,item.range.end.line,item.range.end.character)));
+      }).catch(()=>undefined);
+    }}),
     vscode.languages.registerDocumentSymbolProvider('gsx',{provideDocumentSymbols(document,token){return providerDocument(document,undefined,token,'textDocument/documentSymbol',result=>{
       if(!Array.isArray(result))return undefined;
       return result.filter(item=>item&&typeof item.name==='string'&&item.kind===12&&item.location?.uri===document.uri.toString()&&item.location.range).map(item=>{

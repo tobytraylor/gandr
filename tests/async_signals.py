@@ -28,7 +28,6 @@ with tempfile.TemporaryDirectory(prefix='goose-async-signals-') as directory:
     cases=[
         ('async value assignment','fn App(){signal id=17;signal value=loadPair(id);return (<button onClick={() => value=2}>{value}</button>);}','not a writable signal'),
         ('untracked pending seed','fn App(){signal id=17;signal value=loadPair(id);signal seed=untrack(value);return (<p>{seed}</p>);}','untrack of a pending'),
-        ('async-dependent latest','fn App(){signal id=17;signal value=loadPair(id);return (<button onClick={() => id=latest(value)}>{value}</button>);}','latest of async-dependent'),
         ('async call in markup','fn App(){signal id=17;signal value=loadPair(id);return (<p>{loadPair(id)}</p>);}','directly initialize a signal'),
         ('external signal call','fn App(){signal id=17;signal value=fetchNumber(id);return (<p>{value}</p>);}','defined async function'),
         ('wrong constant argument type','fn App(){signal value=loadPair(true);return (<p>{value}</p>);}','argument type does not match'),

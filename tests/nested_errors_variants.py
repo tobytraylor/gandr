@@ -23,7 +23,7 @@ var m=owner::empty();
 fn check(ok:bool,label:const u8[:]){assert(ok);print("PASS ",label);}
 fn gather()->q::Work[>..]{var work:q::Work[>..]=[];loop{let w,ok=owner::take_work(m);if !ok{break;}if w.kind==q::START{work.push(w);}}return work;}
 fn answer(w:q::Work){var text:u8[>..]=[];format(text,w.request.key);owner::complete(m,w.ticket,200,text);}
-fn save(index:i64){let argv=args();if argv.len>index{let image:model::State[1]=[m.published];assert(write_file(argv[index],bytes_of(image)));}}
+fn save(index:i64){let argv=args();if argv.len>index{let image:model::State[1]=[m.published];assert(write_file(argv[index],to_bytes(image)));}}
 fn success(){m=owner::begin();let work=gather();check(work.len==__WORK__,"all slot work starts eagerly");save(1);for w in work{answer(w);}check(model::valid(m.published)&&m.published.error_visible==0,"complete success is valid");save(2);owner::dispose(m);}
 fn failure(){m=owner::begin();let work=gather();__FAIL__ save(3);owner::dispose(m);}
 fn main(){success();failure();}

@@ -10,6 +10,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { chromium, firefox } from 'playwright';
 import { createSolid } from '../packages/browser/solid-bridge.js';
+import { framePayload } from './frame_capture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const binary = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'build/reactor');
@@ -28,7 +29,7 @@ function mockDom() {
   const targets = new Map();
   return { targets, querySelector(selector) {
     if (!targets.has(selector)) targets.set(selector, { textContent: '', attributes: new Map(), removed: false,
-      setAttribute(name, value) { this.attributes.set(name, value); }, removeAttribute(name) { this.attributes.delete(name); },
+      getAttribute(name) { return this.attributes.get(name) ?? null; }, setAttribute(name, value) { this.attributes.set(name, value); }, removeAttribute(name) { this.attributes.delete(name); },
       remove() { this.removed = true; } });
     return targets.get(selector);
   } };
@@ -76,16 +77,16 @@ try {
   assert.equal(response.status, 200);
   const html = await response.text();
   const image = Buffer.from(html.match(/id="solid-state"[^>]*>([^<]+)</)[1], 'base64');
-  assert.equal(image.length, 104);
+  assert.equal(framePayload(image).length, 104);
   const app = await createSolid(module, image, { document: mockDom() });
   assert(app.accepted); assert.equal(app.metrics.textWrites.length, 0);
   assert.deepEqual(values(app), native([]));
   check('generated native HTML/state resumes in Wasm without initial writes', { snapshotBytes: image.length });
   for (const [name, mutate] of [
     ['truncated', b => b.subarray(0, -1)],
-    ['schema', b => { b[8] ^= 1; return b; }],
-    ['version', b => { b.writeUInt32LE(9, 4); return b; }],
-    ['inactive', b => { b.writeBigInt64LE(0n, 16); return b; }],
+    ['schema', b => { framePayload(b)[8] ^= 1; return b; }],
+    ['version', b => { framePayload(b).writeUInt32LE(9, 4); return b; }],
+    ['inactive', b => { framePayload(b).writeBigInt64LE(0n, 16); return b; }],
   ]) {
     const bad = await createSolid(module, mutate(Buffer.from(image)), { document: mockDom() });
     assert.equal(bad.accepted, false); assert.equal(bad.exports.event(0), 0n);

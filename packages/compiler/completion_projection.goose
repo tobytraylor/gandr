@@ -1,0 +1,94 @@
+// Completion projection keeps GSX declarations parseable while a component
+// body is incomplete. It is deliberately lexical: semantic completion remains
+// the responsibility of the normal compiler after this projection.
+namespace completion_projection;
+import std;
+
+fn identifier(c: u8) -> bool {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+        (c >= '0' && c <= '9') || c == '_';
+}
+
+fn quoted_end(source: const u8[:], start: i64) -> i64 {
+    let quote = source[start]; var i = start + 1; var escaped = false;
+    while i < source.len {
+        let c = source[i];
+        if escaped { escaped = false; i++; continue; }
+        if c == '\\' { escaped = true; i++; continue; }
+        if c == quote { return i + 1; }
+        if c == '\n' || c == '\r' { return -1; }
+        i++;
+    }
+    return -1;
+}
+
+fn line_comment_end(source: const u8[:], start: i64) -> i64 {
+    var i = start + 2; while i < source.len && source[i] != '\n' { i++; }
+    return i;
+}
+
+fn block_comment_end(source: const u8[:], start: i64) -> i64 {
+    var i = start + 2;
+    while i + 1 < source.len { if source[i] == '*' && source[i + 1] == '/' { return i + 2; } i++; }
+    return -1;
+}
+
+// Returns the opening body brace, -1 for a declaration ending in `;`, and -2
+// for an incomplete signature. Parentheses and quoted/comment text are
+// balanced here; commas/default values are never interpreted.
+fn function_open(source: const u8[:], start: i64) -> i64 {
+    var i = start + 2; var parens: i64 = 0;
+    while i < source.len {
+        let c = source[i];
+        if c == '"' || c == '\'' { let next = quoted_end(source, i); if next < 0 { return -2; } i = next; continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '/' { i = line_comment_end(source, i); continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '*' { let next = block_comment_end(source, i); if next < 0 { return -2; } i = next; continue; }
+        if c == '(' { parens++; }
+        else if c == ')' { if parens == 0 { return -2; } parens--; }
+        else if c == '{' && parens == 0 { return i; }
+        else if c == ';' && parens == 0 { return -1; }
+        i++;
+    }
+    return -2;
+}
+
+// Returns the matching body brace, or -1 when the body is incomplete at EOF.
+fn body_end(source: const u8[:], opening: i64) -> i64 {
+    var i = opening + 1; var depth: i64 = 1;
+    while i < source.len {
+        let c = source[i];
+        if c == '"' || c == '\'' { let next = quoted_end(source, i); if next < 0 { return -1; } i = next; continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '/' { i = line_comment_end(source, i); continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '*' { let next = block_comment_end(source, i); if next < 0 { return -1; } i = next; continue; }
+        if c == '{' { depth++; }
+        else if c == '}' { depth--; if depth == 0 { return i; } }
+        i++;
+    }
+    return -1;
+}
+
+fn project(source: const u8[:], out: u8[>..]&) -> bool {
+    out.clear(); var i: i64 = 0; var copied: i64 = 0;
+    while i < source.len {
+        let c = source[i];
+        if c == '"' || c == '\'' { let next = quoted_end(source, i); if next < 0 { out.clear(); return false; } i = next; continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '/' { i = line_comment_end(source, i); continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '*' { let next = block_comment_end(source, i); if next < 0 { out.clear(); return false; } i = next; continue; }
+        if c == 'f' && i + 1 < source.len && source[i + 1] == 'n' &&
+            (i == 0 || !identifier(source[i - 1])) &&
+            (i + 2 >= source.len || !identifier(source[i + 2])) {
+            let opening = function_open(source, i);
+            if opening == -2 { out.clear(); return false; }
+            if opening >= 0 {
+                out.append(source[copied..i]);
+                out.append(source[i..opening]);
+                out.append("{ return <></>; }");
+                let closing = body_end(source, opening);
+                if closing < 0 { return true; }
+                i = closing + 1; copied = i; continue;
+            }
+        }
+        i++;
+    }
+    out.append(source[copied..]); return true;
+}

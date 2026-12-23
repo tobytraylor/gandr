@@ -2,12 +2,13 @@
 """External-project starter workflow checks for the bounded B082 slice."""
 from pathlib import Path
 import json
+import os
 import subprocess
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "scripts/gandr"
+CLI = Path(os.environ.get("GANDR_STARTER_TOOL", ROOT / "scripts/gandr")).resolve()
 
 
 def run(*args, cwd=None):
@@ -20,8 +21,10 @@ def main():
         project = Path(scratch) / "app with spaces"
         created = run("new", project, cwd="/tmp")
         assert created.returncode == 0, created.stderr
-        config = json.loads((project / "gandr.json").read_text())
-        assert config == {"format": 1, "name": "gandr-app", "entry": "src/App.gsx", "profile": "resumable"}
+        assert not (project / "gandr.json").exists()
+        template = ROOT / "templates/minimal"
+        for name in ("build.goose", "src/App.gsx", "src/helpers/math.goose"):
+            assert (project / name).read_bytes() == (template / name).read_bytes(), name
         checked = run("check", project, cwd="/tmp")
         assert checked.returncode == 0, checked.stderr
         built = run("build", project, cwd="/tmp")
@@ -79,6 +82,8 @@ def main():
         assert victim.read_text() == "outside remains unchanged\n"
         staged_host.unlink()
         # Goose owns strict config validation; malformed and unknown fields fail.
+        # Exercise the supported legacy fallback independently of build.goose.
+        (project / "build.goose").rename(project / "saved-build.goose")
         (project / "gandr.json").write_text('{"format":1,"name":"x","entry":"src/App.gsx","profile":"resumable","extra":true}\n')
         broken = run("check", project, cwd="/tmp")
         assert broken.returncode != 0 and "unknown gandr.json field" in broken.stderr

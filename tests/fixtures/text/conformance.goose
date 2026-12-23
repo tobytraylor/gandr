@@ -19,5 +19,5 @@ fn main(){
     q.p0=s.v0;q.p0.bytes[255]=1;q.mask=1;let before=s;check(model::commit(s,q)==0&&s==before,"invalid queued storage rejects transactionally");
     __INPUT_CHECKS__
     var html:u8[>..]=[];model::html(html,s);check(find(html,"__EXPECTED__")>=0,"native rendering reads the committed owned text");
-    let argv=args();if argv.len>1{let image:model::State[1]=[s];assert(write_file(argv[1],bytes_of(image)));}
+    let argv=args();if argv.len>1{let image:model::State[1]=[s];assert(write_file(argv[1],image.to_bytes()));}
 }

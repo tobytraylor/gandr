@@ -49,10 +49,13 @@ items have a home. Future unmapped work remains visible under Not yet scheduled
 until grouped. Placement is not implementation authorization or a promise of
 dates. Benchmarks still require the agreed quiet-machine and provenance gates.
 
-The [detailed R01–R24 checklist](../../website/routes/(planning)/roadmap/details.gsx)
-retains its current statuses and wider acceptance criteria. It describes the
-route toward a complete/stable framework, not prerequisites for the initial source
-snapshot. Bounded increments do not close broader release criteria.
+Pending items have authored proposal files under [docs/roadmap](../roadmap/README.md)
+and individual public `/roadmap/Bnnn` pages. They describe remaining work,
+proposed syntax and acceptance checks. The retired R01–R24 checklist is retained
+only as a [filesystem archive](archive/roadmap-details-retired.gsx);
+`/roadmap/details` is no longer a route. Wider framework criteria remain
+separate from the initial source snapshot. Bounded increments do not close
+broader release criteria.
 
 ## Integration and stabilization criteria
 

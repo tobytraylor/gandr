@@ -13,7 +13,7 @@ fn main() {
  var image:execution_animation_model::State[1]=[execution_animation_model::initial()];
  var html:u8[>..]=[];execution_animation_model::html(html,image[0]);
  assert(write_file("build/async-illustration/body.html",html));
- assert(write_file("build/async-illustration/state.bin",bytes_of(image)));
+ assert(write_file("build/async-illustration/state.bin",to_bytes(image)));
 }
 ''')
 subprocess.run(['scripts/goose','build','--debug','-o',str(out/'render'),str(fixture)],cwd=root,check=True)

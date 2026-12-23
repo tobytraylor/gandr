@@ -54,7 +54,7 @@ fn publish(f: Frame&) {
     let result = job_model::result(f.model);
     r_cancel(f.id, -1);
     if result.status == q::PENDING {
-        let due = q::deadline(f.model.scope);
+        let due = q::observe(f.model.scope).deadline;
         if due >= 0 && !r_timer(f.id, -1, max(0, due - r_now())) {
             q::cancel(f.model.scope, f.model.group); publish_failure(f); return;
         }

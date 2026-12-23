@@ -23,12 +23,12 @@ fn main() {{
 (OUT / "state.goose").write_text(f'''import std;
 import people from "{package}";
 import imported_record_text_model;
-fn main() {{ let state=imported_record_text_model::initial(); assert(imported_record_text_model::valid(state)); let image:imported_record_text_model::State[1]=[state]; print(bytes_of(image)); }}
+fn main() {{ let state=imported_record_text_model::initial(); assert(imported_record_text_model::valid(state)); let image:imported_record_text_model::State[1]=[state]; print(to_bytes(image)); }}
 ''')
 (OUT / "updated-state.goose").write_text(f'''import std;
 import people from "{package}";
 import imported_record_text_model;
-fn main() {{ var state=imported_record_text_model::initial(); assert(imported_record_text_model::apply(state,0)!=0); assert(imported_record_text_model::valid(state)); let image:imported_record_text_model::State[1]=[state]; print(bytes_of(image)); }}
+fn main() {{ var state=imported_record_text_model::initial(); assert(imported_record_text_model::apply(state,0)!=0); assert(imported_record_text_model::valid(state)); let image:imported_record_text_model::State[1]=[state]; print(to_bytes(image)); }}
 ''')
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(OUT / "conformance"), str(OUT / "conformance.goose")], cwd=ROOT, check=True)
 native = subprocess.run([str(OUT / "conformance")], cwd=ROOT, check=True, capture_output=True, text=True)

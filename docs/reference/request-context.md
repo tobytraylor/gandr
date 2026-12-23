@@ -33,7 +33,7 @@ permission checks remain the server function's responsibility.
 
 Context is private input. It cannot be a function result, a browser parameter or
 a public RPC argument. The parameter is supported only in the server input and as the first parameter. It consumes one of the native function's
-four parameter positions; other supported arguments retain their ordinary
+the implicit context position; other supported arguments retain their ordinary
 integer, boolean or bounded-string codecs.
 
 ## Request lifetime

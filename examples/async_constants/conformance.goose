@@ -15,7 +15,7 @@ fn main() {
     assert(owner::complete(m, work[0].ticket, 200, "7"));
     assert(m.has_view && m.published.v0 == 0 && m.published.v1 == 7);
     print("PASS constant scalar and boolean arguments start without a dummy source signal");
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     if argv.len > 2 { var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::published(m); owner::stage(m, 0); owner::flush(m); gather(m, work);
     assert(work.len == 0 && m.published.v0 == 1 && m.published.v1 == 7);

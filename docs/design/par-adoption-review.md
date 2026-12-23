@@ -373,3 +373,27 @@ B238 extends selected conditional lifetimes through nested unkeyed boolean branc
 B239 connects existing typed output to Loading fallback ranges and direct Reveal content ordering. Eager task starts remain independent of renderer visibility. A group's first output readiness differs from producer EOF; waiting for full queued output before consumption can prevent bounded producers from progressing. The implemented readiness gate, one shared initial deadline, retained anchors and generic fallback replacement have native/Wasm and real HTTP/browser evidence. Richer streams, nested streaming scopes, partial activation and production late-error recovery remain open.
 
 These observations support the adopted dependency-driven execution and scoped output direction. They do not yet justify deferred universal channels, stronger linear/session typing or a broad Rx surface. Reassess those ideas at general dynamic streaming or representative-app milestones; this review does not authorize them.
+
+## December21 — ordinary helpers across async suspension
+
+The B004/B099 helper-import increment reuses the existing B003 task and owned
+payload store. Foreign text/record values are copied before suspension; failed
+conversion rolls back payload admission, and private server closures are kept
+out of browser emission. Native/Wasm and actual async-view resume/refresh proofs
+are in `build/dec20-async-imports/root-checks/report.json`. This supports the
+existing owned-value direction without introducing a second scheduler, borrow
+API or module syntax. Dynamic ownership, general borrowing, streaming handoff
+and backpressure remain deferred to their existing contracts.
+
+## December21 — cooperative async-view continuation owners
+
+The bounded async-view extension reuses B003 work admission and the existing
+browser/native timers. Claimed scope identities and fixed owner snapshots
+separate a yielded program from its later wake; normal clock/completion service
+cannot resume CPU work early. Native timer deduplication and iterative failure
+cleanup keep the host bounded. Held publication remains distinct from task
+progress, as shown by native/Wasm, actual Chromium/Firefox and real HTTP checks
+under `build/dec21-async-view-yield`. This supports the accepted scoped,
+cooperative execution direction without universal channels, a second scheduler
+or arbitrary synchronous-call preemption. Actions/RPC continuations, general
+dynamic ownership and universal deadlock/fairness proofs remain open.

@@ -110,7 +110,7 @@ the native/Wasm async-view adapter at `/errored-boundaries`. **Fail panel** sele
 ## Current boundary limits
 
 Up to eight static error boundaries can share a page. It rejects
-[`Show`](../../reference/show.md) and [`For`](../../reference/for.md) anywhere on the same page and arbitrary
+[`For`](../../reference/for.md) anywhere on the same page and arbitrary
 fallback components, fallback declarations/effects, external async props and
 fallback handlers other than `reset()`. Loading and Errored can nest in either
 direction; a handled error counts as output only in its scope. Reveal can

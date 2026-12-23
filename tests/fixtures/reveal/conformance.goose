@@ -11,7 +11,7 @@ fn answer(m: owner::Owner&, w: q::Work, status: i32 = 200) { var body: u8[>..] =
 fn all(m: owner::Owner&, work: const q::Work[:]) { for w in work { answer(m, w); } }
 fn event(m: owner::Owner&, id: i32) { owner::stage(m, id); owner::flush(m); }
 fn html(m: const owner::Owner&) -> u8[>..] { var out: u8[>..] = []; model::html(out, m.published); return out; }
-fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, bytes_of(image))); }
+fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, image.to_bytes())); }
 fn main() {
     let argv = args(); var m = owner::begin(); var work: q::Work[>..] = [];
     check(m.has_view && model::renderable(m.published) && !model::valid(m.published), "initial shell is renderable while pending images reject");

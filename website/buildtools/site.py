@@ -195,6 +195,17 @@ if project_site and not args.dev_fast:
                 raise ValueError('Generated feature asset is outside its output directory')
             if hashlib.sha256(asset.read_bytes()).hexdigest() != item['sha256']:
                 raise ValueError('Generated feature detail changed during the website build: '+item['path'])
+        for page in receipt.get('roadmapPages', []):
+            source = (root / page['source']).resolve()
+            if not source.is_relative_to((root / 'docs/roadmap').resolve()):
+                raise ValueError('Roadmap article source escapes its authoring directory')
+            output = capability_dir / 'roadmap-pages' / (page['id'] + '.md')
+            if hashlib.sha256(source.read_bytes()).hexdigest() != page['sourceSha256'] or hashlib.sha256(output.read_bytes()).hexdigest() != page['outputSha256']:
+                raise ValueError('Roadmap article changed during publication: ' + page['id'])
+        for asset in receipt.get('roadmapAssets', []):
+            source = (root / asset['source']).resolve()
+            if not source.is_relative_to((root / 'docs/design').resolve()) or hashlib.sha256(source.read_bytes()).hexdigest() != asset['sha256']:
+                raise ValueError('Captured roadmap design reference changed during publication')
     verify_capability_publication()
 if args.prepare_only:
     if not project_site or args.dev_fast:
@@ -204,7 +215,8 @@ if args.prepare_only:
 if project_site:
     # Website-only preparation ends here. Route compilation is the same native
     # builder used by consumer projects, including its dependency/cache checks.
-    from source_project import DEFAULT, export, publish_host
+    sys.path.insert(0, str(root/'website'))
+    from buildtools.source_project import DEFAULT, export, publish_host
     publication = export()
     environment = dict(os.environ)
     dependencies = root/'build/packages/db/dependencies.json'
@@ -254,7 +266,8 @@ documentation_mounts=[]
 if project_site:
     documentation_mounts=['--mount','docs/learn','/learn','website/layouts/documentation.gsx',
                           '--mount','docs/reference','/reference','website/layouts/documentation.gsx',
-                          '--mount','docs/contributing','/learn/contributing','website/layouts/documentation.gsx']
+                          '--mount','docs/contributing','/learn/contributing','website/layouts/documentation.gsx',
+                          '--mount','build/site-capabilities/roadmap-pages','/roadmap','website/layouts/roadmap.gsx']
     for name in ('auth','database','i18n','ui','search','prompts'):
         documentation_mounts.extend(['--mount','docs/extensions/'+name,'/extensions/'+name,'website/layouts/extension.gsx'])
     previews=root/'build/doc-examples/previews'
@@ -308,8 +321,10 @@ def extra_includes_for(route):
     if project_site:
         extra_includes.append(root/'build/doc-examples/snippets.gsx')
     if project_site and (route['path']=='/features' or route['path']=='/roadmap' or route['path'].startswith('/roadmap/')):
-        extra_includes.extend([root/'build/site-capabilities/burndown.gsx',root/'build/site-capabilities/listing.gsx'])
-        extra_includes.append(root/'build/site-capabilities/roadmap.gsx')
+        if route['path']=='/features':
+            extra_includes.append(root/'build/site-capabilities/listing.gsx')
+        if route['path']=='/roadmap':
+            extra_includes.append(root/'build/site-capabilities/roadmap.gsx')
     if project_site and route['path']=='/learn/concepts/async-dispatch':
         extra_includes.append(root/'website/visualizations/async-player.gsx')
     if project_site and route['path']=='/demos/modules':
@@ -340,18 +355,8 @@ def extra_includes_for(route):
 # component references once using Goose's shared parser, outside the compiler.
 selected_includes = {}
 if project_site:
-    planner = root/'build/example-includes'
-    subprocess.run([sys.executable, str(root/'scripts/compiler_bootstrap.py'),
-        '--output', str(planner),
-        *[part for path in ('website/buildtools/example_includes.goose',
-             'packages/compiler', 'packages/runtime/tasks/third_party/goose_text',
-             'scripts/goose', 'scripts/compiler_bootstrap.py')
-          for part in ('--input', str(root/path))],
-        '--tool', str(root/'.tools/goose-v2026.6-linux-x64/goose'),
-        '--tool', str(root/'.tools/goose-v2026.6-linux-x64/stdlib'),
-        '--', str(root/'scripts/goose'), 'build', '--debug', '--stdlib',
-        str(root/'.tools/goose-v2026.6-linux-x64/stdlib'), '-o', '{output}',
-        str(root/'website/buildtools/example_includes.goose')], cwd=root, check=True)
+    from include_planner import ensure as ensure_include_planner
+    planner = ensure_include_planner(root)
     request = out/'example-includes-request.json'
     write_changed(request, (json.dumps({'shared':[str(shared.resolve()), str((root/'build/doc-examples/snippets.gsx').resolve())],
         'routes':[{'path':r['path'], 'file':str((root/r['file']).resolve()),

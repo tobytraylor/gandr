@@ -15,11 +15,11 @@ const imports = {
     writeStderr(bytes){ throw Error(new TextDecoder().decode(bytes)); },
   }),
   env: {
-    host_copy_state(destination, size) {
-      if (Number(size) !== image.length) return 0;
-      pointer = Number(destination);
-      new Uint8Array(memoryState.memory.buffer, pointer, image.length).set(image);
-      return 1;
+    host_copy_frame_v1(...args) {
+      const destination = mem.readSliceView(args);
+      if (image.length > destination.len) return 0n;
+      destination.view.set(image);
+      return BigInt(image.length);
     },
     host_text(){}, host_attribute(){}, host_property(){},
     host_remove(){}, host_schedule_flush(){},

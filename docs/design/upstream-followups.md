@@ -20,6 +20,14 @@ hash metadata. Preparing a reproduction does not authorize an external issue/PR.
 
 ## U001 — Unreachable stdlib constant tables retained in browser Wasm
 
+December22 contribution status: **Pre PR**. A local Goose-to-Wasm patch and PR
+draft are prepared, with regression and downstream evidence retained in the
+sibling research workspace. No pull request has been opened. The public roadmap
+tracks this contribution separately from framework feature completion. This
+updates the earlier reproduced/awaiting-triage state below; it does not claim
+that the installed toolchain contains the fix. The affected output is direct
+WebAssembly; optimized native output already removes the unused table.
+
 - **Owner:** Goose-to-Wasm direct backend. The pinned native audit emits the
   unused table in C but the complete table is absent from the optimized binary;
   this is not a demonstrated native runtime-size defect. Measured Wasm binary:

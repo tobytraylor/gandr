@@ -24,7 +24,7 @@ fn main() {
     assert(backend::saved.revision == 0 && local.published.__RESULT__ == 0 && client.published.__RESULT__ == 0);
     let idle, has_work = remote::take_work(client); assert(!has_work);
     let image: model::State[1] = [local.published]; let argv = args();
-    if argv.len > 1 { assert(write_file(argv[1], bytes_of(image))); }
+    if argv.len > 1 { assert(write_file(argv[1], image.to_bytes())); }
     print("PASS initial rendering and idle ownership dispatch no mutation");
 
     assert(owner::stage_text(local, __NAME_EVENT__, "Ada 🪿") != 0);

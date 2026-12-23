@@ -10,8 +10,7 @@ fn state_fields(out: u8[>..]&) {
 }
 fn initialize(out: u8[>..]&) {
     for boundary, b in gs::loading_boundaries {
-        let mask = gs::loading_fields(b);
-        format(out, "    if loading_active(s,", b, ") && (s.ready & ", mask, ")==", mask, " { s.loading_content|=", (1 as u64) << b, "; }\n");
+        format(out, "    if loading_active(s,", b, ") && (s.ready & loading_required(s,", b, "))==loading_required(s,", b, ") { s.loading_content|=", (1 as u64) << b, "; }\n");
     }
     if gs::reveal_groups.len > 0 { out.append("    s.loading_content=reveal_policy(s,s.loading_content);\n"); }
 }
@@ -21,7 +20,7 @@ fn validation(out: u8[>..]&) {
     if gs::reveal_groups.len > 0 { out.append(" && reveal_policy(s,s.loading_content)==s.loading_content"); }
     for boundary, b in gs::loading_boundaries {
         if gs::error_boundaries.len > 0 { format(out, " && ((s.loading_content & ", (1 as u64) << b, ")==0 || (s.ready & loading_required(s,", b, "))==loading_required(s,", b, "))"); }
-        else { let mask = gs::loading_fields(b); format(out, " && ((s.loading_content & ", (1 as u64) << b, ")==0 || (s.ready & ", mask, ")==", mask, ")"); }
+        else { format(out, " && ((s.loading_content & ", (1 as u64) << b, ")==0 || (s.ready & loading_required(s,", b, "))==loading_required(s,", b, "))"); }
     }
 }
 fn model_helpers(out: u8[>..]&) {
@@ -29,6 +28,7 @@ fn model_helpers(out: u8[>..]&) {
     out.append("fn loading_required(s:const State&,boundary:i32) -> u64 {\n");
     for boundary, b in gs::loading_boundaries {
         format(out, "    if boundary==", b, " { return ", gs::loading_fields(b));
+        if gs::conditional_branches.len > 0 { out.append(" & s.enabled"); }
         if gs::multi_errors() { out.append(" & ~handled_fields(s)"); } else if gs::error_boundaries.len > 0 { format(out, " & ~(if s.error_visible==1 { ", gs::errored_fields(0), " as u64 } else { 0 as u64 })"); }
         out.append("; }\n");
     }
@@ -58,9 +58,9 @@ fn model_helpers(out: u8[>..]&) {
     if gs::nested_loading() || gs::multi_errors() { out.append("recursive "); }
     out.append("fn loading_html(out:u8[>..]&,s:const State&,boundary:i32) {\n");
     for boundary, b in gs::loading_boundaries {
-        format(out, "    if boundary==", b, " { if (s.loading_content & ", (1 as u64) << b, ")!=0 {\n", gs::view(boundary.html), "    } else");
-        if gs::reveal_groups.len > 0 { format(out, " if (loading_fallbacks(s) & ", (1 as u64) << b, ")!=0"); }
-        format(out, " {\n", gs::view(boundary.fallback), "    } }\n");
+        format(out, "    if boundary==", b, " { if loading_active(s,", b, ") { if (s.loading_content & ", (1 as u64) << b, ")!=0 && (s.ready & loading_required(s,", b, "))==loading_required(s,", b, ") {\n", gs::view(boundary.html), "    } else if (s.loading_content & ", (1 as u64) << b, ")==0");
+        if gs::reveal_groups.len > 0 { format(out, " && (loading_fallbacks(s) & ", (1 as u64) << b, ")!=0"); }
+        format(out, " {\n", gs::view(boundary.fallback), "    } } }\n");
     }
     out.append("}\n");
     if gs::nested_loading() || gs::multi_errors() { out.append("recursive "); }
@@ -117,7 +117,6 @@ fn client_publish(out: u8[>..]&) {
         out.append(";\n");
         if boundary.branch >= 0 { format(out, "        let fresh=rendered_loading_generation[", b, "]!=s.branch_generation[", boundary.branch, "]; rendered_loading_generation[", b, "]=s.branch_generation[", boundary.branch, "];\n"); }
         else { out.append("        let fresh=false;\n"); }
-        // A newly placed Show range already contains the correct boundary HTML.
         format(out, "        if active && was_active && !fresh && changed { host_branch_remove(", id, "); text.clear(); model::loading_html(text,s,", b, "); host_branch_place(", id, ",text); }\n    }\n");
     }
     if gs::reveal_groups.len > 0 { out.append("    rendered_fallbacks=model::loading_fallbacks(s);\n"); }

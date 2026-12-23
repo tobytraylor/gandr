@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const state={memory:null,memory64:false,reserve:null}; let output='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const out=process.env.GANDR_ASYNC_SAVED_LOOP_OUT || 'build/async-saved-loop';
+const {instance}=await WebAssembly.instantiate(readFileSync(`${out}/conformance.wasm`),{goose:imports});
+state.memory=instance.exports.memory; state.reserve=instance.exports['goose.reserve']; instance.exports._start();
+if(output!==readFileSync(`${out}/native.txt`,'utf8')) throw Error('saved async loop native/Wasm mismatch');
+console.log('PASS saved async loop native/Wasm parity');

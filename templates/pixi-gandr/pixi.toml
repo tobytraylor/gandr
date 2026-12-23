@@ -1,0 +1,24 @@
+[workspace]
+name = "gandr-application"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[activation]
+scripts = ["scripts/activate-gandr.sh"]
+
+[dependencies]
+bash = ">=5.2,<6"
+curl = ">=8,<9"
+gcc = "14.*"
+pkg-config = "0.29.*"
+libuv = ">=1.48,<2"
+
+[tasks]
+# The released GitHub installer is the default. Set GANDR_VERSION, then run
+# `pixi run install`; set GANDR_INSTALLER_URL only for a mirror or local test.
+install = "bash scripts/install-gandr-pixi.sh"
+gandr = "bash scripts/gandr-pixi.sh"
+check = "bash scripts/gandr-pixi.sh check ."
+build = "bash scripts/gandr-pixi.sh build ."
+export = "bash scripts/gandr-pixi.sh export ."
+dev = "bash scripts/gandr-pixi.sh dev . --watch"

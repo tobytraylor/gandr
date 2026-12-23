@@ -1,0 +1,44 @@
+{
+  "status": "in-progress-not-qualified",
+  "scope": "parallel native workers and grouped route units",
+  "base": "source checkpoint alongside this manifest",
+  "files": [
+    {
+      "path": "tools/site_build.goose",
+      "checkpointBaseSha256": "ff9be72354e5a2decce8bca24ceae43adbd347cdf4f3bb84f99fc65d1cc28c36",
+      "draftSha256": "e22b3bf2582649f4c4235e28cbe124aaf819811bb9c54ea2c2441ab205d83a64"
+    },
+    {
+      "path": "tools/native_units/native_units.goose",
+      "checkpointBaseSha256": "825f21675e2db7213ef69b8c07a28d0b025de733d7b1f6e6dc09d67ed7f0f699",
+      "draftSha256": "825f21675e2db7213ef69b8c07a28d0b025de733d7b1f6e6dc09d67ed7f0f699"
+    },
+    {
+      "path": "packages/compiler/routes.goose",
+      "checkpointBaseSha256": "24091176097ebdd095dd08ed84e717b9d0dcbda2708c7be008bcee178fc0b421",
+      "draftSha256": "f5a0f4ef2a2d40f85b0c62ba89249c69ba08fe8fb6c819976c4da0c4af72debc"
+    },
+    {
+      "path": "packages/server/development/routes.goose.in",
+      "checkpointBaseSha256": "2132bd81d1fd9104d11f244f28e5ea31b9c48c4bae4a97ff41a8724ea8e011e2",
+      "draftSha256": "4f6d4d95d8f38f48b646e9df6eb3e80c21b6af5322d44796edc29682cdc3ce90"
+    },
+    {
+      "path": "packages/server/development/modules/page_loader.c",
+      "checkpointBaseSha256": "64c380d8c709b11bec7157f1149d479449b39e914db5b54ff328c3f04aacd14a",
+      "draftSha256": "2b5dfb5f6bc3908c505d37497638803bf10036860897c61a955dad934b615660"
+    },
+    {
+      "path": "packages/server/development/modules/module_loader.goose",
+      "checkpointBaseSha256": "0e67234b9b237c29e5a76b75e87a98a5458dcb691047c25f6c245a5c3a1f10fb",
+      "draftSha256": "2db56588afa8f859c814bc7e4123090fa139f158df867e308899400f1c9eac38"
+    },
+    {
+      "path": "tests/native_builder_grouped_integration.py",
+      "checkpointBaseSha256": null,
+      "draftSha256": "52fcae5ba31735d946018da3d98836a1a156e3e10743652d2a5b1a1f035f0138"
+    }
+  ],
+  "remainingFailure": "Mixed static/interactive/imported-helper build succeeds but dispatcher returns empty HTML for first static route; assertion remains enabled.",
+  "validation": "Earlier static-only matrix passed; current mixed dispatcher remains pending. Do not treat this patch as production-qualified."
+}

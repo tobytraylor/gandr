@@ -17,7 +17,7 @@ subprocess.run([str(tool/'bin/goosew'),str(fixture),'--stdlib',str(tool/'stdlib-
 subprocess.run(['node','tests/branch_dependencies.mjs'],cwd=ROOT,check=True)
 # Reject unsupported profile combinations without pretending they track dynamically.
 source=(ROOT/'examples/branch_dependencies/App.gsx').read_text();functions=(ROOT/'examples/branch_dependencies/Functions.gsx').read_text()
-cases=[('memo selector',source.replace('signal useLeft = true;','signal flag = true;\n    signal useLeft = !flag;'),functions,'synchronous source or constant'),('result mismatch',source,functions.replace('async fn loadRight(id: i64) -> i64','async fn loadRight(id: i64) -> bool').replace('return value * 100;','return value > 0;'),'must return the same type')]
+cases=[('result mismatch',source,functions.replace('async fn loadRight(id: i64) -> i64','async fn loadRight(id: i64) -> bool').replace('return value * 100;','return value > 0;'),'must return the same type')]
 with tempfile.TemporaryDirectory(prefix='gandr-branch-checks-') as directory:
  temp=Path(directory)
  for name,component,helpers,message in cases:

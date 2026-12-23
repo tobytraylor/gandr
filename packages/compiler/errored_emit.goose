@@ -25,7 +25,7 @@ fn model_helpers(out: u8[>..]&) {
     if gs::error_boundaries.len == 0 { return; }
     out.append("fn error_epoch(s:const State&,boundary:i32) -> i64 { s.error_generation }\nfn public_error(s:const State&,boundary:i32) -> failures::FailureInfo { s.error_info }\nfn error_html(out:u8[>..]&,s:const State&,boundary:i32) {\n");
     for boundary, b in gs::error_boundaries {
-        format(out, "    if boundary==", b, " { if s.error_visible!=0 {\n", gs::view(boundary.fallback), "    } else {\n", gs::view(boundary.html), "    } }\n");
+        format(out, "    if boundary==", b, " { if error_range_active(s) { if s.error_visible!=0 {\n", gs::view(boundary.fallback), "    } else {\n", gs::view(boundary.html), "    } } }\n");
     }
     out.append("}\nfn errored_range(out:u8[>..]&,s:const State&,boundary:i32) {\n");
     for boundary, b in gs::error_boundaries {
@@ -34,12 +34,17 @@ fn model_helpers(out: u8[>..]&) {
     }
     out.append("}\n");
     let parents = gs::loading_ancestors(gs::error_boundaries[0].loading);
-    if gs::loading_boundaries.len > 0 { format(out, "fn error_range_active(s:const State&) -> bool { return (s.loading_content & ", parents, ")==", parents, "; }\n"); } else { out.append("fn error_range_active(s:const State&) -> bool { true }\n"); }
+    if gs::loading_boundaries.len > 0 {
+        if gs::error_boundaries[0].branch >= 0 { format(out, "fn error_range_active(s:const State&) -> bool { return (s.loading_content & ", parents, ")==", parents, " && (s.branches & ", (1 as u64) << gs::error_boundaries[0].branch, ")!=0; }\n"); }
+        else { format(out, "fn error_range_active(s:const State&) -> bool { return (s.loading_content & ", parents, ")==", parents, "; }\n"); }
+    }
+    else if gs::error_boundaries[0].branch >= 0 { format(out, "fn error_range_active(s:const State&) -> bool { return (s.branches & ", (1 as u64) << gs::error_boundaries[0].branch, ")!=0; }\n"); }
+    else { out.append("fn error_range_active(s:const State&) -> bool { true }\n"); }
     let content = gs::errored_fields(0);
-    format(out, "fn required_fields(s:const State&) -> u64 { return READY & ~(if s.error_visible==1 { ", content, " as u64 } else { 0 as u64 }); }\n");
+    format(out, "fn required_fields(s:const State&) -> u64 { return ", if gs::conditional_branches.len > 0 { "s.enabled" } else { "READY" }, " & ~(if s.error_visible==1 { ", content, " as u64 } else { 0 as u64 }); }\n");
     out.append("fn valid(s:const State&) -> bool { return well_formed(s) && (s.ready & required_fields(s))==required_fields(s)");
     for boundary, b in gs::loading_boundaries {
-        out.append(" && ("); if boundary.errored >= 0 { out.append("s.error_visible==1 || "); }
+        out.append(" && ("); if boundary.branch >= 0 { format(out, "!loading_active(s,", b, ") || "); } if boundary.errored >= 0 { out.append("s.error_visible==1 || "); }
         format(out, "(s.loading_content & ", (1 as u64) << b, ")!=0)");
     }
     out.append("; }\nfn renderable(s:const State&) -> bool { return well_formed(s) && (s.ready & ");
@@ -50,7 +55,7 @@ fn model_helpers(out: u8[>..]&) {
 fn client_globals(out: u8[>..]&) {
     if gs::multi_errors() { multi_error_compiler::client_globals(out); return; }
     if gs::error_boundaries.len == 0 { return; }
-    if gs::loading_boundaries.len == 0 { out.append("extern fn host_branch_remove(id:i32);\nextern fn host_branch_place(id:i32,html:const u8[:]);\n"); }
+    if gs::loading_boundaries.len == 0 && gs::conditional_branches.len == 0 { out.append("extern fn host_branch_remove(id:i32);\nextern fn host_branch_place(id:i32,html:const u8[:]);\n"); }
     out.append("export fn event_component(id:i32,generation:i64) -> u64 { if !resumed || state.closed { return 0; } let mask=owner::event_component(state,id,generation); if state.writes.mask!=0 || state.writes.refresh_mask!=0 || state.writes.reset_error!=0 { host_schedule_flush(); } return mask; }\n");
     out.append("var rendered_error_active=false; var rendered_error_visible:i64=0; var rendered_error_generation:i64=0;\nfn restore_errored() { rendered_error_active=model::error_range_active(image[0]); rendered_error_visible=image[0].error_visible; rendered_error_generation=image[0].error_generation; }\n");
 }

@@ -263,3 +263,15 @@ profiles; its [test requirements](https://github.com/TechEmpower/FrameworkBenchm
 include keep-alive/ORM/pool responsibilities. The upstream repository is archived,
 so use it as a separately pinned local methodology/fork rather than promising
 an available upstream PR route. Neither additional suite was started here.
+
+## Cloudflare isolate footprint comparison — queued December20
+
+B353 separately records comparing Gandr server Wasm and SolidStart server
+JavaScript for a minimal application and a matched ToDo workload on Cloudflare
+Workers. Inventory the entire backend deployment and initialization closure,
+then qualify observable startup memory; uploaded, compressed and resident bytes
+are different quantities. Browser assets and pure SSG delivery remain separate.
+The ToDo's deferred persistent backend is not an implicit prerequisite or new
+implementation authorization. [The proposal](../roadmap/B353.md) specifies
+workload parity, version/build pins, module-loading evidence and compact result
+publication. No comparison, new harness or cloud deployment has started.

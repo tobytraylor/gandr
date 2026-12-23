@@ -1,6 +1,6 @@
 # Gandr (GSX) for VS Code
 
-The private extension provides TextMate highlighting for `.gsx`, `.goose` and Goose/GSX Markdown fences, plus **Format Document** for GSX through the Goose-written `gsxfmt` tool. It uses your theme's normal scopes for declarations, types, signals, comments, strings, tags and expressions. A thin client connects to the compiler-owned language server for diagnostics and the bounded synchronous GSX completion/hover/definition/component-outline profile. Completion is component-name completion after `<`; hover and definition use exact compiler AST component declarations/tags, including imported unsaved overlays. References, rename, workspace/general declaration symbols, semantic tokens and async project context remain unsupported.
+The private extension provides TextMate highlighting for `.gsx`, `.goose` and Goose/GSX Markdown fences, plus **Format Document** for GSX through the Goose-written `gsxfmt` tool. It uses your theme's normal scopes for declarations, types, signals, comments, strings, tags and expressions. A thin client connects to the compiler-owned language server for diagnostics and the bounded synchronous GSX completion/hover/definition/component-outline profile. Completion covers compiler-approved intrinsic and component tags, intrinsic attributes/events, and typed props/callbacks from parsed components. The compiler also supplies conservative closing-tag on-type edits. References, rename, workspace/general declaration symbols, semantic tokens and async project context remain unsupported.
 
 ## Install
 
@@ -8,7 +8,7 @@ From the project root:
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension build/gandr-gsx-0.0.9.vsix
+code --install-extension build/gandr-gsx-0.0.12.vsix
 ```
 
 Alternatively use **Extensions → … → Install from VSIX…**. In a remote workspace, install in its remote extension host. After updating, use **Developer: Reload Window** if the existing host has not activated the new version. The language indicator should say **Gandr (GSX)** for `.gsx` files. This private extension is not published to the Marketplace.
@@ -45,14 +45,40 @@ Formatter adapter checks exercise the real Goose CLI and a mock VS Code provider
 
 The extension identifier is `gandr.gsx`. Install the current Gandr VSIX and select that formatter identifier; upstream Goose highlighting remains available.
 
+VSIX 0.0.10 enables on-type formatting for GSX. After `>`, the compiler can insert
+a missing matching closing tag, including `</>` for a fragment; void,
+self-closing and already-closed elements receive no duplicate. Set
+`editor.formatOnType` to false for GSX to disable these edits. Expanded typed
+completion requires the current native compiler; SDK 0.1.0-beta.1 predates it.
+
 ## Compiler diagnostics
 
 The extension finds workspace `scripts/gsxc --lsp`, or uses installed `gandr lsp`.
-Set `gsx.languageServer.path` to a native `gsxc` executable in another project;
+Set `gsx.languageServer.path` to a native `gsxc` executable or a `gandr` launcher
+(including `${workspaceFolder}/.pixi/gandr/bin/gandr`) in another project;
 set `gsx.languageServer.enable` to false to disable it. Reload the VS Code
 window after changing language-server configuration. This runs inside the VS
 Code extension host with no separately installed Node/Python runtime. A source
 checkout's bootstrap scripts still use contributor tooling.
+
+Async editor analysis can use the same compiler profile through the workspace
+window setting `gsx.languageServer.arguments`, for example:
+
+```json
+{
+  "gsx.languageServer.arguments": [
+    "--async-view", "--functions", "${workspaceFolder}/Functions.gsx",
+    "--support", "${workspaceFolder}/capabilities.goose"
+  ]
+}
+```
+
+The thin client accepts only the compiler's bounded profile flags and launches
+them with `shell:false`; unsupported flags, malformed values and oversized
+argument lists are rejected before a process starts. Workspace trust is still
+required. Profile analysis remains compiler-owned and emits no application
+artifacts or executes application code. Reload the VS Code window after changing
+the profile arguments; one compiler profile is used for the workspace window.
 
 The server uses the real parser, module loader and lowerer. Unsaved local GSX
 buffers, including imported components, overlay disk without writing files.
@@ -72,3 +98,13 @@ endpoint supplies only the bounded completion, hover, definition and document co
 described above. Ordinary `.goose` analysis stays with upstream `goose lsp`.
 Workspace trust is required before launching executable code. The **Gandr
 language server** output channel records launch/protocol errors.
+
+VSIX 0.0.12 preserves compiler-supplied completion replacement ranges. Partial
+tag and attribute names, including a suffix after the cursor, are replaced
+using UTF-16 positions from the original buffer. The compiler still owns the
+completion rules; the extension maps the edit and retains stale/cancel guards.
+The client discards cancelled results. Native compiler builds with B312
+cancellation also stop a matching active analysis or formatting worker and skip
+matching queued requests before they start. Other requests preserve arrival
+order, with typed integer/string IDs. Older SDKs finish or reach the collection
+deadline.

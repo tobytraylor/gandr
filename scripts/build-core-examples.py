@@ -36,7 +36,7 @@ fn main() {{
     for i in argv.len {{if i<3 {{continue;}}let event,ok=parse_int(argv[i]);assert(ok);{namespace}::apply(state[0],event as i32);}}
     assert({namespace}::valid(state[0]));
     var html:u8[>..]=[];{namespace}::html(html,state[0]);
-    assert(write_file(argv[1],bytes_of(state)));assert(write_file(argv[2],html));
+    assert(write_file(argv[1],to_bytes(state)));assert(write_file(argv[2],html));
 }}
 '''
     (out/'fixture.goose').write_text(fixture)

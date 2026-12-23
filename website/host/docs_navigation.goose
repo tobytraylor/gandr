@@ -47,7 +47,25 @@ fn slug(out: u8[>..]&, label: const u8[:]) {
     if out.len == 0 { out.append("section"); }
 }
 fn used(arena: const u8[:], ids: const Text[:], id: const u8[:]) -> bool { for value in ids { if view(arena, value) == id { return true; } } return false; }
-fn sidebar(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
+fn open_docs_groups(out: u8[>..]&, html: const u8[:]) {
+    let start = element(html, "aside", "class", "docs-sidebar");
+    if start < 0 { out.append(html); return; }
+    let relative = find(html[start..], "</aside>");
+    if relative < 0 { out.append(html); return; }
+    let end = start + relative;
+    var cursor: i64 = 0; var i = start;
+    while i < end {
+        if !starts_with(html[i..], "<details ") && !starts_with(html[i..], "<details>") { i++; continue; }
+        let length = find(html[i..], ">"); if length < 0 { break; }
+        let close = i + length;
+        if find(html[i..close], " open") < 0 {
+            out.append(html[cursor..close]); out.append(" open"); cursor = close;
+        }
+        i = close + 1;
+    }
+    out.append(html[cursor..]);
+}
+fn sidebar_marked(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
     let start = element(html, "aside", "class", "docs-sidebar"); if start < 0 { out.append(html); return; }
     let relative = find(html[start..], "</aside>"); if relative < 0 { out.append(html); return; } let end = start + relative;
     let current = if path.len > 1 && path[path.len - 1] == '/' { path[..path.len - 1] } else { path };
@@ -63,6 +81,9 @@ fn sidebar(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
         i = close + 1;
     }
     out.append(html[cursor..]);
+}
+fn sidebar(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
+    var expanded: u8[>..] = []; open_docs_groups(expanded, html); sidebar_marked(out, expanded, path);
 }
 fn decorate_body(out: u8[>..]&, html: const u8[:], path: const u8[:]) {
     let article = element(html, "article", "class", "docs-content");

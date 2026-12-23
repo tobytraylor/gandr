@@ -10,7 +10,7 @@ fn main() {
     var m = owner::begin(); var work: q::Work[>..] = []; gather(m, work);
     assert(work.len == 1 && work[0].kind == q::START && work[0].request.key == 1);
     answer(m, work[0]); assert(m.status == q::SUCCEEDED && m.published.v3 == 10);
-    let argv = args(); if argv.len > 1 { var image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { var image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     print("PASS initial dispatch starts only the selected branch");
     owner::stage(m, 2); owner::flush(m); gather(m, work);
     assert(work.len == 0 && m.published.v2 == 21 && m.published.v3 == 10);

@@ -151,6 +151,27 @@ fn dependency_fingerprint(root_node: json::Node?, out: u8[>..]&) {
     let deps = json::member(root_node, "dependencies"); if !deps || !deps.first { fail("generated dependency identity is missing"); } var item = deps.first; while item { let path, ok = json::as_string(json::member(item, "path")); let expected, hash_ok = json::as_string(json::member(item, "sha256")); if !ok || !hash_ok || path.len == 0 || path[0] != '/' || !file_exists(path) { fail("invalid generated dependency identity"); } let actual = digest_file(path); if gs::view(actual) != expected { fail(str("dependency changed before Wasm cache key: ", path)); } out.append(path); out.push(':'); out.append(gs::view(actual)); out.push('\n'); item .= item.next; }
     let packages = json::member(root_node, "goosePackages"); if packages { var package = packages.first; while package { let path, ok = json::as_string(json::member(package, "path")); if !ok || path.len == 0 || path[0] != '/' || !is_dir(path) { fail("invalid generated Goose package identity"); } out.append("package:"); out.append(path); out.push(':'); tree_fingerprint(path, out); out.push('\n'); package .= package.next; } }
 }
+// Matched generated browser bindings are distribution/build assets, not
+// authored project imports. Only ref-enabled routes stage or hash this closure.
+var binding_identity: gs::Text;
+fn stage_ref_bindings(directory: const u8[:]) -> gs::Text {
+    let raw = read_text(str(directory, "/manifest.json")); var nodes: json::Node[>..] = []; var scratch: u8[>..] = [];
+    let doc, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid route manifest while staging browser bindings"); }
+    let refs = json::member(doc, "browserRefs"); if !refs || !refs.first { return gs::Text {}; }
+    let source = env_required("GANDR_BROWSER_BINDINGS"); if source.len == 0 || source[0] != '/' { fail("GANDR_BROWSER_BINDINGS must be an absolute generated asset directory"); }
+    reject_symlink_segments(source); var identity: u8[>..] = []; identity.append("ref-bindings-v1\n");
+    for name in ["browser.goose", "browser_runtime.goose", "browser-host.js", "bindings.js", "manifest.json"] {
+        let path = str(source, "/", name); reject_symlink_segments(path); var bytes: u8[>..] = [];
+        if read_file(path, 0, 262145, bytes) < 0 || bytes.len > 262144 { fail(str("cannot read bounded generated binding asset: ", name)); }
+        identity.append(name); identity.push(':'); identity.append(sha256::hex(bytes)); identity.push('\n');
+        let staged_name = if name == "manifest.json" { "browser-bindings-manifest.json" } else { name };
+        if !write_changed(str(directory, "/", staged_name), bytes) { fail("cannot stage route browser binding asset"); }
+        if name == "bindings.js" || name == "browser-host.js" { if !write_changed(str(out, "/", name), bytes) { fail("cannot stage host browser binding asset"); } }
+    }
+    let hash = gs::store(sha256::hex(identity));
+    if binding_identity.len > 0 && !gs::same(binding_identity, hash) { fail("browser binding assets changed during the route build"); }
+    binding_identity = hash; return hash;
+}
 fn wasm_cache_key(module: const u8[:], manifest: const u8[:], client: const u8[:], model: const u8[:], deps: const u8[:]) -> gs::Text {
     var data: u8[>..] = []; data.append("site-wasm-cache-v2\nmodule:"); data.append(module); data.append("\nmanifest:"); data.append(gs::view(digest_file(manifest))); data.append("\nclient:"); data.append(gs::view(digest_file(client))); data.append("\nmodel:"); data.append(gs::view(digest_file(model))); data.append("\ndependencies:\n"); data.append(deps); let wasm = env_required("GANDR_WASM"); let stdlib = env_required("GANDR_WASM_STDLIB"); data.append("wasm-tool:"); data.append(wasm); data.append(":"); data.append(gs::view(wasm_identity)); data.append("\nstdlib:"); data.append(stdlib); data.append(":"); data.append(gs::view(wasm_std_identity)); data.append("\nflags:-O2--wasm-max-pages-256\n"); return gs::store(sha256::hex(data));
 }
@@ -169,11 +190,12 @@ fn public_mime(path: const u8[:]) -> i64 {
     if suffix(path, ".png") { return 7; } if suffix(path, ".jpg") || suffix(path, ".jpeg") { return 8; }
     if suffix(path, ".svg") { return 9; } if suffix(path, ".gif") { return 10; }
     if suffix(path, ".ico") { return 11; } if suffix(path, ".woff2") { return 12; }
+    if suffix(path, ".xml") { return 13; }
     return 5;
 }
 fn public_reserved(path: const u8[:], plan: json::Node?) -> bool {
     if path == "/" || suffix(path, "/index.html") { return true; }
-    for reserved in ["/health", "/app.css", "/application-bridge.js", "/app.wasm", "/hosting.json"] { if path == reserved { return true; } }
+    for reserved in ["/bindings.js", "/browser-host.js", "/_pages/bindings.js", "/_pages/browser-host.js", "/health", "/app.css", "/application-bridge.js", "/app.wasm", "/hosting.json"] { if path == reserved { return true; } }
     for prefix in ["/vendor", "/__gandr_dev", "/_pages"] { if path == prefix || (starts_with(path, prefix) && path.len > prefix.len && path[prefix.len] == '/') { return true; } }
     var route = plan; if route { let routes = json::member(route, "routes"); if routes { var item = routes.first; while item { let known, ok = json::as_string(json::member(item, "path")); if ok && known == path { return true; } item .= item.next; } } }
     return false;
@@ -302,6 +324,7 @@ fn compile_route(item: json::Node?) {
     var cache_body:   u8[>..] = []; format(cache_body, gs::view(gsx_key(item, directory)), "\n", gs::view(gsx_outputs(directory, gs::view(module))), "\n"); if !write_file_atomic(marker, cache_body) { fail("cannot publish GSX cache marker"); }
     build_report.append("gsx built "); build_report.append(gs::view(module)); build_report.push('\n');
     if check_mode {
+        let binding_hash = stage_ref_bindings(directory);
         let goose = env_required("GANDR_GOOSE"); let stdlib = env_required("GANDR_NATIVE_STDLIB");
         let check_root = write_check_root(gs::view(module), directory); var verify: u8[>..] = []; quote(verify, goose); verify.append(" check "); quote(verify, check_root); verify.append(" --stdlib "); quote(verify, stdlib); command(verify);
         var client: u8[>..] = []; format(client, directory, "/client.goose"); if file_exists(client) { verify.clear(); quote(verify, goose); verify.append(" check "); quote(verify, client); verify.append(" --stdlib "); quote(verify, stdlib); command(verify); }
@@ -310,7 +333,7 @@ fn compile_route(item: json::Node?) {
 fn compile_wasm(item: json::Node?) {
     let module = member_text(item, "module"); var manifest: u8[>..] = []; format(manifest, out, "/", gs::view(module), "/manifest.json"); let doc = read_text(manifest); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let root_node, error = json::parse(gs::view(doc), nodes, scratch); if error.len > 0 { fail("invalid compiled route manifest"); }
     let events = json::member(root_node, "events"); let effects = json::member(root_node, "effects"); if (!events || !events.first) && (!effects || !effects.first) { return; }
-    var client: u8[>..] = []; format(client, out, "/", gs::view(module), "/client.goose"); var model: u8[>..] = []; format(model, out, "/", gs::view(module), "/", gs::view(module), ".goose"); var asset: u8[>..] = []; format(asset, public, "/", gs::view(module), ".wasm"); var cache: u8[>..] = []; format(cache, out, "/", gs::view(module), "/build-cache.txt"); var route_marker: u8[>..] = []; format(route_marker, out, "/", gs::view(module), "/route-inputs.txt"); var route_before: u8[>..] = []; if !read_file(route_marker, route_before) { fail("missing compiled route input marker"); } var route_current: u8[>..] = []; route_input_fingerprint(item, route_current); if route_before != route_current { fail(str("route source or layout changed after compilation: ", gs::view(member_text(item, "file")))); } var goose_deps: u8[>..] = []; dependency_fingerprint(root_node, goose_deps); var deps: u8[>..] = []; deps.append(goose_deps); deps.append(route_current); let key = wasm_cache_key(gs::view(module), manifest, client, model, deps); if cache_valid(cache, gs::view(key), asset) { build_report.append("reused:"); build_report.append(gs::view(module)); build_report.push('\n'); return; } let wasm = env_required("GANDR_WASM"); let stdlib = env_required("GANDR_WASM_STDLIB"); var c: u8[>..] = []; quote(c, wasm); c.push(' '); quote(c, client); c.append(" --stdlib "); quote(c, stdlib); c.append(" -O2 --wasm-max-pages 256 -o "); quote(c, asset); command(c); var after: u8[>..] = []; dependency_fingerprint(root_node, after); var route_after: u8[>..] = []; route_input_fingerprint(item, route_after); if after != goose_deps || route_after != route_current { fail("Wasm inputs changed during compilation; cache marker withheld"); } var after_deps: u8[>..] = []; after_deps.append(after); after_deps.append(route_after); let after_key = wasm_cache_key(gs::view(module), manifest, client, model, after_deps); if gs::view(after_key) != gs::view(key) { fail(str("Wasm tool or generated input changed during compilation; cache marker withheld for ", gs::view(module), " key=", gs::view(key), " after=", gs::view(after_key))); } var marker: u8[>..] = []; format(marker, "key=", gs::view(key), "\noutput=", gs::view(digest_file(asset)), "\n"); if !write_file_atomic(cache, marker) { fail("cannot publish Wasm cache marker"); } build_report.append("built:"); build_report.append(gs::view(module)); build_report.push('\n');
+    var client: u8[>..] = []; format(client, out, "/", gs::view(module), "/client.goose"); var model: u8[>..] = []; format(model, out, "/", gs::view(module), "/", gs::view(module), ".goose"); var asset: u8[>..] = []; format(asset, public, "/", gs::view(module), ".wasm"); var cache: u8[>..] = []; format(cache, out, "/", gs::view(module), "/build-cache.txt"); var route_marker: u8[>..] = []; format(route_marker, out, "/", gs::view(module), "/route-inputs.txt"); var route_before: u8[>..] = []; if !read_file(route_marker, route_before) { fail("missing compiled route input marker"); } var route_current: u8[>..] = []; route_input_fingerprint(item, route_current); if route_before != route_current { fail(str("route source or layout changed after compilation: ", gs::view(member_text(item, "file")))); } var goose_deps: u8[>..] = []; dependency_fingerprint(root_node, goose_deps); var deps: u8[>..] = []; deps.append(goose_deps); deps.append(route_current); let binding_directory = str(out, "/", gs::view(module)); let binding_before = stage_ref_bindings(binding_directory); deps.append(gs::view(binding_before)); let key = wasm_cache_key(gs::view(module), manifest, client, model, deps); if cache_valid(cache, gs::view(key), asset) { build_report.append("reused:"); build_report.append(gs::view(module)); build_report.push('\n'); return; } let wasm = env_required("GANDR_WASM"); let stdlib = env_required("GANDR_WASM_STDLIB"); var c: u8[>..] = []; quote(c, wasm); c.push(' '); quote(c, client); c.append(" --stdlib "); quote(c, stdlib); c.append(" -O2 --wasm-max-pages 256 -o "); quote(c, asset); command(c); var after: u8[>..] = []; dependency_fingerprint(root_node, after); var route_after: u8[>..] = []; route_input_fingerprint(item, route_after); if after != goose_deps || route_after != route_current { fail("Wasm inputs changed during compilation; cache marker withheld"); } var after_deps: u8[>..] = []; after_deps.append(after); after_deps.append(route_after); let binding_after = stage_ref_bindings(binding_directory); after_deps.append(gs::view(binding_after)); let after_key = wasm_cache_key(gs::view(module), manifest, client, model, after_deps); if gs::view(after_key) != gs::view(key) { fail(str("Wasm tool or generated input changed during compilation; cache marker withheld for ", gs::view(module), " key=", gs::view(key), " after=", gs::view(after_key))); } var marker: u8[>..] = []; format(marker, "key=", gs::view(key), "\noutput=", gs::view(digest_file(asset)), "\n"); if !write_file_atomic(cache, marker) { fail("cannot publish Wasm cache marker"); } build_report.append("built:"); build_report.append(gs::view(module)); build_report.push('\n');
 }
 // Selection is executable Goose configuration; this is its internal build output.
 fn replace_all(source: const u8[:], needle: const u8[:], replacement: const u8[:]) -> u8[>..] {
@@ -417,6 +440,11 @@ fn main() {
     var item = list.first; while item { compile_route(item); item .= item.next; }
     trace_phase("gsx-targets");
     if !check { item .= list.first; while item { compile_wasm(item); item .= item.next; } }
+    // Remove only framework-owned generated JS when the last ref route is
+    // removed. No-ref builds/export must not retain a previous capability.
+    if !check && binding_identity.len == 0 {
+        for name in ["bindings.js", "browser-host.js"] { let stale = str(out, "/", name); reject_symlink_segments(stale); if file_exists(stale) && !delete_file(stale) { fail("cannot retire unused browser binding asset"); } }
+    }
     trace_phase("wasm-targets");
     if !check && native_modules() { item .= list.first; while item { compile_native_module(item); item .= item.next; } }
     trace_phase("native-route-modules");

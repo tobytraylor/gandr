@@ -255,6 +255,7 @@ fn emit_arg(out: u8[>..]&, t: Type, index: i64) {
     if t.kind == TEXT { format(out, "    br::put_text(packet,", g::view(name), ");\n"); }
     else if t.kind >= OBJECT { format(out, "    br::put_handle(packet,", g::view(name), ".handle);\n"); }
     else if t.kind == FLOAT { format(out, "    br::put_number(packet,", g::view(name), ");\n"); }
+    else if t.kind == BOOL { format(out, "    br::put_integer(packet,if ", g::view(name), " {1}else{0});\n"); }
     else { format(out, "    br::put_integer(packet,", g::view(name), " as i64);\n"); }
     if t.nullable { out.append("    }\n"); }
 }

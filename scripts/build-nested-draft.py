@@ -34,7 +34,7 @@ fn main() {
     assert(find(html, "data-gs-text=\\\"2\\\">0</span>") >= 0);
     assert(write_file("build/nested-draft/initial.html", html));
     var initial: nested_draft_model::State[1] = [state];
-    assert(write_file("build/nested-draft/initial.bin", bytes_of(initial)));
+    assert(write_file("build/nested-draft/initial.bin", to_bytes(initial)));
     assert(nested_draft_model::apply(state, 0) != 0);
     html.clear(); nested_draft_model::html(html, state);
     assert(find(html, "Boulder") >= 0);

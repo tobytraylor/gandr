@@ -13,17 +13,17 @@ import nested_record_callback_model;
 fn main() {
     var state=nested_record_callback_model::initial(); var html:u8[>..]=[];
     nested_record_callback_model::html(html,state); assert(find(html,"Denver")>=0 && find(html,"false")>=0 && find(html,"data-gs-text=\\\"2\\\">0</span>")>=0);
-    var initial:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/initial.bin",bytes_of(initial))); assert(write_file("build/nested-record-callback/initial.html",html));
+    var initial:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/initial.bin",to_bytes(initial))); assert(write_file("build/nested-record-callback/initial.html",html));
     var writes=nested_record_callback_model::Writes{};
     assert(nested_record_callback_model::stage(state,writes,0,nested_record_callback_model::commit)!=0);
     assert(state.v0.address.active==0 && state.v0.address.visits==0 && writes.mask!=0);
     nested_record_callback_model::commit(state,writes);
     html.clear(); nested_record_callback_model::html(html,state);
     assert(find(html,"Boulder")>=0 && find(html,"true")>=0 && find(html,"data-gs-text=\\\"2\\\">1</span>")>=0);
-    var updated:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/update.bin",bytes_of(updated))); assert(write_file("build/nested-record-callback/update.html",html));
+    var updated:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/update.bin",to_bytes(updated))); assert(write_file("build/nested-record-callback/update.html",html));
     var repeat=nested_record_callback_model::Writes{};
     assert(nested_record_callback_model::stage(state,repeat,1,nested_record_callback_model::commit)==0 && repeat.mask==0);
-    nested_record_callback_model::commit(state,repeat); var repeated:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/repeat.bin",bytes_of(repeated)));
+    nested_record_callback_model::commit(state,repeat); var repeated:nested_record_callback_model::State[1]=[state]; assert(write_file("build/nested-record-callback/repeat.bin",to_bytes(repeated)));
     print("PASS nested record callback stages then commits Boulder true 1 and repeat is a no-op");
 }
 ''')

@@ -72,7 +72,7 @@ DOM identity, signals, event handlers and application state remain untouched.
 This does not watch or hot-replace GSX, Goose, Wasm, native code or images. A
 project without `app.css` uses the ordinary generated asset path.
 
-It reports the pinned Goose v2026.5 and goose-to-wasm v2026.5-2 toolchains,
+It reports the pinned Goose v2026.6 and goose-to-wasm v2026.6-10 toolchains,
 the current operating-system/architecture probe, and the native C compiler,
 `pkg-config`, libuv and Python 3 prerequisites. Node.js and Playwright are
 shown separately as optional browser/integration-test tooling. The command is
@@ -98,9 +98,10 @@ general subprocess API. Goose owns cache decisions, command parsing, output
 and diagnostic wording. A future full CLI can replace those capabilities with
 a versioned host API without changing the user-facing report.
 
-This is a Linux x64 developer-preview diagnostic and starter, not a
-cross-platform installer, package manager, production deployment tool or
-production readiness check.
+The diagnostic and starter remain Linux x64 developer-preview tools.
+Versioned local SDK installation and explicit update/rollback are documented
+in [installation](../learn/installation.md); they do not establish
+cross-platform support, public release hosting or production readiness.
 
 ## Filesystem-site profile
 
@@ -245,3 +246,27 @@ for current polling, exclusion, per-route GSX/Wasm cache, browser reload, failur
 retention and state-transfer limits. Earlier CSS-only and scalar-only notes
 above describe their narrower slices; normal source watching no longer requires
 the scalar state flag. The public option does not enable general rich/async HMR.
+
+
+## Current scaffold qualification — December22
+
+The minimal scaffold's canonical inputs are `templates/minimal/build.goose`,
+`src/App.gsx` and `src/helpers/math.goose`. The standalone
+`examples/reactivity/Minimal.gsx` remains a smaller reactivity example; it is
+not a byte-identical copy of the current generated project. The
+[starter teaching page](/learn/examples/starter) displays all three actual
+scaffold inputs.
+
+`tests/starter.py` accepts `GANDR_STARTER_TOOL` to exercise the same workflow
+through a selected isolated SDK launcher. It verifies exact template bytes,
+new/check/build, no-op reuse, entry and imported-source invalidation, CSS-only
+asset rebuild, retained output after rejection, symlink rejection and the
+legacy manifest fallback. The normal checkout launcher and relocated candidate
+both pass; a restricted consumer PATH excludes Python and Node. Python is
+still used by the test orchestrator.
+
+`scripts/check-starter-browser.py` accepts the same launcher selection. Its
+fresh-project receipt compares the actual scaffold inputs and verifies native
+SSR plus Chromium/Firefox Wasm resumption: count2→3, doubled4→6 and the imported
+helper8→12, while retaining the original button node. The local candidate is
+not an installed-SDK update or a broader platform/production qualification.

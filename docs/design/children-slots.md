@@ -1,10 +1,11 @@
 # Required GSX children slots
 
 B199 implements the first ordinary-component B011 slot slice. `Children` reuses
-the static Markdown template type name. One required parameter receives nested
-GSX; `{children}` attaches it once. Forwarding is nested markup, not an attribute
-or callback. Missing, dropped, duplicated and scalar-used children fail in the
-compiler. An explicit empty fragment supplies intentional empty content.
+the static Markdown template type name. The parameter named `children` receives
+nested GSX; `{children}` attaches it once. Other Children parameters receive
+markup-valued props. Forwarding is nested markup, not a callback. Missing,
+dropped, duplicated and scalar-used children fail in the compiler. An explicit
+empty fragment supplies intentional empty content.
 
 ## Compiler and runtime
 
@@ -40,9 +41,13 @@ resumption, retained state and exact Docs Code/Preview in Chromium/Firefox.
 Generated fixtures and reports live under build/children-slots; the canonical
 publication profile is children-slots.
 
-One required slot is supported by the normal lowering pipeline. Existing
+Required and named slots are supported by the normal lowering pipeline. Existing
 Show/Loading/Errored/Reveal child-shape rules remain; this does not grant arbitrary
 built-in boundary composition. Experimental collections reject Children.
-Named/optional slots, render factories, first-class stored Children, provider
-requirements and automatic GSX router layouts are not implemented. Static
-Markdown retains its separate frontmatter/layout validation contract.
+Named Children parameters now use ordinary typed props whose values are GSX
+markup, while nested markup remains the canonical `children` body parameter.
+An empty-fragment default (`footer: Children = <></>`) is the first optional
+slot form. Exact-once placement, lexical forwarding and non-storage rules still
+apply. Render factories, first-class stored Children, provider requirements and
+automatic GSX router layouts remain unimplemented. See
+`examples/reactivity/NamedChildren.gsx` and `python3 tests/named_children.py`.

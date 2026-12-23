@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { createGooseImports } from '../packages/browser/vendor/runtime.js';
+import { createMemoryAccess } from '../packages/browser/vendor/memory.js';
+const out=process.env.GANDR_ASYNC_LATEST_OUT;
+const state={memory:null,memory64:false,reserve:null};let output='';
+const goose=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(`${out}/conformance.wasm`),{goose,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{throw Error('unexpected args');},gs_os_write_file:()=>{throw Error('unexpected write');}}});
+state.memory=instance.exports.memory;state.reserve=instance.exports['goose.reserve'];instance.exports._start();
+if(output!==readFileSync(`${out}/native.txt`,'utf8'))throw Error('async latest native/Wasm mismatch');
+console.log('PASS async-dependent latest executed in Wasm with native-identical output');

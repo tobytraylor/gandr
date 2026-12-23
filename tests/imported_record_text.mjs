@@ -12,7 +12,7 @@ let pointer = -1;
 const textWrites = [];
 const goose = createGooseImports(access, {writeStdout(){}, writeStderr(bytes){throw Error(new TextDecoder().decode(bytes));}});
 const imports = {goose, env:{
-  host_copy_state(destination,size){assert.equal(Number(size),initial.length);pointer=Number(destination);new Uint8Array(memory.memory.buffer,pointer,initial.length).set(initial);return 1;},
+  host_copy_frame_v1(...args){const destination=access.readSliceView(args);assert.equal(destination.len,initial.length);destination.view.set(initial);return BigInt(initial.length);},
   host_text(id,...args){textWrites.push({id,text:access.readSliceUtf8(args).text});},
   host_schedule_flush(){}, host_remove(){},
 }};

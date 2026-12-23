@@ -10,7 +10,7 @@ fn gather() -> q::Work[>..] { var work: q::Work[>..] = []; loop { let w, ok = ow
 fn answer(work: const q::Work[:], status: i32 = 200) { for w in work { var body: u8[>..] = []; format(body, w.request.key); owner::complete(m, w.ticket, status, body); } }
 fn act(id: i32) { owner::stage(m, id); owner::flush(m); }
 fn fresh() { if m.children.identity != 0 { owner::dispose(m); } m = owner::begin(); let work = gather(); assert(work.len == 6); answer(work); assert(model::valid(m.published) && m.published.error_visible == 0); }
-fn save(path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, bytes_of(image))); }
+fn save(path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, image.to_bytes())); }
 fn initial_cases() {
     let argv = args(); m = owner::begin(); let initial = gather(); check(initial.len == 6, "all three scopes start independent work before first readiness"); if argv.len > 1 { save(argv[1]); }
     answer(initial); check(model::valid(m.published) && m.published.v3 == 14 && m.published.v5 == 54 && m.published.v7 == 94, "three scopes publish a coherent valid success image"); if argv.len > 2 { save(argv[2]); }
@@ -54,7 +54,7 @@ fn lifetime_cases() {
 }
 
 fn reject_image(s: const model::State&, name: const u8[:]) {
-    check(!model::valid(s), name); let argv = args(); if argv.len > 4 { let image: model::State[1] = [s]; assert(write_file(str(argv[4], "/bad-", name, ".bin"), bytes_of(image))); }
+    check(!model::valid(s), name); let argv = args(); if argv.len > 4 { let image: model::State[1] = [s]; assert(write_file(str(argv[4], "/bad-", name, ".bin"), image.to_bytes())); }
 }
 fn image_cases() {
     let good = m.published; var s = good; s.error_visible = 8; reject_image(s, "error-mask");

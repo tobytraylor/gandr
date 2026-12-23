@@ -1,6 +1,8 @@
 """Assemble normal Gandr source inputs. Never compile pages or run renderers."""
 from pathlib import Path
 import hashlib,json,os,re,shutil,subprocess
+from .sitemap import generate as generate_sitemap
+from .include_planner import ensure as ensure_include_planner
 ROOT=Path(__file__).resolve().parents[2]
 DEFAULT=ROOT/'build/website-source'
 AUTHORED=('website','docs','packages','extensions','examples','templates','config','third_party')
@@ -55,7 +57,7 @@ def inputs():
         for path in sorted(base.rglob('*')):
             if not path.is_file() or path.is_symlink():continue
             if directory=='build/sdk-downloads' and path not in explicit_assets and path.name not in {'sdk_downloads.goose','manifest.json'}:continue
-            if path not in explicit_assets and path.suffix not in {'.goose','.gsx','.md','.build','.wasm','.bin','.state','.json','.html','.txt','.js','.css','.zip','.vsix','.gz','.svg','.png','.jpg','.webp','.sh'}:continue
+            if path not in explicit_assets and path.suffix not in {'.goose','.gsx','.md','.build','.wasm','.bin','.state','.json','.html','.txt','.xml','.js','.css','.zip','.vsix','.gz','.svg','.png','.jpg','.webp','.sh'}:continue
             relative=path.relative_to(base)
             if any(p in SKIP or p.startswith('.') for p in relative.parts):continue
             if path.suffix in {'.log','.o','.a','.so','.png'} and directory!='build/public':continue
@@ -80,6 +82,7 @@ def inputs():
 def export(output=DEFAULT):
     output=Path(output).resolve()
     if not output.is_relative_to(ROOT/'build') or output==ROOT/'build':raise ValueError('Website source output must be a private directory under build/')
+    ensure_include_planner(ROOT)
     catalog=ROOT/'build/site-examples/manifest.json'
     if not catalog.is_file():raise ValueError('Prepare website examples before source export')
     # Discovery and include selection only: both use existing Goose parsers;
@@ -88,6 +91,7 @@ def export(output=DEFAULT):
     mounts=[{'directory':'docs/learn','prefix':'/learn','layout':'website/layouts/documentation.gsx'},
             {'directory':'docs/reference','prefix':'/reference','layout':'website/layouts/documentation.gsx'},
             {'directory':'docs/contributing','prefix':'/learn/contributing','layout':'website/layouts/documentation.gsx'}]
+    mounts.append({'directory':'build/site-capabilities/roadmap-pages','prefix':'/roadmap','layout':'website/layouts/roadmap.gsx'})
     for name in ('auth','database','i18n','ui','search','prompts'):
         mounts.append({'directory':'docs/extensions/'+name,'prefix':'/extensions/'+name,'layout':'website/layouts/extension.gsx'})
     mounts.append({'directory':'build/doc-examples/previews','prefix':'/_docs/previews','layout':'-'})
@@ -95,11 +99,34 @@ def export(output=DEFAULT):
     for m in mounts:command+=['--mount',m['directory'],m['prefix'],m['layout']]
     subprocess.run(command,cwd=ROOT,env=os.environ|{'GANDR_SOURCE_ROOT':str(ROOT)},check=True,stdout=subprocess.DEVNULL)
     routes=json.loads((plan_dir/'plan.json').read_text())['routes']
+    generate_sitemap(plan_dir/'plan.json', ROOT/'build/public')
     def extra(route):
         url=route['path'];files=['build/doc-examples/snippets.gsx']
         if url in {'/benchmarks','/benchmarks/history'}:files.append('build/benchmark-site/'+('performance.gsx' if url=='/benchmarks' else 'results.gsx'))
-        if url=='/features' or url=='/roadmap' or url.startswith('/roadmap/'):files+=['build/site-capabilities/burndown.gsx','build/site-capabilities/listing.gsx','build/site-capabilities/roadmap.gsx']
-        direct={'/learn/concepts/async-dispatch':'website/visualizations/async-player.gsx','/demos/modules':'examples/modules/app.gsx','/demos/i18n':'examples/i18n_gsx/Component.gsx','/demos/callback-reset':'examples/callbacks/ResetButton.gsx','/demos/record-callback':'examples/components/RecordCallback.gsx','/demos/enum-callback':'examples/components/EnumCallback.gsx','/demos/record-effect':'examples/reactivity/RecordEffect.gsx','/demos/imported-record':'examples/modules/record-result/App.gsx','/demos/record-arguments':'examples/modules/record-args/App.gsx','/demos/nested-records':'examples/records/NestedProfile.gsx','/demos/keyed-checkbox':'examples/reactivity/examples/KeyedCheckbox.gsx','/demos/indexed-draft':'examples/stores/IndexedDraft.gsx'}
+        if url in {'/benchmarks','/optimizations','/roadmap/optimizations'}:files.append('build/site-capabilities/roadmap.gsx')
+        if url=='/features':files+=['build/site-capabilities/listing.gsx']
+        if url=='/roadmap':files+=['build/site-capabilities/roadmap.gsx']
+        direct={'/demos/callback-flush':'examples/components/CallbackFlush.gsx','/demos/callback-argument-snapshots':'examples/components/CallbackArgumentSnapshot.gsx','/demos/keyed-callback-flush':'examples/reactivity/KeyedCallbackFlush.gsx','/demos/logical-refs':'examples/reactivity/LogicalRef.gsx','/demos/flush-values':'examples/reactivity/FlushValue.gsx','/demos/record-text-arguments':'examples/modules/record-text-args/App.gsx','/learn/concepts/async-dispatch':'website/visualizations/async-player.gsx','/demos/modules':'examples/modules/app.gsx','/demos/i18n':'examples/i18n_gsx/Component.gsx','/demos/callback-reset':'examples/callbacks/ResetButton.gsx','/demos/record-callback':'examples/components/RecordCallback.gsx','/demos/enum-callback':'examples/components/EnumCallback.gsx','/demos/record-effect':'examples/reactivity/RecordEffect.gsx','/demos/imported-record':'examples/modules/record-result/App.gsx','/demos/record-arguments':'examples/modules/record-args/App.gsx','/demos/nested-records':'examples/records/NestedProfile.gsx','/demos/keyed-checkbox':'examples/reactivity/examples/KeyedCheckbox.gsx','/demos/indexed-draft':'examples/stores/IndexedDraft.gsx'}
+        direct.update({'/demos/ancestor-context': 'examples/reactivity/AncestorContext.gsx',
+                       '/demos/named-children': 'examples/reactivity/NamedChildren.gsx',
+                       '/demos/nested-collection-draft': 'examples/records/NestedCollectionDraft.gsx'})
+        direct.update({'/demos/keyed-callbacks': 'examples/reactivity/KeyedCallbacks.gsx',
+                       '/demos/keyed-context-callbacks': 'examples/reactivity/KeyedContextCallbacks.gsx',
+                       '/demos/record-leaf-updates': 'examples/reactivity/LeafTracking.gsx',
+                       '/demos/nested-record-leaf-updates': 'examples/reactivity/NestedLeafTracking.gsx',
+                       '/demos/returning-callbacks': 'examples/components/ReturningCallback.gsx',
+                       '/demos/returning-context-callback': 'examples/components/ReturningContextCallback.gsx',
+                       '/demos/returning-callback-scalars': 'examples/components/ReturningCallbackScalars.gsx',
+                       '/demos/returning-record-projections': 'examples/components/ReturningRecordProjection.gsx',
+                       '/demos/returning-enum-projections': 'examples/components/ReturningEnumProjection.gsx',
+                       '/demos/returning-enum-results': 'examples/components/ReturningEnumResult.gsx',
+                       '/demos/context-callback': 'examples/reactivity/ContextCallback.gsx',
+                       '/demos/collection-structure': 'examples/reactivity/CollectionStructure.gsx',
+                       '/demos/collection-insert': 'examples/reactivity/CollectionInsertDraft.gsx',
+                       '/demos/collection-clear': 'examples/reactivity/CollectionClearDraft.gsx',
+                       '/demos/enum-context': 'examples/server_enums/EnumContext.gsx',
+                       '/demos/record-enum': 'examples/server_enums/RecordProfile.gsx',
+                       '/demos/enum-effects': 'examples/server_enums/EnumEffect.gsx'})
         if url in direct:files.append(direct[url])
         return files
     request={'shared':[str(ROOT/'website/components.gsx'),str(ROOT/'build/doc-examples/snippets.gsx')],

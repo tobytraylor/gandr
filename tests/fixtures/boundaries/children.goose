@@ -7,7 +7,7 @@ namespace model = __MODEL__; namespace owner = __MODEL___owner; namespace q = as
 fn check(v: bool, s: const u8[:]) { assert(v); print("PASS ", s); }
 fn gather(m: owner::Owner&, work: q::Work[>..]&) { work.clear(); loop { let w, ok = owner::take_work(m); if !ok { break; } if w.kind == q::START { work.push(w); } } }
 fn answer(m: owner::Owner&, w: q::Work) { var body: u8[>..] = []; format(body, w.request.key); assert(owner::complete(m, w.ticket, 200, body)); }
-fn save(m: const owner::Owner&, path: const u8[:]) { let s: model::State[1] = [m.published]; assert(write_file(path, bytes_of(s))); }
+fn save(m: const owner::Owner&, path: const u8[:]) { let s: model::State[1] = [m.published]; assert(write_file(path, s.to_bytes())); }
 fn main() { let argv = args(); var m = owner::begin(); var work: q::Work[>..] = [];
     check(m.has_view && m.published.loading_content == 3 && !model::valid(m.published), "zero-field direct wrappers expose leaf fallbacks immediately");
     if argv.len > 1 { save(m, argv[1]); }

@@ -82,7 +82,7 @@ import solid_model;
 fn main() {
     let argv = args();
     let image: solid_model::State[1] = [solid_model::initial()];
-    assert(write_file(argv[1], bytes_of(image)));
+    assert(write_file(argv[1], to_bytes(image)));
     var html: u8[>..] = [];
     solid_model::html(html, image[0]);
     assert(write_file(argv[2], html));

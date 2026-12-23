@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {App} from '../examples/async/VarInitializer.js';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const out=process.env.GANDR_ASYNC_VAR_INITIALIZER_OUT;
+const state={memory:null,memory64:false,reserve:null}; let output='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(`${out}/conformance.wasm`),{goose:imports});
+state.memory=instance.exports.memory; state.reserve=instance.exports['goose.reserve']; instance.exports._start();
+if (output !== readFileSync(`${out}/native.txt`,'utf8')) throw Error('native/Wasm output mismatch');
+console.log('PASS async var initializer Wasm execution');
+
+const pending=[];
+const result=App(3,id=>new Promise(resolve=>pending.push({id,resolve})));
+assert.deepEqual(pending.map(x=>x.id),[3]);
+pending.shift().resolve(30);
+await Promise.resolve();
+assert.deepEqual(pending.map(x=>x.id),[4]);
+pending.shift().resolve(40);
+assert.equal(await result,100);
+console.log('PASS JavaScript awaited mutable initializer and retained snapshot');

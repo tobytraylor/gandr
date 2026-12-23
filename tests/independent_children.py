@@ -26,7 +26,7 @@ fn ready() -> owner::Owner {
 }
 fn main() {
     var m=ready(); print("PASS eligible siblings start together; parent setup completion keeps children alive");
-    let argv=args(); if argv.len>1 { let image:model::State[1]=[m.published]; assert(write_file(argv[1],bytes_of(image))); }
+    let argv=args(); if argv.len>1 { let image:model::State[1]=[m.published]; assert(write_file(argv[1],to_bytes(image))); }
     var work:q::Work[>..]=[];
     owner::stage(m,0); owner::flush(m); gather(m,work); assert(work.len==2); let slow0=work[0]; let slow1=work[1];
     owner::stage(m,2); owner::flush(m); gather(m,work); assert(work.len==2); all(m,work);

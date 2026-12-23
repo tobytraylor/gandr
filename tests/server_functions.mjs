@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,existsSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
 import {ports} from './ports.mjs';
 import {createSolid} from '../packages/browser/solid-bridge.js';
+import {framePayload} from './frame_capture.mjs';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 const sanitized=process.argv.includes('--sanitize');
@@ -38,7 +39,7 @@ assert(!wasm.includes(Buffer.from('SERVER_ONLY_CAPABILITY_7d10b336')));
 check('browser source dependency graph excludes private server bodies/helpers/capability adapter','build');
 const modelManifest=JSON.parse(readFileSync(path.join(root,'build/server_functions/manifest.json')));
 const booleanField=modelManifest.fields.find(f=>f.name==='matched');assert.equal(booleanField.type,'bool');
-const corrupt=Buffer.from(readFileSync(imageFile));corrupt.writeBigInt64LE(2n,32+8*booleanField.id);
+const corrupt=Buffer.from(readFileSync(imageFile));framePayload(corrupt).writeBigInt64LE(2n,32+8*booleanField.id);
 const rejected=await createSolid(new WebAssembly.Module(wasm),corrupt,{document:{querySelector:()=>null},fetch:()=>{throw Error('invalid bool state fetched');}});
 assert(!rejected.accepted);rejected.dispose();check('noncanonical boolean state rejects Wasm resumption without fetching','wasm-host');
 
@@ -177,5 +178,7 @@ try {
  assert(!log.includes('runtime error'),log);
 }finally{server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}
 const sources=['packages/compiler/server_functions.goose','packages/compiler/async.goose','packages/compiler/gsxc.goose','packages/compiler/lower.goose','packages/compiler/async_view.goose','packages/compiler/emit.goose','packages/runtime/tasks/async_frames.goose','packages/server/transport.c','packages/browser/task-bridge.js','examples/server_functions/Component.gsx','examples/server_functions/Functions.gsx','examples/server_functions/Server.gsx','examples/server_functions/capabilities.goose','examples/server_functions/page.goose','examples/server_functions/conformance.goose','examples/server_functions/zero-arguments-conformance.goose'];
-writeFileSync(path.join(root,sanitized?(process.env.GANDR_TEST_RESULTS_DIR||'results')+'/server-functions-sanitizer-checks.json':(process.env.GANDR_TEST_RESULTS_DIR||'results')+'/server-functions-checks.json'),JSON.stringify({date:new Date().toISOString(),sanitizedReactor:sanitized,leakSanitizer:sanitized?'disabled in this environment; not a leak-free claim':null,checks,engines,wasmBytes:wasm.length,snapshotBytes:readFileSync(imageFile).length,scope:'Bounded zero-to-four scalar arguments and scalar/string/flat-record results; no database driver, auth integration, mutations, nested payloads or rich error codecs',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
+const reportDir=process.env.GANDR_TEST_RESULTS_DIR||path.join(root,'build');
+mkdirSync(reportDir,{recursive:true});
+writeFileSync(path.join(reportDir,sanitized?'server-functions-sanitizer-checks.json':'server-functions-checks.json'),JSON.stringify({date:new Date().toISOString(),sanitizedReactor:sanitized,leakSanitizer:sanitized?'disabled in this environment; not a leak-free claim':null,checks,engines,wasmBytes:wasm.length,snapshotBytes:readFileSync(imageFile).length,scope:'Existing zero-to-four-argument fixtures and scalar/string/flat-record results; signature-derived arity is checked separately; no database driver, auth integration, mutations, nested payloads or rich error codecs',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
 console.log(`${checks.length} server-function checks passed`);

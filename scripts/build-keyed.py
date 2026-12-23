@@ -48,7 +48,7 @@ fn main() {
     format(out, "],\"error\":", s.list_error, ",\"html\":");
     var html: u8[>..] = []; keyed_model::html(html, s); json::format_string(out, html);
     out.append(",\"state\":\"");
-    let image: keyed_model::State[1] = [s]; base64::encode(out, bytes_of(image));
+    let image: keyed_model::State[1] = [s]; base64::encode(out, to_bytes(image));
     out.append("\"}"); print(out);
 }
 '''.replace("FIELD_COUNT", str(len(manifest["fields"])))

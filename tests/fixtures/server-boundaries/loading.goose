@@ -9,7 +9,7 @@ fn gather(m:owner::Owner&,work:q::Work[>..]&){work.clear();loop{let w,ok=owner::
 __ANSWER__
 fn all(m:owner::Owner&,work:const q::Work[:]){for w in work{answer(m,w);}}
 fn event(m:owner::Owner&,id:i32){owner::stage(m,id);owner::flush(m);}
-fn save(m:const owner::Owner&,path:const u8[:]){let s:model::State[1]=[m.published];assert(write_file(path,bytes_of(s)));}
+fn save(m:const owner::Owner&,path:const u8[:]){let s:model::State[1]=[m.published];assert(write_file(path,s.to_bytes()));}
 fn main(){let argv=args();var m=owner::begin();var work:q::Work[>..]=[];gather(m,work);
 check(work.len==4&&m.published.loading_content==0,"native capabilities or browser RPCs fan out before first readiness");if argv.len>1{save(m,argv[1]);}
 answer(m,work[0]);answer(m,work[1]);check(m.published.loading_content==1&&m.published.v3==82,"one completed panel publishes without waiting for its independent sibling");

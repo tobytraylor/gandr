@@ -38,7 +38,7 @@ import os;
 import math from "{package}";
 import detail from "{detail_dir}";
 import transitive_fixture;
-fn main() {{ let a=args(); let state=transitive_fixture::initial(); var html:u8[>..]=[]; transitive_fixture::html(html,state); assert(find(html,"22")>=0); assert(write_file(a[1],bytes_of([state]))); print(html); }}
+fn main() {{ let a=args(); let state=transitive_fixture::initial(); var html:u8[>..]=[]; transitive_fixture::html(html,state); assert(find(html,"22")>=0); assert(write_file(a[1],to_bytes([state]))); print(html); }}
 ''')
     native = out / "native"
     built = subprocess.run([str(GOOSE), "build", "--debug", "-o", native, harness], cwd=ROOT, text=True, capture_output=True)
@@ -95,7 +95,7 @@ import os;
 import math from "{canonical_helpers}";
 import detail from "{canonical_detail}";
 import transitive_example;
-fn main() {{ let a=args(); let state=transitive_example::initial(); var html:u8[>..]=[]; transitive_example::html(html,state); assert(find(html,"22")>=0); assert(write_file(a[1],bytes_of([state]))); print(html); }}
+fn main() {{ let a=args(); let state=transitive_example::initial(); var html:u8[>..]=[]; transitive_example::html(html,state); assert(find(html,"22")>=0); assert(write_file(a[1],to_bytes([state]))); print(html); }}
 ''')
     canonical_native = canonical_out / "native"
     built = subprocess.run([str(GOOSE), "build", "--debug", "-o", canonical_native, canonical_harness], cwd=ROOT, text=True, capture_output=True)

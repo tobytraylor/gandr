@@ -13,5 +13,5 @@ fn main() { let argv = args(); var m = owner::begin(); var work: q::Work[>..] = 
     answer(m, work, 0); check(m.published.loading_content == 25 && model::renderable(m.published), "a Reveal behind Loading does not delay outer together minimal readiness");
     var html: u8[>..] = []; model::html(html, m.published); check(find(html, "Pending 10") >= 0 && find(html, "Outer pending") < 0, "released Loading content materializes its independent inner group fallback");
     answer(m, work, 1); check(m.published.loading_content == 31 && model::valid(m.published), "held later inner completion releases when its independent sequential frontier resolves");
-    if argv.len > 2 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
+    if argv.len > 2 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::dispose(m); }

@@ -14,6 +14,23 @@ Browser event writes normally publish in a microtask. Sources and memos commit b
 ## Explicit publication
 The synchronous event profile accepts flush() to publish queued writes immediately. The generated async owner also has a host flush entry that starts a held refresh, but cannot force unavailable data to resolve synchronously.
 
+## Bounded async-view event scopes
+
+The static `--async-view` profile also accepts an existing event `flush() { ... }`
+scope. Its owner-aware boundary publishes ready sources/results before the event
+returns and runs DOM publication before dependent effects. If an async result is
+still pending, the previously published frame remains visible; queued newer
+writes are retained and later refreshes may supersede the pending work. A
+callback argument is copied at each invocation entry, and a retired owner or
+generation aborts the remaining event tail.
+
+This is a code-only bounded slice, shown by
+`examples/async/FlushView.gsx` with `FlushViewFunctions.gsx` and
+`signal-capabilities.goose`. It does not complete I/O synchronously and does
+not add `onFlush`. Action/onSettled bodies, server-RPC integration, collections,
+dynamic owners and general async-dependent [`latest`](latest.md) remain outside this
+qualified slice.
+
 ## Synchronous scopes
 Use [`flush() { ... }`](flush.md) for a synchronous scope. Writes remain staged inside it;
 the scope drains when its block finishes. A nested scope drains independently,
@@ -62,10 +79,210 @@ fn App() {
 ```
 <!-- /gandr:example -->
 
+## Return a value before publication
+
+A synchronous scope can supply the result of a direct signal assignment. Its
+final expression is evaluated and copied **before** the scope drains. Ordinary
+reads still see committed values; [`latest(...)`](latest.md) previews queued
+values. The receiving assignment stages its copied result after that drain.
+
+In this example, Committed number becomes `0` while Count reaches `4`;
+Projected number and After the drain become `4`. Committed text retains `old`
+after Current text changes, and the projected text retains the owned Unicode
+value. Current flag becomes `true` while its committed snapshot stays `false`.
+The effect runs after the DOM changes for the publication that changed its
+trigger, even when later statements will publish another value.
+
+<!-- gandr:example {"ref":"ExampleFlushValuesPlayer"} -->
+
+**`examples/reactivity/FlushValue.gsx`**
+
+```gsx
+fn App() {
+    signal count = 0;
+    signal ordinary = -1;
+    signal seen = -1;
+    signal after = -1;
+    signal label = "old";
+    signal labelOld = "none";
+    signal labelSeen = "none";
+    signal flag = false;
+    signal flagSeen = false;
+    effect(after) { value => print("effect=", value); }
+    return (
+        <section>
+            <p>Count: {count}</p>
+            <p>Committed number: {ordinary}</p>
+            <p>Projected number: {seen}</p>
+            <p>After the drain: {after}</p>
+            <p>Current text: {label}</p>
+            <p>Committed text: {labelOld}</p>
+            <p>Projected text: {labelSeen}</p>
+            <p>Current flag: {flag}</p>
+            <p>Committed flag: {flagSeen}</p>
+            <button onClick={
+                () => {
+                    count = 1;
+                    ordinary = flush() {
+                        count = 2;
+                        count
+                    };
+                    seen = flush() {
+                        count = 3;
+                        flush() { count = 4; }
+                        latest(count)
+                    };
+                    after = count;
+                    labelOld = flush() {
+                        label = "queued";
+                        label
+                    };
+                    labelSeen = flush() {
+                        label = "π 🪿";
+                        latest(label)
+                    };
+                    flagSeen = flush() {
+                        flag = true;
+                        flag
+                    };
+                }
+            }>Flush value</button>
+        </section>
+    );
+}
+```
+<!-- /gandr:example -->
+
+## Flush from an owner callback
+
+A child can invoke a synchronous void callback that publishes its owner's
+writes. Inside that callback, a return-valued scope follows the same ordering:
+copy the final expression, drain, then stage the receiving assignment. Here the
+projected number becomes `2`; committed text retains `old` after current text
+changes to Unicode. The callback keeps its original owner's write authority.
+
+<!-- gandr:example {"ref":"ExampleCallbackFlushPlayer"} -->
+
+**`examples/components/CallbackFlush.gsx`**
+
+```gsx
+fn Child<onChange: fn(i64)>() {
+    return
+    <button onClick={() => onChange(1)}>Run callback</button>
+    ;
+}
+
+fn App() {
+    signal count = 0;
+    signal seen = -1;
+    signal label = "old";
+    signal labelSeen = "none";
+    effect(seen) { value => print("effect=", value); }
+    fn parentChange(value: i64) {
+        count = value;
+        flush() { count = 1; }
+        seen = flush() {
+            count = 2;
+            latest(count)
+        };
+        labelSeen = flush() { label = "π 🪿"; label };
+    }
+    return (
+        <section>
+            <p>Count: {count}</p>
+            <p>Projected number: {seen}</p>
+            <p>Current text: {label}</p>
+            <p>Committed text: {labelSeen}</p>
+            <Child onChange={parentChange} />
+        </section>
+    );
+}
+```
+<!-- /gandr:example -->
+
+## Keyed callback ownership
+
+Keyed event callbacks check the initiating row or callback owner's generation
+before and after each synchronous drain. If a flush retires that row, its
+remaining callback and event statements stop before they can write into a
+reused slot. Parent-owned and row-local callbacks retain their separate write
+authority while the row survives; reordering retains its identity.
+
+Click the row's second **Run** button to publish its local value, then **Retire**
+to replace the rows. The retired event's later `local = 99` assignment never
+runs. Reverse and Remove are disabled once fewer than two rows remain.
+
+<!-- gandr:example {"ref":"ExampleKeyedCallbackFlushPlayer"} -->
+
+**`examples/reactivity/KeyedCallbackFlush.gsx`**
+
+```gsx
+struct User { id: i64 }
+
+fn userKey(user: User) -> i64 { return user.id; }
+
+fn Forward<onChange: fn(i64)>() {
+    return
+    <button onClick={() => onChange(1)}>Run</button>
+    ;
+}
+
+fn Row<onChange: fn(i64)>(user: User) {
+    signal local = 0;
+    effect(local) { value => print("row-effect=", value); }
+    fn rowLocal(value: i64) {
+        local = value;
+        local = flush() {
+            local = value + 1;
+            flush() { local = value + 2; } local
+        };
+    }
+    return
+    <li>
+        <span>{local}</span>
+        <Forward onChange={onChange} />
+        <Forward onChange={rowLocal} />
+        <button onClick={() => { onChange(1); local = 99; }}>Retire</button>
+    </li>
+    ;
+}
+
+fn App() {
+    signal total = 0;
+    signal users = [User { id: 1 }, User { id: 2 }];
+    fn parentChange(value: i64) {
+        total = value;
+        flush() { users = [User { id: 3 }]; total = value + 2; }
+        total = value + 4;
+    }
+    return
+    <main>
+        <p>{total}</p>
+        <button
+            disabled={users.len < 2}
+            onClick={() => users = [users[1], users[0]]}
+        >Reverse</button>
+        <button disabled={users.len < 2} onClick={() => users = [users[1]]}>Remove</button>
+        <ul>
+            <For each={users} keyed={userKey}>
+                {user =>
+                    <Row user={user} onChange={parentChange} />
+                }
+            </For>
+        </ul>
+    </main>
+    ;
+}
+```
+<!-- /gandr:example -->
+
 ## Limits
-Event-source flush inside async-view and collection authoring is rejected. A
-flush cannot force pending I/O to finish. Return-valued callbacks and `onFlush`
-are not implemented; this bounded slice is not full Solid 2.0 conformance.
+The async-view event-flush slice is bounded; collection authoring is not covered. A
+flush cannot force pending I/O to finish. Returning scopes currently target only scalar or owned text signals in direct
+synchronous event handlers or supported void callback bodies, including bounded
+keyed callbacks. Record/list targets, broader returning projection callbacks and
+`onFlush` are not qualified by this slice; this bounded slice is not full Solid
+2.0 conformance.
 
 ## Related entries
 See [latest](latest.md) for preview without publication, the [reactivity guide](../learn/concepts/reactivity.md), and [rendering](../learn/building/rendering.md) for held async views.

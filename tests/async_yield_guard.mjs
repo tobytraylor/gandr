@@ -1,0 +1,16 @@
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const out=process.env.GANDR_ASYNC_YIELD_GUARD_OUT || 'build/async-yield-guard';
+const state={memory:null,memory64:false,reserve:null}; let output='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(`${out}/probe.wasm`),{goose:imports});
+state.memory=instance.exports.memory; state.reserve=instance.exports['goose.reserve']; instance.exports._start();
+if(output!==readFileSync(`${out}/native.txt`,'utf8')) throw Error('yielded-guard native/Wasm mismatch');
+const parallelImports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const parallel=await WebAssembly.instantiate(readFileSync(`${out}/parallel_probe.wasm`),{goose:parallelImports});
+state.memory=parallel.instance.exports.memory; state.reserve=parallel.instance.exports['goose.reserve'];
+parallel.instance.exports._start();
+const parallelNative=readFileSync(`${out}/parallel_native.txt`,'utf8');
+if(output!==readFileSync(`${out}/native.txt`,'utf8')+parallelNative) throw Error('yielded-guard external completion mismatch');
+console.log('PASS yielded Program guard native/Wasm parity');

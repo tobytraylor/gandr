@@ -1,5 +1,6 @@
 <section id="server-rendering" class="benchmark-method">
-    <h2>Server-side rendering</h2>
+    <h2>framework-benchmarks (Proa Labs)</h2>
+    <h3>Server-side rendering</h3>
     <p class="benchmark-status">{@@ID@@}</p>
     <p>The same 32-card component page, rendered through Gandr, Go’s standard
         html/template engine and React. Fixture data is prepared before timing;
@@ -21,7 +22,7 @@
     <p>Shared local development machine; no CPU isolation is claimed. These are
         measurements of one workload, not general framework rankings. Routing,
         database access, streaming and client startup are outside the render timer.</p>
-    <h2>Serving the rendered page over HTTP</h2>
+    <h3>HTTP serving</h3>
     <p>Each request renders that page afresh. The capacity test uses 64 concurrent
         connections; a separate test schedules 2,000 requests per second. Each phase
         has a 1-second preroll and 5-second observation window, repeated three times

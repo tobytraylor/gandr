@@ -46,7 +46,7 @@ function clickReplay(dom, root, enabled) {
 }
 
 export async function createSolid(source, image, { document: dom = globalThis.document, mountRoot = null,
-  writeStdout = b => console.log(new TextDecoder().decode(b)), fetch:fetcher=(...args)=>(globalThis.gandrRoutePreload?.fetchAsset ?? globalThis.fetch)(...args), clockOptions={}, replayClicks=false } = {}) {
+  writeStdout = b => console.log(new TextDecoder().decode(b)), fetch:fetcher=(...args)=>(globalThis.gandrRoutePreload?.fetchAsset ?? globalThis.fetch)(...args), clockOptions={}, replayClicks=false, bindingUrl=null } = {}) {
   const state = { memory: null, memory64: false, reserve: null };
   const viewRoot = mountRoot || dom.querySelector('#solid-view');
   const scope = typeof viewRoot?.querySelector === 'function' ? viewRoot : dom;
@@ -61,7 +61,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
     tasks=usesTasks ? (await import('./task-bridge.js')).createTaskHost(mem,{fetch:fetcher,onResult:text=>{const output=dom.querySelector('#solid-task-status');if(output)output.textContent=text;}})
       : {imports:{},run:action=>action(),dispose(){},pending:()=>0,trace:[],clock:null};
   } catch(error) { replay?.fail(); throw error; }
-  const metrics = { copies: 0, textWrites: [], attributeWrites: [], classWrites: [], propertyWrites: [], rowWrites: [], branchWrites: [], scheduledFlushes: 0, microtaskFlushes: 0, rejectedInputs: 0 };
+  const metrics = { copies: 0, textWrites: [], attributeWrites: [], classWrites: [], propertyWrites: [], rowWrites: [], branchWrites: [], refFailures: [], scheduledFlushes: 0, microtaskFlushes: 0, rejectedInputs: 0 };
   const captureOutput = previewOutput(dom);
   const runtime = createGooseImports(mem, {
     writeStdout: b => { writeStdout(b); captureOutput?.('stdout', b); },
@@ -143,11 +143,12 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       if(name.text!=='value'||!valueControl(target))throw Error(`Invalid generated text property ${id}`);
       setTextValue(target,value,id);
     },
-    host_copy_state(pointer, size) {
-      if (Number(size) !== image.byteLength) return 0;
-      new Uint8Array(state.memory.buffer, Number(pointer), image.byteLength).set(image);
+    host_copy_frame_v1(...args) {
+      const destination = mem.readSliceView(args);
+      if (image.byteLength === 0 || image.byteLength > destination.len) return 0n;
+      destination.view.set(image);
       metrics.copies++;
-      return 1;
+      return BigInt(image.byteLength);
     },
     host_text(id, ...args) {
       const text = mem.readSliceUtf8(args).text;
@@ -253,8 +254,19 @@ export async function createSolid(source, image, { document: dom = globalThis.do
     },
     host_remove() { closed = true; epoch++; queued = false; listeners?.abort(); tasks.dispose(); viewRoot?.remove(); },
   } };
-  let result,accepted;
+  let result,accepted,bindingHost=null;
   try {
+    const needsBindings=WebAssembly.Module.imports(module).some(item=>item.module==='env'&&item.name.startsWith('host_bind_'));
+    if(needsBindings){
+      if(!bindingUrl && typeof source==='string') {
+        const pageUrl=dom.defaultView?.location?.href ?? globalThis.location?.href ?? 'http://127.0.0.1/';
+        bindingUrl=new URL('bindings.js',new URL(source,pageUrl)).href;
+      }
+      if(!bindingUrl) throw Error('Generated ref client requires its matching bindings.js asset');
+      const bindingModule=await import(bindingUrl);
+      bindingHost=bindingModule.createBindings({memory:()=>state.memory,instance:()=>result?.instance,global:dom.defaultView??globalThis,roots:{appRoot:scope}});
+      Object.assign(imports.env,bindingHost.env);
+    }
     result = { instance: new WebAssembly.Instance(module, imports) };
     api = result.instance.exports;
     state.memory = api.memory;
@@ -262,10 +274,10 @@ export async function createSolid(source, image, { document: dom = globalThis.do
     api._start();
     if (api.completed && api.advance && api.deadline) tasks.attach(api,clockOptions);
     accepted = Boolean(tasks.run(()=>api.resume()));
-  } catch(error) { replay?.fail(); tasks.dispose(); throw error; }
+  } catch(error) { replay?.fail(); bindingHost?.dispose(); tasks.dispose(); throw error; }
   if (!accepted) replay?.fail();
   return { accepted, exports: api, metrics, memory: state.memory, tasks,
-    dispose() { replay?.fail(); if (tasks.clock) tasks.dispose(); else api.dispose(); },
+    dispose() { replay?.fail(); if (tasks.clock) tasks.dispose(); else api.dispose(); bindingHost?.dispose(); },
     bind() {
       if (!accepted || listeners) return;
       listeners = new AbortController();
@@ -276,7 +288,13 @@ export async function createSolid(source, image, { document: dom = globalThis.do
           if (typeof api.event_component !== 'function') throw Error('Generated module lacks component event ABI');
           if (node.dataset.gsComponentGeneration === undefined) throw Error('Generated component event lacks generation');
           tasks.run(()=>api.event_component(id, BigInt(node.dataset.gsComponentGeneration)));
-        } else tasks.run(()=>api.event(id));
+        } else {
+          tasks.run(()=>api.event(id));
+          if (typeof api.ref_diagnostic === 'function') {
+            const status = Number(api.ref_diagnostic());
+            if (status !== 0) metrics.refFailures.push({id, status});
+          }
+        }
       };
       const dispatchClick = node => dispatchEventById(node, Number(node.dataset.gsClick));
       root.addEventListener('click', event => {

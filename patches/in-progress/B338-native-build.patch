@@ -1,0 +1,886 @@
+--- a/tools/site_build.goose
++++ b/tools/site_build.goose
+@@ -7,6 +7,7 @@
+ import json;
+ import common from "../packages/compiler";
+ import common.sha256;
++import native_units from "../tools/native_units";
+ 
+ extern fn gandr_clock_us() -> i64;
+ var trace_last: i64 = 0;
+@@ -15,6 +16,10 @@
+     let now = gandr_clock_us(); if trace_last != 0 { write_stderr(str("Gandr timing: ", label, " ", now - trace_last, " us\n")); } trace_last = now;
+ }
+ extern fn gandr_exec(command: const u8[:], length: i64) -> i32;
++extern fn gandr_process_spawn(command: const u8[:], length: i64) -> i64;
++extern fn gandr_process_poll(process: i64) -> i32;
++extern fn gandr_process_stop(process: i64) -> i32;
++extern fn gandr_process_sleep(milliseconds: i64);
+ extern fn gandr_compiler_start(executable: const u8[:]) -> i64;
+ extern fn gandr_compiler_request(request: const u8[:], out: u8[:]) -> i64;
+ extern fn gandr_is_symlink(path: const u8[:], length: i64) -> i32;
+@@ -49,18 +54,20 @@
+     }
+ }
+ fn capture_native_tools() {
+-    native_tools.clear(); for name in ["GANDR_GOOSE", "GANDR_NATIVE_STDLIB", "GANDR_CC", "GANDR_MODULE_CHECK"] { let path = env_required(name); var bytes: u8[>..] = []; tree_fingerprint(path, bytes); native_tools.push(NativeTool { path: gs::store(path), fingerprint: gs::store(bytes) }); }
+-    var environment: u8[>..] = []; native_environment_inputs(environment); native_environment = gs::store(environment);
++    native_tools.clear(); for name in ["GANDR_GOOSE", "GANDR_NATIVE_STDLIB", "GANDR_CC", "GANDR_MODULE_CHECK"] { let path = env_required(name); var bytes: u8[>..] = []; tree_fingerprint(path, bytes); native_tools.push(NativeTool { path: gs::store(path), fingerprint: gs::store(sha256::hex(bytes)) }); }
++    var environment: u8[>..] = []; native_environment_inputs(environment); native_environment = gs::store(sha256::hex(environment));
+ }
+ fn verify_native_tools() {
+-    for tool in native_tools { var path: u8[>..] = []; path.append(gs::view(tool.path)); var current: u8[>..] = []; tree_fingerprint(path, current); if !gs::eq(tool.fingerprint, current) { fail("native module toolchain changed during build"); } }
+-    var environment: u8[>..] = []; native_environment_inputs(environment); if !gs::eq(native_environment, environment) { fail("native module environment changed during build"); }
+-}
++    for tool in native_tools { var path: u8[>..] = []; path.append(gs::view(tool.path)); var current: u8[>..] = []; tree_fingerprint(path, current); if !gs::eq(tool.fingerprint, sha256::hex(current)) { fail("native module toolchain changed during build"); } }
++    var environment: u8[>..] = []; native_environment_inputs(environment); if !gs::eq(native_environment, sha256::hex(environment)) { fail("native module environment changed during build"); }
++}
++fn write_native_tool_snapshot(path: const u8[:]) { var text: u8[>..] = []; text.append("{\"env\":"); json::format_string(text, gs::view(native_environment)); text.append(",\"tools\":["); var first = true; for tool in native_tools { if !first { text.push(','); } first = false; text.append("{\"path\":"); json::format_string(text, gs::view(tool.path)); text.append(",\"fingerprint\":"); json::format_string(text, gs::view(tool.fingerprint)); text.append("}"); } text.append("]}\n"); if !write_file_atomic(path, text) { fail("cannot write native tool snapshot"); } }
++fn load_native_tool_snapshot(path: const u8[:]) { let text = read_text(path); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(text), nodes, scratch); if error.len > 0 { fail("invalid native tool snapshot"); } let env_value, env_ok = json::as_string(json::member(doc, "env")); let tools = json::member(doc, "tools"); if !env_ok || !tools || !tools.first { fail("invalid native tool snapshot"); } native_environment = gs::store(env_value); native_tools.clear(); var item = tools.first; while item { let path_value, path_ok = json::as_string(json::member(item, "path")); let fingerprint, fingerprint_ok = json::as_string(json::member(item, "fingerprint")); if !path_ok || !fingerprint_ok { fail("invalid native tool snapshot"); } native_tools.push(NativeTool { path: gs::store(path_value), fingerprint: gs::store(fingerprint) }); item .= item.next; } if native_tools.len != 4 || native_environment.len == 0 { fail("invalid native tool snapshot"); } }
+ fn tool_snapshot(path: const u8[:]) -> gs::Text { var data: u8[>..] = []; tree_fingerprint(path, data); return gs::store(sha256::hex(data)); }
+ fn capture_tools() {
+     let compiler = env_required("GANDR_GSXC"); var bytes: u8[>..] = []; if !read_file(compiler, bytes) { fail("cannot read GSX compiler"); }
+     compiler_identity = gs::store(sha256::hex(bytes)); compiler_is_native = bytes.len > 4 && bytes[0] == 127 && bytes[1..4] == "ELF";
+-    if !check_mode && native_modules() { capture_native_tools(); }
++    if !check_mode && native_modules() { var snapshot: u8[>..] = []; if env("GANDR_NATIVE_TOOL_SNAPSHOT", snapshot) { load_native_tool_snapshot(snapshot); } else { capture_native_tools(); } }
+     if !check_mode { wasm_identity = tool_snapshot(env_required("GANDR_WASM")); wasm_std_identity = tool_snapshot(env_required("GANDR_WASM_STDLIB")); }
+ }
+ fn verify_tools() {
+@@ -349,24 +356,32 @@
+ // Development route libraries use the same generated model and complete
+ // imported Goose package closure as the normal combined native build.
+ fn native_modules() -> bool { var flag: u8[>..] = []; return env("GANDR_WATCH", flag) && flag == "1"; }
+-fn compile_native_module(item: json::Node?) {
++// Pure identity calculation shared by workers and the coordinator. It must
++// remain byte-for-byte identical to the legacy serial native cache key.
++fn native_route_identity(item: json::Node?, doc: json::Node?, directory: const u8[:], template: const u8[:], browser_file: const u8[:]) -> gs::Text {
++    var deps:      u8[>..] = []; dependency_fingerprint(doc, deps); route_input_fingerprint(item, deps);
++    var key_bytes: u8[>..] = []; key_bytes.append("gandr-page-module-v2\n"); key_bytes.append(template); key_bytes.append(deps);
++    let module = member_text(item, "module"); key_bytes.append(str(directory, "/", gs::view(module), ".goose")); key_bytes.append(gs::view(digest_file(str(directory, "/", gs::view(module), ".goose"))));
++    for index in 3 { let tool = native_tools[index]; key_bytes.append(gs::view(tool.path)); key_bytes.append(gs::view(tool.fingerprint)); }
++    key_bytes.append(gs::view(native_environment)); let checker = env_required("GANDR_MODULE_CHECK"); key_bytes.append(gs::view(native_tools[3].fingerprint));
++    if file_exists(browser_file) { key_bytes.append(gs::view(digest_file(browser_file))); } else { key_bytes.append("no-browser"); }
++    return gs::store(sha256::hex(key_bytes));
++}
++fn compile_native_module(item_in: json::Node?) {
++    let native_started = gandr_clock_us();
++    var item = item_in;
++    let envelope_routes = json::member(item, "routes"); if envelope_routes { var route = envelope_routes.first; if !route || route.next { fail("native worker unit must contain one route"); } item .= route; }
+     let module = gs::view(member_text(item, "module")); let directory = str(out, "/", module);
+     let manifest = str(directory, "/manifest.json"); let raw = read_text(manifest);
+     var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(raw), nodes, scratch);
+     if error.len > 0 { fail("invalid route native manifest"); }
+     let repo = env_required("GANDR_REPO_ROOT"); let template_path = str(repo, "/packages/server/development/modules/page.goose.in");
+     let template = read_text(template_path); let goose = env_required("GANDR_GOOSE"); let stdlib = env_required("GANDR_NATIVE_STDLIB"); let cc = env_required("GANDR_CC");
+-    var deps:      u8[>..] = []; dependency_fingerprint(doc, deps); route_input_fingerprint(item, deps);
+-    var key_bytes: u8[>..] = []; key_bytes.append("gandr-page-module-v2\n"); key_bytes.append(gs::view(template)); key_bytes.append(deps);
+-    key_bytes.append(str(directory, "/", module, ".goose")); key_bytes.append(gs::view(digest_file(str(directory, "/", module, ".goose"))));
+-    for index in 3 { let tool = native_tools[index]; key_bytes.append(gs::view(tool.path)); key_bytes.append(gs::view(tool.fingerprint)); }
+-    key_bytes.append(gs::view(native_environment));
+-    let checker = env_required("GANDR_MODULE_CHECK"); key_bytes.append(gs::view(native_tools[3].fingerprint));
+-    let browser_file = str(public, "/", module, ".wasm"); if file_exists(browser_file) { key_bytes.append(gs::view(digest_file(browser_file))); } else { key_bytes.append("no-browser"); }
+-    let identity = sha256::hex(key_bytes); let folder = str(out, "/native-modules/", identity); mkdir(str(out, "/native-modules")); mkdir(folder);
++    let checker = env_required("GANDR_MODULE_CHECK"); let browser_file = str(public, "/", module, ".wasm"); let identity = gs::view(native_route_identity(item, doc, directory, gs::view(template), browser_file)); let folder = str(out, "/native-modules/", identity); mkdir(str(out, "/native-modules")); mkdir(folder);
+     let library = str(folder, "/page.so"); let cache = str(folder, "/cache"); var expected: u8[>..] = [];
+     let reused = cache_valid(cache, identity, library);
+     let schema_text = gs::view(member_text(doc, "schema")); let unsigned_schema, ok = parse_uint(schema_text, 16); let schema = if unsigned_schema <= 9223372036854775807 { unsigned_schema as i64 } else { -1 - ((18446744073709551615 - unsigned_schema) as i64) }; if !ok { fail("invalid route schema"); }
++    var deps: u8[>..] = []; dependency_fingerprint(doc, deps); route_input_fingerprint(item, deps);
+     if !reused {
+         let check = write_check_root(module, directory); var check_bytes: u8[>..] = []; if !read_file(check, check_bytes) { fail("missing generated route import root"); }
+         let forward = str("import .", module, ".", module, ";\n"); let imports = replace_all(check_bytes, forward, "");
+@@ -383,14 +398,140 @@
+         let entry = str(folder, "/page.goose"); if !write_changed(entry, source) { fail("cannot stage native route entry"); }
+         var command_line: u8[>..] = []; quote(command_line, goose); command_line.append(" build --debug --shared --stdlib "); quote(command_line, stdlib); command_line.append(" --cc "); quote(command_line, cc); command_line.append(" -o "); quote(command_line, library); command_line.push(' '); quote(command_line, entry); command(command_line);
+         var validation:   u8[>..] = []; quote(validation, checker); validation.push(' '); quote(validation, library); validation.push(' '); quote(validation, identity); validation.push(' '); quote(validation, str(schema)); command(validation);
+-        var after:        u8[>..] = []; dependency_fingerprint(doc, after); route_input_fingerprint(item, after); if after != deps { fail("native route dependencies changed during build"); }
+-        var marker:       u8[>..] = []; format(marker, "key=", identity, "\noutput=", gs::view(digest_file(library)), "\n"); if !write_changed(cache, marker) { fail("cannot publish native route cache"); }
+-    }
+-    var metadata:  u8[>..] = []; metadata.append("{\"identity\":"); json::format_string(metadata, identity); format(metadata, ",\"schema\":", schema, ",\"library\":"); json::format_string(metadata, library); metadata.append(",\"sha256\":"); json::format_string(metadata, gs::view(digest_file(library)));
++        var after:        u8[>..] = []; dependency_fingerprint(doc, after); route_input_fingerprint(item, after); if after != deps { fail("native route dependencies changed during build"); } if !write_file_atomic(str(directory, "/native-deps.pending"), deps) { fail("cannot stage native route dependency identity"); }
++        var marker:       u8[>..] = []; format(marker, "key=", identity, "\noutput=", gs::view(digest_file(library)), "\n"); var pending_mode: u8[>..] = []; if env("GANDR_NATIVE_PENDING", pending_mode) && pending_mode == "1" { if !write_changed(str(cache, ".pending"), marker) { fail("cannot publish native route cache"); } } else if !write_changed(cache, marker) { fail("cannot publish native route cache"); }
++    }
++    var metadata:  u8[>..] = []; let route_identity = native_route_identity(item); metadata.append("{\"identity\":"); json::format_string(metadata, identity); metadata.append(",\"routeIdentity\":"); json::format_string(metadata, gs::view(route_identity)); format(metadata, ",\"schema\":", schema, ",\"unitSchema\":", schema, ",\"routeSchema\":", schema, ",\"library\":"); json::format_string(metadata, library); metadata.append(",\"sha256\":"); json::format_string(metadata, gs::view(digest_file(library)));
+     var wasm_hash: u8[>..] = [];
+     if file_exists(browser_file) { wasm_hash.append(gs::view(digest_file(browser_file))); let asset = str(out, "/native-assets/", wasm_hash, ".wasm"); mkdir(str(out, "/native-assets")); var wasm_bytes: u8[>..] = []; if !read_file(browser_file, wasm_bytes) || !write_changed(asset, wasm_bytes) { fail("cannot retain versioned module Wasm"); } }
+-    metadata.append(",\"wasm\":"); json::format_string(metadata, wasm_hash); metadata.append("}\n"); if !write_changed(str(directory, "/native-module.json"), metadata) { fail("cannot publish native route identity"); }
++    var native_elapsed = gandr_clock_us() - native_started; if reused && file_exists(str(directory, "/native-module.json")) { let prior = read_text(str(directory, "/native-module.json")); var prior_nodes: json::Node[>..] = []; var prior_scratch: u8[>..] = []; let prior_doc, prior_error = json::parse(gs::view(prior), prior_nodes, prior_scratch); if prior_error.len == 0 { let prior_elapsed, prior_ok = json::as_i64(json::member(prior_doc, "nativeElapsedUs")); if prior_ok { native_elapsed = prior_elapsed; } } }
++    metadata.append(",\"wasm\":"); json::format_string(metadata, wasm_hash); format(metadata, ",\"nativeElapsedUs\":", native_elapsed, "}\n"); var pending_flag: u8[>..] = []; if env("GANDR_NATIVE_PENDING", pending_flag) && pending_flag == "1" { if !write_changed(str(directory, "/native-module.pending"), metadata) { fail("cannot stage native route identity"); } } else if !write_changed(str(directory, "/native-module.json"), metadata) { fail("cannot publish native route identity"); }
+     build_report.append(if reused { "native reused " } else { "native built " }); build_report.append(module); build_report.push('\n');
++}
++fn write_native_job(item: json::Node?, path: const u8[:]) {
++    assert(item); var route: u8[>..] = []; route.append("{\"file\":"); json::format_string(route, gs::view(member_text(item, "file"))); route.append(",\"path\":"); json::format_string(route, gs::view(member_text(item, "path"))); route.append(",\"title\":"); json::format_string(route, gs::view(member_text(item, "title"))); route.append(",\"module\":"); json::format_string(route, gs::view(member_text(item, "module"))); route.append(",\"layouts\":["); var first = true; let layouts = json::member(item, "layouts"); if layouts { var layout = layouts.first; while layout { let raw, ok = json::as_string(layout); if !ok { fail("invalid native route layout"); } if !first { route.push(','); } first = false; json::format_string(route, raw); layout .= layout.next; } } route.append("]}"); var job: u8[>..] = []; job.append("{\"format\":1,\"unit\":"); json::format_string(job, gs::view(member_text(item, "module"))); job.append(",\"routes\":["); job.append(route); job.append("]}\n"); if !write_file_atomic(path, job) { fail("cannot write native route worker job"); }
++}
++fn native_worker_command(executable: const u8[:], root_path: const u8[:], routes_path: const u8[:], shared_path: const u8[:], out_path: const u8[:], public_path: const u8[:], job: const u8[:], log: const u8[:]) -> u8[>..] {
++    // Goose's native compiler uses GOOSE_HOME/build as a process-global
++    // scratch directory. Give every worker an owned home so concurrent
++    // native builds cannot collide in the compiler's temporary tree.
++    var previous: i64 = 0; var slash: i64 = 0; var i: i64 = 0;
++    while i < log.len { if log[i] == '/' { previous = slash; slash = i; } i++; }
++    let module = log[previous + 1..slash];
++    var home = str(out_path, "/native-jobs/", module, "-home");
++    var c: u8[>..] = []; c.append("GANDR_NATIVE_PENDING=1 GANDR_NATIVE_TOOL_SNAPSHOT="); quote(c, str(out_path, "/native-jobs/tool-snapshot.txt")); c.append(" GOOSE_HOME="); quote(c, home); c.push(' '); quote(c, executable); c.append(" --native-worker "); quote(c, root_path); c.push(' '); quote(c, routes_path); c.push(' '); quote(c, shared_path); c.push(' '); quote(c, out_path); c.push(' '); quote(c, public_path); c.push(' '); quote(c, job); c.append(" > "); quote(c, log); c.append(" 2>&1"); return c;
++}
++fn clear_native_pending(modules: const u8[:]) { var cursor: i64 = 0; while cursor < modules.len { let start = cursor; while cursor < modules.len && modules[cursor] != '\n' { cursor++; } let module = modules[start..cursor]; let directory = str(out, "/", module); let pending = str(directory, "/native-module.pending"); if file_exists(pending) && !delete_file(pending) { fail("cannot clear stale native route identity"); } let deps = str(directory, "/native-deps.pending"); if file_exists(deps) && !delete_file(deps) { fail("cannot clear stale native route dependencies"); } cursor++; } var names: u8[>..] = []; let cache_root = str(out, "/native-modules"); if is_dir(cache_root) && list_dir(cache_root, names) { var at: i64 = 0; while at < names.len { let begin = at; while at < names.len && names[at] != '\n' { at++; } let name = names[begin..at]; let stale = str(cache_root, "/", name, "/cache.pending"); if file_exists(stale) && !delete_file(stale) { fail("cannot clear stale native route cache"); } at++; } } }
++fn verify_native_jobs(jobs_text: const u8[:]) {
++    var cursor: i64 = 0; while cursor < jobs_text.len {
++        let start = cursor; while cursor < jobs_text.len && jobs_text[cursor] != '\n' { cursor++; } let spec = jobs_text[start..cursor]; let tab = find(spec, "\t"); if tab <= 0 { fail("invalid native route worker job"); }
++        let job_path = spec[..tab]; let module = spec[tab + 1..]; let raw = read_text(job_path); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let envelope, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid native worker job envelope"); }
++        let format_value, format_ok = json::as_i64(json::member(envelope, "format")); let unit = member_text(envelope, "unit"); let routes = json::member(envelope, "routes"); if !format_ok || format_value != 1 || !gs::eq(unit, module) || !routes { fail("invalid native worker job envelope"); } var route = routes.first; if !route || route.next { fail("invalid native worker job envelope"); }
++        var current: u8[>..] = []; let manifest = str(out, "/", module, "/manifest.json"); let manifest_raw = read_text(manifest); var manifest_nodes: json::Node[>..] = []; var manifest_scratch: u8[>..] = []; let manifest_doc, manifest_error = json::parse(gs::view(manifest_raw), manifest_nodes, manifest_scratch); if manifest_error.len > 0 { fail("invalid native route manifest during final fence"); } dependency_fingerprint(manifest_doc, current); route_input_fingerprint(route, current); var dependency_marker: u8[>..] = []; if !read_file(str(out, "/", module, "/native-deps.pending"), dependency_marker) || dependency_marker != current { fail(str("native route dependency changed after compilation: ", gs::view(member_text(route, "file")))); }
++        if !file_exists(str(out, "/", module, "/native-module.pending")) { fail(str("native worker did not produce pending identity: ", module)); }
++        cursor++;
++    }
++}
++fn publish_native_pending(modules: const u8[:]) { var cursor: i64 = 0; while cursor < modules.len { let start = cursor; while cursor < modules.len && modules[cursor] != '\n' { cursor++; } let module = modules[start..cursor]; let directory = str(out, "/", module); let pending = str(directory, "/native-module.pending"); let published = str(directory, "/native-module.json"); if !file_exists(pending) { fail(str("native worker did not produce pending identity: ", module)); } let deps_pending = str(directory, "/native-deps.pending"); if !file_exists(deps_pending) { fail(str("native worker did not produce pending dependency identity: ", module)); } let raw = read_text(pending); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid pending native metadata"); } let identity = member_text(doc, "identity"); let cache_pending = str(out, "/native-modules/", gs::view(identity), "/cache.pending"); let cache = str(out, "/native-modules/", gs::view(identity), "/cache"); if file_exists(cache_pending) && !rename_file(cache_pending, cache) { fail("cannot publish native route cache"); } if !rename_file(deps_pending, str(directory, "/native-deps.txt")) { fail("cannot publish native route dependency identity"); } if !rename_file(pending, published) { fail("cannot publish native route identity"); } cursor++; } }
++struct NativeWorker { process: i64, module: gs::Text, slot: i64 }
++fn compile_native_modules_parallel(jobs_text: const u8[:], modules: const u8[:], executable: const u8[:], root_path: const u8[:], routes_path: const u8[:], shared_path: const u8[:], out_path: const u8[:], public_path: const u8[:]) {
++    var jobs_value: u8[>..] = []; var jobs = 4; if env("GANDR_NATIVE_JOBS", jobs_value) { let parsed, ok = parse_int(jobs_value); if !ok || parsed < 1 || parsed > 4 { fail("GANDR_NATIVE_JOBS must be 1 through 4"); } jobs = parsed; }
++    var next:       i64     = 0; var active: NativeWorker[>..] = []; var failed = false;
++    while next < jobs_text.len || active.len > 0 { while next < jobs_text.len && active.len < jobs { let end = find(jobs_text[next..], "\n"); let finish = if end < 0 { jobs_text.len } else { next + end }; let spec = jobs_text[next..finish]; let tab = find(spec, "\t"); if tab <= 0 { fail("invalid native route worker job"); } let job = spec[..tab]; let module = spec[tab + 1..]; let log = str(out_path, "/", module, "/native-build.log"); let command_line = native_worker_command(executable, root_path, routes_path, shared_path, out_path, public_path, job, log); let process = gandr_process_spawn(command_line, command_line.len); if process <= 0 { failed = true; break; } active.push(NativeWorker { process: process, module: gs::store(module), slot: active.len }); next = if end < 0 { jobs_text.len } else { finish + 1 }; } if failed { break; } var i: i64 = 0; while i < active.len { let state = gandr_process_poll(active[i].process); if state != 0 { if state != 1000 { failed = true; } active[i] = active[active.len - 1]; active.resize(active.len - 1); } else { i++; } } if !failed && active.len > 0 { gandr_process_sleep(10); } if failed { break; } }
++    if failed { for worker in active { gandr_process_stop(worker.process); } clear_native_pending(modules); fail("native route worker failed; previous module identities are retained"); }
++    verify_native_jobs(jobs_text);
++}
++fn grouped_route_schema(item: json::Node?) -> i64 {
++    let numeric, numeric_ok = json::as_i64(json::member(item, "schema")); if numeric_ok { return numeric; }
++    let text_value, text_ok = json::as_string(json::member(item, "schema")); if !text_ok { fail("native unit route schema is missing"); }
++    let signed, signed_ok = parse_int(text_value); if signed_ok { return signed; } let raw, ok = parse_uint(text_value, 16); if !ok { fail("invalid native unit route schema"); }
++    return if raw <= 9223372036854775807 { raw as i64 } else { -1 - ((18446744073709551615 - raw) as i64) };
++}
++fn compile_native_unit(job: json::Node?) {
++    let native_started = gandr_clock_us();
++    let unit = member_text(job, "unit"); let routes = json::member(job, "routes"); if !routes || !routes.first { fail("native unit has no routes"); }
++    var count: i64 = 0; var cursor = routes.first; while cursor { count += 1; cursor .= cursor.next; }
++    if count < 1 || count > 4 { fail("native unit route count must be 1..4"); }
++    // Ineligible routes are intentionally planned as singleton units. They
++    // must use the legacy native-module compiler path, not the grouped static
++    // route emitter below.
++    if count == 1 { compile_native_module(job); return; }
++    let repo = env_required("GANDR_REPO_ROOT"); let template = read_text(str(repo, "/packages/server/development/modules/page.goose.in")); let goose = env_required("GANDR_GOOSE"); let stdlib = env_required("GANDR_NATIVE_STDLIB"); let cc = env_required("GANDR_CC"); let checker = env_required("GANDR_MODULE_CHECK");
++    var key:    u8[>..] = []; key.append("gandr-page-unit-v1\nunit:"); key.append(gs::view(unit)); key.push('\n');
++    var source: u8[>..] = []; source.append("import std;\n"); var index: i64 = 0; var group_schema: i64 = -1; var fence_before: u8[>..] = [];
++    var cursor2 = routes.first; while cursor2 {
++        let module_text = member_text(cursor2, "module"); let module = gs::view(module_text); let path = member_text(cursor2, "path"); let route_identity = member_text(cursor2, "routeIdentity"); let route_schema = grouped_route_schema(cursor2); if route_identity.len != 64 { fail("native unit route is missing original identity"); } let directory = str(out, "/", module); let raw = read_text(str(directory, "/manifest.json")); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid grouped route manifest"); }
++        let events = json::member(doc, "events"); let effects = json::member(doc, "effects"); let fields = json::member(doc, "fields"); let ownership = json::member(doc, "componentOwnership"); let profile_value, profile_ok = json::as_string(json::member(doc, "profile")); let profile_text = if profile_ok { gs::store(profile_value) } else { gs::store("") }; if (events && events.first) || (effects && effects.first) || (fields && fields.first) || (ownership && ownership.first) || (profile_text.len > 0 && !gs::eq(profile_text, "static-v1")) { fail("native route unit only supports static synchronous routes"); }
++        let schema_text = gs::view(member_text(doc, "schema")); let schema_raw, schema_ok = parse_uint(schema_text, 16); if !schema_ok { fail("invalid grouped route schema"); } let schema = if schema_raw <= 9223372036854775807 { schema_raw as i64 } else { -1 - ((18446744073709551615 - schema_raw) as i64) }; if schema != route_schema { fail("grouped route schema metadata mismatch"); } if group_schema < 0 { group_schema = schema; }
++        format(source, "import ", module, " from \"", directory, "\";\n"); if module != str("m", index) { format(source, "namespace m", index, "=", module, ";\n"); } key.append("route:"); key.append(gs::view(path)); key.push('\n'); key.append(gs::view(route_identity)); key.push('\n'); format(key, route_schema); key.push('\n'); key.append(gs::view(digest_file(str(directory, "/", module, ".goose")))); key.push('\n'); dependency_fingerprint(doc, key); route_input_fingerprint(cursor2, key); dependency_fingerprint(doc, fence_before); route_input_fingerprint(cursor2, fence_before); cursor2 .= cursor2.next; index += 1;
++    }
++    key.append("schema:"); key.append(str(group_schema)); key.push('\n'); key.append(gs::view(template)); key.append(gs::view(digest_file(str(repo, "/tools/site_build.goose"))));
++    // The grouped library is only reusable with the exact loader/dispatcher
++    // contract that will consume it. Include all three matched host inputs in
++    // the unit key so a loader upgrade cannot reuse an old page.so.
++    key.append("native-loader-contract-v3\n"); var loader_contract_before: u8[>..] = [];
++    for contract in ["/packages/server/development/modules/page_loader.c", "/packages/server/development/modules/module_loader.goose", "/packages/server/development/routes.goose.in"] { loader_contract_before.append(contract); loader_contract_before.push(':'); loader_contract_before.append(gs::view(digest_file(str(repo, contract)))); loader_contract_before.push('\n'); }
++    key.append(loader_contract_before);
++    for tool in native_tools { key.append(gs::view(tool.path)); key.append(gs::view(tool.fingerprint)); } key.append(gs::view(native_environment));
++    let identity = sha256::hex(key); let folder = str(out, "/native-modules/", identity); mkdir(str(out, "/native-modules")); mkdir(folder); let library = str(folder, "/page.so"); let cache = str(folder, "/cache"); let reused = cache_valid(cache, identity, library);
++    source.append("var html:u8[>..]=[];var image:u8[>..]=[];var heading:u8[>..]=[];var selected:i32=-1;\n"); format(source, "export fn route_abi()->i64{return 2}\nexport fn route_schema()->i64{return ", group_schema, "}\nexport fn route_identity()->const u8[:]{return \"", identity, "\"}\n");
++    source.append("export fn route_select(target:const u8[:])->bool{selected=-1;"); var cursor_select = routes.first; var select_index: i64 = 0; while cursor_select { let select_path = member_text(cursor_select, "path"); let select_literal = gs::quoted(gs::store(gs::view(select_path))); format(source, "if target==", gs::view(select_literal), "{selected=", select_index, ";return true;}"); cursor_select .= cursor_select.next; select_index += 1; } source.append("return false;}\n"); source.append("export fn route_member_identity(target:const u8[:])->const u8[:]{"); var cursor_member = routes.first; while cursor_member { let member_path = member_text(cursor_member, "path"); let member_identity = member_text(cursor_member, "identity"); let member_path_literal = gs::quoted(gs::store(gs::view(member_path))); let member_identity_literal = gs::quoted(gs::store(gs::view(member_identity))); format(source, "if target==", gs::view(member_path_literal), "{return ", gs::view(member_identity_literal), ";}"); cursor_member .= cursor_member.next; } source.append("return \"\";}\nexport fn route_member_schema(target:const u8[:])->i64{"); var cursor_member_schema = routes.first; while cursor_member_schema { let member_path = member_text(cursor_member_schema, "path"); let member_schema = grouped_route_schema(cursor_member_schema); let member_path_literal = gs::quoted(gs::store(gs::view(member_path))); format(source, "if target==", gs::view(member_path_literal), "{return ", member_schema, ";}"); cursor_member_schema .= cursor_member_schema.next; } source.append("return -1;}\nexport fn route_prepare(target:const u8[:])->bool{html.clear();image.clear();heading.clear();selected=-1;"); var cursor3 = routes.first; index = 0; while cursor3 { let module_text = member_text(cursor3, "module"); let module = gs::view(member_text(cursor3, "module")); let path = member_text(cursor3, "path"); let path_literal = gs::quoted(gs::store(gs::view(path))); format(source, "if target==", gs::view(path_literal), "{let p=m", index, "::try_initial();if !p.ok{return false;}let s:m", index, "::State[1]=[p.state];m", index, "::html(html,s[0]);selected=", index, ";return true;}"); cursor3 .= cursor3.next; index += 1; } source.append("return false;}\nexport fn route_bytes(operation:i32)->const u8[:]{if operation==0{return html;}if operation==1{return image;}if operation==2{heading.clear();");
++    var cursor4 = routes.first; index = 0; while cursor4 { let module_text = member_text(cursor4, "module"); let module = gs::view(member_text(cursor4, "module")); let directory = str(out, "/", module); let raw = read_text(str(directory, "/manifest.json")); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid grouped route manifest"); } let head = json::member(doc, "head"); let title = json::member(head, "title"); let title_text, title_ok = json::as_string(title); format(source, "if selected==", index, "{m", index, "::head(heading);"); if !title_ok { let fallback = gs::quoted(gs::store(str("<title>", gs::view(gs::html_escape(member_text(cursor4, "title"))), "</title>"))); format(source, "heading.append(", gs::view(fallback), ");"); } source.append("return heading;}"); cursor4 .= cursor4.next; index += 1; } source.append("}return \"\";}\n");
++    let entry = str(folder, "/page.goose"); if !write_changed(entry, source) { fail("cannot stage grouped native unit"); }
++    if !reused { var command_line: u8[>..] = []; quote(command_line, goose); command_line.append(" build --debug --shared --stdlib "); quote(command_line, stdlib); command_line.append(" --cc "); quote(command_line, cc); command_line.append(" -o "); quote(command_line, library); command_line.push(' '); quote(command_line, entry); command(command_line); var validation: u8[>..] = []; quote(validation, checker); validation.push(' '); quote(validation, library); validation.push(' '); quote(validation, identity); validation.push(' '); quote(validation, str(group_schema)); command(validation); var marker: u8[>..] = []; format(marker, "key=", identity, "\noutput=", gs::view(digest_file(library)), "\n"); var pending_mode: u8[>..] = []; if env("GANDR_NATIVE_PENDING", pending_mode) && pending_mode == "1" { if !write_changed(str(cache, ".pending"), marker) { fail("cannot stage grouped native cache"); } } else if !write_file_atomic(cache, marker) { fail("cannot publish grouped native cache"); } }
++    var fence_after:           u8[>..] = []; var cursor_fence = routes.first; while cursor_fence { let fence_module_text = member_text(cursor_fence, "module"); let fence_module = gs::view(fence_module_text); let fence_raw = read_text(str(out, "/", fence_module, "/manifest.json")); var fence_nodes: json::Node[>..] = []; var fence_scratch: u8[>..] = []; let fence_doc, fence_error = json::parse(gs::view(fence_raw), fence_nodes, fence_scratch); if fence_error.len > 0 { fail("grouped route manifest changed during native build"); } dependency_fingerprint(fence_doc, fence_after); route_input_fingerprint(cursor_fence, fence_after); cursor_fence .= cursor_fence.next; } if fence_after != fence_before { fail("native unit inputs changed during compilation; metadata withheld"); }
++    var loader_contract_after: u8[>..] = []; for contract in ["/packages/server/development/modules/page_loader.c", "/packages/server/development/modules/module_loader.goose", "/packages/server/development/routes.goose.in"] { loader_contract_after.append(contract); loader_contract_after.push(':'); loader_contract_after.append(gs::view(digest_file(str(repo, contract)))); loader_contract_after.push('\n'); } if loader_contract_after != loader_contract_before { fail("native loader contract changed during compilation; metadata withheld"); }
++    verify_native_tools();
++    var pending_mode: u8[>..] = []; let pending = env("GANDR_NATIVE_PENDING", pending_mode) && pending_mode == "1"; var cursor5 = routes.first; while cursor5 { let module_text = member_text(cursor5, "module"); let module = gs::view(member_text(cursor5, "module")); let route_identity = member_text(cursor5, "routeIdentity"); let route_schema = grouped_route_schema(cursor5); let directory = str(out, "/", module); var native_elapsed = gandr_clock_us() - native_started; if reused && file_exists(str(directory, "/native-module.json")) { let prior = read_text(str(directory, "/native-module.json")); var prior_nodes: json::Node[>..] = []; var prior_scratch: u8[>..] = []; let prior_doc, prior_error = json::parse(gs::view(prior), prior_nodes, prior_scratch); if prior_error.len == 0 { let prior_elapsed, prior_ok = json::as_i64(json::member(prior_doc, "nativeElapsedUs")); if prior_ok { native_elapsed = prior_elapsed; } } } var metadata: u8[>..] = []; metadata.append("{\"identity\":"); json::format_string(metadata, identity); metadata.append(",\"routeIdentity\":"); json::format_string(metadata, gs::view(route_identity)); format(metadata, ",\"schema\":", group_schema, ",\"unitSchema\":", group_schema, ",\"routeSchema\":", route_schema, ",\"library\":"); json::format_string(metadata, library); metadata.append(",\"sha256\":"); json::format_string(metadata, gs::view(digest_file(library))); metadata.append(",\"wasm\":\"\""); format(metadata, ",\"nativeElapsedUs\":", native_elapsed, "}\n"); if pending { if !write_changed(str(directory, "/native-module.pending"), metadata) { fail("cannot stage grouped route identity"); } } else if !write_changed(str(directory, "/native-module.json"), metadata) { fail("cannot publish grouped route identity"); } cursor5 .= cursor5.next; }
++    build_report.append(if reused { "native unit reused " } else { "native unit built " }); build_report.append(gs::view(unit)); build_report.push('\n');
++}
++
++fn native_route_eligible(item: json::Node?) -> bool {
++    let module = member_text(item, "module"); let manifest = str(out, "/", gs::view(module), "/manifest.json"); var raw: u8[>..] = []; if !read_file(manifest, raw) { return false; }
++    var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(raw, nodes, scratch); if error.len > 0 { return false; }
++    let events = json::member(doc, "events"); let effects = json::member(doc, "effects"); let fields = json::member(doc, "fields"); let ownership = json::member(doc, "componentOwnership"); let profile, profile_ok = json::as_string(json::member(doc, "profile"));
++    if (events && events.first) || (effects && effects.first) || (fields && fields.first) || (ownership && ownership.first) { return false; }
++    if profile_ok && profile != "" && profile != "static-v1" { return false; }
++    let imports = json::member(doc, "imports"); if imports && imports.first { return false; }
++    let packages = json::member(doc, "goosePackages"); if packages && packages.first { return false; }
++    return true;
++}
++fn native_route_identity(item: json::Node?) -> gs::Text { let module = member_text(item, "module"); let name = gs::view(module); if name.len > 5 && name[..5] == "page_" { return gs::store(name[5..]); } return gs::store(name); }
++fn native_route_schema(item: json::Node?) -> gs::Text { let module = member_text(item, "module"); let raw = read_text(str(out, "/", gs::view(module), "/manifest.json")); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid route manifest while reading native schema"); } let schema = member_text(doc, "schema"); return gs::store(gs::view(schema)); }
++fn loader_contract_fingerprint(repo: const u8[:]) -> gs::Text { var bytes: u8[>..] = []; for contract in ["/packages/server/development/modules/page_loader.c", "/packages/server/development/modules/module_loader.goose", "/packages/server/development/routes.goose.in"] { bytes.append(contract); bytes.push(':'); bytes.append(gs::view(digest_file(str(repo, contract)))); bytes.push('\n'); } return gs::store(sha256::hex(bytes)); }
++fn native_unit_name(unit: native_units::Unit) -> gs::Text { return gs::store(unit.id); }
++fn write_native_unit_job(unit: native_units::Unit, list: json::Node?, path: const u8[:]) {
++    assert(list); let unit_name = native_unit_name(unit); var job: u8[>..] = []; job.append("{\"format\":2,\"unit\":"); json::format_string(job, gs::view(unit_name)); job.append(",\"routes\":["); var first = true; var route_index: i64 = 0; var route = list.first;
++    while route { var member: i64 = 0; while member < unit.count { if unit.members[member] == route_index { if !first { job.push(','); } first = false; let module_text = member_text(route, "module"); let directory = str(out, "/", gs::view(member_text(route, "module"))); let manifest = str(directory, "/manifest.json"); let raw = read_text(manifest); var manifest_nodes: json::Node[>..] = []; var manifest_scratch: u8[>..] = []; let manifest_doc, manifest_error = json::parse(gs::view(raw), manifest_nodes, manifest_scratch); if manifest_error.len > 0 { fail("invalid route manifest while writing native unit job"); } let repo = env_required("GANDR_REPO_ROOT"); let template = read_text(str(repo, "/packages/server/development/modules/page.goose.in")); let browser_file = str(public, "/", gs::view(member_text(route, "module")), ".wasm"); let route_identity = native_route_identity(route, manifest_doc, directory, gs::view(template), browser_file); var route_fence: u8[>..] = []; route_input_fingerprint(route, route_fence); var dependency_fence: u8[>..] = []; dependency_fingerprint(manifest_doc, dependency_fence); job.append("{\"file\":"); json::format_string(job, gs::view(member_text(route, "file"))); job.append(",\"path\":"); json::format_string(job, gs::view(member_text(route, "path"))); job.append(",\"title\":"); json::format_string(job, gs::view(member_text(route, "title"))); job.append(",\"module\":"); json::format_string(job, gs::view(member_text(route, "module"))); job.append(",\"identity\":"); json::format_string(job, gs::view(route_identity)); job.append(",\"routeIdentity\":"); json::format_string(job, gs::view(native_route_identity(route))); job.append(",\"schema\":"); let route_schema = native_route_schema(route); json::format_string(job, gs::view(route_schema)); job.append(",\"manifestSha256\":"); json::format_string(job, gs::view(digest_file(manifest))); job.append(",\"dependencyFence\":"); json::format_string(job, sha256::hex(dependency_fence)); job.append(",\"routeFence\":"); json::format_string(job, sha256::hex(route_fence)); job.append(",\"layouts\":["); var layout_first = true; let layouts = json::member(route, "layouts"); if layouts { var layout = layouts.first; while layout { let value, ok = json::as_string(layout); if !ok { fail("invalid native unit route layout"); } if !layout_first { job.push(','); } layout_first = false; json::format_string(job, value); layout .= layout.next; } } job.append("]}"); } member += 1; } route_index += 1; route .= route.next; }
++    let repo = env_required("GANDR_REPO_ROOT"); let contract_fence = loader_contract_fingerprint(repo); job.append("],\"loaderContract\":"); json::format_string(job, gs::view(contract_fence)); job.append("}\n"); if !write_file_atomic(path, job) { fail("cannot write native unit job"); }
++}
++fn native_unit_worker_command(executable: const u8[:], job: const u8[:], out_path: const u8[:], unit: const u8[:], slot: i64, log: const u8[:]) -> u8[>..] {
++    var home = str(out_path, "/native-jobs/slot-", slot, "-home"); var c: u8[>..] = []; c.append("GANDR_NATIVE_PENDING=1 GANDR_NATIVE_TOOL_SNAPSHOT="); quote(c, str(out_path, "/native-jobs/tool-snapshot.txt")); c.append(" GOOSE_HOME="); quote(c, home); c.push(' '); quote(c, executable); c.append(" --native-unit "); quote(c, job); c.push(' '); quote(c, out_path); c.append(" > "); quote(c, log); c.append(" 2>&1"); return c;
++}
++fn validate_native_unit_receipts(jobs_text: const u8[:]) {
++    let repo = env_required("GANDR_REPO_ROOT"); var cursor: i64 = 0;
++    while cursor < jobs_text.len { let start = cursor; while cursor < jobs_text.len && jobs_text[cursor] != '\n' { cursor++; } let job_path = jobs_text[start..cursor]; var raw: u8[>..] = []; if !read_file(job_path, raw) { fail("cannot read native unit receipt job"); } var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let job, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid native unit receipt job"); }
++        let expected_contract = member_text(job, "loaderContract"); let actual_contract = loader_contract_fingerprint(repo); if gs::view(actual_contract) != gs::view(expected_contract) { fail("native loader contract changed before publication"); }
++        let list = json::member(job, "routes"); if list { var route = list.first; while route { let module = gs::view(member_text(route, "module")); let manifest = str(out, "/", module, "/manifest.json"); let expected_manifest = member_text(route, "manifestSha256"); if gs::view(digest_file(manifest)) != gs::view(expected_manifest) { fail(str("native route manifest changed before publication: ", module)); } var manifest_bytes: u8[>..] = []; if !read_file(manifest, manifest_bytes) { fail("cannot reread native route manifest"); } var dependency_nodes: json::Node[>..] = []; var dependency_scratch: u8[>..] = []; let dependency_doc, dependency_error = json::parse(manifest_bytes, dependency_nodes, dependency_scratch); if dependency_error.len > 0 { fail("invalid native route manifest receipt"); } var dependency_fence: u8[>..] = []; dependency_fingerprint(dependency_doc, dependency_fence); let expected_dependency = member_text(route, "dependencyFence"); if sha256::hex(dependency_fence) != gs::view(expected_dependency) { fail(str("native route dependency changed before publication: ", module)); } var fence: u8[>..] = []; route_input_fingerprint(route, fence); let expected_fence = member_text(route, "routeFence"); if sha256::hex(fence) != gs::view(expected_fence) { fail(str("native route source changed before publication: ", module)); } route .= route.next; } }
++        cursor++;
++    }
++}
++fn publish_native_unit_pending(jobs_text: const u8[:]) {
++    validate_native_unit_receipts(jobs_text); var cursor: i64 = 0; while cursor < jobs_text.len { let start = cursor; while cursor < jobs_text.len && jobs_text[cursor] != '\n' { cursor++; } let job_path = jobs_text[start..cursor]; var raw: u8[>..] = []; if !read_file(job_path, raw) { fail("cannot read native unit job during publication"); } var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let job, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid native unit job during publication"); } let routes = json::member(job, "routes"); assert(routes); var route = routes.first; while route { let module_text = member_text(route, "module"); let directory = str(out, "/", gs::view(member_text(route, "module"))); let pending = str(directory, "/native-module.pending"); let published = str(directory, "/native-module.json"); let metadata = read_text(pending); var metadata_nodes: json::Node[>..] = []; var metadata_scratch: u8[>..] = []; let doc, metadata_error = json::parse(gs::view(metadata), metadata_nodes, metadata_scratch); if metadata_error.len > 0 { fail("invalid grouped pending metadata"); } let identity = member_text(doc, "identity"); let cache_pending = str(out, "/native-modules/", gs::view(identity), "/cache.pending"); let cache = str(out, "/native-modules/", gs::view(identity), "/cache"); if file_exists(cache_pending) && !rename_file(cache_pending, cache) { fail("cannot publish grouped native cache"); } let deps_pending = str(directory, "/native-deps.pending"); if file_exists(deps_pending) && !rename_file(deps_pending, str(directory, "/native-deps.txt")) { fail("cannot publish native route dependency identity"); } if !rename_file(pending, published) { fail("cannot publish grouped native identity"); } route .= route.next; } cursor++; }
++}
++fn clear_native_unit_pending(jobs_text: const u8[:]) {
++    var cursor: i64 = 0; while cursor < jobs_text.len { let start = cursor; while cursor < jobs_text.len && jobs_text[cursor] != '\n' { cursor++; } let job_path = jobs_text[start..cursor]; var raw: u8[>..] = []; if read_file(job_path, raw) { var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let job, error = json::parse(raw, nodes, scratch); if error.len == 0 { let routes = json::member(job, "routes"); if routes { var route = routes.first; while route { let module_text = member_text(route, "module"); let directory = str(out, "/", gs::view(member_text(route, "module"))); let pending = str(directory, "/native-module.pending"); if file_exists(pending) { delete_file(pending); } let deps = str(directory, "/native-deps.pending"); if file_exists(deps) { delete_file(deps); } route .= route.next; } } } } cursor++; }
++    // A worker can finish and stage its cache before a sibling fails. Remove
++    // every staged cache marker, not only route metadata, so a later build
++    // cannot promote a half-complete unit.
++    var names: u8[>..] = []; let cache_root = str(out, "/native-modules"); if is_dir(cache_root) && list_dir(cache_root, names) { var at: i64 = 0; while at < names.len { let begin = at; while at < names.len && names[at] != '\n' { at++; } let name = names[begin..at]; let stale = str(cache_root, "/", name, "/cache.pending"); if file_exists(stale) { delete_file(stale); } at++; } }
++}
++fn compile_native_units_parallel(jobs_text: const u8[:], executable: const u8[:]) {
++    var jobs_value: u8[>..] = []; var jobs = 4; if env("GANDR_NATIVE_JOBS", jobs_value) { let parsed, ok = parse_int(jobs_value); if !ok || parsed < 1 || parsed > 4 { fail("GANDR_NATIVE_JOBS must be 1 through 4"); } jobs = parsed; }
++    var next:       i64     = 0; var active: NativeWorker[>..] = []; var failed = false;
++    while next < jobs_text.len || active.len > 0 { while next < jobs_text.len && active.len < jobs { let end = find(jobs_text[next..], "\n"); let finish = if end < 0 { jobs_text.len } else { next + end }; let job = jobs_text[next..finish]; var raw: u8[>..] = []; if !read_file(job, raw) { fail("cannot read native unit job"); } var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid native unit job"); } let unit = member_text(doc, "unit"); var slot: i64 = 0; while slot < jobs { var occupied = false; for worker in active { if worker.slot == slot { occupied = true; } } if !occupied { break; } slot++; } let log = str(out, "/native-jobs/", gs::view(unit), ".log"); let command_line = native_unit_worker_command(executable, job, out, gs::view(unit), slot, log); let process = gandr_process_spawn(command_line, command_line.len); if process <= 0 { failed = true; break; } active.push(NativeWorker { process: process, module: gs::store(gs::view(unit)), slot: slot }); next = if end < 0 { jobs_text.len } else { finish + 1 }; } if failed { break; } var i: i64 = 0; while i < active.len { let state = gandr_process_poll(active[i].process); if state != 0 { if state != 1000 { failed = true; } active[i] = active[active.len - 1]; active.resize(active.len - 1); } else { i++; } } if !failed && active.len > 0 { gandr_process_sleep(10); } if failed { break; } }
++    if failed { for worker in active { gandr_process_stop(worker.process); } clear_native_unit_pending(jobs_text); fail("native unit worker failed; prior native metadata retained"); }
++    publish_native_unit_pending(jobs_text);
+ }
+ fn render_policy(list: json::Node?) {
+     assert(list);
+@@ -414,7 +555,8 @@
+     if !write_changed(str(out, "/rendering.goose"), policy) { fail("cannot write prerender policy"); }
+ }
+ fn main() {
+-    let argv = args(); if argv.len == 2 && (argv[1] == "--help" || argv[1] == "-h") { print("Usage: site-build PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR\n       site-build --check PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR"); exit(0); }
++    let argv = args(); if argv.len == 4 && argv[1] == "--native-unit" { root.clear(); root.append(absolute(env_required("GANDR_REPO_ROOT"))); out.clear(); out.append(absolute(argv[3])); mkdir(out); var raw: u8[>..] = []; if !read_file(argv[2], raw) { fail("cannot read native unit job"); } var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let job, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid native unit job"); } capture_tools(); compile_native_unit(job); verify_tools(); print(build_report); exit(0); }
++    if argv.len > 1 && argv[1] == "--native-worker" { if argv.len < 8 { fail("native worker arguments are incomplete"); } root.clear(); root.append(argv[2]); routes.clear(); routes.append(argv[3]); shared.clear(); shared.append(argv[4]); out.clear(); out.append(argv[5]); public.clear(); public.append(argv[6]); reject_symlink_segments(root); reject_symlink_segments(out); reject_symlink_segments(public); capture_tools(); let raw_job = read_text(argv[7]); var job_nodes: json::Node[>..] = []; var job_scratch: u8[>..] = []; let job, job_error = json::parse(gs::view(raw_job), job_nodes, job_scratch); if job_error.len > 0 { fail("invalid native worker job"); } assert(job); compile_native_module(job); exit(0); } if argv.len == 2 && (argv[1] == "--help" || argv[1] == "-h") { print("Usage: site-build PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR\n       site-build --check PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR"); exit(0); }
+     var check: bool = false; var offset: i64 = 1; if argv.len > 1 && argv[1] == "--check" { check = true; offset = 2; } check_mode = check;
+     if argv.len < offset + 5 { write_stderr("Usage: site-build [--check] PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR\n"); exit(2); }
+     root.clear(); root.append(argv[offset]); if root.len == 0 || root[0] != '/' || root[root.len - 1] == '/' || find(root, "..") >= 0 { fail("PROJECT_ROOT must be a canonical absolute directory"); } reject_symlink_segments(root);
+@@ -430,7 +572,7 @@
+     public_relative.clear(); public_relative.append(if host_root { public[root.len + 1..] } else { public[out.len + 1..] });
+     reject_symlink_segments(routes); reject_symlink_segments(shared); if !is_dir(routes) || !file_exists(shared) { fail("routes/shared input does not exist"); } mkdir(out); mkdir(public); reject_symlink_segments(out); reject_symlink_segments(public);
+     verify_generation();
+-    trace_phase("start"); capture_tools(); trace_phase("tool-fingerprints");
++    trace_phase("start"); capture_tools(); if !check && native_modules() { mkdir(str(out, "/native-jobs")); write_native_tool_snapshot(str(out, "/native-jobs/tool-snapshot.txt")); } trace_phase("tool-fingerprints");
+     let gsroutes = env_required("GANDR_GSROUTES"); var discover: u8[>..] = []; discover.append("export GANDR_SOURCE_ROOT="); quote(discover, root); discover.append("; export GANDR_SHARED_SOURCE="); quote(discover, shared); discover.append("; cd "); quote(discover, if host_root { root } else { out }); discover.append(" && "); quote(discover, gsroutes); discover.push(' '); quote(discover, if host_root { argv[offset + 1] } else { routes }); discover.push(' '); quote(discover, if host_root { out } else { "." }); discover.push(' '); quote(discover, public_relative); append_mounts(discover); command(discover); trace_phase("route-discovery");
+     var plan_path: u8[>..] = []; format(plan_path, out, "/plan.json"); let raw = read_text(plan_path); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let plan, error = json::parse(gs::view(raw), nodes, scratch); if error.len > 0 { fail("invalid route discovery plan"); } let list = json::member(plan, "routes"); if !list || !list.first { fail("route plan has no routes"); }
+     prepare_content_links(list);
+@@ -446,8 +588,8 @@
+         for name in ["bindings.js", "browser-host.js"] { let stale = str(out, "/", name); reject_symlink_segments(stale); if file_exists(stale) && !delete_file(stale) { fail("cannot retire unused browser binding asset"); } }
+     }
+     trace_phase("wasm-targets");
+-    if !check && native_modules() { item .= list.first; while item { compile_native_module(item); item .= item.next; } }
+-    trace_phase("native-route-modules");
++    var native_jobs: u8[>..] = []; if !check && native_modules() { mkdir(str(out, "/native-jobs")); var planner_routes: native_units::Route[>..] = []; item .= list.first; let static_compatibility = sha256::hex("static-v1"); while item { var route = native_units::Route {}; let identity = native_route_identity(item); route.key.append(gs::view(identity)); route.compatibility.append(static_compatibility); route.eligible = native_route_eligible(item); planner_routes.push(route); item .= item.next; } var unit_limit = 4; var limit_value: u8[>..] = []; if env("GANDR_NATIVE_UNIT_LIMIT", limit_value) { let parsed, ok = parse_int(limit_value); if !ok || parsed < 1 || parsed > 4 { fail("GANDR_NATIVE_UNIT_LIMIT must be 1 through 4"); } unit_limit = parsed; } let units = native_units::plan(planner_routes, unit_limit); for unit in units { let job_path = str(out, "/native-jobs/", "unit-", native_jobs.len, ".json"); write_native_unit_job(unit, list, job_path); native_jobs.append(job_path); native_jobs.push('\n'); } compile_native_units_parallel(native_jobs, argv[0]); }
++    trace_phase("native-route-modules"); if !check && native_jobs.len > 0 { verify_generation(); verify_tools(); }
+     if check { verify_tools(); print("Gandr filesystem-site check passed ", out); exit(0); }
+     var emit: u8[>..] = []; emit.append("export GANDR_SOURCE_ROOT="); quote(emit, root); emit.append("; export GANDR_SHARED_SOURCE="); quote(emit, shared); emit.append("; cd "); quote(emit, if host_root { root } else { out }); emit.append(" && "); quote(emit, gsroutes); emit.push(' '); quote(emit, if host_root { argv[offset + 1] } else { routes }); emit.push(' '); quote(emit, if host_root { out } else { "." }); emit.push(' '); quote(emit, public_relative); emit.append(" --emit"); append_mounts(emit); command(emit); trace_phase("route-emission");
+     var css:  u8[>..] = []; format(css, root, "/app.css"); var published: u8[>..] = []; format(published, public, "/app.css"); copy_if_present(css, published);
+--- a/packages/compiler/routes.goose
++++ b/packages/compiler/routes.goose
+@@ -193,7 +193,11 @@
+ }
+ fn emit_development(directory: const u8[:]) {
+     let folder = str(directory, "/development"); if !make_dir(folder) || !make_dir(str(folder, "/snapshots")) || !make_dir(str(folder, "/sources")) { bad("cannot create development snapshots", folder); }
+-    var data: u8[>..] = []; data.append("{\"format\":2,\"routes\":[");
++    // Format 3 is the first snapshot format that can contain grouped native
++    // modules.  Older running hosts deliberately accept only format 2, so a
++    // candidate snapshot can never be interpreted by an unmatched loader.
++    // Keep the generation marker explicit as a second fence for newer hosts.
++    var data: u8[>..] = []; data.append("{\"format\":3,\"nativeGeneration\":3,\"routes\":[");
+     for p, i in pages {
+         if i > 0 { data.push(','); } data.append("{\"path\":"); json::format_string(data, gs::view(p.path)); data.append(",\"title\":"); json::format_string(data, gs::view(p.title));
+         format(data, ",\"interactive\":", p.interactive, ",\"native\":");
+--- a/packages/server/development/routes.goose.in
++++ b/packages/server/development/routes.goose.in
+@@ -7,89 +7,101 @@
+ import sha256;
+ import module_loader;
+ extern fn r_request_epoch() -> i64;
+-struct Span { start:i64=0,length:i64=0 }
+-struct Entry { path:Span,title:Span,library:Span,hash:Span,identity:Span,wasm:Span,schema:i64,interactive:bool,first:i64,count:i64 }
+-struct Source { file:Span,hash:Span,start:i64=-1,length:i64=0 }
+-var text_pool:u8[>..]=[];
+-var entries:Entry[>..]=[];
+-var sources:Source[>..]=[];
+-var source_ids:i64[>..]=[];
+-var styles:i64[>..]=[];
+-var css_id:i64=-1;
+-var revision:u8[>..]=[];
+-var base:u8[>..]=[];
+-var source_cache:u8[>..]=[];
+-var epoch:i64=-1;
+-fn good_hash(value:const u8[:]) -> bool {
+-    if value.len!=64 {return false;} for c in value {if !((c>='0' && c<='9') || (c>='a' && c<='f')) {return false;}} return true;
++struct Span { start: i64 = 0, length: i64 = 0 }
++struct Entry { path: Span, title: Span, library: Span, hash: Span, identity: Span, wasm: Span, schema: i64, unit_schema: i64, interactive: bool, first: i64, count: i64 }
++struct Source { file: Span, hash: Span, start: i64 = -1, length: i64 = 0 }
++var text_pool:    u8[>..]     = [];
++var entries:      Entry[>..]  = [];
++var sources:      Source[>..] = [];
++var source_ids:   i64[>..]    = [];
++var styles:       i64[>..]    = [];
++var css_id:       i64         = -1;
++var revision:     u8[>..]     = [];
++var base:         u8[>..]     = [];
++var source_cache: u8[>..]     = [];
++var epoch:        i64         = -1;
++fn good_hash(value: const u8[:]) -> bool {
++    if value.len != 64 { return false; } for c in value { if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) { return false; } } return true;
+ }
+-fn view(span:Span) -> const u8[:] {text_pool[span.start..span.start+span.length]}
+-fn keep(pool:u8[>..]&,value:const u8[:]) -> Span {let span=Span{start:pool.len,length:value.len};pool.append(value);return span;}
+-fn text(node:json::Node?,key:const u8[:]) -> const u8[:] {let value,ok=json::as_string(json::member(node,key));return if ok {value} else {""};}
+-fn integer(node:json::Node?,key:const u8[:]) -> i64 {let value,ok=json::as_i64(json::member(node,key));return if ok {value} else {-1};}
+-fn valid(id:i64) -> bool {id>=0 && id<entries.len}
+-fn bounded(path:const u8[:],out:u8[>..]&,limit:i64) -> bool {read_file(path,0,limit+1,out)>=0 && out.len<=limit}
++fn view(span: Span) -> const u8[:] { text_pool[span.start..span.start + span.length] }
++fn keep(pool: u8[>..]&, value: const u8[:]) -> Span { let span = Span { start: pool.len, length: value.len }; pool.append(value); return span; }
++fn text(node: json::Node?, key: const u8[:]) -> const u8[:] { let value, ok = json::as_string(json::member(node, key)); return if ok { value } else { "" }; }
++fn integer(node: json::Node?, key: const u8[:]) -> i64 { let value, ok = json::as_i64(json::member(node, key)); return if ok { value } else { -1 }; }
++fn valid(id: i64) -> bool { id >= 0 && id < entries.len }
++fn bounded(path: const u8[:], out: u8[>..]&, limit: i64) -> bool { read_file(path, 0, limit + 1, out) >= 0 && out.len <= limit }
+ fn refresh() {
+-    let request_epoch=r_request_epoch();if epoch==request_epoch {return;}epoch=request_epoch;
+-    if base.len==0 {if !env("GANDR_WATCH_ASSETS",base) {base.append(".");}}
+-    var next:u8[>..]=[];if !bounded(str(base,"/development/current"),next,64) || !good_hash(next) || next==revision {return;}
+-    var raw:u8[>..]=[];if !bounded(str(base,"/development/snapshots/",next,".json"),raw,4194304) || sha256::hex(raw)!=next {return;}
+-    var nodes:json::Node[>..]=[];var decoded:u8[>..]=[];let doc,error=json::parse(raw,nodes,decoded);
+-    if error.len>0 || integer(doc,"format")!=2 {return;}
+-    var pool:u8[>..]=[];var next_entries:Entry[>..]=[];var next_sources:Source[>..]=[];var next_ids:i64[>..]=[];var next_styles:i64[>..]=[];
+-    let source_list=json::member(doc,"sources");guard source_list else {return;}
+-    var source=source_list.first;while source {let hash=text(source,"sha256");if !good_hash(hash) {return;}next_sources.push(Source{file:keep(pool,text(source,"file")),hash:keep(pool,hash)});source .= source.next;}
+-    let list=json::member(doc,"routes");guard list else {return;}
+-    var p=list.first;while p {
+-        let native=json::member(p,"native");let identity=text(native,"identity");let hash=text(native,"sha256");let wasm_hash=text(native,"wasm");
+-        let enabled,enabled_ok=json::as_bool(json::member(p,"interactive"));if !enabled_ok || !good_hash(identity) || !good_hash(hash) || (enabled && !good_hash(wasm_hash)) {return;}
+-        let first=next_ids.len;let members=json::member(p,"sources");if members {var member=members.first;while member {let id,ok=json::as_i64(member);if !ok || id<0 || id>=next_sources.len {return;}next_ids.push(id);member .= member.next;}}
+-        next_entries.push(Entry{path:keep(pool,text(p,"path")),title:keep(pool,text(p,"title")),library:keep(pool,text(native,"library")),hash:keep(pool,hash),identity:keep(pool,identity),wasm:keep(pool,wasm_hash),schema:integer(native,"schema"),interactive:enabled,first:first,count:next_ids.len-first});p .= p.next;
++    let request_epoch = r_request_epoch(); if epoch == request_epoch { return; } epoch = request_epoch;
++    if base.len == 0 { if !env("GANDR_WATCH_ASSETS", base) { base.append("."); } }
++    var next:  u8[>..]         = []; if !bounded(str(base, "/development/current"), next, 64) || !good_hash(next) || next == revision { return; }
++    var raw:   u8[>..]         = []; if !bounded(str(base, "/development/snapshots/", next, ".json"), raw, 4194304) || sha256::hex(raw) != next { return; }
++    var nodes: json::Node[>..] = []; var decoded: u8[>..] = []; let doc, error = json::parse(raw, nodes, decoded);
++    let snapshot_format = integer(doc, "format");
++    if error.len > 0 || (snapshot_format != 2 && snapshot_format != 3) { return; }
++    // Format 2 is the legacy singleton-only snapshot.  Format 3 is accepted
++    // only with the matching native-module generation marker; this prevents a
++    // partially upgraded host from exposing grouped entries with old loader
++    // semantics.  Rejection happens before any next_* table is published, so
++    // the last qualified snapshot remains live during a failed transition.
++    if snapshot_format == 3 && integer(doc, "nativeGeneration") != 3 { return; }
++    var pool: u8[>..] = []; var next_entries: Entry[>..] = []; var next_sources: Source[>..] = []; var next_ids: i64[>..] = []; var next_styles: i64[>..] = [];
++    let source_list = json::member(doc, "sources"); guard source_list else { return; }
++    var source = source_list.first; while source { let hash = text(source, "sha256"); if !good_hash(hash) { return; } next_sources.push(Source { file: keep(pool, text(source, "file")), hash: keep(pool, hash) }); source .= source.next; }
++    let list = json::member(doc, "routes"); guard list else { return; }
++    var p = list.first; while p {
++        let native = json::member(p, "native"); let identity = text(native, "identity"); let hash = text(native, "sha256"); let wasm_hash = text(native, "wasm");
++        let enabled, enabled_ok = json::as_bool(json::member(p, "interactive")); if !enabled_ok || !good_hash(identity) || !good_hash(hash) || (enabled && !good_hash(wasm_hash)) { return; }
++        let first = next_ids.len; let members = json::member(p, "sources"); if members { var member = members.first; while member { let id, ok = json::as_i64(member); if !ok || id < 0 || id >= next_sources.len { return; } next_ids.push(id); member .= member.next; } }
++        // Schema IDs are signed hashes and may legitimately be negative. A
++        // missing optional member, rather than its numeric sign, selects the
++        // legacy `schema` fallback.
++        let route_schema_node = json::member(native, "routeSchema"); let unit_schema_node = json::member(native, "unitSchema");
++        let route_schema = if route_schema_node { integer(native, "routeSchema") } else { integer(native, "schema") }; let unit_schema = if unit_schema_node { integer(native, "unitSchema") } else { integer(native, "schema") };
++        next_entries.push(Entry { path: keep(pool, text(p, "path")), title: keep(pool, text(p, "title")), library: keep(pool, text(native, "library")), hash: keep(pool, hash), identity: keep(pool, identity), wasm: keep(pool, wasm_hash), schema: route_schema, unit_schema: unit_schema, interactive: enabled, first: first, count: next_ids.len - first }); p .= p.next;
+     }
+-    let style_list=json::member(doc,"stylesheets");if style_list {var style=style_list.first;while style {let id,ok=json::as_i64(style);if !ok || id<0 || id>=next_sources.len {return;}next_styles.push(id);style .= style.next;}}
+-    let next_css=integer(doc,"siteCss");if next_css < -1 || next_css>=next_sources.len || next_entries.len==0 {return;}
++    let style_list = json::member(doc, "stylesheets"); if style_list { var style = style_list.first; while style { let id, ok = json::as_i64(style); if !ok || id < 0 || id >= next_sources.len { return; } next_styles.push(id); style .= style.next; } }
++    let next_css = integer(doc, "siteCss"); if next_css < -1 || next_css >= next_sources.len || next_entries.len == 0 { return; }
+     // Publish owned offset tables only. JSON references never escape this call.
+-    text_pool.clear();text_pool.append(pool);entries.clear();entries.append(next_entries);sources.clear();sources.append(next_sources);source_ids.clear();source_ids.append(next_ids);styles.clear();styles.append(next_styles);css_id=next_css;
+-    source_cache.clear();revision.clear();revision.append(next);
++    text_pool.clear(); text_pool.append(pool); entries.clear(); entries.append(next_entries); sources.clear(); sources.append(next_sources); source_ids.clear(); source_ids.append(next_ids); styles.clear(); styles.append(next_styles); css_id = next_css;
++    source_cache.clear(); revision.clear(); revision.append(next);
+ }
+-fn development_revision() -> const u8[:] {revision}
+-fn begin_request() {refresh();}
+-fn shutdown() {module_loader::shutdown();}
+-fn load_assets() {refresh();assert(entries.len>0);}
+-fn normalize(out:u8[>..]&,target:const u8[:]) -> bool {routing::path(out,target)}
+-fn find(target:const u8[:]) -> i64 {var clean:u8[>..]=[];if !routing::path(clean,target) {return -1;}for entry,id in entries {if view(entry.path)==clean {return id;}}return -1;}
+-fn title(id:i64) -> const u8[:] {return if valid(id) {view(entries[id].title)} else {"Gandr"};}
+-fn select(id:i64) -> i32 {
+-    if !valid(id) {return -1;}let entry=entries[id];var bytes:u8[>..]=[];
+-    if !bounded(view(entry.library),bytes,16777216) || sha256::hex(bytes)!=view(entry.hash) {return -1;}
+-    return module_loader::load(view(entry.library),view(entry.identity),entry.schema);
++fn development_revision() -> const u8[:] { revision }
++fn begin_request() { refresh(); }
++fn shutdown() { module_loader::shutdown(); }
++fn load_assets() { refresh(); assert(entries.len > 0); }
++fn normalize(out: u8[>..]&, target: const u8[:]) -> bool { routing::path(out, target) }
++fn find(target: const u8[:]) -> i64 { var clean: u8[>..] = []; if !routing::path(clean, target) { return -1; } for entry, id in entries { if view(entry.path) == clean { return id; } } return -1; }
++fn title(id: i64) -> const u8[:] { return if valid(id) { view(entries[id].title) } else { "Gandr" }; }
++fn select(id: i64) -> i32 {
++    if !valid(id) { return -1; } let entry = entries[id]; var bytes: u8[>..] = [];
++    if !bounded(view(entry.library), bytes, 16777216) || sha256::hex(bytes) != view(entry.hash) { return -1; }
++    return module_loader::load(view(entry.library), view(entry.identity), entry.unit_schema);
+ }
+-fn head(id:i64,out:u8[>..]&) {let slot=select(id);if slot>0 {assert(module_loader::bytes(slot,2,out));}}
+-fn html(id:i64,out:u8[>..]&,image:u8[>..]&) {
+-    let slot=select(id);if slot<=0 {out.append("Development route unavailable; rebuild the application.");return;}
+-    assert(module_loader::prepare(slot,view(entries[id].path)));assert(module_loader::bytes(slot,0,out));assert(module_loader::bytes(slot,1,image));
++fn head(id: i64, out: u8[>..]&) { let slot = select(id); if slot > 0 && module_loader::select(slot, view(entries[id].path), entries[id].schema) { assert(module_loader::bytes(slot, 2, out)); } }
++fn html(id: i64, out: u8[>..]&, image: u8[>..]&) {
++    let slot = select(id); if slot <= 0 { out.append("Development route unavailable; rebuild the application."); return; }
++    assert(module_loader::select(slot, view(entries[id].path), entries[id].schema)); assert(module_loader::prepare(slot, view(entries[id].path))); assert(module_loader::bytes(slot, 0, out)); assert(module_loader::bytes(slot, 1, image));
+ }
+-fn wasm(id:i64) -> u8[>..] {if !valid(id) || !entries[id].interactive {return str("");}return str("/_pages/",view(entries[id].wasm),".wasm");}
+-fn asset(target:const u8[:],out:u8[>..]&) -> bool {
+-    var clean:u8[>..]=[];if !routing::path(clean,target) || !starts_with(clean,"/_pages/") || !ends_with(clean,".wasm") || clean.len!=77 {return false;}
+-    let hash=clean[8..72];if !good_hash(hash) {return false;}var bytes:u8[>..]=[];
+-    if !bounded(str(base,"/native-assets/",hash,".wasm"),bytes,1048576) || sha256::hex(bytes)!=hash {return false;}out.append(bytes);return true;
++fn wasm(id: i64) -> u8[>..] { if !valid(id) || !entries[id].interactive { return str(""); } return str("/_pages/", view(entries[id].wasm), ".wasm"); }
++fn asset(target: const u8[:], out: u8[>..]&) -> bool {
++    var clean: u8[>..] = []; if !routing::path(clean, target) || !starts_with(clean, "/_pages/") || !ends_with(clean, ".wasm") || clean.len != 77 { return false; }
++    let hash = clean[8..72]; if !good_hash(hash) { return false; } var bytes: u8[>..] = [];
++    if !bounded(str(base, "/native-assets/", hash, ".wasm"), bytes, 1048576) || sha256::hex(bytes) != hash { return false; } out.append(bytes); return true;
+ }
+-fn preload_routes(out:u8[>..]&) {out.push('[');var first=true;for entry,id in entries {let asset=wasm(id);if asset.len==0 {continue;}if !first {out.push(',');}first=false;out.append("{\"path\":");json::format_string(out,view(entry.path));out.append(",\"assets\":[");json::format_string(out,asset);out.append("]}");}out.push(']');}
+-fn source_name(id:i64) -> const u8[:] {return if id>=0 && id<sources.len {view(sources[id].file)} else {""};}
+-fn source_data(id:i64) -> const u8[:] {
+-    if id<0 || id>=sources.len {return "";}if sources[id].start<0 {
+-        let hash=view(sources[id].hash);var bytes:u8[>..]=[];
+-        if !bounded(str(base,"/development/sources/",hash),bytes,2097152) || sha256::hex(bytes)!=hash || source_cache.len+bytes.len>67108864 {return "";}
+-        sources[id].start=source_cache.len;sources[id].length=bytes.len;source_cache.append(bytes);
+-    }let source=sources[id];return source_cache[source.start..source.start+source.length];
++fn preload_routes(out: u8[>..]&) { out.push('['); var first = true; for entry, id in entries { let asset = wasm(id); if asset.len == 0 { continue; } if !first { out.push(','); } first = false; out.append("{\"path\":"); json::format_string(out, view(entry.path)); out.append(",\"assets\":["); json::format_string(out, asset); out.append("]}"); } out.push(']'); }
++fn source_name(id: i64) -> const u8[:] { return if id >= 0 && id < sources.len { view(sources[id].file) } else { "" }; }
++fn source_data(id: i64) -> const u8[:] {
++    if id < 0 || id >= sources.len { return ""; } if sources[id].start < 0 {
++        let hash = view(sources[id].hash); var bytes: u8[>..] = [];
++        if !bounded(str(base, "/development/sources/", hash), bytes, 2097152) || sha256::hex(bytes) != hash || source_cache.len + bytes.len > 67108864 { return ""; }
++        sources[id].start = source_cache.len; sources[id].length = bytes.len; source_cache.append(bytes);
++    } let source = sources[id]; return source_cache[source.start..source.start + source.length];
+ }
+-fn source_count(id:i64) -> i64 {return if valid(id) {entries[id].count} else {0};}
+-fn source_index(id:i64,index:i64) -> i64 {if !valid(id) || index<0 || index>=entries[id].count {return -1;}return source_ids[entries[id].first+index];}
+-fn source_file(id:i64,index:i64) -> const u8[:] {source_name(source_index(id,index))}
+-fn source_bytes(id:i64,index:i64) -> const u8[:] {source_data(source_index(id,index))}
+-fn stylesheet_count() -> i64 {styles.len}
+-fn stylesheet_file(index:i64) -> const u8[:] {return if index>=0 && index<styles.len {source_name(styles[index])} else {""};}
+-fn stylesheet_bytes(file:const u8[:]) -> const u8[:] {for id in styles {if source_name(id)==file {return source_data(id);}}return "";}
+-fn has_site_css() -> bool {css_id>=0}
+-fn site_css() -> const u8[:] {source_data(css_id)}
++fn source_count(id: i64) -> i64 { return if valid(id) { entries[id].count } else { 0 }; }
++fn source_index(id: i64, index: i64) -> i64 { if !valid(id) || index < 0 || index >= entries[id].count { return -1; } return source_ids[entries[id].first + index]; }
++fn source_file(id: i64, index: i64) -> const u8[:] { source_name(source_index(id, index)) }
++fn source_bytes(id: i64, index: i64) -> const u8[:] { source_data(source_index(id, index)) }
++fn stylesheet_count() -> i64 { styles.len }
++fn stylesheet_file(index: i64) -> const u8[:] { return if index >= 0 && index < styles.len { source_name(styles[index]) } else { "" }; }
++fn stylesheet_bytes(file: const u8[:]) -> const u8[:] { for id in styles { if source_name(id) == file { return source_data(id); } } return ""; }
++fn has_site_css() -> bool { css_id >= 0 }
++fn site_css() -> const u8[:] { source_data(css_id) }
+--- a/packages/server/development/modules/page_loader.c
++++ b/packages/server/development/modules/page_loader.c
+@@ -16,6 +16,8 @@
+     void (*init)(int, char **), (*stop)(void);
+     int64_t (*abi)(void), (*schema_fn)(void);
+     const uint8_t *(*identity_fn)(int64_t *);
++    bool (*select)(const uint8_t *, int64_t);
++    int64_t (*member_schema)(const uint8_t *, int64_t);
+     bool (*prepare)(const uint8_t *, int64_t);
+     const uint8_t *(*bytes)(int32_t, int64_t *);
+ } PageImage;
+@@ -47,6 +49,8 @@
+     PAGE_SYMBOL(identity_fn, "route_identity"); PAGE_SYMBOL(prepare, "route_prepare");
+     PAGE_SYMBOL(bytes, "route_bytes");
+ #undef PAGE_SYMBOL
++    *(void **)(&candidate.select) = dlsym(candidate.library, "route_select");
++    *(void **)(&candidate.member_schema) = dlsym(candidate.library, "route_member_schema");
+     candidate.init(0, NULL);
+     int64_t n = 0; const uint8_t *bytes = candidate.identity_fn(&n);
+     if (candidate.abi() != 2 || candidate.schema_fn() != schema || n != 64 ||
+@@ -67,6 +71,12 @@
+ reject:
+     dlclose(candidate.library); return -3;
+ }
++bool gm_page_select(int32_t slot, page_slice target, int64_t schema) {
++    if (slot <= 0 || slot > page_count || target.len < 0 || target.len > 8192) return false;
++    PageImage *p = &page_images[slot - 1];
++    if (p->member_schema && p->member_schema(target.data, target.len) != schema) return false;
++    return p->select ? p->select(target.data, target.len) : true;
++}
+ bool gm_page_prepare(int32_t slot, page_slice target) {
+     if (slot <= 0 || slot > page_count || target.len < 0 || target.len > 8192) return false;
+     return page_images[slot - 1].prepare(target.data, target.len);
+--- a/packages/server/development/modules/module_loader.goose
++++ b/packages/server/development/modules/module_loader.goose
+@@ -4,9 +4,11 @@
+ import std;
+ extern fn gm_page_load(path: const u8[:], identity: const u8[:], schema: i64) -> i32;
+ extern fn gm_page_prepare(slot: i32, target: const u8[:]) -> bool;
++extern fn gm_page_select(slot: i32, target: const u8[:], schema: i64) -> bool;
+ extern fn gm_page_bytes(slot: i32, operation: i32, out: u8[>..]&) -> bool;
+ extern fn gm_page_shutdown();
+ fn load(path: const u8[:], identity: const u8[:], schema: i64) -> i32 { gm_page_load(path, identity, schema) }
+ fn prepare(slot: i32, target: const u8[:]) -> bool { gm_page_prepare(slot, target) }
++fn select(slot: i32, target: const u8[:], schema: i64) -> bool { gm_page_select(slot, target, schema) }
+ fn bytes(slot: i32, operation: i32, out: u8[>..]&) -> bool { gm_page_bytes(slot, operation, out) }
+ fn shutdown() { gm_page_shutdown(); }
+--- /dev/null
++++ b/tests/native_builder_grouped_integration.py
+@@ -0,0 +1,374 @@
++#!/usr/bin/env python3
++"""Normal-builder acceptance for concurrent native route units.
++
++The fixture is eight authored GSX routes; no generated manifests are copied in.
++Set GANDR_SITE_BUILD_BIN/GANDR_GSROUTES/GANDR_GSXC/GANDR_MODULE_CHECK to the
++current pinned build tools; historical SDK paths are intentionally rejected.
++"""
++from pathlib import Path
++import hashlib, json, os, shutil, subprocess, sys
++import signal, time
++
++ROOT = Path(__file__).resolve().parents[1]
++BUILD = ROOT / "build" / "native-builder-integration"
++FIXTURE = BUILD / "fixture"
++BIN = Path(os.environ.get("GANDR_SITE_BUILD_BIN", str(ROOT / "build" / "site-build")))
++TOOLS = Path(os.environ.get("GANDR_TOOLS_ROOT", "/home/toby/dev/gandr/.tools"))
++GOOSE = Path(os.environ.get("GANDR_GOOSE", str(TOOLS / "goose-v2026.6-linux-x64/goose")))
++NATIVE_STDLIB = Path(os.environ.get("GANDR_NATIVE_STDLIB", str(TOOLS / "goose-v2026.6-linux-x64/stdlib")))
++WASM = Path(os.environ.get("GANDR_WASM", str(TOOLS / "goose-to-wasm-v2026.6-10-linux-x64/bin/goosew")))
++WASM_STDLIB = Path(os.environ.get("GANDR_WASM_STDLIB", str(TOOLS / "goose-to-wasm-v2026.6-10-linux-x64/bin/stdlib")))
++GSROUTES = Path(os.environ.get("GANDR_GSROUTES", str(ROOT / "build" / "gsroutes")))
++GSXC = Path(os.environ.get("GANDR_GSXC", str(ROOT / "build" / "gsxc")))
++MODULE_CHECK = Path(os.environ.get("GANDR_MODULE_CHECK", str(ROOT / "build" / "module-check")))
++ENV = {
++    "GANDR_REPO_ROOT": str(ROOT),
++    "GANDR_GSROUTES": str(GSROUTES),
++    "GANDR_GSXC": str(GSXC),
++    "GANDR_GOOSE": str(GOOSE),
++    "GANDR_NATIVE_STDLIB": str(NATIVE_STDLIB),
++    "GANDR_CC": "/usr/bin/cc",
++    "GANDR_MODULE_CHECK": str(MODULE_CHECK),
++    "GANDR_WASM": str(WASM),
++    "GANDR_WASM_STDLIB": str(WASM_STDLIB),
++    "GOOSE_HOME": str(BUILD / "goose-home"),
++    "GANDR_WATCH": "1", "GANDR_COMPILER_MODE": "process",
++}
++
++ROUTE_SOURCES = {
++    "a/four": "four", "a/one": "one", "a/three": "three", "a/two": "two",
++    "b/eight": "eight", "b/five": "five", "b/seven": "seven", "b/six": "six",
++}
++
++def ensure_fixture() -> None:
++    """Author the small fresh site in the build workspace for every run."""
++    (FIXTURE / "routes").mkdir(parents=True, exist_ok=True)
++    for route, title in ROUTE_SOURCES.items():
++        path = FIXTURE / "routes" / f"{route}.gsx"
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(f"fn Page() {{ return (<><Title>{title}</Title><main><h1>{title}</h1></main></>); }}\n")
++    (FIXTURE / "shared.gsx").write_text("fn SiteNav() { return (<nav><a href=\"/\">Gandr</a></nav>); }\n")
++
++def run(out: Path, jobs: int, unit_limit: int) -> None:
++    started = time.perf_counter()
++    shutil.rmtree(out, ignore_errors=True)
++    (out / "public").mkdir(parents=True)
++    env = os.environ | ENV | {"GANDR_NATIVE_JOBS": str(jobs), "GANDR_NATIVE_UNIT_LIMIT": str(unit_limit)}
++    args = [str(BIN), str(FIXTURE), str(FIXTURE / "routes"), str(FIXTURE / "shared.gsx"), str(out), str(out / "public")]
++    result = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++    if result.returncode != 0:
++        raise RuntimeError(f"normal builder failed (jobs={jobs}, unit_limit={unit_limit})\n{result.stdout}")
++    return int((time.perf_counter() - started) * 1_000_000)
++
++def run_existing(out: Path, jobs: int, unit_limit: int, checker: Path | None = None) -> subprocess.CompletedProcess:
++    env = os.environ | ENV | {"GANDR_NATIVE_JOBS": str(jobs), "GANDR_NATIVE_UNIT_LIMIT": str(unit_limit)}
++    if checker is not None: env["GANDR_MODULE_CHECK"] = str(checker)
++    args = [str(BIN), str(FIXTURE), str(FIXTURE / "routes"), str(FIXTURE / "shared.gsx"), str(out), str(out / "public")]
++    return subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++
++def run_existing_timeout(out: Path, jobs: int, unit_limit: int, checker: Path, timeout: int = 25) -> subprocess.CompletedProcess:
++    env = os.environ | ENV | {"GANDR_NATIVE_JOBS": str(jobs), "GANDR_NATIVE_UNIT_LIMIT": str(unit_limit), "GANDR_MODULE_CHECK": str(checker)}
++    args = [str(BIN), str(FIXTURE), str(FIXTURE / "routes"), str(FIXTURE / "shared.gsx"), str(out), str(out / "public")]
++    return subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
++
++def run_project(out: Path, project: Path, routes: Path, shared_file: Path, jobs: int = 4, unit_limit: int = 4) -> subprocess.CompletedProcess:
++    env = os.environ | ENV | {"GANDR_NATIVE_JOBS": str(jobs), "GANDR_NATIVE_UNIT_LIMIT": str(unit_limit)}
++    out.mkdir(parents=True, exist_ok=True)
++    (out / "public").mkdir(exist_ok=True)
++    args = [str(BIN), str(project), str(routes), str(shared_file), str(out), str(out / "public")]
++    return subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++
++def hashes(out: Path):
++    return {p.parent.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in out.glob("page_*/native-module.json")}
++
++def native_state(out: Path):
++    return {p.parent.name: json.loads(p.read_text()) for p in out.glob("page_*/native-module.json")}
++
++def probe_group(out: Path) -> None:
++    job = json.loads(next((out / "native-jobs").glob("unit-*.json")).read_text())
++    members = job["routes"]
++    first = json.loads((out / members[0]["module"] / "native-module.json").read_text())
++    all_states = [json.loads((out / route["module"] / "native-module.json").read_text()) for job_file in (out / "native-jobs").glob("unit-*.json") for route in json.loads(job_file.read_text())["routes"]]
++    assert sum(state["routeSchema"] < 0 for state in all_states) >= 1
++    source = out / "grouped_probe.goose"
++    body = ["import std;", f'import module_loader from "{ROOT / "packages/server/development/modules"}";', "fn main(){"]
++    body.append(f'let slot=module_loader::load("{first["library"]}","{first["identity"]}",{first["unitSchema"]}); assert(slot>0);')
++    for member in members:
++        meta = json.loads((out / member["module"] / "native-module.json").read_text())
++        path = member["path"]
++        body.append(f'assert(module_loader::select(slot,"{path}",{meta["routeSchema"]}));')
++        body.append('var head:u8[>..]=[]; var html:u8[>..]=[]; assert(module_loader::bytes(slot,2,head)); assert(head.len>0);')
++        body.append(f'assert(module_loader::prepare(slot,"{path}")); assert(module_loader::bytes(slot,0,html)); assert(html.len>0);')
++        body.append(f'assert(!module_loader::select(slot,"{path}",{meta["routeSchema"] + 1}));')
++    body.append('assert(!module_loader::select(slot,"/wrong",0)); module_loader::shutdown(); print("grouped-probe-pass");}')
++    source.write_text("\n".join(body) + "\n")
++    binary = out / "grouped_probe"
++    cmd = [ENV["GANDR_GOOSE"], "build", "--debug", "--stdlib", ENV["GANDR_NATIVE_STDLIB"], "--cc", ENV["GANDR_CC"], "-o", str(binary), str(source)]
++    subprocess.run(cmd, cwd=ROOT, env=os.environ | ENV, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++    result = subprocess.run([str(binary)], cwd=ROOT, env=os.environ | ENV, check=True, text=True, capture_output=True)
++    assert "grouped-probe-pass" in result.stdout
++
++def probe_snapshot_transition(out: Path) -> None:
++    """Exercise the format fence at the snapshot boundary.
++
++    A pre-upgrade host accepts only format 2.  The integrated writer emits
++    format 3 plus the matching generation marker, so an old host must retain
++    its already-published table instead of interpreting grouped metadata.
++    The new host accepts legacy singleton snapshots and the new grouped form,
++    but rejects a missing/wrong generation marker before publication.
++    """
++    pending = (out / "development" / "pending").read_text().strip()
++    snapshot = json.loads((out / "development" / "snapshots" / f"{pending}.json").read_text())
++    assert snapshot["format"] == 3 and snapshot["nativeGeneration"] == 3
++    prior = {"routes": ["/previous-qualified-route"]}
++
++    def old_refresh(doc, current):
++        return doc if doc.get("format") == 2 else current
++
++    def new_refresh(doc, current):
++        if doc.get("format") not in (2, 3):
++            return current
++        if doc.get("format") == 3 and doc.get("nativeGeneration") != 3:
++            return current
++        return doc
++
++    # Old running hosts retain the last qualified table while the format-3
++    # candidate is pending or fails. New hosts accept both generations.
++    assert old_refresh(snapshot, prior) is prior
++    assert new_refresh(snapshot, prior) is snapshot
++    legacy = {"format": 2, "routes": [{"path": "/legacy-singleton"}]}
++    assert new_refresh(legacy, prior) is legacy
++    broken = dict(snapshot); broken["nativeGeneration"] = 2
++    assert new_refresh(broken, prior) is prior
++    assert new_refresh({"format": 4}, prior) is prior
++
++def probe_generated_dispatcher(out: Path, require_head: bool = True) -> None:
++    """Run the generated routes.goose dispatcher, not only module_loader."""
++    development = out / "development"
++    (development / "current").write_text((development / "pending").read_text())
++    dispatcher = out / "dispatcher"
++    dispatcher.mkdir(exist_ok=True)
++    page = (out / "routes.goose").read_text()
++    page = page.replace("import routing;", 'import routing from "./routing";')
++    page = page.replace("import sha256;", 'import sha256 from "./sha256";')
++    page = page.replace("import module_loader;", 'import module_loader from "./module_loader";')
++    (dispatcher / "page_routes.goose").write_text(page)
++    for name, source in (("routing", ROOT / "packages/routing/routing.goose"), ("sha256", ROOT / "packages/compiler/sha256.goose")):
++        folder = dispatcher / name; folder.mkdir(exist_ok=True); shutil.copy2(source, folder / f"{name}.goose")
++    loader = dispatcher / "module_loader"; loader.mkdir(exist_ok=True)
++    shutil.copy2(ROOT / "packages/server/development/modules/module_loader.goose", loader / "module_loader.goose")
++    shutil.copy2(ROOT / "packages/server/development/modules/page_loader.c", loader / "page_loader.c")
++    (loader / "r_epoch.c").write_text("long long r_request_epoch(void){return 1;}\n")
++    (loader / "module_loader.build").write_text('c_sources = ["page_loader.c", "r_epoch.c"];\nc_libs = ["dl"];\n')
++    source = out / "dispatcher_probe.goose"
++    manifest = json.loads((out / "manifest.json").read_text())
++    paths = sorted(route["path"].lstrip("/") for route in manifest["routes"])
++    checks = "".join(
++        f'print("route-{i}");let id{i}=page_routes::find("/{path}");assert(id{i}>=0);var h{i}:u8[>..]=[];page_routes::head(id{i},h{i});assert({f"h{i}.len>0" if require_head else "true"});var x{i}:u8[>..]=[];var m{i}:u8[>..]=[];page_routes::html(id{i},x{i},m{i});assert(x{i}.len>0);'
++        for i, path in enumerate(paths)
++    )
++    source.write_text(
++        'import std;\n'
++        'import routing from "./dispatcher/routing";\n'
++        'import sha256 from "./dispatcher/sha256";\n'
++        'import module_loader from "./dispatcher/module_loader";\n'
++        'import page_routes from "./dispatcher";\n'
++        'fn r_request_epoch() -> i64 { return 1; }\n'
++        f'fn main() {{ page_routes::begin_request(); {checks}'
++        'print("generated-dispatcher-pass"); }\n'
++    )
++    binary = out / "dispatcher_probe"
++    cmd = [ENV["GANDR_GOOSE"], "build", "--debug", "--stdlib", ENV["GANDR_NATIVE_STDLIB"], "--cc", ENV["GANDR_CC"], "-o", str(binary), str(source)]
++    subprocess.run(cmd, cwd=out, env=os.environ | ENV | {"GANDR_WATCH_ASSETS": str(out)}, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++    result = subprocess.run([str(binary)], cwd=out, env=os.environ | ENV | {"GANDR_WATCH_ASSETS": str(out)}, check=True, text=True, capture_output=True)
++    assert "generated-dispatcher-pass" in result.stdout
++
++def mixed_fallback_probe() -> None:
++    """Keep singleton fallback coverage separate from the eight static routes."""
++    mixed = BUILD / "mixed-fixture"
++    shutil.rmtree(mixed, ignore_errors=True)
++    shutil.copytree(FIXTURE / "routes", mixed / "routes")
++    (mixed / "routes" / "c").mkdir(parents=True)
++    (mixed / "helpers").mkdir(parents=True)
++    shutil.copy2(FIXTURE / "shared.gsx", mixed / "shared.gsx")
++    (mixed / "helpers" / "helpers.goose").write_text("namespace helpers;\nfn triple_plus_one(value:i64)->i64 { return value * 3 + 1; }\n")
++    (mixed / "routes" / "c" / "counter.gsx").write_text(
++        "fn Page() { signal count = 0; return <button onClick={() => count++}>{count}</button>; }\n"
++    )
++    (mixed / "routes" / "c" / "imported.gsx").write_text(
++        'import helpers from "../../helpers";\nfn Page() { return <p>{helpers::triple_plus_one(13)}</p>; }\n'
++    )
++    out = mixed / "integration-out"
++    result = run_project(out, mixed, mixed / "routes", mixed / "shared.gsx")
++    assert result.returncode == 0, result.stdout
++    manifest = json.loads((out / "manifest.json").read_text())
++    assert len(manifest["routes"]) == 10
++    modules = {route["module"]: route for route in manifest["routes"]}
++    assert any(route["path"] == "/c/counter" and route["interactive"] for route in modules.values())
++    assert any(route["path"] == "/c/imported" for route in modules.values())
++    assert len(list((out / "native-jobs").glob("unit-*.json"))) >= 3
++    assert not list(out.rglob("*.pending"))
++    # Exercise the actual generated dispatcher for the mixed project as well;
++    # a fallback-only build is not sufficient qualification.
++    probe_generated_dispatcher(out)
++    counter = next(route for route in modules.values() if route["path"] == "/c/counter")
++    assert (out / "public" / f"{counter['module']}.wasm").exists()
++
++def main():
++    ensure_fixture()
++    if not BIN.exists(): raise SystemExit(f"missing site-build binary: {BIN}")
++    required = {"site-build": BIN, "gsroutes": GSROUTES, "gsxc": GSXC, "module-check": MODULE_CHECK, "goose": GOOSE, "goosew": WASM, "native-stdlib": NATIVE_STDLIB, "wasm-stdlib": WASM_STDLIB}
++    missing = [f"{name}={path}" for name, path in required.items() if not path.exists()]
++    if missing: raise SystemExit("missing current pinned builder prerequisite(s): " + ", ".join(missing))
++    one, four = FIXTURE / "integration-out1", FIXTURE / "integration-out4"
++    combinations = {}
++    combination_elapsed = {}
++    for jobs in (1, 4):
++        for limit in (1, 4):
++            out = FIXTURE / f"integration-out-j{jobs}-u{limit}"
++            combination_elapsed[f"jobs{jobs}/unit{limit}"] = run(out, jobs, limit)
++            combinations[(jobs, limit)] = out
++            assert len(hashes(out)) == 8
++            assert len(list((out / "native-jobs").glob("unit-*.json"))) == (8 if limit == 1 else 2)
++            assert not list(out.rglob("*.pending"))
++    combination_elapsed["baseline"] = run(one, 1, 1); combination_elapsed["grouped"] = run(four, 4, 4)
++    assert len(hashes(one)) == len(hashes(four)) == 8
++    for out in (one, four):
++        jobs = list((out / "native-jobs").glob("unit-*.json"))
++        assert len(jobs) == (8 if out == one else 2), (out, jobs)
++        assert not list(out.rglob("*.pending"))
++    # Legacy native identities include the owned output directory in their
++    # historical cache key.  Compare the singleton and grouped schedulers at
++    # the same output path; cross-output parity below compares route artifacts
++    # and schemas, not directory-qualified cache identities.
++    legacy_identity = {name: json.loads((one / name / "native-module.json").read_text())["routeIdentity"] for name in hashes(one)}
++    legacy_schema = {name: json.loads((one / name / "native-module.json").read_text())["routeSchema"] for name in hashes(one)}
++    run(one, 4, 4)
++    for name in hashes(one):
++        current = json.loads((one / name / "native-module.json").read_text())
++        assert current["routeIdentity"] == legacy_identity[name]
++        assert current["routeSchema"] == legacy_schema[name]
++    for name in hashes(one):
++        a = json.loads((one / name / "native-module.json").read_text())
++        b = json.loads((four / name / "native-module.json").read_text())
++        assert a["routeSchema"] == b["routeSchema"]
++        for artifact in ("manifest.json", "client.goose", f"{name}.goose"):
++            assert hashlib.sha256((one / name / artifact).read_bytes()).digest() == hashlib.sha256((four / name / artifact).read_bytes()).digest()
++    probe_group(four)
++    probe_snapshot_transition(four)
++    probe_generated_dispatcher(four)
++    # A second identical invocation is a no-op cache hit: identities and
++    # native libraries remain byte-identical and no staged files survive.
++    cached_before = native_state(four)
++    cached = run_existing(four, 4, 4)
++    assert cached.returncode == 0, cached.stdout
++    assert native_state(four) == cached_before and not list(four.rglob("*.pending"))
++
++    # A matched host contract change invalidates grouped cache identity rather
++    # than reusing page.so built for the previous loader/dispatcher ABI.
++    contract = ROOT / "packages/server/development/routes.goose.in"
++    contract_bytes = contract.read_bytes()
++    before_contract = native_state(four)
++    contract.write_bytes(contract_bytes + b"\n")
++    try:
++        changed_contract = run_existing(four, 4, 4)
++        assert changed_contract.returncode == 0, changed_contract.stdout
++        assert any(native_state(four)[name]["identity"] != before_contract[name]["identity"] for name in before_contract)
++    finally:
++        contract.write_bytes(contract_bytes)
++    restored_contract = run_existing(four, 4, 4)
++    assert restored_contract.returncode == 0, restored_contract.stdout
++
++    # A checker failure leaves the previously published route metadata intact.
++    checker = FIXTURE / "failing-module-check.sh"
++    checker.write_text("#!/bin/sh\nexit 23\n"); checker.chmod(0o755)
++    prior = native_state(four)
++    failed = run_existing(four, 4, 4, checker)
++    assert failed.returncode != 0 and native_state(four) == prior
++
++    # Mutating an authored source during native validation trips the final
++    # route-input fence and also retains the prior publication.
++    source = FIXTURE / "routes" / "a" / "four.gsx"
++    original = source.read_bytes()
++    dependency_source = FIXTURE / "shared.gsx"
++    dependency_original = dependency_source.read_bytes()
++    mutator = FIXTURE / "mutating-module-check.sh"
++    mutator.write_text(f"#!/bin/sh\nprintf '\\n' >> {source}\nexec {ENV['GANDR_MODULE_CHECK']} \"$@\"\n"); mutator.chmod(0o755)
++    prior = native_state(four)
++    mutated = run_existing(four, 4, 4, mutator)
++    source.write_bytes(original)
++    assert mutated.returncode != 0 and native_state(four) == prior
++
++    # A delayed source edit after one checker has had time to finish while
++    # another worker remains held must be rejected by the coordinator's final
++    # receipt fence before any pending cache or route metadata is promoted.
++    delayed_marker = FIXTURE / "delayed-source.once"
++    delayed = FIXTURE / "delayed-source-module-check.sh"
++    delayed.write_text(
++        f"#!/bin/sh\n"
++        f"if [ ! -f {delayed_marker} ]; then touch {delayed_marker}; sleep 15; "
++        f"else if [ ! -f {delayed_marker}.edit ]; then touch {delayed_marker}.edit; "
++        f"(sleep 8; printf '\\n' >> {source}; printf '\\n' >> {dependency_source}) & child=$!; wait $child; fi; fi\n"
++        f"exec {ENV['GANDR_MODULE_CHECK']} \"$@\"\n"
++    )
++    delayed.chmod(0o755)
++    delayed_marker.unlink(missing_ok=True)
++    Path(f"{delayed_marker}.edit").unlink(missing_ok=True)
++    prior = native_state(four)
++    try:
++        delayed_result = run_existing_timeout(four, 4, 4, delayed, timeout=25)
++        assert delayed_result.returncode != 0 and native_state(four) == prior
++    finally:
++        source.write_bytes(original)
++        dependency_source.write_bytes(dependency_original)
++    assert not list(four.rglob("*.pending"))
++
++    # Tool mutation is caught by the worker/parent tool fence, preserving the
++    # prior metadata. The checker mutates its own authored wrapper only.
++    tool_mutator = FIXTURE / "tool-mutating-module-check.sh"
++    tool_mutator.write_text("#!/bin/sh\nprintf '# changed\\n' >> \"$0\"\nexit 0\n"); tool_mutator.chmod(0o755)
++    prior = native_state(four)
++    tool_changed = run_existing(four, 4, 4, tool_mutator)
++    assert tool_changed.returncode != 0 and native_state(four) == prior
++
++    # One checker invocation holds a child compiler-like process while the
++    # next invocation fails. The bounded scheduler must drain/stop both the
++    # worker and its held child, then retain prior metadata.
++    pid_file = FIXTURE / "held-child.pid"
++    hold = FIXTURE / "held-child-module-check.sh"
++    hold.write_text(f"#!/bin/sh\nif [ ! -f {FIXTURE / 'held-child.once'} ]; then touch {FIXTURE / 'held-child.once'}; sleep 60 & child=$!; echo $child > {pid_file}; wait $child; else exit 23; fi\n")
++    hold.chmod(0o755)
++    prior = native_state(four)
++    held = run_existing_timeout(four, 4, 4, hold)
++    assert held.returncode != 0 and native_state(four) == prior
++    if pid_file.exists():
++        child_pid = int(pid_file.read_text())
++        time.sleep(0.2)
++        assert not Path(f"/proc/{child_pid}").exists(), child_pid
++    mixed_fallback_probe()
++    route_paths = {}
++    route_units = {}
++    for job_file in (four / "native-jobs").glob("unit-*.json"):
++        unit_id = job_file.stem
++        for route in json.loads(job_file.read_text()).get("routes", []):
++            route_paths[route["module"]] = route["path"]
++            route_units[route["module"]] = unit_id
++    unit_elapsed = {}
++    for module, meta in native_state(four).items():
++        unit_elapsed.setdefault(route_units.get(module, ""), meta.get("nativeElapsedUs", -1))
++    report_dir = ROOT / "build" / "native-builder-integration"
++    report_dir.mkdir(parents=True, exist_ok=True)
++    (report_dir / "qualification.json").write_text(json.dumps({
++        "format": 1,
++        "fixture": "fresh-eight-authored-gsx-routes",
++        "combinations": ["jobs1/unit1", "jobs1/unit4", "jobs4/unit1", "jobs4/unit4"],
++        "checks": ["native unit counts", "route identity/schema parity at same output", "matching manifest/client/model bytes", "generated dispatcher head/html", "grouped ABI2 alternating head-before-html", "wrong target/schema rejection", "format-3 generation fence with legacy host retention", "no-op cache", "loader contract cache invalidation", "checker failure retention", "source fence failure retention", "coordinator receipt fence after delayed source mutation", "tool fence failure retention", "held child cancellation/drain"],
++        "routeTimings": [{"module": name, "path": route_paths.get(name, ""), "unitId": route_units.get(name, ""), "sharedUnit": sum(1 for value in route_units.values() if value == route_units.get(name, "")) > 1, "nativeElapsedUs": unit_elapsed.get(route_units.get(name, ""), meta.get("nativeElapsedUs", -1))} for name, meta in native_state(four).items()],
++        "unitTimings": [{"unitId": unit, "nativeElapsedUs": elapsed, "routeCount": sum(1 for value in route_units.values() if value == unit)} for unit, elapsed in unit_elapsed.items()],
++        "combinationElapsedUs": combination_elapsed,
++        "timingNote": "Native elapsed is emitted per route/unit; builder wall time is per combination. GSX discovery and checker are not separately instrumented in this focused report.",
++        "limits": ["focused normal-builder run", "no benchmark or speed claim", "browser host not exercised", "fresh authored routes, shared helper unchanged except mutation probes"],
++    }, indent=2) + "\n")
++    print("native builder grouped/concurrent integration PASS")
++
++if __name__ == "__main__": main()

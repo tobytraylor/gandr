@@ -37,7 +37,11 @@ it cannot send a second status line or pretend a partial body completed.
 The focused fixture uses a real timer to send a shell before its delayed result.
 `python3 tests/stream_transport.py` checks early wire bytes with pending work,
 later chunk/final framing, disconnect cleanup, bounded slow-reader output and
-ordinary response coexistence. `--sanitize` runs the same fixture with native
+ordinary response coexistence. Its mixed-load section additionally keeps one
+slow reader parked while a second `/bulk` producer is drained, completes eight
+short `/plain` requests, and verifies bounded output, cleanup and subsequent
+admission. This is functional progress evidence, not a round-robin, latency or
+slot-reuse claim. `--sanitize` runs the same fixture with native
 ASan/UBSan instrumentation. These checks are transport evidence, not a precision
 benchmark or proof of general compiler-generated SSR.
 

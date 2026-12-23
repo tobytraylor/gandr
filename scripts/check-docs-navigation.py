@@ -15,6 +15,6 @@ subprocess.run([str(root/'scripts/goose'),'build','--debug',*extra,'-o',str(bina
 env=dict(os.environ)
 if args.sanitize:env.update(ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
 result=subprocess.run([str(binary)],cwd=root,env=env,check=True,capture_output=True,text=True);assert not result.stderr,result.stderr
-checks=[line[5:] for line in result.stdout.splitlines() if line.startswith('PASS ')];assert len(checks)==7
+checks=[line[5:] for line in result.stdout.splitlines() if line.startswith('PASS ')];assert len(checks)==8
 print(result.stdout,end='')
 (root/'build'/('docs-navigation-sanitizer-checks.json' if args.sanitize else 'docs-navigation-native-checks.json')).write_text(json.dumps({'checks':checks,'sanitized':args.sanitize,'leakSanitizer':'disabled' if args.sanitize else None},indent=2)+'\n')

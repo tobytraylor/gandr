@@ -9,18 +9,29 @@ import os from 'node:os';
 import { chromium, firefox } from 'playwright';
 import { createGooseImports } from '../packages/browser/vendor/runtime.js';
 import { createMemoryAccess } from '../packages/browser/vendor/memory.js';
+import { appendFrameCapture, framePayload, installFrameHost } from './frame_capture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const serverBinary = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'build/reactor');
+const nativeOnly = process.argv.includes('--native-only');
+const serverArgument = process.argv.slice(2).find(arg => !arg.startsWith('--'));
+const serverBinary = serverArgument ? path.resolve(serverArgument) : path.join(root, 'build/reactor');
 const sanitizedServer = serverBinary.endsWith('-asan');
 const out = path.join(root, 'build/keyed_users');
 const manifest = JSON.parse(readFileSync(path.join(out, 'manifest.json')));
 const fixture = path.join(out, 'fixture');
 const manifestFile = path.join(out, 'manifest.json');
-const wasm = readFileSync(path.join(root, 'build/public/solid-keyed.wasm'));
+const publicWasm = readFileSync(path.join(root, 'build/public/solid-keyed.wasm'));
+const testClientPath = path.join(out, 'test-client.goose');
+copyFileSync(path.join(out, 'client.goose'), testClientPath);
+appendFrameCapture(testClientPath);
+const testWasmPath = path.join(out, 'keyed-test.wasm');
+execFileSync(path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'), [testClientPath, '--stdlib', path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'), '-O2', '--wasm-max-pages', '256', '-o', testWasmPath], { cwd: root, stdio: 'pipe' });
+const wasm = nativeOnly ? readFileSync(testWasmPath) : publicWasm;
 const bridgeFile = path.join(root, 'packages/browser/solid-bridge.js');
 const vendorFiles = ['runtime.js','memory.js','float.js','math.js','LICENSE'];
-const inputFiles = [path.join(root,'examples/reactivity/examples/KeyedUsers.gsx'),path.join(root,'build/public/solid-keyed.wasm'),bridgeFile,serverBinary,fixture,manifestFile,...vendorFiles.map(name=>path.join(root,'packages/browser/vendor',name)),path.join(root,'tests/keyed.mjs')];
+const inputFiles = nativeOnly
+  ? [path.join(root,'examples/reactivity/examples/KeyedUsers.gsx'),fixture,manifestFile,path.join(root,'tests/keyed.mjs'),path.join(root,'tests/frame_capture.mjs')]
+  : [path.join(root,'examples/reactivity/examples/KeyedUsers.gsx'),path.join(root,'build/public/solid-keyed.wasm'),bridgeFile,serverBinary,fixture,manifestFile,...vendorFiles.map(name=>path.join(root,'packages/browser/vendor',name)),path.join(root,'tests/keyed.mjs')];
 const fileHash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const inputHashes = {
   source: createHash('sha256').update(readFileSync(path.join(root, 'examples/reactivity/examples/KeyedUsers.gsx'))).digest('hex'),
@@ -28,24 +39,21 @@ const inputHashes = {
   bridge: createHash('sha256').update(readFileSync(bridgeFile)).digest('hex'),
 };
 for (const file of inputFiles) inputHashes[file] = fileHash(file);
-const module = new WebAssembly.Module(wasm);
+const module = new WebAssembly.Module(publicWasm);
+const testModule = new WebAssembly.Module(readFileSync(testWasmPath));
 const checks = [], engines = [];
 const check = (name, evidence = {}) => { checks.push({ name, ...evidence }); console.log(`PASS ${name}`); };
 const native = sequence => JSON.parse(execFileSync(fixture, sequence.map(String), { cwd: root, encoding: 'utf8' }));
 const initial = native([]);
-function hostApp(snapshot = Buffer.from(initial.state, 'base64'), targetModule = module) {
+function hostApp(snapshot = Buffer.from(initial.state, 'base64'), targetModule = testModule) {
   const state = { memory: null, memory64: false, reserve: null };
   const mem = createMemoryAccess(state);
   const trace = { text: [], attributes: [], rows: [], output: '' };
-  let pointer = 0, scheduled = 0;
+  let scheduled = 0;
   const imports = { goose: createGooseImports(mem, {
     writeStdout: b => { trace.output += new TextDecoder().decode(b); },
     writeStderr: b => { throw Error(new TextDecoder().decode(b)); },
   }), env: {
-    host_copy_state(p, n) {
-      if (Number(n) !== snapshot.length) return 0;
-      pointer = Number(p); new Uint8Array(state.memory.buffer, pointer, snapshot.length).set(snapshot); return 1;
-    },
     host_text(id, ...args) { trace.text.push({ id, text: mem.readSliceUtf8(args).text }); },
     host_attribute(id, ...args) {
       const name = mem.readSliceUtf8(args); trace.attributes.push({ id, name: name.text, value: mem.readSliceUtf8(args, name.next).text });
@@ -54,11 +62,13 @@ function hostApp(snapshot = Buffer.from(initial.state, 'base64'), targetModule =
     host_row_place(group, slot, gen, before, ...args) { trace.rows.push({ kind: 'place', group, slot, gen, before, html: mem.readSliceUtf8(args).text }); },
     host_schedule_flush() { scheduled++; }, host_remove() {},
   } };
+  const capture = installFrameHost({ env: imports.env, mem, frame: snapshot });
   const { exports: api } = new WebAssembly.Instance(targetModule, imports);
   state.memory = api.memory; state.reserve = api['goose.reserve']; api._start();
   const accepted = !!api.resume();
+  if (accepted) api.test_capture_state();
   return { api, trace, accepted, scheduled: () => scheduled,
-    bytes: () => Buffer.from(new Uint8Array(state.memory.buffer, pointer, snapshot.length)),
+    bytes: () => { api.test_capture_state(); return capture(); },
     event(command) { const [id, gen] = String(command).split(':'); return gen === undefined ? api.event(Number(id)) : api.event_scoped(Number(id), BigInt(gen)); },
   };
 }
@@ -106,7 +116,7 @@ for (const [label, mutate] of [
   ['record boolean', b => b.writeBigInt64LE(2n, 48)],
   ['key/row mismatch', b => b.writeBigInt64LE(999n, 32)],
 ]) {
-  const bad = Buffer.from(initial.state, 'base64'); mutate(bad);
+  const bad = Buffer.from(initial.state, 'base64'); mutate(framePayload(bad));
   const rejected = hostApp(bad); assert.equal(rejected.accepted, false); assert.equal(rejected.event(0), 0n);
   check(`reject invalid keyed snapshot: ${label}`);
 }
@@ -122,7 +132,7 @@ const badDir = path.join(out, 'reject'); mkdirSync(badDir, { recursive: true });
 const source = readFileSync(path.join(root, 'examples/reactivity/examples/KeyedUsers.gsx'), 'utf8');
 for (const [label, text, expected] of [
   ['missing key selector', source.replace('keyed={userKey}', 'keyed={unknownKey}'), /declared synchronous record key function/],
-  ['computed key selector', source.replace('return user.id;', 'return user.id + 1;'), /return one i64 record field/],
+  ['computed key selector', source.replace('return user.id;', 'return user.id + 1;'), /return one i64 or string record field/],
   ['wrong record field', source.replace('age: 20', 'missing: 20'), /unknown record field/],
   ['wrong field type', source.replace('age: 20', 'age: true'), /field initializer type mismatch/],
   ['record field initializer type mismatch', source.replace('age: i64', 'age: string'), /record field initializer type mismatch/],
@@ -156,7 +166,10 @@ fn App() {
 writeFileSync(path.join(variantDir, 'source.gsx'), variantSource);
 execFileSync(path.join(root, 'scripts/gsxc'), [path.join(variantDir, 'source.gsx'), '--out', variantDir, '--namespace', 'variant_model']);
 const tool = path.join(root, '.tools/goose-to-wasm-v2026.6-10-linux-x64');
-execFileSync(path.join(tool, 'bin/goosew'), [path.join(variantDir, 'client.goose'), '--stdlib', path.join(tool, 'stdlib-web'), '-O2', '-o', path.join(variantDir, 'app.wasm')]);
+const variantTestClient = path.join(variantDir, 'test-client.goose');
+copyFileSync(path.join(variantDir, 'client.goose'), variantTestClient);
+appendFrameCapture(variantTestClient);
+execFileSync(path.join(tool, 'bin/goosew'), [variantTestClient, '--stdlib', path.join(tool, 'stdlib-web'), '-O2', '-o', path.join(variantDir, 'app.wasm')]);
 writeFileSync(path.join(variantDir, 'fixture.goose'), `import std;
 import os;
 import base64;
@@ -169,7 +182,7 @@ fn main() {
     }
     assert(variant_model::valid(s));
     let image: variant_model::State[1] = [s];
-    var out: u8[>..] = []; base64::encode(out, bytes_of(image)); print(out);
+    var out: u8[>..] = []; base64::encode(out, to_bytes(image)); print(out);
 }
 `);
 execFileSync(path.join(root, 'scripts/goose'), ['build', '--debug', '-o', path.join(variantDir, 'fixture'), path.join(variantDir, 'fixture.goose')]);
@@ -185,6 +198,11 @@ assert.deepEqual(keys(variant.api), [99, -4]);
 assert.deepEqual([Number(variant.api.group_key(1, 0n)), Number(variant.api.group_key(1, 1n))], [99, -4]);
 assert.deepEqual(variant.bytes(), Buffer.from(execFileSync(path.join(variantDir, 'fixture'), ['apply'], { encoding: 'utf8' }).trim(), 'base64'));
 check('an independent record schema and sibling lists preserve per-list state and key namespaces across refresh/reorder');
+
+if (nativeOnly) {
+  console.log('keyed native/Wasm focused checks passed');
+  process.exit(0);
+}
 
 function executable(name, type) {
   const explicit = process.env[`PROTOTYPE_${name.toUpperCase()}_EXECUTABLE`]; if (explicit) return explicit;

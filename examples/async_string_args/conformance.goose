@@ -17,6 +17,6 @@ fn main() {
     var html: u8[>..] = []; model::html(html, state.published);
     assert(find(html, "Ada") >= 0);
     var image: model::State[1] = [state.published];
-    assert(write_file("build/async-string-args/state.bin", bytes_of(image)));
+    assert(write_file("build/async-string-args/state.bin", image.to_bytes()));
     print("PASS bounded string argument survives two async waits and out-of-order completion");
 }

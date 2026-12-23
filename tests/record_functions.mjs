@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
 import {ports} from './ports.mjs';
 import {createSolid} from '../packages/browser/solid-bridge.js';
+import {framePayload} from './frame_capture.mjs';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 const sanitized=process.argv.includes('--sanitize');
@@ -23,13 +24,13 @@ assert.equal(wasmOutput,output);for(const line of wasmOutput.split('\n').filter(
 check('owned record/string fixtures produce identical native and Wasm output','parity');
 const manifest=JSON.parse(readFileSync(path.join(dir,'server-functions.json'))),user=manifest.functions.find(f=>f.name==='getUser').url,greeting=manifest.functions.find(f=>f.name==='greeting').url;
 const wasm=readFileSync(path.join(root,'build/public/async-records.wasm')),module=new WebAssembly.Module(wasm),initial=readFileSync(imageFile);
-assert.equal(initial.length,856);
+assert.equal(framePayload(initial).length,856);
 for(const [offset,value]of[[48,257n],[312,2n],[320,-1n]]){
- const corrupt=Buffer.from(initial);corrupt.writeBigInt64LE(value,offset);
+ const corrupt=Buffer.from(initial);framePayload(corrupt).writeBigInt64LE(value,offset);
  const rejected=await createSolid(module,corrupt,{document:{querySelector:()=>null},fetch:()=>{throw Error('corrupted record state fetched');}});assert(!rejected.accepted);rejected.dispose();
 }
 for(const offset of [56,855]){
- const corrupt=Buffer.from(initial);corrupt[offset]=255;
+ const corrupt=Buffer.from(initial);framePayload(corrupt)[offset]=255;
  const rejected=await createSolid(module,corrupt,{document:{querySelector:()=>null},fetch:()=>{throw Error('corrupted text fetched');}});assert(!rejected.accepted);rejected.dispose();
 }
 check('Wasm resumption rejects corrupt record booleans, lengths, UTF-8 and string tails before fetching','wasm-host');
@@ -43,6 +44,7 @@ assert(fourApp.accepted);assert(fourPrinted.includes('Renée <&> 🦆'));fourApp
 for(const pending of fourHeld.reverse()){const id=Number(pending.options.body);pending.resolve(new Response(`GSX1\n${id}\n0:\ntrue\n`));}
 for(let i=0;fourApp.exports.status()===1&&i<100;i++)await new Promise(r=>setTimeout(r,10));assert.equal(fourApp.exports.status(),2);assert.equal(fourApp.exports.read(0),18n);fourApp.dispose();
 check('four concurrent rich async signals resume, dispatch and settle within the unchanged Wasm memory limit','wasm-host');
+if(process.argv.includes('--native-only')) { const report=path.join(root,process.env.GANDR_TEST_RESULTS_DIR||'build','record-functions-runtime-checks.json'); writeFileSync(report,JSON.stringify({checks,engines:[],nativeOnly:true,snapshotBytes:initial.length},null,2)+'\n'); console.log(`${checks.length} record function native/Wasm runtime checks passed`); process.exit(0); }
 const server=spawn(path.join(root,'build',sanitized?'reactor-asan':'reactor'),[String(ports.site)],{cwd:root,stdio:['ignore','pipe','pipe']});let log='';server.stdout.on('data',b=>log+=b);server.stderr.on('data',b=>log+=b);
 const origin=`http://127.0.0.1:${ports.site}`,headers={'Content-Type':'application/octet-stream','X-GSX-RPC':'1'};
 const post=(url,body)=>fetch(origin+url,{method:'POST',headers,body});
@@ -86,5 +88,5 @@ try{
  let stats;for(let i=0;i<100;i++){stats=await(await fetch(origin+'/stats')).json();if(stats.active_ops===0)break;await new Promise(r=>setTimeout(r,20));}assert.equal(stats.active_ops,0);assert(!log.includes('runtime error'),log);check('native record request ownership drains after browser cancellation');
 }finally{server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}
 const sources=['packages/compiler/async.goose','packages/compiler/async_view.goose','packages/compiler/server_functions.goose','packages/compiler/gsxc.goose','packages/compiler/parser.goose','packages/compiler/lower.goose','packages/compiler/emit.goose','packages/compiler/keyed_emit.goose','packages/runtime/tasks/async_frames.goose','packages/runtime/tasks/async_values.goose','examples/async_records/Component.gsx','examples/async_records/Functions.gsx','examples/async_records/Server.gsx','examples/async_records/conformance.goose'];
-writeFileSync(path.join(root,sanitized?(process.env.GANDR_TEST_RESULTS_DIR||'results')+'/record-functions-sanitizer-checks.json':(process.env.GANDR_TEST_RESULTS_DIR||'results')+'/record-functions-checks.json'),JSON.stringify({date:new Date().toISOString(),sanitizedReactor:sanitized,checks,engines,wasmBytes:wasm.length,snapshotBytes:initial.length,scope:'Bounded flat records and owned UTF-8 string results; scalar arguments only. No nested records/collections/general strings/rich errors/database/auth/mutations.',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
+writeFileSync(path.join(root,sanitized?(process.env.GANDR_TEST_RESULTS_DIR||'build')+'/record-functions-sanitizer-checks.json':(process.env.GANDR_TEST_RESULTS_DIR||'build')+'/record-functions-checks.json'),JSON.stringify({date:new Date().toISOString(),sanitizedReactor:sanitized,checks,engines,wasmBytes:wasm.length,snapshotBytes:initial.length,scope:'Bounded flat records and owned UTF-8 string results; scalar arguments only. No nested records/collections/general strings/rich errors/database/auth/mutations.',sourcesSha256:Object.fromEntries(sources.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
 console.log(`${checks.length} record/string checks passed`);

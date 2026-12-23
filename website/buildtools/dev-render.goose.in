@@ -9,7 +9,7 @@ fn main() {
     let state: @@MODULE@@::State[1] = [@@MODULE@@::initial()];
     var head: u8[>..] = []; @@MODULE@@::head(head);
     var body: u8[>..] = []; @@MODULE@@::html(body, state[0]);
-    var image: u8[>..] = []; base64::encode(image, bytes_of(state));
+    var image: u8[>..] = []; base64::encode(image, state.to_bytes());
     var out: u8[>..] = []; out.append("{\"head\":"); json::format_string(out, head);
     out.append(",\"body\":"); json::format_string(out, body);
     out.append(",\"image\":"); json::format_string(out, image); out.push('}');

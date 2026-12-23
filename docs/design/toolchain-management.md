@@ -358,3 +358,42 @@ links. Preserve checksum/manifest validation, immutable installed SDK versions,
 project `.gandr-version` pins, local test sources and explicit upgrade/rollback.
 No public release, URL change or publication was performed in this discussion.
 This is B082/B085 follow-up to the completed local B324 installer proof.
+
+## Optional application Pixi environment — December 20
+
+Tracked as B346: an optional environment for developers building their own
+applications, distinct from the framework's contributor environment.
+
+The optional template ignores an inherited global `GANDR_HOME` and derives a
+project-local `GANDR_PIXI_HOME` (default `.pixi/gandr`) before invoking the
+managed installer. Its launcher locates the installation relative to that
+directory; `.gandr-version` still selects the matched SDK. Pixi can activate
+that installation using an activation script sourcing its generated `env` file,
+and manage the C compiler, pkg-config and libuv separately. Keep local SDK
+files ignored. The installer defaults to the published GitHub release asset,
+falls back to authenticated `gh release download` for a private beta, and
+accepts explicit URL/mirror overrides for tests.
+
+There is no first-party Conda recipe/channel for `pixi add gandr`, and a custom
+installer task would not put SDK archive identity into `pixi.lock`. Prefer
+reusing the installer and project pin for optional integration now; evaluate a
+Conda package only if direct Pixi resolution is required. Do not require Pixi
+for application users. Rechecked Awesome Goose and Goose Index; no additional
+Goose library is needed for this environment-composition question. Pixi's
+[activation documentation](https://pixi.prefix.dev/latest/workspace/environment/)
+describes the script/environment mechanism.
+
+The first consumer slice is now available as [the optional application
+template](../../templates/pixi-gandr/README.md). It supplies `pixi.toml` tasks
+for `install`, `check`, `build`, `export` and `dev`, with a small shell bridge
+that derives a project-local `.pixi/gandr` home and invokes the installed
+Gandr launcher. It accepts an exact version and optional local distribution
+mirror through the existing checksum and manifest verifier. This keeps Pixi's
+dependency lock and Gandr's SDK identity separate rather than creating a
+second resolver. The focused proof under `tests/pixi_consumer.py` installs two
+isolated projects from metadata-distinct `0.1.0-beta.1` and `0.1.0-beta.2`
+fixtures, checks/builds/exports both, verifies stale-pin rejection and confirms
+an ambient global SDK home is untouched. The second fixture intentionally
+shares the compiled binaries because only one published release is available;
+cross-release compatibility remains pending. It is not a Conda package or
+cross-platform claim.

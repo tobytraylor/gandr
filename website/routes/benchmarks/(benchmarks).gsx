@@ -10,18 +10,12 @@ fn Page() {
             <main id="content" class="container benchmark-page">
                 <p class="eyebrow">OPEN BENCHMARKS</p>
                 <h1>Benchmarks</h1>
-                <p
-                    class="docs-lead"
-                >Gandr, Solid, Leptos, React, Vue, Svelte, Vanilla JS, Vue Vapor, Dioxus and Marko. The same workload,
+                <p class="docs-lead">Gandr, Solid, Leptos, React, Vue, Svelte, Vanilla JS, Vue Vapor, Dioxus and Marko. The same workload,
                     browser and machine, with every measurement kept for review.</p>
                 <p class="benchmark-repositories">Source and reproduction:
-                    <a
-                        href="https://github.com/tobytraylor/gandr-js-framework-benchmark"
-                    >Browser benchmark repository</a>
+                    <a href="https://github.com/tobytraylor/gandr-js-framework-benchmark">Browser benchmark repository</a>
                     <span> · </span>
-                    <a
-                        href="https://github.com/tobytraylor/gandr-framework-benchmarks"
-                    >Server-side rendering benchmark repository</a>.
+                    <a href="https://github.com/tobytraylor/gandr-framework-benchmarks">Server-side rendering benchmark repository</a>.
                 </p>
                 <PerformanceResults />
                 <section id="wasm-size" class="benchmark-method">
@@ -31,9 +25,7 @@ fn Page() {
                         <strong>55% smaller gzipped Wasm</strong> and a
                         <strong>46% smaller combined Wasm and JavaScript payload</strong> in these builds.</p>
                     <div class="benchmark-table-scroll">
-                        <table
-                            class="benchmark-table wasm-size-matrix"
-                        >
+                        <table class="benchmark-table wasm-size-matrix">
                             <caption>Application payload sizes in KiB (1,024 bytes).</caption>
                             <thead>
                                 <tr>
@@ -80,41 +72,44 @@ fn Page() {
                         release, LTO and wasm-opt O4 build. These are application results;
                         Gandr currently supports a narrower experimental client feature set.</p>
                     <p>
-                        <a
-                            href="/benchmarks/data/20261209T214100Z-e8e5f2d2/manifest.json"
-                        >Gandr build manifest</a>
+                        <a href="/benchmarks/data/20261209T214100Z-e8e5f2d2/manifest.json">Gandr build manifest</a>
                         <span> · </span>
-                        <a
-                            href="/benchmarks/data/20261209T090313Z-4d338aa2/manifest.json"
-                        >Leptos build manifest</a>
+                        <a href="/benchmarks/data/20261209T090313Z-4d338aa2/manifest.json">Leptos build manifest</a>
                     </p>
                 </section>
                 <section
                     id="optimizations"
                     class="benchmark-method"
                 >
-                    <h2>Implemented optimizations</h2>
+                    <h2>What we've done</h2>
                     <p>These mechanisms are implemented in the client collection renderer.
                         The timing matrix above uses one complete ten-framework run.
                         Earlier optimization experiments retain their separate evidence.</p>
                     <CompletedOptimizations />
+                    <h3>Compiler, build and native foundations</h3>
+                    <p>These are completed mechanisms and correctness improvements. A speedup is claimed only where the linked evidence records a measurement.</p>
+                    <CompletedBenchmarkHistory />
+                    <div id="latest-optimizations">
+                        <DirtyRowResults />
+                    </div>
                     <p>
-                        <a
-                            href="/learn/leptos"
-                        >Gandr versus Leptos: implementation benefits and tradeoffs →</a>
+                        <a href="/learn/leptos">Gandr versus Leptos: implementation benefits and tradeoffs →</a>
                     </p>
                 </section>
                 <section
-                    id="latest-optimizations"
+                    id="planned-optimizations"
                     class="benchmark-method"
                 >
-                    <h2>Latest optimization results</h2>
-                    <DirtyRowResults />
-                    <p>Planned investigations are tracked on the
+                    <h2>What we're going to do</h2>
+                    <p>These pending backlog items cover benchmark coverage, build speed and
+                        future optimization investigations. They are plans, not measured gains;
+                        open an item for its proposal, examples and completion checks.</p>
+                    <BenchmarkPlannedWork />
+                    <p>See the full
                         <a
                             class="text-link"
-                            href="/roadmap/optimizations"
-                        >optimization roadmap</a>.
+                            href="/roadmap#performance"
+                        >benchmarks and optimization milestone</a>.
                         Iteration runs compare Gandr builds only; a full reference-framework refresh
                         uses the complete run above.</p>
                 </section>

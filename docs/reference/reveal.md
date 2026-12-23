@@ -21,7 +21,9 @@ produce compiler errors.
 
 ## Membership and readiness
 
-Children must be direct Loading boundaries or nested Reveal groups. Loading
+Children may be direct Loading boundaries, static Show slots or nested Reveal groups. A direct Show
+is compiled as a fixed Loading slot; its outer boundary remains retained while
+the conditional child is hidden or pending. Loading
 keeps its single component/direct-boundary child and static fallback contract. Their nearest readiness scopes remain separate.
 Nested Loading is not a direct member and does not delay the whole group after
 its parent has first content. Synchronous slots can reveal without a waiting
@@ -81,12 +83,12 @@ See the [nested example](../../examples/async/NestedReveal.gsx) and
 
 ## Direct composition
 
-Loading accepts a component or a direct Loading/Reveal/Errored child. A handled
+Loading accepts a component or a direct Show/Loading/Reveal/Errored child. A handled
 error counts as output only for data inside its scope; other data remains
 required. Reveal can coordinate a Loading that contains Errored, and Errored
-can wrap a whole Reveal. Direct Reveal members remain Loading/Reveal. Error
+can wrap a whole Reveal. Direct Reveal members remain Loading/Show/Reveal. Error
 composition has a separate format-13 profile; older profile formats remain.
-One Errored, static membership and the existing bounds apply. Show/For, nested
+One Errored, static membership and the existing bounds apply. For, nested
 error escalation, rich/domain server errors and streaming remain unsupported. Existing coarse server-function failures now compose with these boundaries; see the [server-function contract](server-boundaries.md). See
 [Composing async boundaries](../learn/concepts/boundary-composition.md) for the actual
 examples, retry behavior and checked scope.

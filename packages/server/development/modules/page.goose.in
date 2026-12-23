@@ -11,9 +11,11 @@ export fn route_schema() -> i64 { @SCHEMA@ }
 export fn route_identity() -> const u8[:] { "@IDENTITY@" }
 export fn route_prepare(target: const u8[:]) -> bool {
     html.clear(); image.clear(); heading.clear();
-    let state: m::State[1] = [m::initial()];
+    let prepared = m::try_initial();
+    if !prepared.ok { return false; }
+    let state: m::State[1] = [prepared.state];
     m::html(html, state[0]);
-    if @INTERACTIVE@ { image.append(bytes_of(state)); }
+    if @INTERACTIVE@ { image.append(state.to_bytes()); }
     return true;
 }
 export fn route_bytes(operation: i32) -> const u8[:] {

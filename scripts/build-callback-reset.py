@@ -30,7 +30,7 @@ import os;
 import callback_reset;
 fn main() {
     var state=callback_reset::initial(); var html:u8[>..]=[];
-    let argv=args(); if argv.len>1 { let image:callback_reset::State[1]=[state]; assert(write_file(argv[1],bytes_of(image))); }
+    let argv=args(); if argv.len>1 { let image:callback_reset::State[1]=[state]; assert(write_file(argv[1],to_bytes(image))); }
     assert(callback_reset::read(state,0)==3);
     assert(callback_reset::apply(state,0)!=0); assert(callback_reset::read(state,0)==4);
     assert(callback_reset::apply(state,1)!=0); assert(callback_reset::read(state,0)==0);

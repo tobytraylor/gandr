@@ -7,6 +7,13 @@ const output=[];
 const observations=[]; let pending='';
 const nodes=new Map();
 const nodeFor=selector=>{if(!nodes.has(selector))nodes.set(selector,{textContent:'',setAttribute(){},removeAttribute(){},remove(){}});return nodes.get(selector);};
+// Resumption starts with the server-rendered DOM, including bindings whose
+// leaves do not change on the next event. Read the actual native HTML rather
+// than relying on a whole-record publication to populate the test DOM.
+const initialHtml=readFileSync(new URL('initial.html',root),'utf8');
+const initialBindings=[...initialHtml.matchAll(/<span data-gs-text="(\d+)"[^>]*>([^<]*)<\/span>/g)];
+assert.equal(initialBindings.length,3);
+for(const [,id,text] of initialBindings)nodeFor(`[data-gs-text="${id}"]`).textContent=text;
 const view={querySelector:nodeFor,remove(){}};
 const document={querySelector:selector=>selector==='#solid-view'?view:nodeFor(selector)};
 const app=await createSolid(new WebAssembly.Module(readFileSync(new URL('client.wasm',root))),readFileSync(new URL('state.bin',root)),{document,writeStdout:b=>{const chunk=new TextDecoder().decode(b);output.push(chunk);pending+=chunk;while(pending.includes('\n')){const end=pending.indexOf('\n');const line=pending.slice(0,end+1);pending=pending.slice(end+1);observations.push({line,city:nodes.get('[data-gs-text="0"]')?.textContent??null,active:nodes.get('[data-gs-text="1"]')?.textContent??null,visits:nodes.get('[data-gs-text="2"]')?.textContent??null});}}});

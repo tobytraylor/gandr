@@ -9,7 +9,7 @@ fn gather(m:owner::Owner&,work:q::Work[>..]&){work.clear();loop{let w,ok=owner::
 __ANSWER__
 fn all(m:owner::Owner&,work:const q::Work[:]){for w in work{answer(m,w);}}
 fn event(m:owner::Owner&,id:i32){owner::stage(m,id);owner::flush(m);}
-fn save(m:const owner::Owner&,path:const u8[:]){let s:model::State[1]=[m.published];assert(write_file(path,bytes_of(s)));}
+fn save(m:const owner::Owner&,path:const u8[:]){let s:model::State[1]=[m.published];assert(write_file(path,s.to_bytes()));}
 // Match the browser host: one long-lived owner, with bounded transient frames.
 var m=owner::empty();
 fn main(){let argv=args();m=owner::begin();var work:q::Work[>..]=[];gather(m,work);

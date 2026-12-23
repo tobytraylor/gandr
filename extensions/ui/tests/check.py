@@ -24,7 +24,7 @@ generated = GEN / "ui_example.goose"
 subprocess.run([str(ROOT / "scripts/goose"), "check", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), str(generated)], cwd=ROOT, check=True)
 native = OUT / "native"
 driver = GEN / "driver.goose"
-driver.write_text('import std; import os; import ui_example from "./"; fn main() { var out: u8[>..] = []; var state: ui_example::State[1] = [ui_example::initial()]; assert(write_file("build/packages/ui/state.bin", bytes_of(state))); ui_example::html(out, state[0]); out.append("\\n---UPDATED---\\n"); ui_example::apply(state[0], 0); ui_example::html(out, state[0]); print(out); }\n')
+driver.write_text('import std; import os; import ui_example from "./"; fn main() { var out: u8[>..] = []; var state: ui_example::State[1] = [ui_example::initial()]; assert(write_file("build/packages/ui/state.bin", to_bytes(state))); ui_example::html(out, state[0]); out.append("\\n---UPDATED---\\n"); ui_example::apply(state[0], 0); ui_example::html(out, state[0]); print(out); }\n')
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(native), str(driver)], cwd=ROOT, check=True)
 html = subprocess.check_output([str(native)], cwd=ROOT, text=True)
 initial_html, updated_html = html.split("\n---UPDATED---\n", 1)

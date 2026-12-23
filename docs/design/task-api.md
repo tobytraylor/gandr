@@ -62,16 +62,25 @@ Every scope runs on one owning event-loop thread. `advance(owner, monotonic_ms)`
 | `START` | Start an operation from the copied request and opaque ticket, without blocking the loop. |
 | `CANCEL` | Best-effort cancellation of that exact ticket, safely ignoring already-finished work. |
 | `CANCEL_SCOPE` | Cancel all work for the owner, including superseded/queued-cancel operations. |
+| `CONTINUE` | In matched compiler-yielding profiles, schedule a checked later-turn CPU continuation; this is not an HTTP start. |
 
 The host returns results to typed storage using `resolve`, `reject` or `decode`. Request descriptors own up to 256 bytes plus an operation identifier and integer key; adapters must copy any retained FFI data during the call. Success/error storage and join decisions remain Goose.
 
-The [browser adapter](../../packages/browser/task-bridge.js) supplies fetch, AbortController, bounded response copying and the existing single-wakeup [clock capability](../../packages/browser/stream-clock.js). It stores controllers/timing diagnostics, not typed application results. The [native adapter](../../packages/runtime/tasks/task_server.goose) drives the same model through libuv reactor GET/timer capabilities. Two small C capabilities, monotonic `r_now` and per-operation `r_cancel`, extend the existing transport. Decoders, group state and decisions remain Goose. No worker thread is occupied while network tasks wait.
+The [browser adapter](../../packages/browser/task-bridge.js) supplies fetch, AbortController, bounded response copying, the existing single-wakeup [clock capability](../../packages/browser/stream-clock.js), and the standalone async compiler's owner-checked later-turn `CONTINUE` callback. It stores controllers/timing diagnostics, not typed application results. The compiled-async native adapter drives the same model through libuv reactor GET/timer capabilities, including a private zero-delay continuation timer. Two small C capabilities, monotonic `r_now` and per-operation `r_cancel`, extend the existing transport. Decoders, group state and decisions remain Goose. No worker thread is occupied while network tasks wait.
 
 Scope/task/store identity and generation are carried separately through browser callbacks. The native adapter maps them to checked, nonreused transport tags instead of truncating/packing identities into an unsafe integer token. Completion bodies are bounded to 16 KiB in the example adapters before decoding.
 
 ## Bounds and integration limits
 
 Current scope capacities are 32 tasks/joins, 16 children per join and 64 queued host commands. Each `Store<T>` has 32 typed cells, addressed only after owner/store/generation checks. Admission failures leave existing tasks intact. If cancellation cannot be queued under pressure, the scope fails closed and emits one scope-wide cancellation command rather than leaking already-issued work.
+
+The [bounded admission proof](task-admission-bounds.md) runs the same source
+natively and in Wasm: 31-level joins settle in both allocation orders, the
+33rd admission returns `CAPACITY` while existing work can still complete, and
+stale/foreign tokens fail safely. Joins reference already-created tokens, so
+this API constructs acyclic graphs. It does not detect opaque host wait cycles
+or guarantee that an external operation will finish; use deadlines,
+cancellation and disposal for those lifetimes.
 
 The native demonstration admits 128 request frames and inherits the reactor's four transport operations per connection; its two HTTP tasks plus timer fit that limit. These are bounded prototype policies, not production throughput targets. The owner-ID allocator and stores currently require single-loop access; multi-loop sharding/thread-safe allocation remains B027 work. Variable-length/general reference-bearing task payloads need additional ownership/storage design. Native HTTP remains the existing restricted loopback GET transport.
 

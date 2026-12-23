@@ -1,3 +1,30 @@
+# Current — December20 core category campaign
+
+User authorizes work through three0.1 roadmap categories using three workers:
+Async and reactivity; Language safety and tooling; Values, collections and
+composition. Exact assignments/baselines are under build/dec20-batch; workers
+use completion/context/projection worktrees, canonical root remains coordinator.
+No commit/push/release/deploy or reference benchmark run is authorized by this
+pickup. B050 resource declaration choice is pending user input; do independent
+work meanwhile. Preserve partial parent scopes and deferred B261.
+
+Earlier batch integrated: B345 unsigned conditional masks, B312 incomplete-buffer
+completion/closing tags and VSIX0.0.10, B346 optional application Pixi template,
+plus B089 sidebar/preview spacing. Native/Wasm mask proof and a new temporary
+consumer app pass against isolated SDK0.1.0-dev.bc9067dcb930; fifteen LSP cases
+also pass against that bundle. Editor suite passes outside managed process
+sandbox after an empty-output Node fixture failure inside it. Public beta and
+user's installed sandbox stay unchanged. SDK: build/dec20-batch/sdk-next.
+
+Performance backlog audit corrected stale prospective prose without closing
+broader B032/B045/B334–B341 or benchmarking scopes. Feature links now have an
+explicit inline CSS gap. Local website preparation passes with bootstrap-only
+preview publication (no fresh per-example browser verification claim); pending
+source export/browser sidebar qualification. Existing last-good5575 remains
+available. No historical results writes.
+
+--- Previous checkpoint ---
+
 # Current — shared preview spacing, December19
 
 User requested spacing within embedded previews. Updated only shared preview CSS:
@@ -5215,3 +5242,193 @@ the stale catalog; the settled build and final captured snapshots pass.
 Next B027 candidate: package the reusable app deployment adapter and explicit
 provider bindings. No new backend features, benchmark timing run or Git commit
 were performed in this documentation pass.
+
+
+## December20 — continued three-worker core campaign
+
+Canonical root now includes bounded nested local async result records and
+async-view native-image resumption; event-only async latest ready/retained
+projection; typed native resource contracts through actual AST/HTTP/CLI/SSG;
+keyed callback forwarding and row-local handlers; registration-time i64/bool
+cleanup arguments. Focused native and actual Wasm checks pass. Resource HTTP
+returns500 on cleanup failure while health stays200; adapter-only prerender
+failure preserves exact last-good output. The public documentation source is
+being synchronized from canonical examples. Main5575 is still the tested SDK3
+299-route site; SDK4 is a separate private package/candidate, not yet promoted.
+Authoritative local process metadata is build/website-dev/coordinator.json.
+
+Three isolated workers continue B013 record-leaf invalidation, B004 saved-loop
+mutable locals, and B015 conditional-class adaptation evidence. The first B015
+draft was rejected because it weakened fresh3case proofs to stale-artifact
+checks; preserve the root proof when integrating the fourth case. Broad parent
+items remain partial. Current Errored fallbacks are pure: no supported fallible
+execution exists there, so fallback-thrown escalation needs an explicit typed
+fallible-fallback contract rather than treating native/Wasm traps as exceptions.
+No Git publication, public deployment, benchmark run, full suite or results/
+writes are authorized/performed in this batch. Detailed resumable state and
+logs: build/dec20-batch/checkpoint.json.
+
+
+SDK4 publication update: private version0.1.0-dev.5d6bb0109b57 (268 manifest
+files verified) passed external new/check/build/export, including actual native
+resource prerender and a keyed-callback page. The 306-route candidate passed
+Chromium/Firefox controls and exact documentation-source checks and is now main
+localhost:5575. Supervisor3731611, producer3731622, compiler3731623; session78564.
+Use build/website-dev/coordinator.json as authority. Staging5590 was stopped.
+SDK3 and its source tree remain recoverable. No public deployment or SDK install
+was changed. Four Solid adaptations now have fresh native/Wasm evidence, while
+upstream JavaScript execution is explicitly not claimed.
+
+Next isolated increments are bounded leaf DOM invalidation, scalar mutable async
+locals and boolean consume results. Boolean native proofs pass in root after
+SDK4 freeze; it is not in that immutable SDK. Async mutable-local review caught
+a regression turning every ordinary let into a wait: do not integrate until
+eager independent dispatch and immutable snapshots are preserved. Leaf review
+requires conservative mixed scalar/record and async publication behavior.
+
+SDK5 local publication: private version0.1.0-dev.5320951e57ab verified268 bundle
+files and external new/check/build/export with returning callbacks, leaf output,
+keyed callbacks and native resource prerender. The310-route candidate passed
+Chromium/Firefox live controls and exact documentation source checks; it now
+serves5575. Supervisor3860104, producer3860503, compiler3860504, session45448;
+build/website-dev/coordinator.json remains authoritative. Staging5590 stopped.
+SDK4 remains recoverable and the user's installed SDK was not changed.
+
+Combined resource/helper closure, integer mutable accumulators, eager async
+starts, flat/nested rich results, native-image async-view resume, leaf output,
+callback/context, diagnostics and LSP focused checks pass. Context manifest
+expectation now checks the precise fn(i64) signature rather than old fn(?).
+The full suite, benchmarks, results writes, Git and public deployment were not
+performed. Next isolated work qualifies additional scalar returning projections
+and a host-neutral native stream wake adapter; these are not in SDK5. DOM ref
+logical-slot direction awaits the user's answer before implementation.
+
+SDK6b local publication: private version `0.1.0-dev.3969a1a4e6fe` verified all
+271 bundle files and an external application's new/check/build/export commands,
+including imported native wake package linkage and resource prerender without
+browser activation. The 316-route candidate passed Chromium and Firefox live
+controls and exact documentation-source checks. It now serves localhost:5575;
+staging5590 stopped. Supervisor3984157, producer3984174, compiler3984175,
+session30468; `build/website-dev/coordinator.json` remains authoritative. SDK5
+is retained for recovery, and the user's installed SDK is unchanged.
+
+Accepted follow-ups include scalar/zero-argument pure returning projections,
+explicitly awaited mutable async initialization with immutable snapshots,
+nested record-leaf DOM filtering with actual resident A/B/A cache parity, and
+transitive native resource-adapter helper imports. The internal native stream
+wake bridge passed C/Goose ASan/UBSan stress and clock-boundary checks; automatic
+HTTP/GSX stream wiring remains unimplemented. Focused native, actual Wasm,
+JavaScript comparison and relevant regression checks passed. Publication
+evidence is under `build/dec20-batch`, including `sdk6b-consumer/proof.json`,
+`core-category-site-sdk6b.log`, and `sdk6b-promotion-health.json`.
+
+All selected broad parent items remain partial. DOM ref API selection is still
+pending; dynamic ownership, nested/dynamic collections, broader recovery and
+resource transfer require further design/implementation. No full suite,
+benchmark run, results writes, Git mutation or public deployment occurred in
+this follow-up.
+
+SDK7 local publication: private version `0.1.0-dev.efca0a09582e` verified271
+bundle files, external new/check/build/export with inherited keyed callbacks,
+standalone async execution from packaged framework sources, and the conditional
+resource-use diagnostic through the installed CLI. The319-route candidate
+passed Chromium/Firefox live controls and exact Markdown-source checks, then
+replaced localhost:5575. Supervisor4060135, producer4060147, compiler4060148,
+session13622; authoritative metadata remains `build/website-dev/coordinator.json`.
+Staging5590 stopped. SDK6b is retained; no user installation was changed.
+
+This follow-up accepts ordinary i64/bool async local replacement, preserving
+immutable snapshots and loop-local initialization across waits, actual false
+results, cancellation between waits and a fresh invocation. Existing +=
+sequencing and independent async-let dispatch remain intact. Inherited callback
+context now works in synchronous keyed rows for parent-owned and row-owned
+handlers, with nearest-prop shadowing, reorder retention and retired-generation
+rejection. Resource operations nested in conditional/composed expressions have
+actionable diagnostics and exact parsed source positions; branch ownership is
+still conservatively rejected. The related examples, Learn/Reference pages and
+Features entries are updated.
+
+Proofs include `build/dec20-batch/sdk7-consumer/proof.json`,
+`core-category-site-sdk7.log`, `sdk7-promotion-health.json`,
+`mutable-assignment-final.log`, `keyed-context-formatted.log`, and
+`resource-control-flow-integrated.log`. Initial sandbox/compiler-root setup
+attempts are retained separately. All selected broad parents remain partial.
+DOM ref API selection is still pending; dynamic collections/ownership, broader
+typed recovery and resource transfer remain open. No full suite, benchmarks,
+results writes, Git mutation or public deployment occurred in this follow-up.
+
+## December20 — renewed full0.1 milestone pass
+
+The user authorizes continued0.1 implementation through milestone completion.
+The current three isolated workers cover B004 saved-loop returns, B011 typed
+logical DOM refs and B099 text-bearing imported record arguments. Root reviews
+concrete contracts and actual native/Wasm evidence before collecting changes.
+The typed logical-slot direction is selected for refs; the initial event-only
+focus capability must come from real pinned HTML WebIDL and reuse the existing
+browser-binding Handle/Outcome model. No callback-ref or no-argument lifecycle
+API is introduced. Root supplied the unmodified pinned html.idl to the worker
+after its restricted network attempts failed.
+
+Roadmap descriptions now identify only outstanding portions of partial parents.
+The generator and actual localhost5575 Chromium/Firefox roadmap checks pass
+(10 observations), including hidden completed IDs, every pending row, exact
+Source bytes, navigation and no-JS/mobile presentation. There are21 broad0.1
+parent items pending; no completion percentage follows from bounded increments.
+Main remains SDK7 with319routes, and worker code is isolated. New batch notes,
+expected-before baselines and proposals are under build/dec20-next. No Git,
+results, benchmark or public deployment operation is part of this pass.
+
+Accepted in the renewed pass: saved-loop function returns, bounded mutable UTF-8
+locals and imported flat record text parameters. Fresh native/executed Wasm/JS
+proofs pass under build/dec20-next; failures and corrections are retained.
+Source-backed example generation reports158 groups; Markdown fences synchronize
+and API-link validation passes. SDK7 remains the live last-good website while
+new profile-aware LSP checks, generated-binding refs and return-valued flush
+continue in isolated workers. No milestone-wide completion is claimed.
+
+## December23 — pre-reboot source checkpoint and disk cleanup
+
+The user requests a local commit for a pushable recovery checkpoint. This is
+an in-progress source checkpoint, not a release declaration or a full-suite
+qualification. No remote push is performed.
+
+Completed bounded increments in this session include typed local enum helper
+parameters/results, ordinary imported enum helper calls, and the standalone
+inline enum helper representation fix. Native and actual Wasm frame/owner
+checks and focused regressions are recorded under
+`build/dec22-release-continuous/B004-*enum-helpers/`. The inline increment was
+verified against canonical sources with the matching isolated compiler; the
+root compiler binary was deliberately held during parallel builder testing.
+The next normal launcher invocation will rebuild it from the committed source.
+The five-file source viewer has private native exact-source qualification.
+Inline enum UI state and general typed recovery remain outside that evidence.
+
+The website builder optimization is **not integrated or qualified**. Its latest
+source is preserved in `patches/in-progress/B338-native-build.patch` with exact
+base/draft hashes and pending qualification. The mixed static/interactive/import
+fixture builds, but its dispatcher returns empty HTML. Keep that assertion;
+diagnose loading/selection/byte extraction before merging. Earlier static-only
+passes do not qualify the later mixed changes. B084 inline enum duplicate-name,
+member and record/enum collision guards remain the next isolated diagnostic
+work; the failed oversized snapshot contained no unique implementation.
+
+The frozen 491-route site profile completed separately. `/learn/examples`
+accounts for 161.36 seconds across 200 routes in the serial native stage;
+`/roadmap` accounts for 85.61 seconds across 120 routes. These are phase-specific
+observations, not a new builder speedup or a full-build wall time. See
+[website build timing](website-build-timing.md).
+
+Disk cleanup removed regenerable Goose intermediates, copied dependency
+environments and unreferenced stale page libraries. The first pass reduced the
+repository from 66.45 GiB to 48.36 GiB, reclaiming 18.09 GiB. All 69,508 canonical
+`results/` files retained their size/mtime inventory. Source, logs, qualification
+JSON, installed toolchains and both the latest local website and its previous
+rollback build were preserved. The audit and deletion manifest are under
+`build/maintenance/dec23-cleanup/`. The temporary-space audit also identified a duplicate 5 GiB toolchain tree
+in `/tmp/gandr-grouped-unit`; it was replaced with a reference to the canonical
+installed tools, preserving the prototype source and logs. Temporary copied
+results remain untouched. This cleanup is recorded there separately. AGENTS now requires source-allowlist workspaces;
+never copy build caches, results or toolchain trees into an isolated lane.
+
+No further builds are started before the requested reboot. Resume from this
+source commit and the saved B338 patch rather than relying on `/tmp` contents.

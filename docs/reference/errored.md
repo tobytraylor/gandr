@@ -39,11 +39,23 @@ Retry starts fresh owned task frames. A failed retry creates a fresh fallback ge
 is rejected. The completed failure image contains only the safe projection and
 can resume without refetch; a retry or changed input starts new work.
 
+## Conditional child retirement
+
+A direct [`Show`](show.md) child may hide and reopen within the same page owner. When its
+retirement removes every field owned by the failed Error boundary, the current
+failure latch and retry generation are retired. Error metadata publishes with
+the selector change, so a committed hidden branch has no stale fallback. Reopening
+starts fresh work; stale completion and reset handles cannot revive the old child.
+Retiring only part of a wider boundary conservatively preserves that boundary's
+failure, and unrelated sibling errors remain unchanged.
+
+See the [source-backed example](/learn/examples/show-errored).
+
 ## Restrictions
 
 The bounded profile supports up to eight static `Errored` boundaries. Each wraps
-one component or direct Loading/Reveal/Errored child and names a pure fallback.
-[`Show`](show.md) or [`For`](for.md) anywhere on that page, fallback declarations/effects/async work,
+one component or direct Show/Loading/Reveal/Errored child and names a pure fallback.
+[`For`](for.md) anywhere on that page, fallback declarations/effects/async work,
 arbitrary fallback components and non-reset handlers are rejected.
 Loading and Errored can nest in either direction. Failures go to their nearest
 error owner; sibling failure records and retries remain independent.
@@ -58,12 +70,12 @@ See the [concept guide](../learn/concepts/errored.md), the
 
 ## Direct composition
 
-Loading accepts a component or a direct Loading/Reveal/Errored child. A handled
+Loading accepts a component or a direct Show/Loading/Reveal/Errored child. A handled
 error counts as output only for data inside its scope; other data remains
 required. Reveal can coordinate a Loading that contains Errored, and Errored
-can wrap a whole Reveal. Direct Reveal members remain Loading/Reveal. Error
+can wrap a whole Reveal. Direct Reveal members remain Loading/Show/Reveal. Error
 composition has a separate format-13 profile; older profile formats remain.
-Up to eight Errored scopes, static membership and existing bounds apply. Show/For,
+Up to eight Errored scopes, static membership and existing bounds apply. For,
 fallback-thrown escalation, rich/domain errors and streaming remain unsupported. Existing coarse server-function failures now compose with these boundaries; see the [server-function contract](server-boundaries.md). See
 [Composing async boundaries](../learn/concepts/boundary-composition.md) for the actual
 examples, retry behavior and checked scope.

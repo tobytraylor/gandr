@@ -60,8 +60,9 @@ export fn test_enum_decode(body:const u8[:]) -> bool {
 ''')
     harness = out / "enum_harness.goose"
     harness.write_text('''import std;
+import messages from "''' + str(fixture) + '''";
     import server_enum_fixture_tasks;
-import async_tasks from "''' + str(ROOT / "src" / "runtime" / "tasks") + '''";
+import async_tasks from "''' + str(ROOT / "packages" / "runtime" / "tasks") + '''";
 import server_enum_fixture_browser_tasks;
 import server_enum_fixture_rpc;
 fn main() {
@@ -90,7 +91,8 @@ fn main() {
     # pretending to implement the server transport's private gs_rref ABI.
     dispatcher = out / "enum_decode_harness.goose"
     dispatcher.write_text('''import std;
-import async_tasks from "''' + str(ROOT / "src" / "runtime" / "tasks") + '''";
+import messages from "''' + str(fixture) + '''";
+import async_tasks from "''' + str(ROOT / "packages" / "runtime" / "tasks") + '''";
 import server_enum_fixture_rpc;
 fn main(){
     assert(!server_enum_fixture_rpc::test_enum_decode("99"));
@@ -112,7 +114,8 @@ int r_cancel(void){return 1;} int r_request_body(void){return 0;} int r_reply_ty
     print("PASS generated native enum decoder rejects unknown and accepts declared value")
     wasm_source = out / "enum_wasm_harness.goose"
     wasm_source.write_text('''import std;
-import async_tasks from "''' + str(ROOT / "src" / "runtime" / "tasks") + '''";
+import messages from "''' + str(fixture) + '''";
+import async_tasks from "''' + str(ROOT / "packages" / "runtime" / "tasks") + '''";
 import async_tasks.async_frames;
 import async_tasks.async_values;
 import server_enum_fixture_browser_tasks;

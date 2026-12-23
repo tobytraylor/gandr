@@ -25,7 +25,7 @@ fn ready() -> owner::Owner {
 }
 fn main() {
     var m=ready(); print("PASS static child and independent sibling publish one initial page");
-    let argv=args(); if argv.len>1 { var image:model::State[1]=[m.published]; assert(write_file(argv[1],bytes_of(image))); }
+    let argv=args(); if argv.len>1 { var image:model::State[1]=[m.published]; assert(write_file(argv[1],to_bytes(image))); }
     var work:q::Work[>..]=[];
     owner::stage(m,0); owner::flush(m); gather(m,work); assert(work.len==2); answer_all(m,work);
     assert(m.published.v0==4 && m.published.v1==18 && m.published.v2==17 && m.published.v3==70);

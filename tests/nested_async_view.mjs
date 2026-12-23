@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const dir=new URL('../build/nested-async-view/',import.meta.url),state={memory:null,memory64:false,reserve:null};
+let output='';
+const goose=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('conformance.wasm',dir)),{goose,env:{gs_os_arg_count:()=>0n,gs_os_arg:()=>{},gs_os_write_file:()=>1}});
+state.memory=instance.exports.memory;state.reserve=instance.exports['goose.reserve'];instance.exports._start();
+assert.match(output,/PASS Wasm async-view nested record result converts owned child payload to State/);
+console.log('nested async-view: actual Wasm conversion passed');

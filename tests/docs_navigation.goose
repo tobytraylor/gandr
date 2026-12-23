@@ -29,4 +29,11 @@ fn main() {
     out.clear(); docs_navigation::decorate(out, reading, "/reference/signal");
     assert(find(out, "rel=\"prev\" href=\"/reference\"") >= 0 && find(out, "rel=\"next\"") < 0);
     print("PASS article navigation follows unique sidebar order, section boundaries and endpoint links");
+    let grouped = "<main class=\"container docs-layout\"><aside class=\"docs-sidebar\"><nav class=\"docs-learn-links\"><details class=\"docs-nav-group\"><summary>Concepts</summary><div><details class=\"docs-nav-subgroup\"><summary>Reactive</summary></details></div></details></nav><nav class=\"docs-reference-links\"><details class=\"docs-nav-group\"><summary>Language</summary></details></nav></aside><article class=\"docs-content\">Content</article><nav id=\"docs-outline\"></nav></main>";
+    out.clear(); docs_navigation::decorate(out, grouped, "/learn");
+    assert(find(out, "class=\"docs-nav-group\" open") >= 0 && find(out, "class=\"docs-nav-subgroup\" open") >= 0);
+    out.clear(); docs_navigation::decorate(out, "<aside class=\"docs-sidebar\"><details class=\"docs-nav-group docs-example-links\"><details><summary>Example</summary></details></details></aside><article class=\"docs-content\"><details><summary>Article</summary></details></article><nav id=\"docs-outline\"></nav>", "/learn");
+    assert(find(out, "class=\"docs-nav-group docs-example-links\" open") >= 0 && find(out, "<details open>") >= 0);
+    assert(find(out, "<article class=\"docs-content\"><details>") >= 0);
+    print("PASS documentation groups are open in no-JavaScript server output");
 }

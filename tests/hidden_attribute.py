@@ -12,7 +12,7 @@ harness.write_text('''import std;
 import os;
 import solid_model;
 fn render(s: solid_model::State&, path: const u8[:]) { var html:u8[>..]=[]; solid_model::html(html,s); assert(write_file(path,html)); }
-fn main() { let a=args(); var s=solid_model::initial(); var image:solid_model::State[1]=[s]; assert(write_file(a[6],bytes_of(image))); render(s,a[1]); solid_model::apply(s,1); render(s,a[2]); solid_model::apply(s,0); render(s,a[3]); solid_model::apply(s,1); render(s,a[4]); solid_model::apply(s,0); render(s,a[5]); }
+fn main() { let a=args(); var s=solid_model::initial(); var image:solid_model::State[1]=[s]; assert(write_file(a[6],to_bytes(image))); render(s,a[1]); solid_model::apply(s,1); render(s,a[2]); solid_model::apply(s,0); render(s,a[3]); solid_model::apply(s,1); render(s,a[4]); solid_model::apply(s,0); render(s,a[5]); }
 ''')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'app'/'fixture'),str(harness)],cwd=ROOT,check=True)
 paths=[OUT/f'state-{i}.html' for i in range(5)]

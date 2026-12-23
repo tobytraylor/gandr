@@ -51,7 +51,7 @@ fn main() {
     }
     if argv.len > 1 {
         var image: solid_model::State[1] = [s];
-        assert(write_file(argv[1], bytes_of(image)));
+        assert(write_file(argv[1], to_bytes(image)));
     }
     print(solid_model::memo_evaluation_count());
 }

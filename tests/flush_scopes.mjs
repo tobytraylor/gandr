@@ -12,6 +12,7 @@ const effects = [];
 let stdout = '';
 const dom = {
   querySelector(selector) {
+    if (!selector.startsWith('[data-gs-text="')) return null;
     if (!targets.has(selector)) targets.set(selector, {
       textContent: '', setAttribute() {}, removeAttribute() {}, remove() {},
     });
@@ -51,7 +52,7 @@ assert.deepEqual(effect.text.slice().sort(), ['0', '2', '3']);
 assert.equal(app.exports.pending(), 0n);
 assert.equal(app.metrics.microtaskFlushes, 0);
 assert.deepEqual([0, 1, 2, 3, 4].map(id => targets.get(`[data-gs-text="${id}"]`).textContent), ['3', '0', '3', '3', '2']);
-writeFileSync(new URL('../results/flush-scope-checks.json', import.meta.url), JSON.stringify({
+writeFileSync(new URL('../build/flush-scopes/current-checks.json', import.meta.url), JSON.stringify({
   source: 'examples/reactivity/FlushScopes.gsx',
   checks: [
     'canonical trailing-block syntax executes from the real source file',

@@ -16,33 +16,57 @@ var parse_source: Text    = Text {};
 // must identify the exact authored file bytes.
 var raw_source_hash: Text = Text {};
 // Explicit GSX module imports are resolved by modules.goose before lowering.
-struct ModuleImport { path: Text, owner: Text, alias: Text, ordinary: bool = false }
+struct ModuleImport { path: Text, owner: Text, alias: Text, ordinary: bool = false, path_pos: i64 = -1 }
 var module_imports:   ModuleImport[>..] = [];
 var module_loaded:    Text[>..]         = [];
 var module_hashes:    Text[>..]         = [];
 var module_active:    Text[>..]         = [];
 var module_signature: u8[>..]           = [];
 var module_emit_root: Text              = Text {};
+// Direct and nested record leaves share a deterministic compiler-local token
+// table. The token is transient publication metadata; State layout is stable.
+// A full table falls back to whole-record publication rather than risking a
+// collision or silently suppressing a binding.
+var leaf_path_keys: Text[>..] = [];
+fn leaf_bit(index: i64) -> u64 { if index < 0 || index >= 64 { return 0; } return (1 as u64) << index; }
 const ENUM_BASE: i32 = 2000;
 struct ImportedEnumMember { name: Text, typ: i32, value: i64 }
 struct ImportedEnum { name: Text, typ: i32, members: List }
-struct ImportedFunction { name: Text, module: Text, params: i32[4] = [0; 4], arity: i32 = 0, result: i32 = INT_TYPE, foreign_result: Text = Text {}, adapter: Text = Text {} }
+struct ImportedFunction {
+    name:              Text, module: Text, arity: i32 = 0,
+    result:            i32                            = INT_TYPE, foreign_result: Text = Text {}, adapter: Text = Text {},
+    origin_file:       Text                           = Text {}, origin_line: i64 = -1, origin_character: i64 = -1,
+    origin_name_units: i64                            = 0, parameter_base: i64 = 0,
+}
 // Imported record text caps are compiler-local metadata. They are kept beside
 // the imported record rather than in generic AST node slots so later lowering
 // cannot accidentally interpret a capacity as an expression child.
-struct ImportedRecord { name: Text, foreign: Text, typ: i32, text_caps: i32[8] = [0; 8] }
-struct ImportedModule { alias: Text, path: Text }
-var imported_modules:          ImportedModule[>..]     = [];
-var imported_enums:            ImportedEnum[>..]       = [];
-var imported_enum_names:       Text[>..]               = [];
-var imported_enum_short_names: Text[>..]               = [];
-var imported_members:          ImportedEnumMember[>..] = [];
-var imported_functions:        ImportedFunction[>..]   = [];
-var imported_records:          ImportedRecord[>..]     = [];
-var imported_module_alias:     Text                    = Text {};
+struct ImportedRecord {
+    name:              Text, foreign: Text, typ: i32, text_caps: i32[8] = [0; 8],
+    field_base:        i64                                              = 0, field_count: i64 = 0,
+    origin_file:       Text                                             = Text {}, origin_line: i64 = -1, origin_character: i64 = -1,
+    origin_name_units: i64                                              = 0,
+}
+// Compact per-field origins for imported records. Names and types remain in
+// the normal record table; this arena stores only source coordinates.
+struct ImportedRecordFieldOrigin { line: i64 = -1, character: i64 = -1 }
+struct ImportedModule { alias: Text, path: Text, native_only: bool = false }
+var imported_modules:              ImportedModule[>..]            = [];
+var imported_enums:                ImportedEnum[>..]              = [];
+var imported_enum_names:           Text[>..]                      = [];
+var imported_enum_short_names:     Text[>..]                      = [];
+var imported_members:              ImportedEnumMember[>..]        = [];
+var imported_functions:            ImportedFunction[>..]          = [];
+var imported_parameter_types:      i32[>..]                       = [];
+var imported_records:              ImportedRecord[>..]            = [];
+var imported_record_field_origins: ImportedRecordFieldOrigin[>..] = [];
+var imported_module_alias:         Text                           = Text {};
 fn imported_record_text_cap(typ: i32, index: i64) -> i32 {
     for item in imported_records { if item.typ == typ && index >= 0 && index < 8 { return item.text_caps[index]; } }
     return 0;
+}
+fn imported_parameter_type(function: const ImportedFunction&, index: i64) -> i32 {
+    return imported_parameter_types[function.parameter_base + index];
 }
 // B084 structured diagnostics: default mode remains the historical stderr
 // text; JSON mode emits one fail-fast record on stdout.
@@ -87,52 +111,79 @@ fn html_escape(t: Text, quotes: bool = false) -> Text {
     return store(out);
 }
 // Stable repair codes point at offline, version-matched guidance shipped with
-// the framework.  Keep this mapping explicit: an unclassified diagnostic must
-// never advertise a guide that might suggest an unsupported repair.
-fn diagnostic_help_path() -> Text {
-    if eq(diagnostic_code, "GSX001") { return store("docs/diagnostics/GSX001.md"); }
-    if eq(diagnostic_code, "GSX002") { return store("docs/diagnostics/GSX002.md"); }
-    if eq(diagnostic_code, "GANDR-R001") { return store("docs/diagnostics/GANDR-R001.md"); }
-    if eq(diagnostic_code, "GANDR-R002") { return store("docs/diagnostics/GANDR-R002.md"); }
-    if eq(diagnostic_code, "GANDR-R003") { return store("docs/diagnostics/GANDR-R003.md"); }
-    return Text {};
+// the framework. Keep this mapping explicit and shared by every formatter.
+fn diagnostic_help_for(code: const u8[:]) -> const u8[:] {
+    if code == "GSX001" { return "docs/diagnostics/GSX001.md"; }
+    if code == "GSX002" { return "docs/diagnostics/GSX002.md"; }
+    if code == "GANDR-M001" { return "docs/diagnostics/GANDR-M001.md"; }
+    if code == "GANDR-M002" { return "docs/diagnostics/GANDR-M002.md"; }
+    if code == "GANDR-M004" { return "docs/diagnostics/GANDR-M004.md"; }
+    if code == "GANDR-M005" { return "docs/diagnostics/GANDR-M005.md"; }
+    if code == "GANDR-M006" { return "docs/diagnostics/GANDR-M006.md"; }
+    if code == "GANDR-M007" { return "docs/diagnostics/GANDR-M007.md"; }
+    if code == "GANDR-M008" { return "docs/diagnostics/GANDR-M008.md"; }
+    if code == "GANDR-M009" { return "docs/diagnostics/GANDR-M009.md"; }
+    if code == "GANDR-M010" { return "docs/diagnostics/GANDR-M010.md"; }
+    if code == "GANDR-M011" { return "docs/diagnostics/GANDR-M011.md"; }
+    if code == "GANDR-M012" { return "docs/diagnostics/GANDR-M012.md"; }
+    if code == "GANDR-M013" { return "docs/diagnostics/GANDR-M013.md"; }
+    if code == "GANDR-M015" { return "docs/diagnostics/GANDR-M015.md"; }
+    if code == "GANDR-M016" { return "docs/diagnostics/GANDR-M016.md"; }
+    if code == "GANDR-M017" { return "docs/diagnostics/GANDR-M017.md"; }
+    if code == "GANDR-M018" { return "docs/diagnostics/GANDR-M018.md"; }
+    if code == "GANDR-M019" { return "docs/diagnostics/GANDR-M019.md"; }
+    if code == "GANDR-M020" { return "docs/diagnostics/GANDR-M020.md"; }
+    if code == "GANDR-M022" { return "docs/diagnostics/GANDR-M022.md"; }
+    if code == "GANDR-M023" { return "docs/diagnostics/GANDR-M023.md"; }
+    if code == "GANDR-M024" { return "docs/diagnostics/GANDR-M024.md"; }
+    if code == "GANDR-M026" { return "docs/diagnostics/GANDR-M026.md"; }
+    if code == "GANDR-R001" { return "docs/diagnostics/GANDR-R001.md"; }
+    if code == "GANDR-R002" { return "docs/diagnostics/GANDR-R002.md"; }
+    if code == "GANDR-R003" { return "docs/diagnostics/GANDR-R003.md"; }
+    return "";
+}
+fn diagnostic_help_path() -> Text { let path = diagnostic_help_for(view(diagnostic_code)); if path.len == 0 { return Text {}; } return store(path); }
+// Shared machine-readable record formatter used by the CLI and the bounded
+// LSP preflight. Keeping this here prevents editor-only diagnostics from
+// drifting from the format-1 source provenance contract.
+fn diagnostic_utf16_column(authored: const u8[:], line_start: i64, pos: i64) -> i64 {
+    var units: i64 = 1; var i: i64 = line_start;
+    while i < min(pos, authored.len) {
+        let c = authored[i];
+        if (c & 0xc0) != 0x80 { units += if c >= 0xf0 { 2 } else { 1 }; }
+        i++;
+    }
+    return units;
+}
+fn diagnostic_json_record(message: const u8[:], code: const u8[:], file: const u8[:], authored: const u8[:], pos: i64, hint_text: const u8[:], compact_requested: bool = false) -> u8[>..] {
+    var out: u8[>..] = []; out.append("{\"format\":1,\"severity\":\"error\",\"message\":"); json::format_string(out, message);
+    out.append(",\"code\":"); if code.len > 0 { json::format_string(out, code); } else { out.append("null"); }
+    let has_location = pos >= 0 && pos <= authored.len; out.append(",\"location\":");
+    if has_location { out.append("{\"file\":"); json::format_string(out, file); out.append(",\"line\":"); var line: i64 = 1; var column: i64 = 1;
+        for i in min(pos, authored.len) { if authored[i] == '\n' { line++; column = 1; } else if (authored[i] & 0xc0) != 0x80 { column++; } }
+        format(out, line, ",\"column\":", column, ",\"columnUnit\":\"unicode-codepoint\"}");
+    } else { out.append("null"); }
+    out.append(",\"excerpt\":");
+    var compact = false; var compact_utf16: i64 = 0;
+    if has_location { var line_start: i64 = pos; while line_start > 0 && authored[line_start - 1] != '\n' { line_start--; }
+        var line_end: i64 = pos; while line_end < authored.len && authored[line_end] != '\n' { line_end++; }
+        let prefix_end = min(pos, line_end); let utf16_valid = text::valid_utf8(authored[line_start..prefix_end]);
+        compact = compact_requested && utf16_valid; if compact { compact_utf16 = diagnostic_utf16_column(authored, line_start, pos); }
+        if compact { out.append("null"); }
+        else if text::valid_utf8(authored[line_start..line_end]) { var caret: i64 = 1; var i: i64 = line_start; while i < min(pos, line_end) { if (authored[i] & 0xc0) != 0x80 { caret++; } i++; }
+            out.append("{\"text\":"); json::format_string(out, authored[line_start..line_end]); format(out, ",\"caretColumn\":", caret, ",\"columnUnit\":\"unicode-codepoint\"}");
+        } else { out.append("null"); }
+    } else { out.append("null"); }
+    if compact { format(out, ",\"utf16Column\":", compact_utf16); }
+    if hint_text.len > 0 { out.append(",\"hint\":"); json::format_string(out, hint_text); }
+    let help = diagnostic_help_for(code); if help.len > 0 { out.append(",\"help\":{\"path\":"); json::format_string(out, help); out.append("}"); }
+    out.push('}'); return out;
 }
 fn fail(message: const u8[:], pos: i64 = -1) {
     var out: u8[>..] = [];
     if diagnostics_mode == 1 {
-        out.append("{\"format\":1,\"severity\":\"error\",\"message\":"); json::format_string(out, message);
-        out.append(",\"code\":");
-        if diagnostic_code.len > 0 { json::format_string(out, view(diagnostic_code)); } else { out.append("null"); }
-        let has_location = pos >= 0 && pos <= source.len;
-        out.append(",\"location\":");
-        if has_location { out.append("{\"file\":"); json::format_string(out, filename); out.append(",\"line\":");
-            var line: i64 = 1; var column: i64 = 1;
-            for i in min(pos, source.len) { if source[i] == '\n' { line++; column = 1; } else if (source[i] & 0xc0) != 0x80 { column++; } }
-            format(out, line, ",\"column\":", column, ",\"columnUnit\":\"unicode-codepoint\"}");
-        } else { out.append("null"); }
-        // Keep the context to one authored source line.  The position and
-        // source snapshot are already provenance-checked by the parser/AST;
-        // when either is unavailable this field is deliberately null.
-        out.append(",\"excerpt\":");
-        if has_location {
-            var line_start: i64 = pos;
-            while line_start > 0 && source[line_start - 1] != '\n' { line_start--; }
-            var line_end: i64 = pos;
-            while line_end < source.len && source[line_end] != '\n' { line_end++; }
-            // The source validator normally rejects malformed input first,
-            // but a diagnostic may be emitted while loading another source
-            // snapshot. Never pass invalid bytes to JSON string formatting.
-            if text::valid_utf8(source[line_start..line_end]) {
-                var caret: i64 = 1; var i: i64 = line_start;
-                while i < min(pos, line_end) { if (source[i] & 0xc0) != 0x80 { caret++; } i++; }
-                out.append("{\"text\":"); json::format_string(out, source[line_start..line_end]);
-                format(out, ",\"caretColumn\":", caret, ",\"columnUnit\":\"unicode-codepoint\"}");
-            } else { out.append("null"); }
-        } else { out.append("null"); }
-        if diagnostic_hint.len > 0 { out.append(",\"hint\":"); json::format_string(out, view(diagnostic_hint)); }
-        let help_path = diagnostic_help_path();
-        if help_path.len > 0 { out.append(",\"help\":{\"path\":"); json::format_string(out, view(help_path)); out.append("}"); }
-        out.append("}\n"); write_stdout(out); exit(1);
+        out.append(diagnostic_json_record(message, view(diagnostic_code), filename, source, pos, view(diagnostic_hint)));
+        out.append("\n"); write_stdout(out); exit(1);
     }
     format(out, filename, ":");
     if pos >= 0 && pos <= source.len {
@@ -176,9 +227,9 @@ const EFFECT_LET:  i32 = 32; const EFFECT_CLEANUP: i32 = 33;
 const STAGED:      i32 = 19; const FLUSH: i32 = 20; const LATEST: i32 = 21;
 const FLUSH_SCOPE: i32 = 30;
 const ELEMENT:     i32 = 12; const ATTR: i32 = 13; const TEXT: i32 = 14; const INTERPOLATION: i32 = 15; const FRAGMENT: i32 = 16;
-const SIGNAL:      i32 = 1; const MEMO: i32 = 2; const PROP: i32 = 3; const SETTER: i32 = 4;
-const INFERRED:    i32 = 5; const CONSTANT: i32 = 6; const CALLBACK: i32 = 7;
-const INT_TYPE:    i32 = 1; const BOOL_TYPE: i32 = 2; const STRING_TYPE: i32 = 3;
+const SIGNAL:      i32 = 1; const MEMO: i32 = 2; const PROP: i32 = 3; const SETTER: i32 = 4; const CONTEXT: i32 = 12;
+const INFERRED:    i32 = 5; const CONSTANT: i32 = 6; const CALLBACK: i32 = 7; const REF_DECL: i32 = 8;
+const INT_TYPE:    i32 = 1; const BOOL_TYPE: i32 = 2; const STRING_TYPE: i32 = 3; const RESOURCE_TYPE: i32 = 13;
 // RequestContext is a compiler-supplied, server-only value.  It is represented
 // by the request id in the native task frame; it never enters the browser RPC
 // payload or the public function arity.
@@ -189,9 +240,11 @@ const EVENT_TYPE:           i32 = 6; const EVENT_TARGET_TYPE: i32 = 7;
 const FAILURE_INFO_TYPE: i32 = 8; const RESET_TYPE: i32 = 9;
 // B011's first callback shape is a synchronous, non-escaping i64 handler.
 const CALLBACK_TYPE: i32 = 5;
-const RECORD:        i32 = 22; const ARRAY: i32 = 23; const MEMBER: i32 = 24; const INDEX: i32 = 25; const ROW_BLOCK: i32 = 26;
-const CLASS_MAP:     i32 = 27;
-const ITEM:          i32 = 7;
+// Browser refs are compiler-owned logical slots, never serialized State.
+const REF_TYPE:  i32 = 14;
+const RECORD:    i32 = 22; const ARRAY: i32 = 23; const MEMBER: i32 = 24; const INDEX: i32 = 25; const ROW_BLOCK: i32 = 26;
+const CLASS_MAP: i32 = 27;
+const ITEM:      i32 = 7;
 // Experimental client collection profile; the bounded resumable backend remains separate.
 var collection_mode: bool = false;
 // Opt-in B234 output lowering. Metadata is captured during the authored GSX
@@ -213,7 +266,12 @@ var route_layout_count: i64  = 0;
 const CHILDREN_TYPE: i32 = 4;
 var async_mode:      bool = false;
 var async_view_mode: bool = false;
-var actions_mode:    bool = false;
+// Server-function imports are appended after shared imports. Browser model
+// emission sets async_browser_emit so private imports never enter its source.
+var async_server_module_start:   i64  = -1;
+var async_server_function_start: i64  = -1;
+var async_browser_emit:          bool = false;
+var actions_mode:                bool = false;
 // Development-only logical state export/seed ABI.  This is intentionally
 // separate from production resumption and is restricted by gsxc to one
 // synchronous scalar root.
@@ -238,9 +296,14 @@ fn effect_requires_owned_body() -> bool {
 }
 var async_program_namespace: Text = Text {};
 const ASYNC_SIGNAL:              i32 = 8;
-const CALL:                      i32 = 27; const UPDATE: i32 = 28; const UPDATE_FIELD: i32 = 29; const REFRESH: i32 = 31; const RESET_ACTION: i32 = 4;
+const CALL:                      i32 = 27; const UPDATE: i32 = 28; const UPDATE_FIELD: i32 = 29; const UPDATE_OP: i32 = 30; const REFRESH: i32 = 31; const RESET_ACTION: i32 = 4;
 const SERVER_ACTION_INSTRUCTION: i32 = 70;
-const RECORD_BASE:               i32 = 100; const LIST_BASE: i32 = 1000; const LIST_CAPACITY: i64 = 8;
+const RETURN_FLUSH_INSTRUCTION:  i32 = 71;
+const REF_FOCUS_INSTRUCTION:     i32 = 72;
+// A pure returning component callback is lowered at its call site.  It is an
+// expression node rather than an escaping Goose function value.
+const RETURN:      i32 = 71;
+const RECORD_BASE: i32 = 100; const LIST_BASE: i32 = 1000; const LIST_CAPACITY: i64 = 8;
 fn type_name(typ: i32) -> Text {
     if typ >= ENUM_BASE { for item in imported_enums { if item.typ == typ { return item.name; } } return store("i64"); }
     if typ >= LIST_BASE { return cat(store("List_"), records[typ - LIST_BASE].name); }
@@ -258,7 +321,7 @@ fn append(list: List&, value: i64) {
 struct Node {
     kind: i32  = 0, text: Text = Text {}, aux: Text = Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1,
     list: List = List {}, attrs: List = List {}, flag: bool = false, pos: i64 = -1,
-    file: Text = Text {}, source_text: Text = Text {},
+    file: Text = Text {}, source_text: Text = Text {}, member_name_pos: i64 = -1, member_name_end: i64 = -1,
 }
 var nodes: Node[>..] = [];
 fn node(n: Node) -> i64 {
@@ -273,11 +336,22 @@ fn error_node(t: Text, n: const Node&) {
 }
 struct Decl { kind: i32, name: Text, setter: Text = Text {}, param_type: i32 = INT_TYPE, expression: i64, body: List = List {} }
 var declarations: Decl[>..] = [];
-struct Component { name: Text, props: List, declarations: List, callbacks: List = List {}, tree: i64, origin_file: Text = Text {}, name_pos: i64 = -1 }
+struct Component { name: Text, props: List, declarations: List, callbacks: List = List {}, context: List = List {}, tree: i64, origin_file: Text = Text {}, name_pos: i64 = -1 }
 struct CallbackDecl { name: Text, param: Text, param_type: i32 = INT_TYPE, body: List }
-var components: Component[>..] = [];
+struct ResourceOperation { module: Text = Text {}, name: Text = Text {}, parameter: Text = Text {}, result: Text = Text {} }
+struct ResourceContract { name: Text = Text {}, issuer: ResourceOperation = ResourceOperation {}, inspect: ResourceOperation = ResourceOperation {}, consume: ResourceOperation = ResourceOperation {}, cleanup: ResourceOperation = ResourceOperation {} }
+var resource_contracts: ResourceContract[>..] = [];
+// Contracts are declarations; this records the actual synchronous issuer
+// acquisitions in source evaluation order. Unused adapter declarations do not
+// acquire anything, and each contract is currently limited to one acquisition
+// per generated page until per-instance ownership is implemented.
+var resource_acquisitions:       i32[>..]       = [];
+var resource_acquisition_fields: i32[>..]       = [];
+var resource_adapter_aliases:    Text[>..]      = [];
+var resource_adapter_owners:     Text[>..]      = [];
+var components:                  Component[>..] = [];
 struct RecordType { name: Text, fields: List }
-struct KeyFunction { name: Text, param: Text, record: i32, expression: i64 }
+struct KeyFunction { name: Text, param: Text, record: i32, expression: i64, result: i32 = INT_TYPE }
 var records:       RecordType[>..]  = [];
 var key_functions: KeyFunction[>..] = [];
 fn record_index(name: Text) -> i32 {
@@ -289,6 +363,24 @@ fn record_member(typ: i32, name: Text) -> i64 {
     var p = records[typ - RECORD_BASE].fields.head;
     while p >= 0 { let id = edges[p].value; if same(nodes[id].text, name) { return id; } p = edges[p].next; }
     error(cat(store("unknown record field "), name)); return -1;
+}
+// Bounded direct-leaf token shared by lowering and emission. Composite members
+// deliberately return zero so callers retain conservative whole-record deps.
+fn record_member_mask(typ: i32, name: Text) -> u64 {
+    return record_path_mask(typ, name);
+}
+fn record_path_mask(root_typ: i32, path: Text) -> u64 {
+    if root_typ < RECORD_BASE || root_typ >= LIST_BASE || path.len == 0 { return 0; }
+    let key = cat(number(root_typ), store(":"), path);
+    for prior, i in leaf_path_keys { if same(prior, key) { return leaf_bit(i); } }
+    if leaf_path_keys.len >= 64 { return 0; }
+    leaf_path_keys.push(key); return leaf_bit(leaf_path_keys.len - 1);
+}
+fn record_path_lookup(root_typ: i32, path: Text) -> u64 {
+    if root_typ < RECORD_BASE || root_typ >= LIST_BASE || path.len == 0 { return 0; }
+    let key = cat(number(root_typ), store(":"), path);
+    for prior, i in leaf_path_keys { if same(prior, key) { return leaf_bit(i); } }
+    return 0;
 }
 fn component_index(name: Text) -> i64 {
     for c, i in components { if same(c.name, name) { return i; } }

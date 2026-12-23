@@ -7,6 +7,45 @@ evidence notes. Matching browser host sources are pinned in
 third_party/dependencies.json. U001 still reproduces on the newer direct-Wasm
 backend; see docs/design/upstream-followups.md and the versioned baseline.
 
+## Parallel release execution
+
+Toby approved this workflow December22: for ongoing release work, use up to
+three parallel implementation agents on substantial, implementation-ready
+slices, with one integration owner. Keep validation running independently when
+its source snapshot, outputs and reserved ports do not collide. A status
+question normally steers the active work rather than cancelling it.
+
+Give each lane explicit backlog IDs, source ownership, acceptance checks and an
+isolated first-party source/build workspace. Reuse pinned toolchains read-only;
+keep temporary homes and generated outputs local to that workspace. Do not
+modify `.git` merely to create isolation. The integration owner brokers shared
+compiler interfaces and merges reviewed hunks; agents must not concurrently
+rewrite shared `common`, parser, lowerer or LSP files in the main workspace.
+
+Integrate coherent batches, freeze their source for combined checks, and let
+other lanes continue in isolation during validation. Batch website/SDK
+preparation after several completed slices or a requested checkpoint instead
+of repeating full publication between small repairs. One owner controls
+compiler bootstraps, live listeners, SDK selection and publication artifacts.
+Retain the last qualified website/build for rollback throughout.
+
+Create isolated workspaces from an explicit source allowlist. Never recursively
+copy the repository: exclude `build/`, `results/`, `.git/`, `node_modules/`,
+`.tools/`, `.goose-home/`, and dependency environments such as `.pixi/`. Point
+tools at the canonical pinned installations read-only instead of copying them.
+Check free disk space before large builds and declare the lane's expected
+footprint. Preserve source patches, failure logs and compact qualification
+reports before removing regenerable intermediates. Do not retain every stale
+native library generation; protect current snapshots and the retained rollback.
+
+Prioritize measured bottlenecks and useful core-language/tooling increments
+over a long sequence of small guide edits. Evaluate bounded compiler/builder
+parallelism and unnecessary invalidation when they block progress; preserve
+artifact identity, cache correctness, source-generation fences, cancellation,
+draining and atomic publication. Parallel functional validation does not
+authorize benchmark runs, unmeasured speed claims, broader APIs, remote
+deployment or an installed-SDK replacement.
+
 ## Check existing Goose libraries first
 
 Toby's standing direction (December 16): whenever discussing, planning or
@@ -84,7 +123,7 @@ B078 adds schema-generated semantic row comparison and a reusable dirty-position
 
 ## Backlog and responses
 
-The first Git publication is an unversioned source-readiness checkpoint, not a release milestone. Current milestones are **0.1 Core Language**, **0.2 Framework and Developer Workflow**, **0.3 Batteries Included / Extensions**, **0.4 Benchmarks and Optimization**, and **1.0 Stabilizing**. This December17/18 decision supersedes older versioned Initial-git notes below. The ToDo sample remains browser-persistent initially; its persistent backend is deferred until1.0. Milestone naming does not authorize publishing the repository. [release-plan.md](docs/design/release-plan.md) records decisions and the next discussion; `website/routes/roadmap.gsx` is the concise pending overview; `website/roadmap/roadmap_catalog.goose` groups short descriptions by release phase using canonical backlog statuses. `website/routes/(planning)/roadmap/details.gsx` preserves the public R01–R24 checklist, acceptance text and current status at `/roadmap/details`. Keep its B-number references consistent with `docs/design/burndown.md` and close gates using application evidence. Detailed preview criteria remain proposals until agreed. Production readiness and full Solid 2.0 functionality remain separate targets; recording requirements does not authorize implementing them all.
+The first Git publication is an unversioned source-readiness checkpoint, not a release milestone. Current milestones are **0.1 Core Language**, **0.2 Framework and Developer Workflow**, **0.3 Batteries Included / Extensions**, **0.4 Benchmarks and Optimization**, and **1.0 Stabilizing**. This December17/18 decision supersedes older versioned Initial-git notes below. The ToDo sample remains browser-persistent initially; its persistent backend is deferred until1.0. Milestone naming does not authorize publishing the repository. [release-plan.md](docs/design/release-plan.md) records decisions and the next discussion; `website/routes/roadmap.gsx` is the concise pending overview; `website/roadmap/roadmap_catalog.goose` groups short descriptions by release phase using canonical backlog statuses. Pending item proposals are authored under `docs/roadmap/Bnnn.md` with descriptions, proposed examples and acceptance checks, then generated as individual `/roadmap/Bnnn` pages. `/roadmap/details` is retired; its R01–R24 source remains filesystem-only at `docs/design/archive/roadmap-details-retired.gsx`. Keep its B-number references consistent with `docs/design/burndown.md` and close gates using application evidence. Detailed preview criteria remain proposals until agreed. Production readiness and full Solid 2.0 functionality remain separate targets; recording requirements does not authorize implementing them all.
 
 The Goose-written browser binding generator is `packages/compiler/bindings.goose`, launched by `scripts/gbind`; consult [browser-bindings.md](docs/design/browser-bindings.md). It reads the pinned raw Webref inputs in `bindings/idl` and a selection policy, emitting ordinary Goose and matched JavaScript metadata/runtime. Current ABI is browser-bindings-v1, wasm32, with a generated schema handshake. Preserve scoped monotonic handles, checked nullable/scalar/text results, UTF-8/ByteString rules, explicit 512-byte diagnostic truncation, listener cleanup and borrowed-event expiry. Callbacks use an explicit typed dispatcher because Goose function values cannot escape; reject reentry and poison the host after a Wasm callback trap. Text-Promise polling is raw interop, not a B003 adapter or GSX async lowering. Existing benchmark/site bridges are separate. Run `npm run test:bindings` (24 browser + 16 CLI checks); it shares fixed test port 5589 sequentially with site checks. Unsupported selected definitions must fail rather than inventing signatures; the 23-operation default is not full WebIDL/browser coverage. Generated build outputs are not authoring sources.
 

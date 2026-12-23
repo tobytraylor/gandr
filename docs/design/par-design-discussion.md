@@ -1,13 +1,47 @@
 # Par design discussions
 
-Current discussion: [async dependencies across function boundaries](async-function-boundaries.md).
+December21 current topic: the bounded B004/B099 portable-helper increment is
+source-qualified, including owned values across waits and private-server
+separation. [Contract](async-module-imports.md). B051's existing join/admission
+API now has native/Wasm capacity and reverse-slot propagation evidence.
+Supported joins form an acyclic graph by construction. The project has been
+asked whether0.1 should verify this API and defer a new dynamic wait-edge
+model, or design that model now; the answer is pending. No new dependency API
+or broader deadlock guarantee is accepted by these proofs.
+
+December21 source update: matched async-view owners now carry the accepted
+cooperative yielding policy through browser timers and native adapters, with
+native/Wasm, Chromium/Firefox and real HTTP evidence. Actions/server-function
+owners remain gated. [Current contract](async-signals.md).
+This increment is included in the qualified private SDK15/local-site checkpoint.
+
+Current implementation decisions, December20: B004 cooperative scheduler yielding
+and B050 bounded resource inspection are accepted. When compiler-owned async
+work reaches its service budget, it must yield and continue on a later scheduler
+turn, preserving locals and cancellation; finite long loops must not fail merely
+for exceeding an iteration budget. The scheduler wake, native/browser re-entry,
+fairness and cleanup are now qualified for standalone `--async` while/count
+loops in SDK14. Matched async-view continuation adapters are now qualified in
+source; action/server-function adapters remain pending. This is cooperative progress at generated continuation boundaries,
+not preemption of arbitrary synchronous Goose helpers or native calls.
+
+The optional `inspect` role in a typed resource contract is also accepted for
+live-handle operations returning `i64` or `bool` without consuming the handle.
+Repeated inspection through a live alias preserves the original cleanup rules.
+General borrowing, cross-owner transfer and async cleanup/rollback remain open;
+a scalar inspection does not introduce escaping borrowed values. Both bounded
+slices pass combined source, installed SDK14 and local website qualification.
+They are available in the source checkout and private SDK; no public release
+or global installation was performed.
+
+Earlier open discussion: [async dependencies across function boundaries](async-function-boundaries.md).
 Toby asks whether function structure can be independent of the executable
 dependency graph, by analogy with fine-grained component setup. Separate pending
 argument readiness from early result publication while owned work continues.
 Both are proposals; ordinary synchronous helpers still wait for their arguments
 and async function completion still joins owned work. The earlier renderer-wait
-proposal remains recorded below. Active implementation is the bounded B099
-shared-module/helper increment, separate from this discussion.
+proposal remains recorded below. The bounded B099 shared-module/helper source
+increment is qualified, separate from this discussion.
 
 December 16: Toby agrees to explore pending-argument scheduling first on explicit
 async functions and favors emitting an additional implementation only for
@@ -610,3 +644,10 @@ page needing a waiting boundary must choose an adequate page budget.
 No settings code or native streaming behavior is changed by this discussion.
 The ordinary-Goose shared configuration direction is accepted; these renderer
 fields/precedence are proposals pending agreement.
+
+
+December20 implementation direction for B050: the user selects typed adapter
+resource contracts as the declaration boundary, preserving ordinary values and
+shared signals. This does not relax the accepted alias/transfer consumption
+checks or scope-owned cleanup. Compile-time misuse diagnostics and actual adapter
+cleanup are required; runtime counters alone do not implement the decision.

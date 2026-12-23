@@ -16,7 +16,7 @@ const out=path.join(root,captured.plan.out);
 const source=path.join(root,captured.plan.entry);
 assert.equal(captured.plan.namespace,'bool_callbacks_model');
 const fixture=path.join(out,'checked-fixture.goose'); writeFileSync(fixture,`import std; import os; import bool_callbacks_model;
-fn main() { let argv=args(); var s=bool_callbacks_model::initial(); var q=bool_callbacks_model::Writes{}; var i:i64=3; while i<argv.len { let id,ok=parse_int(argv[i]); assert(ok); let value,ok2=parse_int(argv[i+1]); assert(ok2); bool_callbacks_model::stage(s,q,id as i32,0,value as i32,bool_callbacks_model::commit); bool_callbacks_model::commit(s,q); i+=2; } let image:bool_callbacks_model::State[1]=[s]; assert(write_file(argv[1],bytes_of(image))); var html:u8[>..]=[]; bool_callbacks_model::html(html,s); assert(write_file(argv[2],html)); }
+fn main() { let argv=args(); var s=bool_callbacks_model::initial(); var q=bool_callbacks_model::Writes{}; var i:i64=3; while i<argv.len { let id,ok=parse_int(argv[i]); assert(ok); let value,ok2=parse_int(argv[i+1]); assert(ok2); bool_callbacks_model::stage(s,q,id as i32,0,value as i32,bool_callbacks_model::commit); bool_callbacks_model::commit(s,q); i+=2; } let image:bool_callbacks_model::State[1]=[s]; assert(write_file(argv[1],to_bytes(image))); var html:u8[>..]=[]; bool_callbacks_model::html(html,s); assert(write_file(argv[2],html)); }
 `);
 const native=path.join(out,'checked-fixture'); execFileSync(path.join(root,'scripts/goose'),['build','--debug','-o',native,fixture],{cwd:root,stdio:'inherit'});
 const wasm=path.join(root,captured.plan.publicWasm);
@@ -31,9 +31,10 @@ const imports={
     writeStdout(){},writeStderr(bytes){throw Error(new TextDecoder().decode(bytes));},
   }),
   env:{
-    host_copy_state(destination,size){
-      assert.equal(Number(size),image.length);pointer=Number(destination);
-      new Uint8Array(memory.memory.buffer,pointer,image.length).set(image);return 1;
+    host_copy_frame_v1(...args){
+      const destination=mem.readSliceView(args);
+      if(image.length>destination.len)return 0n;
+      destination.view.set(image);return BigInt(image.length);
     },
     host_text(){},host_attribute(){},host_property(){},host_remove(){},host_schedule_flush(){},
   },

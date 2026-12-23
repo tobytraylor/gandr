@@ -522,7 +522,8 @@ analysis.json, driver.py, per-case logs/artifact hashes, frozen input snapshots,
 watch observations and native-process-samples.json. The initial pilot remains
 separate under20261218-app. All generated evidence stays outside results/.
 
-Next B045 candidate: deduplicate repeated shared-file and known-dependency hashes
+Earlier B045 candidate (before the subsequent B333/B328 integration):
+deduplicate repeated shared-file and known-dependency hashes
 within native build/watch validation while keeping independent fresh publication
 checks and backdated/concurrent-change rejection. The2s unchanged website build
 and roughly1.2s watch detection/debounce are the bounded opportunities here.
@@ -533,7 +534,13 @@ separate. This increment measures and prioritizes; it does not implement those
 changes or certify complete B032 coverage.
 
 
-### B333 route-module feasibility proof
+### B333 route-module feasibility proof (historical checkpoint)
+
+This section records the initial prototype. Normal filesystem-site integration
+and resident page batches subsequently landed under B333/B328; see the
+[current module contract](native-route-modules.md) and
+[resident compiler contract](resident-compiler.md). The measurements below
+retain their original scope.
 
 The [two-route proof](native-route-modules.md) keeps the native host and other
 route unchanged across a real GSX/Wasm/native module replacement. Eleven focused
@@ -558,3 +565,43 @@ scheduling and minimal-root evaluation. Related B326/B334 cover bounded parallel
 builds and application release optimization flags. General async module ABI is
 still B004/B020, not a performance shortcut. None of these queued ideas changes
 current application semantics or authorizes benchmark publication.
+
+## Route distribution — December22
+
+A private profile of the frozen 491-route B343 website captured every route's
+GSX and native page-library stages. Native libraries were newly built through
+the existing serial builder, with installed tool caches warm. No quiet-machine
+or CPU-isolation claim applies. GSX cold-stage observations came from a separate
+attempt; they must not be added to the native stage as an end-to-end wall time.
+The local 5575 listener and its existing outputs were left unchanged.
+
+The largest non-overlapping groups in the native stage were:
+
+| Route group | Routes | Native stage total |
+| --- | ---: | ---: |
+| `/learn/examples` | 200 | 161.36s |
+| `/roadmap` | 120 | 85.61s |
+| `/demos` | 41 | 32.82s |
+| `/reference` | 35 | 26.27s |
+| `/learn/concepts` | 26 | 25.53s |
+| `/learn/building` | 20 | 20.38s |
+
+The complete native stage summed to 393.965 seconds. Individual native-stage outliers
+were modest: `/learn/concepts/loading` at 1.172 seconds,
+`/learn/contributing/api-links` at 1.163 seconds, and
+`/learn/concepts/async-dispatch` at 1.153 seconds. Page count dominates section cost;
+there is no single route consuming a large fraction of the total.
+
+The initial grouped-unit prototype admits static synchronous routes without
+state, events, effects or imported packages. Its dry plan groups 202 routes;
+it does not yet combine the interactive source viewers that dominate
+`/learn/examples`. Parallel native workers also apply to singleton routes.
+Consider broader compatible synchronous grouping only after preserving
+per-route state images, package/global ownership and request isolation with
+focused proof. This is a follow-up evaluation, not a qualified capability or a
+measured speedup of the new builder.
+
+Evidence: `build/dec22-route-profile/route-profile.json`,
+`route-timings.jsonl`, `section-aggregates.json` and
+`subsection-aggregates.json`. Failed setup attempts and exact tool hashes remain
+with the profile. No benchmark results, SDK or source inputs were replaced.

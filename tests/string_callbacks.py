@@ -10,7 +10,7 @@ harness=OUT/'app'/'fixture.goose';harness.write_text('''import std;
 import os;
 import solid_model;
 fn render(s:solid_model::State&,p:const u8[:]){var h:u8[>..]=[];solid_model::html(h,s);assert(write_file(p,h));}
-fn main(){let a=args();var s=solid_model::initial();var image:solid_model::State[1]=[s];assert(write_file(a[3],bytes_of(image)));render(s,a[1]);solid_model::apply(s,2);render(s,a[2]);solid_model::apply(s,1);render(s,a[4]);solid_model::apply(s,0);render(s,a[5]);}
+fn main(){let a=args();var s=solid_model::initial();var image:solid_model::State[1]=[s];assert(write_file(a[3],to_bytes(image)));render(s,a[1]);solid_model::apply(s,2);render(s,a[2]);solid_model::apply(s,1);render(s,a[4]);solid_model::apply(s,0);render(s,a[5]);}
 ''')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'app'/'fixture'),str(harness)],cwd=ROOT,check=True)
 paths=[OUT/f'state-{i}.html' for i in range(4)];state=OUT/'app'/'state.bin';subprocess.run([str(OUT/'app'/'fixture'),str(paths[0]),str(paths[1]),str(state),str(paths[2]),str(paths[3])],cwd=ROOT,check=True)

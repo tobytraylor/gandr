@@ -20,7 +20,7 @@ fn main() {
     print("PASS a source-less async signal completes its owned text during native SSR");
     var corrupt = state.published; corrupt.v7 = 2; assert(!model::valid(corrupt));
     print("PASS noncanonical boolean fields reject native component resumption");
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [state.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [state.published]; assert(write_file(argv[1], image.to_bytes())); }
     owner::stage(state, 0); owner::flush(state); work.clear();
     loop { let w, ok = owner::take_work(state); if !ok { break; } if w.kind == q::START { work.push(w); } }
     assert(work.len == 2); owner::dispose(state); var cancellations = 0;

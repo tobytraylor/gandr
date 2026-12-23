@@ -12,7 +12,7 @@ cases = [
     ('return-type', 'fn name() -> string { return 1; } async fn App(id:i64)->string { return name(); }',
      'synchronous helper return type does not match'),
     ('record-result', 'struct User { id:i64 } fn user()->User { return User { id:1 }; } async fn App(id:i64)->i64 { return id; }',
-     'synchronous helpers return i64, bool or bounded string'),
+     'synchronous helpers return i64, bool, bounded string or a fieldless enum'),
     ('async-inside-sync', 'async fn text(id:i64)->string { return "Ada"; } fn name(id:i64)->string { return text(id); } async fn App(id:i64)->string { return name(id); }',
      'synchronous helpers cannot start or consume async operations'),
     ('duplicate-local', 'fn value(id:i64)->i64 { let next=id+1; let next=id+2; return next; } async fn App(id:i64)->i64 { return value(id); }',

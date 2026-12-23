@@ -36,7 +36,7 @@ subprocess.run([str(TOOL / "bin/goosew"), str(OUT / "conformance.goose"), "--std
 subprocess.run([str(TOOL / "bin/goosew"), str(OUT / "client.goose"), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(OUT / "client.wasm")], cwd=ROOT, check=True)
 (OUT / "snapshot.goose").write_text('''import std; import os; import record_arguments_model; import summaries from "__PACKAGE__";
 namespace model = record_arguments_model;
-fn main() { var state=model::initial(); var html:u8[>..]=[]; model::html(html,state); let argv=args(); assert(argv.len>2); var image:model::State[1]=[state]; assert(write_file(argv[1],bytes_of(image))); assert(write_file(argv[2],html)); }
+fn main() { var state=model::initial(); var html:u8[>..]=[]; model::html(html,state); let argv=args(); assert(argv.len>2); var image:model::State[1]=[state]; assert(write_file(argv[1],to_bytes(image))); assert(write_file(argv[2],html)); }
 '''.replace("__PACKAGE__", package))
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(OUT / "snapshot"), str(OUT / "snapshot.goose")], cwd=ROOT, check=True)
 subprocess.run([str(OUT / "snapshot"), str(OUT / "initial-state.bin"), str(OUT / "initial.html")], cwd=ROOT, check=True)

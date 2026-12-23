@@ -39,7 +39,7 @@ export fn advance(now: i64) -> bool {
     if model.scope.active { q::advance(model.scope, now); drain(); render(); }
     return true;
 }
-export fn deadline() -> i64 { q::deadline(model.scope) }
+export fn deadline() -> i64 { return q::observe(model.scope).deadline; }
 export fn status() -> i32 { job_model::result(model).status }
 export fn error() -> i32 { job_model::result(model).error.kind }
 export fn total() -> i64 {

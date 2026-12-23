@@ -59,9 +59,11 @@ cases=[
  ('undeclared','fn Frame(){return <p/>;}fn App(){return <Frame><p/></Frame>;}','requires a Children parameter'),
  ('dropped',frame.replace('__BODY__','nothing')+'fn App(){return <Frame><p/></Frame>;}','must be placed exactly once'),
  ('duplicate',frame.replace('__BODY__','{children}{children}')+'fn App(){return <Frame><p/></Frame>;}','may be placed only once'),
+ ('named-missing','fn Panel(heading:Children,children:Children){return <>{heading}{children}</>;}fn App(){return <Panel><p/></Panel>;}','Children content or a markup-valued Children prop'),
+ ('named-duplicate','fn Panel(heading:Children,children:Children){return <>{heading}{heading}{children}</>;}fn App(){return <Panel heading={<h1/>}><p/></Panel>;}','may be placed only once'),
+ ('nonempty-default','fn Panel(heading:Children=<h1>bad</h1>){return <>{heading}</>;}fn App(){return <Panel/>;}','Children defaults must be an empty fragment'),
  ('scalar','fn Frame(children:Children){signal invalid=children;return <p>{children}</p>;} fn App(){return <Frame><p/></Frame>;}','may only be placed'),
- ('two-slots','fn Frame(first:Children,second:Children){return <p/>;}fn App(){return <p/>;}','one Children parameter'),
- ('attribute',frame.replace('__BODY__','{children}')+'fn App(){return <Frame children={0}><p/></Frame>;}','as nested markup, not an attribute')]
+ ('attribute',frame.replace('__BODY__','{children}')+'fn App(){return <Frame children={0}><p/></Frame>;}','Children props require GSX markup values')]
 for name,source,message in cases:
  path=OUT/(name+'.gsx');path.write_text(source);p=subprocess.run([str(ROOT/'scripts/gsxc'),str(path),'--out',str(OUT/('reject-'+name))],cwd=ROOT,capture_output=True,text=True)
  (OUT/(name+'.log')).write_text(p.stdout+p.stderr);assert p.returncode!=0 and message in p.stderr,(name,p.stdout,p.stderr);checks.append(name)

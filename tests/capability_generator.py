@@ -16,6 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scripts" / "gscapabilities"
 
 
+def fixture_docs(directory: Path, source: str) -> Path:
+    """Status/parser fixtures supply their own standalone pending-item prose."""
+    docs = directory / "item-docs"
+    docs.mkdir(exist_ok=True)
+    for identifier in set(re.findall(r"B\d{3}", source)):
+        (docs / (identifier + ".md")).write_text(
+            f'---\ntitle: "{identifier} fixture"\ndescription: "Fixture proposal."\n'
+            f'eyebrow: "ROADMAP PROPOSAL"\n---\n\n# {identifier} fixture\n\n'
+            'A source-backed status fixture; no language syntax changes.\n', encoding="utf-8")
+    return docs
+
+
 def run_generator(source: str, expect_ok: bool = True):
     with tempfile.TemporaryDirectory(prefix="gandr-capability-generator-") as directory:
         temp = Path(directory)
@@ -23,7 +35,8 @@ def run_generator(source: str, expect_ok: bool = True):
         output_path = temp / "out"
         input_path.write_text(source, encoding="utf-8")
         result = subprocess.run(
-            [str(GENERATOR), "--input", str(input_path), "--out", str(output_path)],
+            [str(GENERATOR), "--input", str(input_path), "--out", str(output_path),
+             "--item-docs", str(fixture_docs(temp, source))],
             cwd=ROOT,
             text=True,
             capture_output=True,
@@ -117,7 +130,8 @@ def test_hash_and_unchanged_outputs():
         input_path = temp / "backlog.md"
         output_path = temp / "out"
         input_path.write_text(source, encoding="utf-8")
-        command = [str(GENERATOR), "--input", str(input_path), "--out", str(output_path)]
+        command = [str(GENERATOR), "--input", str(input_path), "--out", str(output_path),
+                   "--item-docs", str(fixture_docs(temp, source + "B003"))]
         subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         first_manifest = json.loads((output_path / "manifest.json").read_text())
         def snapshot():
@@ -146,6 +160,7 @@ def test_hash_and_unchanged_outputs():
 
 def test_pending_release_phases():
     source = """## Work
+- [ ] **B352 — proposal pages in progress.** Individual pending item pages.
 - [ ] **B295 — templates partial.** Long detail stays off the roadmap overview.
 - [x] **B297 — completed migration.** Already done.
 - [ ] **B299 — HTTP review deferred post-launch.** Reevaluate later.
@@ -154,7 +169,8 @@ def test_pending_release_phases():
 """
     manifest, features, burndown, _assets, _module = run_generator(source)
     rows = {row["id"]: row for row in manifest["roadmapEntries"]}
-    assert set(rows) == {"B295", "B299", "B999"}
+    assert set(rows) == {"B352", "B295", "B299", "B999"}
+    assert rows["B352"]["phase"] == "framework"
     assert rows["B295"]["phase"] == "extensions"
     assert rows["B295"]["category"] == "Scaffolding and CLI packages"
     assert rows["B299"]["phase"] == "later"

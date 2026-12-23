@@ -40,7 +40,7 @@ else
 fi
 set -- "${normalized_args[@]}"
 command="${1:-}"
-if [[ "$command" == "lsp" ]]; then exec "$project_dir/scripts/gsxc" --lsp; fi
+if [[ "$command" == "lsp" ]]; then exec "$project_dir/scripts/gsxc" --lsp "${@:2}"; fi
 if [[ "$command" == "doctor" ]]; then doctor_probe; exec "$tool_bin" "$@"; fi
 if [[ "$command" == "new" ]]; then
     [[ $# == 2 || $# == 3 || $# == 4 || ( $# == 5 && "$5" == interactive ) ]] || { printf 'gandr: usage: gandr new [PATH] [--interactive] [--template NAME] [--with ui]\n' >&2; exit 2; }
@@ -67,6 +67,8 @@ if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || 
     "$project_dir/scripts/gmodulecheck" --help >/dev/null
     export GANDR_PROJECT_ROOT="$project"
     export GANDR_REPO_ROOT="$project_dir"
+    gandr_binding_assets_provided="${GANDR_BROWSER_BINDINGS:-}"
+    export GANDR_BROWSER_BINDINGS="${GANDR_BROWSER_BINDINGS:-$project_dir/build/browser-bindings}"
     export GANDR_GSXC="$project_dir/build/gsxc"
     export GANDR_GSROUTES="$project_dir/build/gsroutes"
     export GANDR_MODULE_CHECK="$project_dir/build/module-check"
@@ -76,6 +78,10 @@ if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || 
     export GANDR_NATIVE_STDLIB="$project_dir/.tools/goose-v2026.6-linux-x64/stdlib"
     export GANDR_WASM_STDLIB="$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"
     export GANDR_CC="${GOOSE_CC:-$(command -v gcc || command -v cc || true)}"
+    if [[ -z "$gandr_binding_assets_provided" && ( "$command" == "check" || "$command" == "build" || "$command" == "dev" || "$command" == "export" ) ]]; then
+        mkdir -p "$GANDR_BROWSER_BINDINGS"
+        "$project_dir/scripts/gbind" --idl "$project_dir/bindings/idl/dom.idl" --idl "$project_dir/bindings/idl/fetch.idl" --idl "$project_dir/bindings/idl/html.idl" --select "$project_dir/bindings/refs.json" --out "$GANDR_BROWSER_BINDINGS" >/dev/null
+    fi
     if [[ "$command" == "dev" && ( -f "$project/app.css" || "${GANDR_DEV_STATE:-}" == "1" || "${GANDR_WATCH:-}" == "1" ) ]]; then
         export GANDR_DEV_MODE=1
         export GANDR_DEV_CSS="$project/app.css"

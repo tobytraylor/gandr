@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root = new URL('../', import.meta.url); const wasm = readFileSync(new URL('build/b010-insert-draft/app.wasm', root));
+const state = {memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(state); const output=[];
+const imports={goose:createGooseImports(mem,{writeStdout(){},writeStderr(bytes){throw Error(new TextDecoder().decode(bytes));}}),env:{host_text(_id,...args){output.push(mem.readSliceUtf8(args).text);},host_attribute(){},host_class(){},host_property(){},host_remove(){},host_schedule_flush(){},host_copy_frame_v1(){return 0n;},host_row_text(){},host_row_attribute(){},host_row_class(){},host_row_property(){},host_row_remove(){},host_row_place(){},host_collection_clone(){}}};
+const api=new WebAssembly.Instance(new WebAssembly.Module(wasm),imports).exports; state.memory=api.memory; state.reserve=api['goose.reserve']; api._start(); api.test_seed();
+assert.notEqual(api.event(0),0n); assert.notEqual(api.flush(),0n); assert.deepEqual(output, ['3','0']);
+console.log('PASS Wasm keyed insert_at updates rendered order');

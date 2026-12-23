@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix='goose-server-functions-') as temp:
     assert record_function['arguments']==['Record_Profile'] and record_manifest['format']==5, record_manifest
     browser_tasks=(out/'server_function_model_browser_tasks.goose').read_text()
     rpc=(out/'server_function_model_rpc.goose').read_text()
-    assert 'body.append("R")' in browser_tasks and "body[r.at]!='R'" in rpc
+    assert 'body.append("R\\n")' in browser_tasks and "body[r.at]!='R'" in rpc
     check('flat record server parameters use owned schema-ordered RPC payloads')
 
 
@@ -109,7 +109,7 @@ fn main(){
         ('server declared in shared input',component,'in the server input'),
         ('shared external adapter',component,'external capabilities in the server-only input'),
         ('non-async server declaration',component,'server async fn'),
-        ('unsupported server return type',component,'types require i64 or bool'),
+        ('unsupported server return type',component,'function types require i64, bool, string, a fieldless enum or a declared flat record'),
         ('missing public server function',component,'at least one server async fn')]
     for name,text,message in cases:
         server.write_text(original); shared.write_text('async fn loadScore(id:i64)->i64 { return getScore(id); }')
@@ -127,4 +127,6 @@ fn main(){
     server.write_text(original); shared.write_text('async fn loadScore(id:i64)->i64 { return getScore(id); }')
     result=compile(component,'--support-namespace','server_function_model_browser'); assert result.returncode==1 and 'collides' in result.stderr
     check('support namespace cannot overwrite a generated browser model')
-(root/'build/server-functions-cli-checks.json').write_text(json.dumps({'count':len(checks),'checks':checks},indent=2)+'\n')
+report_dir=Path(os.environ.get('GANDR_TEST_RESULTS_DIR',root/'build'))
+report_dir.mkdir(parents=True,exist_ok=True)
+(report_dir/'server-functions-cli-checks.json').write_text(json.dumps({'count':len(checks),'checks':checks},indent=2)+'\n')

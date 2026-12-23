@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const out=process.env.GANDR_ASYNC_CPU_LOOP_OUT || 'build/async-cpu-loop';
+const state={memory:null,memory64:false,reserve:null}; let output='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>output+=new TextDecoder().decode(b),writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(`${out}/conformance.wasm`),{goose:imports});
+state.memory=instance.exports.memory; state.reserve=instance.exports['goose.reserve']; instance.exports._start();
+if(output!==readFileSync(`${out}/native.txt`,'utf8')) throw Error('CPU-only loop native/Wasm mismatch');
+console.log('PASS CPU-only loop native/Wasm cooperative-yield parity');

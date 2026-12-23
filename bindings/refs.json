@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "namespace": "web",
+  "roots": [{"name": "appRoot", "interface": "Element", "path": "appRoot"}],
+  "bindings": [
+    {"interface": "Element", "member": "querySelector", "kind": "call", "arity": 1},
+    {"interface": "HTMLElement", "member": "focus", "kind": "call", "arity": 0}
+  ]
+}

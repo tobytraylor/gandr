@@ -1,14 +1,27 @@
 // General task metadata and typed owned result stores. No host pointers or closures.
 namespace async_tasks;
 import std;
+
+// Host-neutral scheduler observation around this scope.  These helpers do not
+// own a second queue: native and browser hosts still consume the canonical
+// Work queue and task deadlines below.
+const IDLE:           i32 = 0;
+const WORK_READY:     i32 = 1;
+const DEADLINE_READY: i32 = 2;
+const CLOSED:         i32 = 3;
+const CANCEL_READY:   i32 = 4;
+struct Wake { state: i32 = IDLE, deadline: i64 = -1, work: i32 = 0 }
 const FREE:        i32 = 0; const PENDING: i32 = 1; const SUCCEEDED: i32 = 2;
 const FAILED:      i32 = 3; const CANCELLED: i32 = 4; const TIMED_OUT: i32 = 5;
 const APPLICATION: i32 = 1; const TRANSPORT: i32 = 2; const DECODE: i32 = 3;
 const DEADLINE:    i32 = 4; const CANCELLATION: i32 = 5; const CAPACITY: i32 = 6;
 const INVALID:     i32 = 7; const DISPOSED: i32 = 8;
 const START:       i32 = 1; const CANCEL: i32 = 2; const CANCEL_SCOPE: i32 = 3;
-const FAIL_FAST:   i32 = 0; const ALL_SETTLED: i32 = 1;
-const MAX:         i64 = 0x7fffffffffffffff;
+// Internal CPU continuation. It is consumed by the host and re-entered on a
+// later scheduler turn; it is never an external request.
+const CONTINUE:  i32 = 4;
+const FAIL_FAST: i32 = 0; const ALL_SETTLED: i32 = 1;
+const MAX:       i64 = 0x7fffffffffffffff;
 struct Token { owner: i64 = 0, slot: i32 = -1, generation: i64 = 0, store: i32 = 0 }
 struct Error { kind: i32 = 0, code: i32 = 0, origin: Token = Token {} }
 struct Task<T> { ticket: Token = Token {}, admission: Error = Error {} }
@@ -28,7 +41,7 @@ struct Node {
 struct Scope {
     owner: i64      = 0, active: bool = false, now: i64 = 0, next_store: i32 = 1,
     fatal: Error    = Error {}, nodes: Node[32] = [Node {}; 32],
-    work:  Work[64] = [Work {}; 64], head: i32 = 0, count: i32 = 0,
+    work:  Work[64] = [Work {}; 64], head: i32 = 0, count: i32 = 0, continuation: bool = false,
 }
 struct All<A, B> { ticket: Token, admission: Error = Error {}, first: Task<A>, second: Task<B> }
 struct Joined<A, B> { status: i32, error: Error = Error {}, first: Outcome<A>, second: Outcome<B> }
@@ -72,6 +85,7 @@ fn halt(s: Scope&, error: Error) {
         s.nodes[i].due = -1; s.nodes[i].dispatched = false;
     }
     // Covers superseded operations even if their individual cancel wasn't drained.
+    s.continuation = false;
     s.head = 0; s.count = 1; s.work[0] = Work { kind: CANCEL_SCOPE, ticket: Token { owner: s.owner } };
 }
 fn dispose(s: Scope&) { halt(s, Error {}); }
@@ -79,6 +93,12 @@ fn enqueue(s: Scope&, work: Work) -> bool {
     if !s.active { return false; }
     if s.count >= 64 { halt(s, Error { kind: CAPACITY }); return false; }
     s.work[(s.head + s.count) % 64] = work; s.count++; return true;
+}
+fn continue_later(s: Scope&) -> bool {
+    if !s.active || s.continuation { return s.active; }
+    if s.count >= 64 { halt(s, Error { kind: CAPACITY }); return false; }
+    s.work[(s.head + s.count) % 64] = Work { kind: CONTINUE, ticket: Token { owner: s.owner } };
+    s.count++; s.continuation = true; return true;
 }
 fn allocate(s: Scope&, store: i32) -> Token {
     if !s.active { return Token {}; }
@@ -172,6 +192,7 @@ fn deferred<T>(s: Scope&, pool: Store<T>&, timeout_ms: i64 = -1) -> Task<T> {
 fn take_work(s: Scope&) -> Work, bool {
     while s.count > 0 {
         let w = s.work[s.head]; s.head = (s.head + 1) % 64; s.count--;
+        if w.kind == CONTINUE { s.continuation = false; return w, true; }
         if w.kind != START { return w, true; }
         if accepts(s, w.ticket) { s.nodes[w.ticket.slot].dispatched = true; return w, true; }
     }
@@ -295,4 +316,10 @@ fn advance(s: Scope&, now: i64) -> bool {
         settle(s); if !s.active { return false; }
     }
     s.now = now; return true;
+}
+
+fn observe(s: const Scope&) -> Wake {
+    if !s.active { return Wake { state: if s.count > 0 { CANCEL_READY } else { CLOSED }, work: s.count }; }
+    let due = deadline(s);
+    return Wake { state: if s.count > 0 { WORK_READY } else if due >= 0 { DEADLINE_READY } else { IDLE }, deadline: due, work: s.count };
 }

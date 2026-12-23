@@ -23,7 +23,7 @@ fn main() {
         if kind==0 { checkbox_events_model::stage(state,q,id as i32,checkbox_events_model::commit); i+=2; }
         else { let value,ok3=parse_int(argv[i+2]); assert(ok3); checkbox_events_model::stage(state,q,id as i32,0,value as i32,checkbox_events_model::commit); i+=3; }
     }
-    checkbox_events_model::commit(state,q); let image:checkbox_events_model::State[1]=[state]; assert(write_file(argv[1],bytes_of(image))); var html:u8[>..]=[]; checkbox_events_model::html(html,state); assert(write_file(argv[2],html));
+    checkbox_events_model::commit(state,q); let image:checkbox_events_model::State[1]=[state]; assert(write_file(argv[1],to_bytes(image))); var html:u8[>..]=[]; checkbox_events_model::html(html,state); assert(write_file(argv[2],html));
 }
 `);
 const native = path.join(out,'fixture');
@@ -34,7 +34,7 @@ execFileSync(path.join(tool,'bin/goosew'), [path.join(out,'client.goose'),'--std
 function nativeRun(ops) { const state=path.join(out,'native.bin'),html=path.join(out,'native.html'); execFileSync(native,[state,html,...ops.flatMap(([kind,id,value])=>value===undefined?[kind,id]:[kind,id,value]).map(String)],{cwd:root}); return {bytes:readFileSync(state),html:readFileSync(html,'utf8')}; }
 function wasmRun(initial) {
   const module=new WebAssembly.Module(readFileSync(wasm)); const state={memory:null,memory64:false,reserve:null}; let pointer=0; const texts=new Map(); const properties=[]; const mem=createMemoryAccess(state);
-  const imports={env:{host_copy_state(p,n){if(Number(n)!==initial.length)return 0;pointer=Number(p);new Uint8Array(state.memory.buffer,pointer,initial.length).set(initial);return 1;},host_text(id,...a){texts.set(id,mem.readSliceUtf8(a).text);},host_attribute(){},host_property(id,...a){properties.push({id,value:Number(a.at(-1))});},host_schedule_flush(){},host_remove(){}},goose:createGooseImports(mem,{})};
+  const imports={env:{host_copy_frame_v1(...args){const destination=mem.readSliceView(args);if(initial.length>destination.len)return 0n;destination.view.set(initial);return BigInt(initial.length);},host_text(id,...a){texts.set(id,mem.readSliceUtf8(a).text);},host_attribute(){},host_property(id,...a){properties.push({id,value:Number(a.at(-1))});},host_schedule_flush(){},host_remove(){}},goose:createGooseImports(mem,{})};
   const api=new WebAssembly.Instance(module,imports).exports; state.memory=api.memory; api._start(); assert(api.resume());
   return {api,state,bytes:()=>Buffer.from(new Uint8Array(state.memory.buffer,pointer,initial.length)),texts,properties};
 }

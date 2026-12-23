@@ -21,7 +21,9 @@ fn ready() -> owner::Owner {
 fn main() {
     var m = ready(); print("PASS initial async signals fan out and become renderable only as a coherent ready state");
     let argv = args();
-    if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
+    if argv.len > 2 { var invalid_ready = m.published; invalid_ready.ready = 0; let image: model::State[1] = [invalid_ready]; assert(write_file(argv[2], image.to_bytes())); }
+    if argv.len > 3 { var invalid_schema = m.published; invalid_schema.schema = 0; let image: model::State[1] = [invalid_schema]; assert(write_file(argv[3], image.to_bytes())); }
     var work: q::Work[>..] = []; gather(m, work); owner::published(m);
     owner::stage(m, 0); assert(m.published.v0 == 17 && m.writes.mask != 0); owner::flush(m); gather(m, work); assert(work.len == 4 && m.status == q::PENDING);
     assert(m.published.v0 == 17 && m.published.v3 == 180);

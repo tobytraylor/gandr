@@ -246,6 +246,14 @@ installCopyControls();
   const scopedDocument=root=>({defaultView:window,get activeElement(){return document.activeElement;},querySelector:selector=>selector==='#solid-view'?root:root.querySelector(selector),createTreeWalker:document.createTreeWalker.bind(document),createRange:document.createRange.bind(document)});
   const revealActiveGroup=()=>{for(let node=sidebar.querySelector('[aria-current="page"]')?.parentElement;node&&node!==sidebar;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;};
   revealActiveGroup();
+  const documentationGroups=()=>sidebar.querySelectorAll(`.docs-${section()}-links details`);
+  const setDocumentationGroups=(open)=>documentationGroups().forEach(node=>{node.open=open;});
+  sidebar.addEventListener('click',event=>{
+    const control=event.target.closest?.('[data-docs-expand-all],[data-docs-collapse-all]');
+    if(!control||!sidebar.contains(control))return;
+    event.preventDefault();
+    setDocumentationGroups(control.hasAttribute('data-docs-expand-all'));
+  });
   // Reader-only presentation capabilities must also work when arriving through
   // retained-sidebar navigation. Load the known clock capability before mounting
   // an illustration iframe so its first size message has a parent listener.

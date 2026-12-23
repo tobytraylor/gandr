@@ -2,7 +2,7 @@
   "name": "gsx",
   "displayName": "Gandr (GSX)",
   "description": "Goose/GSX highlighting, native compiler diagnostics and Goose-written GSX formatting.",
-  "version": "0.0.9",
+  "version": "0.0.12",
   "publisher": "gandr",
   "private": true,
   "license": "Apache-2.0",
@@ -108,13 +108,27 @@
         "gsx.languageServer.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Run compiler-owned diagnostics for the supported synchronous GSX profile in trusted workspaces."
+          "description": "Run compiler-owned diagnostics for the supported GSX profiles in trusted workspaces."
         },
         "gsx.languageServer.path": {
           "type": "string",
           "default": "",
-          "description": "Path to gsxc. Defaults to workspace scripts/gsxc or installed gandr lsp."
+          "description": "Path to a native gsxc or gandr launcher; ${workspaceFolder} expands to the workspace root. Defaults to workspace scripts/gsxc or installed gandr lsp."
+        },
+        "gsx.languageServer.arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "window",
+          "description": "Optional bounded compiler profile arguments, for example [\"--async-view\", \"--functions\", \"${workspaceFolder}/Functions.gsx\", \"--support\", \"${workspaceFolder}/capabilities.goose\"]. The extension validates known flags and passes them without a shell."
         }
+      }
+    },
+    "configurationDefaults": {
+      "[gsx]": {
+        "editor.formatOnType": true
       }
     }
   },

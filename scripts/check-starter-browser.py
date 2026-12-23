@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Build a fresh external starter and run its real browser receipt harness."""
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "scripts" / "gandr"
+CLI = Path(os.environ.get("GANDR_STARTER_TOOL", ROOT / "scripts/gandr")).resolve()
 HARNESS = ROOT / "tests" / "starter-browser.mjs"
 
 

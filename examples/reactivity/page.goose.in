@@ -14,7 +14,7 @@ fn handle(id:i64,path:const u8[:]) -> bool {
     out.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>__TITLE__ / Gandr</title><link rel=\"stylesheet\" href=\"/customer.css\"></head><body><div id=\"solid-view\">");
     __MODEL__::html(out,state[0]);
     out.append("</div><button id=\"solid-dispose\">Dispose example</button><script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/__SLUG__.wasm\">");
-    base64::encode(out,bytes_of(state));
+    base64::encode(out,state.to_bytes());
     out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script></body></html>");
     r_reply_type(id,200,1,out);return true;
 }

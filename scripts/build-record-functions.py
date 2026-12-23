@@ -23,7 +23,7 @@ subprocess.run([str(root/'scripts/gsxc'),str(four/'Component.gsx'),'--async-view
     '--server-functions','examples/async_records/Server.gsx','--support','examples/async_records/capabilities.goose',
     '--support-namespace','record_function_model_support','--namespace','record_four_model','--out',str(four)],cwd=root,check=True)
 (four/'initial.goose').write_text('''import std; import os; import record_four_model; import record_four_model_owner; import async_tasks from "../../packages/runtime/tasks";
-fn main(){var state=record_four_model_owner::begin();loop {let work,ok=record_four_model_owner::take_work(state);if !ok {break;}if work.kind==async_tasks::START {var text:u8[>..]=[];format(text,work.request.key);assert(record_four_model_owner::complete(state,work.ticket,200,text));}}assert(state.has_view);let image:record_four_model::State[1]=[state.published];assert(write_file("build/record_four/state.bin",bytes_of(image)));}
+fn main(){var state=record_four_model_owner::begin();loop {let work,ok=record_four_model_owner::take_work(state);if !ok {break;}if work.kind==async_tasks::START {var text:u8[>..]=[];format(text,work.request.key);assert(record_four_model_owner::complete(state,work.ticket,200,text));}}assert(state.has_view);let image:record_four_model::State[1]=[state.published];assert(write_file("build/record_four/state.bin",to_bytes(image)));}
 ''')
 subprocess.run([str(root/'scripts/goose'),'build','--debug','-o',str(four/'initial'),str(four/'initial.goose')],cwd=root,check=True)
 subprocess.run([str(four/'initial')],cwd=root,check=True)

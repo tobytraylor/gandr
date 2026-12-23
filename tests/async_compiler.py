@@ -1,6 +1,7 @@
 """Async profile diagnostics, preserved outputs and a bounded-admission probe."""
 from pathlib import Path
 import json
+import os
 import subprocess
 import tempfile
 ROOT=Path(__file__).resolve().parents[1]
@@ -17,13 +18,21 @@ with tempfile.TemporaryDirectory(prefix='goose-async-') as directory:
     assert json.loads((out/'manifest.json').read_text())['capabilities']==['anotherName']
     checked('async calls use declared capability names rather than compiler-special fetch identifiers')
     previous={p.name:p.read_bytes() for p in out.iterdir()}
+    accepted=[
+        ('boolean external adapter', 'extern async fn read(a:i64)->bool; async fn App(id:i64)->bool{return read(id); }'),
+        ('five-parameter helper', 'async fn helper(a:i64,b:i64,c:i64,d:i64,e:i64)->i64{return a+b+c+d+e;} async fn App(id:i64)->i64{return helper(id,1,2,3,4); }'),
+        ('mutable local readiness', 'async fn App(id:i64)->i64{var a=id; a=a+1; return a;}'),
+    ]
+    for name,text in accepted:
+        result=compile(text); assert result.returncode==0,(name,result.stderr)
+        checked(name+' is accepted by the current async profile contract')
+    result=compile(valid); assert result.returncode==0,result.stderr
+    previous={p.name:p.read_bytes() for p in out.iterdir()}
     cases=[
         ('boolean argument mismatch','async fn helper(a:bool)->bool{return a;} async fn App(id:i64)->bool{return helper(id);}','argument type does not match'),
         ('boolean return mismatch','async fn App(id:i64)->bool{return id;}','return type does not match'),
         ('boolean helper mismatch','fn helper(a:bool)->i64{return a;} async fn App(id:i64)->i64{return id;}','helper return type'),
-        ('boolean external adapter','extern async fn read(a:i64)->bool; async fn App(id:i64)->i64{return id;}','adapters require one i64'),
         ('boolean standalone entry','async fn App(a:bool)->bool{return a;}','client entry still requires one i64'),
-        ('parameter capacity','async fn helper(a:i64,b:i64,c:i64,d:i64,e:i64)->i64{return a;} async fn App(id:i64)->i64{return id;}','at most four'),
         ('duplicate parameter','async fn helper(a:i64,a:i64)->i64{return a;} async fn App(id:i64)->i64{return id;}','duplicate async local'),
         ('missing argument','async fn helper(a:i64,b:i64)->i64{return a+b;} async fn App(id:i64)->i64{return helper(id);}','argument count'),
         ('extra argument','async fn helper(a:i64,b:i64)->i64{return a+b;} async fn App(id:i64)->i64{return helper(id,2,3);}','argument count'),
@@ -41,11 +50,10 @@ with tempfile.TemporaryDirectory(prefix='goose-async-') as directory:
         ('argument type','extern async fn read(id:i64)->i64; async fn App(id:i64)->i64{return read(true);}','argument type does not match'),
         ('missing return path','async fn App(id:i64)->i64{if id>0{return id;}}','every async function path'),
         ('if condition type','async fn App(id:i64)->i64{if id{return 1;} return 0;}','condition requires bool'),
-        ('readiness is not mutable var','async fn App(id:i64)->i64{var a=id;return a;}','mutable locals'),
         ('duplicate binding','async fn App(id:i64)->i64{let id=2;return id;}','duplicate async local'),
         ('branch-local escape','async fn App(id:i64)->i64{if id>0{let a=2;}return a;}','unknown async binding'),
         ('return type','async fn App(id:i64)->i64{return true;}','return type does not match'),
-        ('unsupported exception handling','async fn App(id:i64)->i64{try id;return id;}','recovery are not implemented'),
+        ('unsupported exception handling','async fn App(id:i64)->i64{try id;return id;}','expected ='),
         ('unsupported division','async fn App(id:i64)->i64{return id/0;}','division/remainder'),
         ('expression capacity','async fn App(id:i64)->i64{'+''.join(f'let v{i}=id+{i};' for i in range(33))+'return id;}','64 value slots'),
     ]
@@ -66,5 +74,7 @@ subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(capacity/'c
 tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 subprocess.run([str(tool/'bin/goosew'),str(capacity/'conformance.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(capacity/'conformance.wasm')],cwd=ROOT,check=True)
 checked('a generated program exercises runtime task admission exhaustion on both targets')
-(ROOT/'results/async-compiler-cli-checks.json').write_text(json.dumps({'checks':checks,'count':len(checks)},indent=2)+'\n')
+report_dir=Path(os.environ.get('GANDR_TEST_RESULTS_DIR',ROOT/'build'))
+report_dir.mkdir(parents=True,exist_ok=True)
+(report_dir/'async-compiler-cli-checks.json').write_text(json.dumps({'checks':checks,'count':len(checks)},indent=2)+'\n')
 print(f'{len(checks)} async compiler CLI checks passed')

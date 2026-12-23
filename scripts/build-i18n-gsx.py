@@ -21,7 +21,7 @@ import i18n_gsx_model;
 namespace model=i18n_gsx_model;
 fn main() {
     var state=model::initial(); var html:u8[>..]=[];
-    let argv=args(); if argv.len>1 { let image:model::State[1]=[state]; assert(write_file(argv[1],bytes_of(image))); }
+    let argv=args(); if argv.len>1 { let image:model::State[1]=[state]; assert(write_file(argv[1],to_bytes(image))); }
     model::html(html,state); assert(find(html,"Hello, Ada!")>=0); assert(find(html,"2 messages")>=0);
     assert(model::apply(state,1)!=0); html.clear(); model::html(html,state); assert(find(html,"¡Hola, Ada!")>=0); assert(find(html,"2 mensajes")>=0);
     assert(model::apply(state,2)!=0); html.clear(); model::html(html,state); assert(find(html,"Exactamente un mensaje")>=0);

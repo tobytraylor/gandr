@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {createSolid} from '../packages/browser/solid-bridge.js';
+const root = join(import.meta.dirname, '..'); const out = join(root, 'build/effect-bool-cleanup');
+const client = readFileSync(join(out, 'client.goose'), 'utf8');
+assert.match(client, /bool_effect_support::subscribeFlag\(effect_value\)/); assert.match(client, /bool_effect_support::unsubscribeFlag\(effect_handle0_0\)/); assert.match(client, /var effect_handle0_0: bool = false/);
+const events = []; const dom = {querySelector() { return {set textContent(value) { events.push(`dom:${value}`); }, setAttribute() {}, removeAttribute() {}, remove() {}}; }};
+const app = await createSolid(new WebAssembly.Module(readFileSync(join(out, 'client.wasm'))), readFileSync(join(out, 'state.bin')), {document: dom, writeStdout(bytes) { events.push(new TextDecoder().decode(bytes)); }});
+assert(app.accepted); assert(events.join('').includes('bool subscribe false'));
+const before = events.length; app.exports.event(0); app.exports.flush(); const update = events.slice(before).join('');
+assert(update.includes('bool unsubscribe false')); assert(update.includes('bool subscribe true')); const disposed = events.length; app.dispose(); assert(events.slice(disposed).join('').includes('bool unsubscribe true'));
+console.log('B008 bool cleanup native/Wasm lifecycle checks passed');

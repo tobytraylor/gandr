@@ -50,6 +50,23 @@ def main() -> None:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
 
+    # Generate the browser binding closure into build space before assembling
+    # the bundle.  Ref-enabled GSX clients import these matched Goose modules
+    # from the installed framework; keeping the generated files out of the
+    # source tree prevents a stale or locally generated closure from becoming
+    # an authoring input.
+    binding_stage = ROOT / "build/tool-dist-binding-assets"
+    if binding_stage.exists():
+        shutil.rmtree(binding_stage)
+    subprocess.run([
+        str(ROOT / "scripts/gbind"),
+        "--idl", str(ROOT / "bindings/idl/dom.idl"),
+        "--idl", str(ROOT / "bindings/idl/fetch.idl"),
+        "--idl", str(ROOT / "bindings/idl/html.idl"),
+        "--select", str(ROOT / "bindings/refs.json"),
+        "--out", str(binding_stage),
+    ], cwd=ROOT, check=True)
+
     # Refresh each shipped command through its content-aware bootstrap before
     # copying, preventing a mixed newer-source/older-binary bundle.
     for launcher in (ROOT / "scripts/gandr", ROOT / "scripts/gsxc",
@@ -82,6 +99,11 @@ def main() -> None:
         (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew", "toolchains/goosew/goosew"),
         (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web", "toolchains/goosew/stdlib-web"),
         (ROOT / "packages/compiler", "framework/packages/compiler"),
+        (ROOT / "bindings/browser.json", "framework/bindings/browser.json"),
+        (ROOT / "bindings/refs.json", "framework/bindings/refs.json"),
+        (ROOT / "bindings/idl", "framework/bindings/idl"),
+        (ROOT / "bindings/runtime", "framework/bindings/runtime"),
+        (binding_stage, "framework/bindings/generated"),
         (ROOT / "packages/formatting", "framework/packages/formatting"),
         (ROOT / "packages/highlight", "framework/packages/highlight"),
         (ROOT / "packages/routing", "framework/packages/routing"),
@@ -138,6 +160,7 @@ bundle_dir=\"$(CDPATH= cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd)\"
 IFS= read -r GANDR_SDK_VERSION < \"$bundle_dir/VERSION\"
 export GANDR_SDK_VERSION
 export GANDR_REPO_ROOT=\"$bundle_dir/framework\"
+export GANDR_BROWSER_BINDINGS=\"$bundle_dir/framework/bindings/generated\"
 export GANDR_GSXC=\"$bundle_dir/bin/gsxc\"
 export GANDR_GSROUTES=\"$bundle_dir/bin/gsroutes\"
 export GANDR_MODULE_CHECK="$bundle_dir/bin/module-check"
@@ -175,7 +198,7 @@ else
 fi
 set -- \"${normalized_args[@]}\"
 command=\"${1:-}\"
-if [[ \"$command\" == lsp ]]; then exec \"$bundle_dir/bin/gsxc\" --lsp; fi
+if [[ \"$command\" == lsp ]]; then exec \"$bundle_dir/bin/gsxc\" --lsp \"${@:2}\"; fi
 if [[ \"$command\" == new ]]; then
   [[ $# == 2 || $# == 3 || $# == 4 || ( $# == 5 && \"$5\" == interactive ) ]] || { printf 'gandr: usage: gandr new [PATH] [--interactive] [--template NAME] [--with ui]\\n' >&2; exit 2; }
   target=\"$2\"; if [[ -n \"$target\" && \"$target\" != /* ]]; then target=\"$PWD/$target\"; fi

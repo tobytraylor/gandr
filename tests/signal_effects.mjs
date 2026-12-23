@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createSolid } from '../packages/browser/solid-bridge.js';
+import {framePayload} from './frame_capture.mjs';
 
 const folder = new URL('../build/signal-effects/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', folder)));
@@ -70,7 +71,7 @@ check('effect caches and signal state are isolated across component instances');
 output = ''; app.dispose(); app.exports.event(0); assert.equal(output, '');
 check('disposal prevents subsequent effect execution');
 let rejectedOutput = '';
-const invalid = Buffer.from(image); invalid[8] ^= 1;
+const invalid = Buffer.from(image); framePayload(invalid)[8] ^= 1;
 const rejected = await createSolid(module, invalid, { document: dom, writeStdout(b) { rejectedOutput += new TextDecoder().decode(b); } });
 assert(!rejected.accepted); rejected.exports.event(0); assert.equal(rejectedOutput, '');
 check('rejected snapshots never activate effects');

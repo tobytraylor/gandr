@@ -8,10 +8,17 @@ eyebrow: "TOOLING REFERENCE"
 
 Routes are relative to the application root. The configured route directory is routes/.
 
+## Configuration entry points
+
+Executable `build.goose` selects the filesystem-site profile and its `routes`
+and `shared` inputs. Code-defined route arrays are not a public API yet (B351).
+A prerender selection chooses an existing discovered URL; it does not register
+one. Read [code and filesystem configuration](../learn/routing/configuration.md).
+
 ## Leaf pages
 
 - `routes/about.gsx` serves `/about`; it declares `fn Page()`.
-- `routes/docs/start.gsx` serves `/learn/start`.
+- `routes/docs/start.gsx` serves `/docs/start`.
 - `routes/index.gsx` serves `/`.
 - `routes/blog/index.gsx` or `routes/blog/(blog).gsx` serves `/blog`. Choose one.
 - Markdown pages use the same path rules and require a matching static GSX layout.
@@ -32,13 +39,27 @@ Typed Markdown templates additionally declare required string frontmatter throug
 
 The native router ignores query strings for pathname matching, accepts a single trailing slash and decodes supported unreserved ASCII escapes. Duplicate slashes, dot segments, malformed escapes and encoded separators reject. Dynamic parameters, optional/catch-all routes and Svelte-style special filenames are unsupported.
 
-Interactive pages have matching page-specific Wasm/state. Static pages use native HTML/CSS. Goose `build.goose` can select prerender URLs; other routes remain server rendered. [`gandr export`](compiler.md#build-and-check) emits selected synchronous GSX/Markdown routes and layout chains plus `hosting.json` for mixed hosting, or the whole supported site when there is no explicit selection. See [rendering modes](../learn/building/rendering.md#choose-static-routes). Hash-verified incremental builds reuse unchanged outputs; the native server must be relinked/restarted to publish a changed route table.
+Interactive pages have matching page-specific Wasm/state. Noninteractive pages deliver HTML/CSS without a page Wasm module. Goose `build.goose` can select prerender URLs; other routes remain server rendered. [`gandr export`](compiler.md#build-and-check) emits selected synchronous GSX/Markdown routes and layout chains plus `hosting.json` for mixed hosting, or the whole supported site when there is no explicit selection. See [rendering modes](../learn/building/rendering.md#choose-static-routes). Hash-verified incremental builds reuse unchanged outputs; development watch builds publish successful route changes while retaining the last good served generation after failures. Production native builds produce a new executable.
 
 ## Active route and search state
 
-The Docs site provides active-link presentation, outline tracking and compatible partial document navigation. These are website presentation capabilities. There is no public typed router binding or query-bound signal API.
+The Docs site provides active-link presentation, outline tracking and compatible partial document navigation. These are website presentation capabilities. The [typed query codec](../learn/building/url-query.md) is shared by native and Wasm code; automatic query-bound signals and general reactive router bindings remain unsupported.
 
-Read the [filesystem routing guide](../learn/routing.md#the-active-route-and-query-parameters) for the supported behavior.
+Read the [filesystem routing guide](../learn/routing/navigation.md#pathnames-and-query-values) for the supported behavior.
+
+## Query codec and synchronization
+
+The shared `packages/routing/query` codec accepts query text, optionally prefixed
+by `?`, not a full URL. Its typed reads return Missing/Valid/Invalid/Duplicate;
+setters replace occurrences of a key and retain unrelated pairs. `set_text` with
+an empty string stores an empty value; the wrapper has no public delete helper.
+Serialization adds neither a `?`, a pathname nor a fragment. Callers must check
+parse validity and setter success.
+
+The codec does not read browser location, navigate, update history or bind GSX
+signals. There is no public application push/replace, scroll/state, leave-guard,
+reactive path-parameter or router cache API. See the
+[query synchronization guide](../learn/building/url-query.md#synchronize-application-state-and-the-url).
 
 ## Documentation-host asset preloading
 

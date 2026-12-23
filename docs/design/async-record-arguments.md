@@ -14,11 +14,14 @@ suspends on an external scalar `fetchNumber` request, demonstrating that the
 record remains available across the suspension. Raw pointers and borrowed
 record fields do not cross it.
 
-This slice is intentionally local-only. Server/RPC record parameters remain
-rejected until a versioned wire codec is designed; external capability
-adapters retain their existing scalar contract. Malformed and wrong-shape
-handles fail before member access. Nested records, collections,
-variants, and more than four function parameters remain unsupported.
+The original proof below covers local frames. Current server/RPC flat-record
+arguments use the separate [versioned request codec](server-functions.md);
+external capability adapters retain their existing scalar contract. Malformed
+and wrong-shape handles fail before member access. General collection and
+variant parameters remain unsupported; see [the current value contract](async-values.md)
+for bounded nested records and mutable fields. Parameter counts use
+signature-derived storage and the existing function-value/frame/request bounds,
+rather than a separate four-parameter rule.
 
 The focused proof is `python3 scripts/build-async-record-args.py`. It compiles
 and executes the same conformance source natively and in Wasm, and checks the

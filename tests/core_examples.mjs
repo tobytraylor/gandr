@@ -1,11 +1,12 @@
 // Focused execution/publication proof for the core examples; application logic is Goose.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync,copyFileSync} from 'node:fs';
 import path from 'node:path';import os from 'node:os';
 import {chromium,firefox} from 'playwright';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+import {appendFrameCapture, installFrameHost} from './frame_capture.mjs';
 import {profilePlan,writeProfileEvidence} from './profile_evidence.mjs';
 const root=path.resolve(import.meta.dirname,'..'),origin='http://127.0.0.1:5575';
 const allSlugs=['effect-cleanup','conditional-memo','string-store','fragments','children-slots','conditional-classes','string-effects','custom-attributes','hidden-panel','string-callbacks','named-users','textarea','keyboard'];
@@ -25,13 +26,21 @@ function native(plan,events){
 }
 for(const slug of slugs){
  const {plan}=captured.get(slug),initial=native(plan,[]),memoryState={memory:null,memory64:false,reserve:null},mem=createMemoryAccess(memoryState);
- let pointer=-1,removed=0,stdout="";const trace=[],writes=[],order=[],classWrites=[],classes=new Set(['base','disabled']);
+ let removed=0,stdout="";const trace=[],writes=[],order=[],classWrites=[],classes=new Set(['base','disabled']);
+ let wasmPath=path.join(root,plan.publicWasm);
+ if(process.argv.includes('--native-only')){
+  const client=path.join(root,plan.out,'client.goose'),testClient=path.join(root,plan.out,'test-client.goose');
+  copyFileSync(client,testClient); appendFrameCapture(testClient);
+  wasmPath=path.join(root,plan.out,'native-only-frame.wasm');
+  execFileSync(path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'),[testClient,'--stdlib',path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'),'-O2','--wasm-max-pages','256','-o',wasmPath],{cwd:root,stdio:'pipe'});
+ }
  const imports={goose:createGooseImports(mem,{writeStdout:b=>{stdout+=new TextDecoder().decode(b);let end;while((end=stdout.indexOf('\n'))>=0){const text=stdout.slice(0,end).trim();stdout=stdout.slice(end+1);if(text){trace.push(text);order.push({kind:'effect',text});}}},writeStderr:b=>{throw Error(new TextDecoder().decode(b));}}),env:{
- host_copy_state(destination,size){assert.equal(Number(size),initial.bytes.length);pointer=Number(destination);new Uint8Array(memoryState.memory.buffer,pointer,initial.bytes.length).set(initial.bytes);return 1;},host_input_text(){return 0n;},host_text_property(){},
+ host_input_text(){return 0n;},host_text_property(){},
  host_text(id,...args){const text=mem.readSliceUtf8(args).text;writes.push(text);order.push({kind:'text',text});},host_class(id,...args){const name=mem.readSliceUtf8(args),enabled=Number(args[name.next])!==0;for(const token of name.text.split(/[\t\n\f\r ]+/).filter(Boolean)){classWrites.push({token,enabled});if(enabled)classes.add(token);else classes.delete(token);}},host_attribute(){},host_property(){},host_property_text(){},host_row_remove(){},host_row_place(){},host_branch_remove(){},host_branch_place(){},host_schedule_flush(){},host_remove(){removed++;order.push({kind:'remove'});}}};
- const module=new WebAssembly.Module(readFileSync(path.join(root,plan.publicWasm))),api=new WebAssembly.Instance(module,imports).exports;
- memoryState.memory=api.memory;memoryState.reserve=api['goose.reserve'];api._start();assert.equal(api.resume(),1);
- const bytes=()=>Buffer.from(new Uint8Array(memoryState.memory.buffer,pointer,initial.bytes.length));
+ const frameHost=installFrameHost({env:imports.env,mem,frame:initial.bytes});
+ const module=new WebAssembly.Module(readFileSync(wasmPath)),api=new WebAssembly.Instance(module,imports).exports;
+ memoryState.memory=api.memory;memoryState.reserve=api['goose.reserve'];api._start();assert.equal(api.resume(),1);api.test_capture_state();
+ const bytes=()=>{api.test_capture_state();return frameHost();};
  assert.deepEqual(bytes(),initial.bytes);assert.equal(writes.length,0,'completed image resumes without DOM writes');assert.equal(classWrites.length,0,'completed image resumes without class writes');
  passed.get(slug).add('completed-resumption');
  const history=[];

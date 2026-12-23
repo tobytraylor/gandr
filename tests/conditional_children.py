@@ -22,13 +22,13 @@ fn ready() -> owner::Owner {
 }
 fn main() {
     var m=ready();var work:q::Work[>..]=[];
-    let argv=args();if argv.len>1 {let image:model::State[1]=[m.published];assert(write_file(argv[1],bytes_of(image)));}
+    let argv=args();if argv.len>1 {let image:model::State[1]=[m.published];assert(write_file(argv[1],to_bytes(image)));}
     print("PASS initial false branch starts no child requests and yields a valid completed image");
     let sibling=owner::child(m,2);assert(owner::child(m,1).slot<0);
     owner::stage(m,2);owner::flush(m);gather(m,work);assert(work.len==2);assert(m.current.branches==1 && m.published.branches==0);
     let first=owner::child(m,1);assert(first.generation==2);answer(m,work[0]);assert(m.published.branches==0);answer(m,work[1]);
     assert(m.published.branches==1 && m.published.v0==1 && m.published.v3==14 && m.published.branch_generation[0]==2 && model::valid(m.published));
-    if argv.len>2 { let image:model::State[1]=[m.published];assert(write_file(argv[2],bytes_of(image))); }
+    if argv.len>2 { let image:model::State[1]=[m.published];assert(write_file(argv[2],to_bytes(image))); }
     print("PASS mount dispatches immediately but publishes the branch only with ready coherent data");
     var html:u8[>..]=[];model::html(html,m.published);assert(find(html,"gs-branch:0:start")>=0 && find(html,"data-gs-component-generation=\"2\"")>=0);
     var restored=owner::restore(m.published);gather(restored,work);assert(work.len==0 && owner::child(restored,1).generation==2);owner::dispose(restored);

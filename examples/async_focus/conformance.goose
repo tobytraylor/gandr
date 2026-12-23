@@ -11,7 +11,7 @@ fn main() {
     var m = owner::begin(); var work: q::Work[>..] = []; gather(m, work);
     assert(work.len == 1 && work[0].request.key == 7); assert(owner::complete(m, work[0].ticket, 200, "7"));
     assert(m.has_view && m.published.v0 == 0 && m.published.v1 == 7);
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     if argv.len > 2 { var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::published(m); owner::stage(m, 0); owner::flush(m); gather(m, work);
     assert(m.published.v0 == 1 && work.len == 0); print("PASS async component focus stages local state without refetching settings");

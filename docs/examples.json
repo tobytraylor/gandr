@@ -5,7 +5,8 @@
     "examples/documentation/Samples.goose",
     "website/components.gsx",
     "docs/learn/first-component.md",
-    "docs/contributing/documentation.md"
+    "docs/contributing/documentation.md",
+    "docs/learn/concepts/control-flow.md"
   ],
   "inline": [],
   "snippets": [

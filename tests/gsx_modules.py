@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-b099-") as raw:
     assert result.returncode == 0, result.stderr
     harness = checked / "native.goose"
     math_package = os.path.relpath(ROOT / "examples" / "modules" / "helpers", checked)
-    harness.write_text(f"""import std;\nimport os;\nimport math from \"{math_package}\";\nimport modules_example;\nfn main(){{let a=args();var s=modules_example::initial();assert(write_file(a[1],bytes_of([s])));var h:u8[>..]=[];modules_example::html(h,s);print(h);}}\n""")
+    harness.write_text(f"""import std;\nimport os;\nimport math from \"{math_package}\";\nimport modules_example;\nfn main(){{let a=args();var s=modules_example::initial();assert(write_file(a[1],to_bytes([s])));var h:u8[>..]=[];modules_example::html(h,s);print(h);}}\n""")
     native = checked / "native"
     checked_native_result = subprocess.run([str(ROOT / "scripts" / "goose"), "build", "--debug", "-o", str(native), str(harness)],
                    cwd=ROOT, capture_output=True, text=True)
@@ -122,7 +122,7 @@ fn enabled(flag: bool) -> bool { return flag; }
                              "--root", "App", "--namespace", "i18n_fixture"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     i18n_harness = i18n_out / "native.goose"
-    i18n_harness.write_text("""import std;\nimport os;\nimport messages from \"../messages\";\nimport i18n_fixture;\nfn main(){let a=args();var s=i18n_fixture::initial();var h:u8[>..]=[];i18n_fixture::html(h,s);assert(find(h,\"Hello, Ada\")>=0);assert(find(h,\"true\")>=0);assert(i18n_fixture::apply(s,0)!=0);h.clear();i18n_fixture::html(h,s);assert(find(h,\"Hello, Bea\")>=0);assert(i18n_fixture::apply(s,1)!=0);h.clear();i18n_fixture::html(h,s);assert(find(h,\"false\")>=0);assert(write_file(a[1],bytes_of([s])));print(h);}\n""")
+    i18n_harness.write_text("""import std;\nimport os;\nimport messages from \"../messages\";\nimport i18n_fixture;\nfn main(){let a=args();var s=i18n_fixture::initial();var h:u8[>..]=[];i18n_fixture::html(h,s);assert(find(h,\"Hello, Ada\")>=0);assert(find(h,\"true\")>=0);assert(i18n_fixture::apply(s,0)!=0);h.clear();i18n_fixture::html(h,s);assert(find(h,\"Hello, Bea\")>=0);assert(i18n_fixture::apply(s,1)!=0);h.clear();i18n_fixture::html(h,s);assert(find(h,\"false\")>=0);assert(write_file(a[1],to_bytes([s])));print(h);}\n""")
     i18n_native = i18n_out / "native"
     native_result = subprocess.run([str(ROOT / "scripts" / "goose"), "build", "--debug", "-o", str(i18n_native), str(i18n_harness)], cwd=ROOT, capture_output=True, text=True)
     assert native_result.returncode == 0, native_result.stdout + native_result.stderr

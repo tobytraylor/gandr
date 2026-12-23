@@ -487,3 +487,114 @@ client. No new Goose or C dependency is introduced. gh is only needed for
 private install/update; HTTPS delivery of public releases and ordinary app
 builds keep their existing prerequisites. General process-library migration
 remains the separately deferred B302 review.
+
+## December20 — native stream wake adapter review
+
+Rechecked [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index's JSON inventory](https://github.com/safdafang/goose-index/blob/main/index.json)
+for the B047 native clock bridge. The Index website remained inaccessible through
+the research tool; its available JSON inventory dates to December12.
+
+[goose-time](https://github.com/carabistouflette/goose-time#limits) is Apache-2.0,
+pure Goose checked time/calendar arithmetic; its API explicitly reads no clocks
+and supplies no event-loop wake mechanism. No replacement of the stream clock
+or native bridge follows from that package.
+
+[kaitk/goose-http's timer/mail API](https://github.com/kaitk/goose-http/blob/main/docs/api.md#answers-that-wait)
+has useful arm/cancel/expire and deferred-response semantics, but its documented
+host uses its own io_uring/epoll/kqueue/IOCP loops rather than attaching to Gandr's
+existing libuv loop. The repository offers Apache-2.0/MIT licenses; its published
+setup targets Goose2026.6 and adds liburing on Linux. It was not built or qualified
+as a Gandr dependency in this pass. Retain it for the already-deferred hosting
+review, without starting a server migration.
+
+Recommendation: retain the existing Goose stream operators and adapt the current
+libuv dependency through a narrow internal wake bridge. No new package is adopted;
+timer callbacks must only enqueue events, with ownership, clocks and stream
+advancement checked in Goose. This recommendation does not establish production
+host integration or close B047.
+
+## December20 — continued compiler integration
+
+Consulted Awesome Goose (including its searchable directory) and Goose Index
+(root index.json, generated December12) for the next0.1 compiler work. The
+selected saved-loop control flow, nominal record argument conversion and logical
+DOM ref ownership are compiler integration tasks. Reuse Gandr's existing task
+frames, adopted goose-text validation, and generated browser bindings rather
+than adding a competing scheduler, text codec or DOM handle registry. The
+directories do not establish a drop-in implementation of these GSX semantics;
+no new community dependency or compatibility claim is made in this pass.
+
+## December22 — imported helper body scanning
+
+Rechecked Awesome Goose and Goose Index for the B084/B099 scanner repair.
+No replacement lexer was qualified. Adapt the existing pinned Goose-compatible
+Gandr token stream: name tokens retain capability checks; only punctuation
+tokens affect body depth or terminate at EOF. Quoted data needs no secondary
+parser, runtime dependency or new syntax. Existing module and diagnostic
+publication paths remain in use.
+
+## December22 — imported text signature guidance
+
+Consulted Awesome Goose's text entries and Goose Index's JSON inventory. The
+already adopted goose-text API (`validate_utf8`, `valid_utf8`, `append_utf8`)
+remains appropriate for runtime validation; its vendored Apache-2.0 source is
+pure Goose without a native dependency and is exercised under the pinned
+native/Wasm compilers. It does not define Gandr's imported signature policy.
+Reuse that validator and the existing module scanner/help registry; add M001/
+M002 guidance rather than another text representation or codec. Native Goose
+controls accept borrowed-return and mutable-slice examples, while Gandr's
+portable bridge retains its narrower signature contract. No migration or new
+community dependency is proposed.
+
+## December22 — imported declaration admission review
+
+Revisited Awesome Goose development tools and Goose Index parsing entries.
+No alternative Goose compiler/type checker was qualified. Reuse the current
+scanner's per-file namespace metadata for the confirmed repeated-namespace
+failure; it needs one condition at a namespace header, no new scan or table.
+Pinned Goose rejects repeated namespaces, while Gandr had overwritten the
+first declaration. Function overload cases were inspected separately and left
+unchanged; this repair does not select a new overload policy.
+
+## December22 — imported helper body block comments
+
+The preceding Awesome Goose/Goose Index review still favors the existing body
+scanner, not a second compiler or general parser dependency. Pinned Goose
+controls establish ordinary and nested block-comment behavior. Adapt that
+trivia handling only inside imported function bodies, with a linear in-place
+byte scan and no copied comment buffer. Quoted delimiters retain string-token
+semantics, real capability names after comments remain checked, and unfinished
+comments report their actual opening delimiter. This is not a new GSX comment
+syntax or an imported-signature lexer extension.
+
+## December22 — portable helper import guidance
+
+Rechecked Awesome Goose and Goose Index. Reuse the established relative
+closure resolver and canonical transitive helper example rather than adding
+a filesystem/package resolver. The M018 call site already has the offending
+path token; forwarding that offset supplies honest provenance without another
+scan, table or borrowed view. M007/M018 repair guides keep ordinary Goose and
+native-adapter restrictions distinct. No new package or import semantics are
+introduced; directory listings are not treated as compiler compatibility proof.
+
+## December22 — helper declaration and graph diagnostics
+
+The existing Awesome Goose/Goose Index review favors Gandr's canonical import
+closure. Reuse its active/completed dependency lists and existing source-token
+positions for M019 rather than another graph engine. A fixed compiler argument
+carries a known recursive import edge; unknown direct entry edges retain null
+fallback. M015 repair passes declared application values explicitly; it does
+not establish a complete purity checker. No runtime task graph or new package
+is introduced, and the canonical transitive example remains the native/Wasm
+positive control.
+
+## December22 — package identity help
+
+Reuse the existing M020/M022 registry guards and the real resource-contract
+role cases. The current directory review does not qualify another package
+resolver or capability registry; adding one would duplicate compiler identity
+rules. Help mappings and tested guide contexts suffice here. Portable and
+resource examples select one role in separate Gandr compilations; Native
+Goose root imports remain ordinary backend linkage. No new library, alias
+syntax, visibility rule or native/browser capability is introduced.

@@ -15,7 +15,7 @@ fn Page() {
                 >These are investigations, not claims of completed behavior or promised gains.</p>
                 <section class="benchmark-method">
                     <h2>Planned investigations</h2>
-                    <PlannedOptimizations />
+                    <BenchmarkPlannedWork />
                     <p>Each investigation needs independent evidence before adoption. Broader stores,
                         nested lists, resumable runtime-sized rows and async GSX integration are
                         framework work beyond this optimization list.</p>

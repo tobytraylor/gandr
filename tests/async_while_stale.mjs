@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const timers=[];
+globalThis.setTimeout=fn=>{timers.push(fn);return timers.length-1;};
+globalThis.clearTimeout=()=>{};
+const {createTasks}=await import('../packages/browser/task-bridge.js');
+const app=await createTasks(new WebAssembly.Module(readFileSync('build/async-while/client.wasm')),{fetch:async()=>new Response('')});
+app.begin(5000); const stale=timers.findLast(fn=>typeof fn==='function'); assert(stale);
+app.begin(1); assert.equal(app.exports.status(),2); assert.equal(app.exports.total(),1n);
+stale(); assert.equal(app.exports.status(),2); assert.equal(app.exports.total(),1n);
+app.dispose(); console.log('PASS stale continuation callback cannot enter replacement/disposed scope');

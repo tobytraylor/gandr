@@ -5,7 +5,7 @@ fn main() {
     var s = model::initial(); var q = model::Writes {};
     check(model::valid(s) && model::view(s.v1) == "pro" && model::view(s.v2) == "email", "initial values form a valid completed image");
     var html: u8[>..] = []; model::html(html, s); check(find(html, "value=\"pro\" selected") >= 0 && find(html, " required") >= 0 && find(html, " checked") >= 0, "native HTML selects the nonfirst option and initial radio");
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [s]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [s]; assert(write_file(argv[1], image.to_bytes())); }
     model::stage(s, q, 1, 0, -1, "Ada", true, model::commit); model::commit(s, q);
     model::stage(s, q, 2, 0, -1, "basic", true, model::commit); model::commit(s, q);
     model::stage(s, q, 4, 0, -1, "sms", true, model::commit); model::commit(s, q);

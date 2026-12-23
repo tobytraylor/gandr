@@ -17,7 +17,7 @@ fn main() {
     assert(owner::complete(m, work[0].ticket, 200, "0"));
     assert(m.has_view && av::view(m.published.v0) == "" && m.published.v1 == 0);
     print("PASS completed initial keyboard state is ready for no-refetch resumption");
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     if argv.len > 2 { var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::published(m); assert(owner::stage(m, 0, "Enter", true) != 0); owner::flush(m); gather(m, work);
     assert(work.len == 1 && work[0].request.key == 5 && av::view(m.published.v0) == "");

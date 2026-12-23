@@ -21,4 +21,30 @@ for option in "$@"; do
         break
     fi
 done
-exec "$compiler_bin" "$@"
+set +e
+"$compiler_bin" "$@"
+status=$?
+set -e
+if [[ $status -eq 0 ]]; then
+    output_dir=""
+    previous=""
+    for option in "$@"; do
+        if [[ "$previous" == "--out" ]]; then output_dir="$option"; fi
+        previous="$option"
+    done
+    if [[ -n "$output_dir" && -f "$output_dir/manifest.json" ]] && grep -q '"browserRefs"' "$output_dir/manifest.json"; then
+        asset_dir="${GANDR_BROWSER_BINDINGS:-$project_dir/build/browser-bindings}"
+        if [[ -z "${GANDR_BROWSER_BINDINGS:-}" ]]; then
+            mkdir -p "$asset_dir"
+            "$project_dir/scripts/gbind" --idl "$project_dir/bindings/idl/dom.idl" --idl "$project_dir/bindings/idl/fetch.idl" --idl "$project_dir/bindings/idl/html.idl" --select "$project_dir/bindings/refs.json" --out "$asset_dir" >/dev/null
+        fi
+        for asset in browser.goose browser_runtime.goose browser-host.js bindings.js; do
+            cp "$asset_dir/$asset" "$output_dir/$asset"
+        done
+        # Keep the compiler's project manifest authoritative.  The generated
+        # binding manifest is metadata for the matching host assets, not the
+        # application schema consumed by the runtime.
+        cp "$asset_dir/manifest.json" "$output_dir/browser-bindings-manifest.json"
+    fi
+fi
+exit $status

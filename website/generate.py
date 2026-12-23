@@ -53,11 +53,11 @@ def refresh(changed):
     broad = [p for p in changed if p.startswith(('examples/', 'extensions/', 'packages/', 'bindings/'))]
     if broad:
         raise ValueError('Prepared demo/library inputs changed; run website/build.py --prepare-only before publishing: '+', '.join(broad[:4]))
-    if any(p.startswith(('docs/', 'website/snippets/')) for p in changed):
+    if any((p.startswith('docs/') and not p.startswith('docs/roadmap/')) or p.startswith('website/snippets/') for p in changed):
         extract_documentation()
     if any(p.startswith(('website/examples/', 'website/snippets/')) for p in changed):
         run([ROOT/'scripts/gsexamples', '--bootstrap'])
-    if any(p in {'docs/design/burndown.md', 'website/features/catalog.goose', 'website/roadmap/roadmap_catalog.goose'} for p in changed):
+    if any(p.startswith(('docs/roadmap/', 'docs/design/')) or p in {'docs/design/burndown.md', 'website/features/catalog.goose', 'website/roadmap/roadmap_catalog.goose'} for p in changed):
         run([ROOT/'scripts/gscapabilities'])
     if 'website/components.gsx' in changed:
         run([sys.executable, ROOT/'website/buildtools/site_nav.py'])

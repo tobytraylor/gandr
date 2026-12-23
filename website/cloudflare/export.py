@@ -24,7 +24,8 @@ NOTICES = {'/LICENSE': 'LICENSE', '/NOTICE': 'NOTICE',
            '/graphics/shared/vendor/THREE-LICENSE': 'website/public/graphics/shared/vendor/THREE-LICENSE',
            '/vendor/LICENSE': 'packages/browser/vendor/LICENSE',
            '/vendor/lucide/LICENSE': 'packages/browser/vendor/lucide/LICENSE',
-           '/OCTICONS-LICENSE': 'website/public/OCTICONS-LICENSE'}
+           '/OCTICONS-LICENSE': 'website/public/OCTICONS-LICENSE',
+           '/TABLER-LICENSE': 'website/public/TABLER-LICENSE'}
 DEV_SCRIPT = re.compile(rb'<script\b[^>]*\bsrc=["\']/(?:__gandr[^"\']*|dev-watch\.js|dev-css\.js)["\'][^>]*>\s*</script>', re.I)
 
 
@@ -102,7 +103,8 @@ def export(project, origin, destination, resume=False):
     staging.mkdir(parents=True, exist_ok=resume)
     queue = {'/', '/readme', '/source/components', '/_gandr/route-assets.json',
              '/site.css', '/preview-layout.css', '/gandr-stream.js', '/solid-bridge.js',
-             '/compiler-streaming.wasm', '/loading-streaming.wasm'}
+             '/compiler-streaming.wasm', '/loading-streaming.wasm',
+             '/sitemap.xml', '/robots.txt'}
     queue.update(r['path'] for r in routes)
     queue.update('/source/page' + r['path'] for r in routes)
     seen = set(); entries = []; failures = []

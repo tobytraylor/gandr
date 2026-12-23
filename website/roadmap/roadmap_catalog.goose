@@ -5,39 +5,59 @@ namespace website_roadmap;
 import std;
 import common from "../../packages/compiler";
 namespace g = gs;
-struct Item { id: g::Text, phase: g::Text, category: g::Text, description: g::Text }
+struct Item { id: g::Text, phase: g::Text, category: g::Text, description: g::Text, show_in_benchmarks: bool = false, show_in_benchmark_history: bool = false, history_description: g::Text = g::Text {}, source_href: g::Text = g::Text {}, evidence_href: g::Text = g::Text {} }
 var items: Item[>..] = [];
-fn add(phase: const u8[:], category: const u8[:], id: const u8[:], description: const u8[:]) {
-    items.push(Item { id: g::store(id), phase: g::store(phase), category: g::store(category), description: g::store(description) });
+fn add(phase: const u8[:], category: const u8[:], id: const u8[:], description: const u8[:], show_in_benchmarks: bool = false) {
+    items.push(Item { id: g::store(id), phase: g::store(phase), category: g::store(category), description: g::store(description), show_in_benchmarks: show_in_benchmarks || phase == "performance" });
+}
+fn history(id: const u8[:], description: const u8[:], source_href: const u8[:], evidence_href: const u8[:]) {
+    for item, i in items {
+        if !g::eq(item.id, id) { continue; }
+        items[i].show_in_benchmark_history = true;
+        items[i].history_description = g::store(description);
+        items[i].source_href = g::store(source_href);
+        items[i].evidence_href = g::store(evidence_href);
+        return;
+    }
+    g::fail("benchmark history item is not present in canonical roadmap catalog");
 }
 fn load() {
     items.clear();
+    add("framework", "Developer workflow", "B352", "Explain pending work on individual proposal pages with code examples.");
     add("core", "Application integration", "B306", "Add typed URL query parsing and updates.");
     add("core", "Application integration", "B307", "Support transitive ordinary Goose helper imports.");
-    add("core", "Async and reactivity", "B002", "Complete Solid-style scheduling and async publication behavior.");
-    add("core", "Async and reactivity", "B004", "Broaden async function lowering and supported control flow.");
-    add("core", "Async and reactivity", "B005", "Generalize Loading, Errored and Reveal composition.");
-    add("core", "Async and reactivity", "B006", "Support general dynamic reactive dependencies.");
+    add("core", "Async and reactivity", "B002", "Owner-scoped async publication and static callback flush work; dynamic ownership and broader action/RPC integration remain open.");
+    add("core", "Async and reactivity", "B004", "Async functions, nominal enum helpers, imported calls and bounded record mutation work; general control flow, dynamic ownership and recovery remain open.");
+    add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; dynamic lists, fallback escalation and broader reset controls remain open.");
+    add("core", "Async and reactivity", "B006", "Static async branches accept synchronous memo selectors; general dynamic reactive graphs and ownership remain open.");
     add("core", "Async and reactivity", "B007", "Generalize dynamic ownership and component lifetimes.");
-    add("core", "Async and reactivity", "B008", "Broaden effect captures and cleanup support.");
-    add("core", "Async and reactivity", "B047", "Generalize stream values and language-level stream composition.");
-    add("core", "Async and reactivity", "B051", "Broaden dependency-cycle and scheduling diagnostics.");
-    add("core", "Async and reactivity", "B052", "Expand typed async failure propagation and recovery.");
+    add("core", "Async and reactivity", "B008", "Support richer effect captures, asynchronous cleanup and dynamic lifetimes.");
+    add("core", "Async and reactivity", "B047", "Add stream transforms, richer payloads and automatic host/component wiring.");
+    add("core", "Async and reactivity", "B051", "Diagnose runtime dependency cycles and verify bounded task admission.");
+    add("core", "Async and reactivity", "B052", "Add richer typed failures, local recovery and per-item outcomes.");
     add("core", "Build tools and editor", "B308", "Add diagnostic source excerpts and offline repair guides.");
     add("core", "Compiler and editor", "B345", "Fix unsigned typing in generated conditional dependency masks.");
-    add("core", "Compiler and editor", "B084", "Expand compiler diagnostics and actionable repair guidance.");
-    add("core", "Compiler and editor", "B312", "Extend compiler LSP with async profile context and broader symbol analysis.");
-    add("core", "DOM, forms and actions", "B012", "Complete DOM bindings, events and form controls.");
-    add("core", "DOM, forms and actions", "B014", "Complete actions and optimistic state semantics.");
+    add("core", "Compiler and editor", "B084", "Imported-type, enum-member and parameter diagnostics have source locations and repair guides; broader recovery, linting and diagnostics remain open.");
+    add("core", "Compiler and editor", "B312", "Imported helper references and record constructor/field navigation and completion work; broader expressions, workspace indexing and rename remain open.");
+    add("core", "DOM, forms and actions", "B012", "Extend DOM/event coverage, form data and controls across ownership profiles.");
+    add("core", "DOM, forms and actions", "B014", "Add optimistic action updates, rollback and authoritative reconciliation.");
     add("core", "Data and mutations", "B305", "Support enums in typed server calls.");
-    add("core", "Language safety and tooling", "B015", "Complete the Solid 2.0 conformance example catalog.");
-    add("core", "Language safety and tooling", "B050", "Add selective exclusive-resource checks.");
-    add("core", "Server runtime and I/O", "B026", "Verify scheduler fairness and streaming backpressure under load.");
-    add("core", "Shared modules", "B099", "Broaden shared modules, imports and server/browser separation.");
-    add("core", "Values, collections and composition", "B009", "Expand reactive value types beyond bounded profiles.");
-    add("core", "Values, collections and composition", "B010", "Generalize keyed, nested and runtime-sized UI collections.");
-    add("core", "Values, collections and composition", "B011", "Broaden component composition and children APIs.");
-    add("core", "Values, collections and composition", "B013", "Generalize stores, collection edits and field tracking.");
+    add("core", "Language safety and tooling", "B015", "Expand attributed Solid 2.0 adaptations and native/Wasm conformance coverage.");
+    add("core", "Language safety and tooling", "B050", "Extend resource checking to borrowing, transfer and asynchronous cleanup.");
+    // Checked entries stay in the typed catalog so completed-history generation
+    // can verify their status against the canonical burndown without publishing
+    // them as pending roadmap work.
+    add("framework", "Server runtime and I/O", "B061", "Native admission timeout handling.");
+    add("framework", "Developer workflow", "B230", "Selected-entry build checking.");
+    add("extensions", "Search", "B232", "Content-verified static search reuse.");
+    add("core", "Async and reactivity", "B237", "Program-specific async frame sizing.");
+    add("performance", "Optimization", "B240", "Bulk HTML escaping and output assembly.");
+    add("core", "Server runtime and I/O", "B026", "Mixed-load checks cover bounded progress and disconnect cleanup; adversarial fairness, tail latency and broader backpressure evidence remain open.");
+    add("core", "Shared modules", "B099", "Imported scalar, enum, text and record helpers have checked bridges and private-code guards; general module, async/server and layout integration remain open.");
+    add("core", "Values, collections and composition", "B009", "Owned text, enums and nested records work in selected native/Wasm profiles; general collections, value types and variable-size resumed state remain open.");
+    add("core", "Values, collections and composition", "B010", "Bounded integer/UTF-8 keyed rows and enum row data retain state across reorder; nested, dynamic and async collections remain open.");
+    add("core", "Values, collections and composition", "B011", "Extend dynamic child composition, asynchronous callbacks and broader DOM refs.");
+    add("core", "Values, collections and composition", "B013", "Add general store projections and derived collection dependency tracking.");
     add("framework", "Content and styling", "B092", "Finish colocated CSS, scoping and component styling contracts.");
     add("framework", "Content and styling", "B098", "Expand typed Markdown collections and content layouts.");
     add("framework", "Content and styling", "B100", "Extend working static export with dynamic parameter enumeration, regeneration and general host integration.");
@@ -46,17 +66,20 @@ fn load() {
     add("framework", "Deployment targets", "B027", "Package the working Cloudflare website host for apps; add storage/auth bindings and broader server-operation contracts.");
     add("framework", "Developer workflow", "B331", "Provide dependency-aware website watching and fast page refreshes.");
     add("framework", "Developer workflow", "B332", "Add native project watch mode for routed and minimal apps.");
-    add("framework", "Developer workflow", "B045", "Broaden incremental builds and dependency invalidation.");
+    add("framework", "Developer workflow", "B045", "Broaden incremental builds and dependency invalidation.", true);
     add("framework", "Developer workflow", "B082", "Finish public installation, updates and clean-machine setup.");
+    add("framework", "Developer workflow", "B346", "Support optional Pixi environments with a pinned SDK and native build dependencies for app developers.");
     add("framework", "Developer workflow", "B120", "Extend state-preserving reload beyond scalar roots and CSS.");
     add("framework", "Documentation and examples", "B001", "Extend executable documentation and example verification.");
     add("framework", "Documentation and examples", "B096", "Extend Source navigation across referenced modules and layouts.");
     add("framework", "Documentation and examples", "B325", "Link API and command mentions to reference pages with compact styled links.");
     add("framework", "Documentation and examples", "B104", "Document new capabilities alongside their implementation.");
-    add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting.");
+    add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting.", true);
     add("framework", "Rendering and activation", "B019", "Support variable-sized resumable state.");
     add("framework", "Rendering and activation", "B020", "Generalize streaming SSR and async client handoff.");
     add("framework", "Rendering and activation", "B021", "Broaden event handling before activation.");
+    add("framework", "Routing and navigation", "B351", "Configure typed routes in code through the same canonical model as filesystem discovery.");
+    add("framework", "Routing and navigation", "B348", "Generate typed route destinations and reject invalid internal links during builds and watch updates.");
     add("framework", "Routing and navigation", "B017", "Complete routing, navigation and typed route integration.");
     add("framework", "Server functions and codecs", "B016", "Expand server-call codecs and request integration.");
     add("framework", "Server runtime and I/O", "B023", "Complete production HTTP framing, connections and limits.");
@@ -83,12 +106,13 @@ fn load() {
     add("performance", "Backend and full-stack benchmarks", "B252", "Establish comparable full-stack workloads and correctness gates.");
     add("performance", "Backend and full-stack benchmarks", "B253", "Add backend/SSR/streaming adapters in benchmark forks.");
     add("performance", "Backend and full-stack benchmarks", "B255", "Publish validated backend and browser comparison results.");
+    add("performance", "Backend and full-stack benchmarks", "B353", "Compare Cloudflare isolate code and memory footprints for Gandr Wasm and SolidStart JavaScript.");
     add("performance", "Browser benchmarks", "B063", "Extend startup, memory and delivery benchmark coverage.");
     add("performance", "Browser benchmarks", "B144", "Add four browser comparators when a quiet-machine run is available.");
     add("performance", "Browser benchmarks", "B254", "Prepare the upstream browser benchmark adapter and fresh run.");
     add("performance", "Compiler build optimizations", "B326", "Compile independent pages in bounded parallel processes.");
     add("performance", "Compiler build optimizations", "B327", "Build the compiler executable with optimization while preserving its checks.");
-    add("performance", "Build speed", "B335", "Reuse build fingerprints and reduce repeated cache/output hashing.");
+    add("performance", "Build speed", "B335", "Extend native fingerprint reuse and narrow remaining cache/output dependencies.");
     add("performance", "Build speed", "B336", "Track the exact native-host dependency closure to avoid unrelated relinks.");
     add("performance", "Build speed", "B337", "Separate checked Source snapshots from stable host code.");
     add("performance", "Build speed", "B338", "Reduce cold development page-library compilation cost.");
@@ -102,15 +126,16 @@ fn load() {
     add("performance", "Optimization", "B247", "Audit native backend performance on representative apps.");
     add("one", "Accessibility", "B086", "Verify accessibility and progressive enhancement.");
     add("one", "Compatibility and releases", "B085", "Define release, compatibility and upgrade policy.");
+    add("one", "Language safety", "B349", "Review string-based contracts for generated types, validated values and compiler checks.");
     add("one", "Memory safety and conformance", "B030", "Audit memory safety and language conformance.");
     add("one", "Platform support", "B031", "Define and verify the supported browser/platform matrix.");
     add("one", "Reference application", "B022", "Add a persistent backend to the ToDo sample.");
     add("one", "Reliability and hardening", "B028", "Complete production failure, load and reliability validation.");
     add("one", "Reliability and hardening", "B150", "Harden edge cases after the functional proof of concept.");
     add("one", "Security", "B083", "Complete application security and authorization integration.");
-    add("proposals", "Caching and Wasm delivery", "B034", "Revisit shared request and rendered-output caching.");
-    add("proposals", "Caching and Wasm delivery", "B035", "Evaluate shared Wasm libraries and island splitting.");
-    add("proposals", "Caching and Wasm delivery", "B114", "Investigate caching precompressed component output.");
+    add("proposals", "Caching and Wasm delivery", "B034", "Revisit shared request and rendered-output caching.", true);
+    add("proposals", "Caching and Wasm delivery", "B035", "Evaluate shared Wasm libraries and island splitting.", true);
+    add("proposals", "Caching and Wasm delivery", "B114", "Investigate caching precompressed component output.", true);
     add("proposals", "Developer and server tools", "B094", "Evaluate an editable browser/server compiler playground.");
     add("proposals", "Developer and server tools", "B115", "Evaluate extracting the native server into a reusable package.");
     add("proposals", "Language and authoring", "B036", "Reconsider Svelte-style templates.");
@@ -125,17 +150,24 @@ fn load() {
     add("later", "After-launch library reviews", "B300", "Reevaluate the community Markdown parser.");
     add("later", "After-launch library reviews", "B301", "Reevaluate development file watching.");
     add("later", "After-launch library reviews", "B302", "Reevaluate build subprocess execution.");
-    add("later", "Language and authoring", "B033", "Evaluate agent authoring and framework comparisons.");
+    add("later", "Language and authoring", "B033", "Evaluate agent authoring and framework comparisons.", true);
     add("later", "Language and authoring", "B053", "Review adopted and deferred Par ideas against app evidence.");
-    add("later", "Native toolchain", "B248", "Compare debug and release native build configurations.");
-    add("later", "Native toolchain", "B249", "Compare GCC and Clang on representative generated code.");
+    add("later", "Native toolchain", "B248", "Compare debug and release native build configurations.", true);
+    add("later", "Native toolchain", "B249", "Compare GCC and Clang on representative generated code.", true);
     add("later", "Contributor tooling", "B322", "Evaluate isolated contributor workspaces and coordinator integration.");
-    add("later", "Native toolchain", "B250", "Investigate remaining bounds-check and loop optimizations.");
-    add("later", "Native toolchain", "B251", "Evaluate optional profile-guided release optimization.");
-    add("later", "Text processing and SIMD", "B241", "Evaluate compiler-generated typed JSON serialization.");
-    add("later", "Text processing and SIMD", "B242", "Evaluate fast JSON parsing and typed decoding.");
-    add("later", "Text processing and SIMD", "B243", "Investigate portable scanning and Wasm SIMD support.");
-    add("later", "Text processing and SIMD", "B244", "Measure serialization/SSR changes and upstream reuse.");
-    add("later", "Text processing and SIMD", "B245", "Measure browser SIMD size before adding configuration.");
-    add("later", "Text processing and SIMD", "B285", "Review reusable HTML escaping for upstream Goose.");
+    add("later", "Native toolchain", "B250", "Investigate remaining bounds-check and loop optimizations.", true);
+    add("later", "Native toolchain", "B251", "Evaluate optional profile-guided release optimization.", true);
+    add("later", "Text processing and SIMD", "B241", "Evaluate compiler-generated typed JSON serialization.", true);
+    add("later", "Text processing and SIMD", "B242", "Evaluate fast JSON parsing and typed decoding.", true);
+    add("later", "Text processing and SIMD", "B243", "Investigate portable scanning and Wasm SIMD support.", true);
+    add("later", "Text processing and SIMD", "B244", "Measure serialization/SSR changes and upstream reuse.", true);
+    add("later", "Text processing and SIMD", "B245", "Measure browser SIMD size before adding configuration.", true);
+    add("later", "Text processing and SIMD", "B285", "Review reusable HTML escaping for upstream Goose.", true);
+    // These are completed records, selected explicitly so the benchmark history
+    // cannot accidentally turn every checked roadmap entry into a performance claim.
+    history("B061", "Native admission now expires silent preconnections without extending request deadlines.", "/roadmap/design/server-architecture.md#execution-model", "/roadmap/design/benchmark-improvement-history.md#b061--native-preconnection-admission");
+    history("B230", "The selected Goose build entry is checked without replacing prior output on failure.", "/roadmap/design/incremental-builds.md#compiler-bootstrap-coordination", "/roadmap/design/benchmark-improvement-history.md#b230--selected-entry-build-checking");
+    history("B232", "Static search outputs reuse content-verified inputs and preserve unchanged artifacts.", "/roadmap/design/build-integrations.md#initial-search-behavior", "/roadmap/design/benchmark-improvement-history.md#b232--content-verified-static-search-reuse");
+    history("B237", "Generated async frames use program-specific bounds to reduce temporary storage and copies.", "/roadmap/design/async-frame-layout.md", "/roadmap/design/benchmark-improvement-history.md#b237--right-sized-async-frames");
+    history("B240", "HTML output assembly copies unchanged spans in bulk while retaining context-specific escaping.", "/roadmap/design/text-processing.md#implemented-bulk-span-slice--december16", "/roadmap/design/benchmark-improvement-history.md#b240--bulk-html-escaping-and-output-assembly");
 }

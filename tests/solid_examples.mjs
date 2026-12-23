@@ -9,6 +9,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { chromium, firefox } from 'playwright';
 import { createSolid } from '../packages/browser/solid-bridge.js';
+import {framePayload} from './frame_capture.mjs';
 import {profilePlan,writeProfileEvidence} from './profile_evidence.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -74,7 +75,7 @@ try {
     check(`${c.slug}: translated example matches native/Wasm initial and updated values`, { initial: c.initial, final: c.expected, wasmBytes: wasm.length, snapshotBytes: image.length });
     passed.get(c.slug).add('native-wasm-parity');passed.get(c.slug).add('completed-resumption');
     if (!publication && c.slug === 'cart') {
-      const bad = Buffer.from(image); bad.writeBigInt64LE(2n, 32);
+      const bad = Buffer.from(image); framePayload(bad).writeBigInt64LE(2n, 32);
       assert.equal((await createSolid(module, bad, { document: mock() })).accepted, false);
       check('boolean snapshot fields reject noncanonical values');
     }

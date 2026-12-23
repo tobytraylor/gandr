@@ -239,12 +239,13 @@ compiler failure retention and re-adding an already compiled/deleted route. The
 latter exposed a watcher admission bug: a valid reused artifact still needs a
 new dev capsule when the route returns; that is now handled explicitly.
 
-The pending third candidate is reducing repeated hash/cache checks. Do not skip
+The third candidate, reducing repeated hash/cache checks, is now implemented
+(see the following section). Its original constraints remain: do not skip
 hash validation or rely on timestamps alone: start with reusing a digest for the
 same stable input within a build, keeping a fresh publication consistency check.
 SDK/Goose/tool flags may be fingerprinted once per watch session, with explicit
 invalidation for tool replacement. Targeted invalidation still needs new/deleted
-routes and changed shared dependencies. This is discussion, not implemented work.
+routes and changed shared dependencies.
 
 Regular installed projects invoke `gandr build .` or `gandr dev .`; the native
 Goose CLI selects the filesystem-site helper from executable `build.goose`.

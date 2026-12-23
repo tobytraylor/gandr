@@ -42,7 +42,7 @@ Lifecycle/generation checks reject events from retired controls.
 
 ## Async and server arguments
 
-Defined async functions and pure helpers accept zero to four mixed `i64`,
+Defined async functions and pure helpers accept a bounded signature-sized sequence of mixed `i64`,
 `bool` or `string` parameters. Pure helpers still return scalar values. Text is
 owned across nested calls and suspension. Extern capability adapters remain
 one integer argument/result; records and collections are not parameter types.

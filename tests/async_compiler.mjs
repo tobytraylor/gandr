@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -53,5 +53,7 @@ try {
   check('Wasm HTTP requests overlap and a failed invocation can be replaced with a fresh successful root','wasm-http');
 } finally {server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}
 const sourceFiles=['packages/compiler/async.goose','packages/compiler/parser.goose','packages/compiler/common.goose','packages/compiler/gsxc.goose','packages/runtime/tasks/async_frames.goose','packages/runtime/tasks/async_tasks.goose','examples/async/Parallel.gsx','examples/async/Semantics.gsx','examples/async/MultiArguments.gsx','examples/async/multi-arguments-conformance.goose','examples/async/Booleans.gsx','examples/async/booleans-conformance.goose','examples/async/ZeroArguments.gsx','examples/async/zero-arguments-conformance.goose','examples/async/capabilities.goose','examples/async/server.goose'];
-writeFileSync(path.join(root,'results/async-compiler-checks.json'),JSON.stringify({date:new Date().toISOString(),scope:'Bounded scalar function lowering; no async signals/components/recovery',checks,wasmBytes:bytes.length,sourcesSha256:Object.fromEntries(sourceFiles.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
+const reportDir=process.env.GANDR_TEST_RESULTS_DIR||path.join(root,'build');
+mkdirSync(reportDir,{recursive:true});
+writeFileSync(path.join(reportDir,'async-compiler-checks.json'),JSON.stringify({date:new Date().toISOString(),scope:'Bounded scalar function lowering; no async signals/components/recovery',checks,wasmBytes:bytes.length,sourcesSha256:Object.fromEntries(sourceFiles.map(file=>[file,createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex')]))},null,2)+'\n');
 console.log(`${checks.length} async compiler/runtime checks passed`);

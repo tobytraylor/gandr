@@ -2,7 +2,7 @@ import {ports} from './ports.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -39,6 +39,21 @@ const warm = api.memory.buffer.byteLength;
 for (let i = 0; i < 10; i++) { stdout = ''; assert.equal(Number(api.run()), nativeChecks.length); }
 assert.equal(api.memory.buffer.byteLength, warm);
 check('repeated independent stream scopes reuse warmed Wasm memory');
+
+if (process.argv.includes('--conformance-only')) {
+  const output = path.join(root, 'build/streams');
+  mkdirSync(output, {recursive: true});
+  writeFileSync(path.join(output, 'conformance-report.json'), JSON.stringify({
+    nativeChecks: nativeChecks.length,
+    wasmChecks: nativeChecks.length,
+    stdoutEqual: true,
+    repeatedMemoryStable: true,
+    wasmSha256: createHash('sha256').update(bytes).digest('hex'),
+    sources: Object.fromEntries(['packages/runtime/streams/streams.goose', 'packages/runtime/streams/conformance.goose'].map(name => [name, createHash('sha256').update(readFileSync(path.join(root,name))).digest('hex')])),
+    browserRun: false,
+  }, null, 2)+'\n');
+  process.exit(0);
+}
 
 // Exercise the host wakeup with stale callbacks, without wall-clock sleeps.
 let time = 1000, due = 50n, advances = [], disposed = 0;
@@ -122,5 +137,8 @@ const demo = readFileSync(path.join(root,'build/public/streams.wasm'));
 results.demoWasmBytes = demo.length;
 results.demoGzipBytes = gzipSync(demo).length;
 results.sourceHashes = Object.fromEntries(['packages/runtime/streams/streams.goose','packages/runtime/streams/conformance.goose','packages/runtime/streams/demo.goose','packages/browser/stream-clock.js'].map(name => [name, createHash('sha256').update(readFileSync(path.join(root,name))).digest('hex')]));
-writeFileSync(path.join(root,'results/streams-checks.json'), JSON.stringify(results,null,2)+'\n');
+const reportDirectory = path.resolve(root, process.env.GANDR_TEST_RESULTS_DIR || 'build');
+if (reportDirectory === path.join(root, 'results') || reportDirectory.startsWith(path.join(root, 'results')+path.sep)) throw Error('Historical results/ are immutable; use build/ for fresh stream evidence.');
+mkdirSync(reportDirectory, {recursive: true});
+writeFileSync(path.join(reportDirectory,'streams-checks.json'), JSON.stringify(results,null,2)+'\n');
 console.log(`${results.checks.length} stream checks passed.`);

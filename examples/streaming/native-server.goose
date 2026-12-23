@@ -88,7 +88,7 @@ fn pump(f: Frame&) {
             // sockets/continuations are never transferred to the browser.
             var bytes: u8[>..] = [];
             if f.handoff_offset == 0 { bytes.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/compiler-streaming.wasm\">"); }
-            let image: model::State[1] = [f.state.owner.published]; let raw = bytes_of(image);
+            let image: model::State[1] = [f.state.owner.published]; let raw = image.to_bytes();
             // Full chunks end on a base64 triple. Concatenation is one valid
             // image while every transport write stays below its16KiB bound.
             let size = min(8190, raw.len - f.handoff_offset);

@@ -24,7 +24,7 @@ def build():
     adapter=adapter.replace('Compiled async signals','Nested async children').replace('Initial native SSR waits for ready data. Refresh retains the coherent view. Loading/error boundary APIs and dynamic child ownership are not implemented in this slice.','Toggle the parent and child independently. Hiding the parent cancels nested work; reopening starts a fresh child lifetime.')
     (OUT/'nested_children_server.goose').write_text(adapter)
     snapshot=OUT/'snapshot.goose'
-    snapshot.write_text('import std;\nimport os;\nimport nested_model;\nimport nested_model_owner;\nimport async_tasks from "__TASKS__";\nfn main(){let state=nested_model_owner::begin();let image:nested_model::State[1]=[state.published];var html:u8[>..]=[];nested_model::html(html,image[0]);assert(write_file("build/async-core-batch/children/state.bin",bytes_of(image)));assert(write_file("build/async-core-batch/children/body.html",html));}\n'.replace('__TASKS__',str(ROOT/'packages/runtime/tasks')))
+    snapshot.write_text('import std;\nimport os;\nimport nested_model;\nimport nested_model_owner;\nimport async_tasks from "__TASKS__";\nfn main(){let state=nested_model_owner::begin();let image:nested_model::State[1]=[state.published];var html:u8[>..]=[];nested_model::html(html,image[0]);assert(write_file("build/async-core-batch/children/state.bin",to_bytes(image)));assert(write_file("build/async-core-batch/children/body.html",html));}\n'.replace('__TASKS__',str(ROOT/'packages/runtime/tasks')))
     subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'snapshot'),str(snapshot)],cwd=ROOT,check=True)
     subprocess.run([str(OUT/'snapshot')],cwd=ROOT,check=True)
 

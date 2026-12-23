@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createGooseImports} from '../packages/browser/vendor/runtime.js';
+import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
+const root=path.dirname(fileURLToPath(import.meta.url)); const state={memory:null,memory64:false,reserve:null}; let output='';
+const imports=createGooseImports(createMemoryAccess(state),{writeStdout:b=>{output+=new TextDecoder().decode(b);},writeStderr:b=>{throw Error(new TextDecoder().decode(b));}});
+const {instance}=await WebAssembly.instantiate(readFileSync(path.join(root,'../build/resource-contracts/generated-conformance.wasm')),{goose:imports});
+state.memory=instance.exports.memory; state.reserve=instance.exports['goose.reserve']; instance.exports._start(); assert.match(output,/successful consumption does not invoke cleanup/); assert.match(output,/generated SSR scope cleanup hook ran/); console.log('PASS Wasm executed generated adapter cleanup and failure result');

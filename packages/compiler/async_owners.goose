@@ -4,6 +4,49 @@ import std;
 import common;
 import lower;
 import async;
+
+fn emit_enum_state_value(out: u8[>..]&, typ: i32, access: gs::Text) {
+    if typ < gs::ENUM_BASE || typ - gs::ENUM_BASE >= gs::imported_enums.len { gs::fail("invalid async-view enum field type"); }
+    // This helper is called only after the generated valid_record guard; the
+    // fallback member is a code-generation sentinel, not invalid-value policy.
+    let info = gs::imported_enums[typ - gs::ENUM_BASE]; var edge = info.members.head; var first = true;
+    if edge < 0 { gs::fail("async-view enum field has no members"); }
+    out.append("(if ");
+    while edge >= 0 {
+        let item = gs::imported_members[gs::edges[edge].value];
+        if !first { out.append(" else if "); }
+        format(out, gs::view(access), "==", item.value, " { ", gs::view(item.name), " }"); first = false; edge = gs::edges[edge].next;
+    }
+    out.append(" else { ");
+    let first_item = gs::imported_members[gs::edges[info.members.head].value]; out.append(gs::view(first_item.name)); out.append(" })");
+}
+fn emit_record_state_value(out: u8[>..]&, typ: i32, payload: gs::Text, handle: gs::Text) {
+    let name = gs::type_name(typ); format(out, "model::", gs::view(name), "{");
+    var p = gs::records[typ - gs::RECORD_BASE].fields.head; var j: i64 = 0;
+    while p >= 0 {
+        let member = gs::nodes[gs::edges[p].value]; if j > 0 { out.push(','); }
+        format(out, gs::view(member.text), ":");
+        var child: u8[>..] = []; format(child, "av::member(", gs::view(payload), ",", gs::view(handle), ",", typ, ",", j, ")");
+        if member.a >= gs::RECORD_BASE && member.a < gs::LIST_BASE {
+            let child_name = gs::type_name(member.a as i32); format(out, "model::", gs::view(child_name), "{");
+            var q = gs::records[member.a - gs::RECORD_BASE].fields.head; var k: i64 = 0;
+            while q >= 0 {
+                let leaf = gs::nodes[gs::edges[q].value]; assert(leaf.a < gs::RECORD_BASE || leaf.a >= gs::LIST_BASE);
+                if k > 0 { out.push(','); } format(out, gs::view(leaf.text), ":");
+                if leaf.a == gs::STRING_TYPE { format(out, "av::get_text(", gs::view(payload), ",av::member(", gs::view(payload), ",", gs::view(gs::store(child)), ",", member.a, ",", k, "))"); }
+                else if leaf.a >= gs::ENUM_BASE { var leaf_access: u8[>..] = []; format(leaf_access, "av::member(", gs::view(payload), ",", gs::view(gs::store(child)), ",", member.a, ",", k, ")"); emit_enum_state_value(out, leaf.a as i32, gs::store(leaf_access)); }
+                else { format(out, "av::member(", gs::view(payload), ",", gs::view(gs::store(child)), ",", member.a, ",", k, ")"); }
+                k++; q = gs::edges[q].next;
+            }
+            out.push('}');
+        } else if member.a == gs::STRING_TYPE {
+            format(out, "av::get_text(", gs::view(payload), ",", gs::view(gs::store(child)), ")");
+        } else if member.a >= gs::ENUM_BASE { emit_enum_state_value(out, member.a as i32, gs::store(child)); }
+        else { out.append(gs::view(gs::store(child))); }
+        child.clear(); j++; p = gs::edges[p].next;
+    }
+    out.push('}');
+}
 import conditional_emit;
 import loading_emit;
 import failure_emit;
@@ -11,18 +54,23 @@ import errored_owner;
 import reveal_emit;
 fn emit(module: gs::Text, owner: gs::Text) -> u8[>..] {
     var out: u8[>..] = [];
+    var has_inline_flush = false;
+    for event, ei in gs::events {
+        var cursor = event.instructions.head;
+        while cursor >= 0 { let ins = gs::instructions[gs::edges[cursor].value]; if ins.kind == gs::FLUSH || ins.kind == gs::RETURN_FLUSH_INSTRUCTION || (ins.kind == gs::CALLBACK_ACTION && ins.inline_flush) { has_inline_flush = true; } cursor = gs::edges[cursor].next; }
+    }
     format(out, "namespace ", gs::view(owner), ";\nimport std;\nimport ", gs::view(module), ";\nimport ", gs::view(gs::async_program_namespace), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_frames;\nimport async_tasks.async_values;\nimport async_tasks.component_scopes;\nimport async_tasks.failure_scopes;\nnamespace failures=failure_scopes;\nnamespace av=async_values; namespace life=component_scopes; namespace q=async_tasks; namespace frames=async_frames;\nnamespace model=", gs::view(module), "; namespace tasks=", gs::view(gs::async_program_namespace), "; namespace gsx_async_functions=", gs::view(gs::async_program_namespace), ";\n");
-    format(out, "const JOBS:i64=", gs::async_signals.len, ";\nconst INSTANCES:i64=", gs::instances.len, ";\n");
+    format(out, "const JOBS:i64=", gs::async_signals.len, ";\nconst INSTANCES:i64=", gs::instances.len, ";\nconst HAS_INLINE_FLUSH:bool=", has_inline_flush, ";\n");
     var computations: u64 = 0;
     for f, i in gs::fields { if f.kind == gs::ASYNC_SIGNAL || f.kind == gs::MEMO { computations |= (1 as u64) << i; } }
     format(out, "const COMPUTATIONS:u64=", computations, ";\n");
     out.append("""
-struct Job { phase:i32=0, program:tasks::Program, failure:failures::State=failures::State{} }
+struct Job { phase:i32=0, program:tasks::Program, failure:failures::State=failures::State{}, waiting:bool=false, waiting_owner:i64=0 }
 struct Owner {
     published:model::State, current:model::State, writes:model::Writes, jobs:Job[JOBS],
     children:life::Tree, lanes:u64[63]=[0;63], failed:u64=0, forced:u64=0,
     status:i32=q::PENDING, failure_status:i32=q::FAILED, error:q::Error=q::Error{}, has_view:bool=false, closed:bool=false,
-    now:i64=0, dirty:u64=0, mount_error:u64=0,
+    now:i64=0, dirty:u64=0, mount_error:u64=0, flush_boundary:bool=false,
 """);
     out.append(if gs::multi_errors() { "    error_latched:u64=0,\n" } else { "    error_latched:bool=false,\n" });
     out.append("""
@@ -53,7 +101,7 @@ fn instance_fields(index:i32) -> u64 {
     out.append("    return mask;\n}\nfn source_differences(a:const model::State&,b:const model::State&) -> u64 { var mask:u64=0;\n");
     for f, i in gs::fields { if f.kind == gs::SIGNAL { format(out, "    if a.v", i, "!=b.v", i, " { mask|=", (1 as u64) << i, "; }\n"); } }
     out.append("    return mask;\n}\nfn retire_mask(m:Owner&,mask:u64) {\n");
-    for signal, i in gs::async_signals { format(out, "    if (mask & ", (1 as u64) << signal.field, ")!=0 && m.jobs[", i, "].phase==1 { cancel_failure(m,", i, "); tasks::dispose(m.jobs[", i, "].program); m.jobs[", i, "].phase=2; }\n"); }
+    for signal, i in gs::async_signals { format(out, "    if (mask & ", (1 as u64) << signal.field, ")!=0 && m.jobs[", i, "].phase==1 { cancel_failure(m,", i, "); tasks::dispose(m.jobs[", i, "].program); m.jobs[", i, "].phase=2; m.jobs[", i, "].waiting=false; m.jobs[", i, "].waiting_owner=0; }\n"); }
     out.append("""
 }
 fn retire(m:Owner&) { retire_mask(m,model::READY); }
@@ -94,10 +142,10 @@ fn publish_ready(m:Owner&) -> bool {
     if gs::loading_boundaries.len > 0 { out.append("        mask=loading_ready_mask(m,mask);\n"); }
     out.append("""
         mask=error_publish_mask(m,pending,mask);
-        if mask==0 || ((m.failed & ~error_mask(m)) & pending)!=0 || ((m.current.ready | error_mask(m)) & mask)!=mask ||
-            (m.writes.refresh_mask & mask)!=0 || !queued_matches_mask(m,m.current,mask) { continue; }
-        m.dirty|=if m.has_view { differences(m.published,m.current) & mask } else { mask };
 """);
+    out.append("        if mask==0 || ((m.failed & ~error_mask(m)) & pending)!=0 || ((m.current.ready | error_mask(m)");
+    if gs::conditional_branches.len > 0 { out.append(" | ~m.current.enabled"); }
+    out.append(") & mask)!=mask ||\n            (m.writes.refresh_mask & mask)!=0 || !queued_matches_mask(m,m.current,mask) { continue; }\n        m.dirty|=if m.has_view { differences(m.published,m.current) & mask } else { mask };\n");
     conditional_compiler::publish_metadata(out);
     out.append("        publish_error(m,mask);\n");
     loading_compiler::publish_metadata(out);
@@ -126,18 +174,18 @@ fn service(m:Owner&) {
         let field = signal.field; let bit = (1 as u64) << field; let inst = gs::fields[field].instance;
         format(out, "        if life::live(m.children,", inst, ") && m.jobs[", i, "].phase==1 {\n            tasks::service(m.jobs[", i, "].program); let result=m.jobs[", i, "].program.outcome;\n            if result.status==q::SUCCEEDED {\n");
         let typ = gs::fields[field].value.typ;
+        let guarded_record = typ >= gs::RECORD_BASE && typ < gs::LIST_BASE && async_compiler::record_has_enum(typ);
+        let guarded_enum = typ >= gs::ENUM_BASE;
+        if guarded_record { format(out, "                if !tasks::valid_record_", typ - gs::RECORD_BASE, "(m.jobs[", i, "].program,result.value) { record_failure(m,", i, ",q::Error{kind:q::INVALID},q::FAILED); fail(m,", bit, ",q::Error{kind:q::INVALID}); changed=true; } else {\n"); }
+        else if guarded_enum { let check = gs::imported_enum_ordinal_valid(typ, gs::store("result.value")); format(out, "                if !", gs::view(check), " { record_failure(m,", i, ",q::Error{kind:q::INVALID},q::FAILED); fail(m,", bit, ",q::Error{kind:q::INVALID}); changed=true; } else {\n"); }
         if typ == gs::STRING_TYPE { format(out, "                m.current.v", field, "=av::get_text(m.jobs[", i, "].program.payloads,result.value);\n"); }
-        else if typ >= gs::RECORD_BASE {
-            format(out, "                let payload:const av::Store& =m.jobs[", i, "].program.payloads;\n                m.current.v", field, "=model::", gs::view(gs::type_name(typ)), "{");
-            var p = gs::records[typ - gs::RECORD_BASE].fields.head; var j: i64 = 0;
-            while p >= 0 {
-                let member = gs::nodes[gs::edges[p].value]; format(out, gs::view(member.text), ":");
-                if member.a == gs::STRING_TYPE { out.append("av::get_text(payload,"); }
-                format(out, "av::member(payload,result.value,", typ, ",", j, ")"); if member.a == gs::STRING_TYPE { out.push(')'); } out.push(',');
-                j++; p = gs::edges[p].next;
-            } out.append("};\n");
-        } else { format(out, "                m.current.v", field, "=result.value;\n"); }
-        format(out, "                success_failure(m,", i, "); m.current.ready|=", bit, "; model::settle(m.current,", bit, ",live_fields(m)); m.jobs[", i, "].phase=2; changed=true;\n            } else if result.status!=q::PENDING { record_failure(m,", i, ",result.error,result.status); fail(m,", bit, ",result.error,result.status); changed=true; }\n        }\n");
+        else if typ >= gs::RECORD_BASE && typ < gs::LIST_BASE {
+            format(out, "                let payload:const av::Store& =m.jobs[", i, "].program.payloads;\n                m.current.v", field, "=");
+            emit_record_state_value(out, typ, gs::store("payload"), gs::store("result.value")); out.append(";\n");
+        } else if guarded_enum { format(out, "                m.current.v", field, "="); emit_enum_state_value(out, typ, gs::store("result.value")); out.append(";\n"); }
+        else { format(out, "                m.current.v", field, "=result.value;\n"); }
+        if guarded_record || guarded_enum { format(out, "                success_failure(m,", i, "); m.current.ready|=", bit, "; model::settle(m.current,", bit, ",live_fields(m)); m.jobs[", i, "].phase=2; changed=true;\n                }\n            } else if result.status!=q::PENDING { record_failure(m,", i, ",result.error,result.status); fail(m,", bit, ",result.error,result.status); changed=true; }\n        }\n"); }
+        else { format(out, "                success_failure(m,", i, "); m.current.ready|=", bit, "; model::settle(m.current,", bit, ",live_fields(m)); m.jobs[", i, "].phase=2; changed=true;\n            } else if result.status!=q::PENDING { record_failure(m,", i, ",result.error,result.status); fail(m,", bit, ",result.error,result.status); changed=true; }\n        }\n"); }
         format(out, "        if life::live(m.children,", inst, ") && (blocked(m) & ", bit, ")==0 && m.jobs[", i, "].phase==0 && (m.current.ready & ", bit, ")==0 && (m.current.ready & ", signal.argument.deps, ")==", signal.argument.deps, " {\n            let s:const model::State& =m.current; var arguments_payloads=av::Store{};let arguments:i64[", async_compiler::functions[signal.function].public_arity, "]=", gs::view(signal.argument.code), ";\n            begin_failure(m,", i, "); m.jobs[", i, "].program=tasks::begin_arguments(", signal.function, ",arguments,m.now,tasks::DEFAULT_TIMEOUT_MS,arguments_payloads", if async_compiler::contextual() && !async_compiler::remote_servers { ",m.context" } else { "" }, "); m.jobs[", i, "].phase=1; changed=true;\n        }\n");
     }
     out.append("""
@@ -154,6 +202,16 @@ fn initialize_children(m:Owner&) {
     conditional_compiler::initialize_lifetimes(out);
     out.append("""
 }
+""");
+    out.append("fn fallback_latest(m:const Owner&,latest:model::State) -> model::State {\n    var result=latest;\n");
+    for field, i in gs::fields {
+        if field.kind == gs::ASYNC_SIGNAL || field.kind == gs::MEMO {
+            let bit = (1 as u64) << i;
+            format(out, "    if (result.ready & ", bit, ")==0 && (m.published.ready & ", bit, ")!=0 { result.v", i, "=m.published.v", i, "; result.ready|=", bit, "; }\n");
+        }
+    }
+    out.append("    return result;\n}\n");
+    out.append("""
 fn begin(now:i64=0) -> Owner {
     var m=empty(); if now<0 { m.status=q::FAILED; m.error=q::Error{kind:q::INVALID}; m.closed=true; return m; }
     m.now=now; m.current=model::initial(); m.published=m.current; initialize_children(m);
@@ -167,12 +225,28 @@ fn restore(state:model::State) -> Owner {
     restore_error(m); publish_ready(m); return m;
 }
 fn child(m:const Owner&,index:i32) -> life::Handle { life::handle(m.children,index) }
-fn stage_scoped(m:Owner&,event:i32,handle:life::Handle,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 {
+fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&,event:i32,handle:life::Handle) -> u64 {
+    if m.closed || !m.has_view { return 0; }
+    if !accepts_event(m,event,handle) { s.active=0; return 0; }
+    m.writes=q; flush(m);
+    let dirty=m.dirty; m.flush_boundary=dirty!=0; Publish(0);
+    if m.closed || !m.has_view || !accepts_event(m,event,handle) { s.active=0; return 0; } q=m.writes; s=m.published; return dirty;
+}
+fn stage_scoped_with_publish<Publish>(m:Owner&,event:i32,handle:life::Handle,input:const u8[:],text_input:bool,checked:i32) -> u64 {
     if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
     if !visible(m,handle.slot) { return 0; }
-    return model::stage(m.published,m.writes,event,0,checked,input,text_input,model::commit);
+    var latest=m.current;var pending=m.writes;model::commit(latest,pending);latest=fallback_latest(m,latest);
+    if !HAS_INLINE_FLUSH { return model::stage_projected(m.published,m.writes,event,latest,0,checked,input,text_input,model::commit); }
+    var projected=m.published; var event_writes=m.writes;
+    let result=model::stage_projected(projected,event_writes,event,latest,0,checked,input,text_input) { s,q => event_flush(s,q,m,event,handle) { ignored => Publish(ignored) } };
+    if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
+    m.writes=event_writes;
+    return result;
 }
-fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { var handle=child(m,event_instance(event)); handle.generation=event_generation(m,handle.slot); return stage_scoped(m,event,handle,input,text_input,checked); }
+fn stage_scoped(m:Owner&,event:i32,handle:life::Handle,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { return stage_scoped_with_publish(m,event,handle,input,text_input,checked) { ignored => 0 }; }
+fn stage_with_publish<Publish>(m:Owner&,event:i32,input:const u8[:],text_input:bool,checked:i32) -> u64 { var handle=child(m,event_instance(event)); handle.generation=event_generation(m,handle.slot); return stage_scoped_with_publish(m,event,handle,input,text_input,checked) { ignored => Publish(ignored) }; }
+fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { return stage_with_publish(m,event,input,text_input,checked) { ignored => 0 }; }
+fn flush_pending(m:const Owner&) -> bool { return m.flush_boundary; }
 fn valid_refresh(m:const Owner&,field:i32) -> bool {
     if m.closed || !m.has_view { return false; }
 """);
@@ -184,6 +258,7 @@ fn valid_refresh(m:const Owner&,field:i32) -> bool {
 }
 fn flush(m:Owner&) {
     if m.closed || !m.has_view { return; }
+    m.flush_boundary=false;
     let reset=take_reset(m);
     let before_active=live_fields(m); m.writes.mask &= before_active; m.writes.refresh_mask &= before_active;
     let desired=desired_state(m);
@@ -216,8 +291,8 @@ fn take_work(m:Owner&) -> q::Work,bool {
             let work,ok=q::take_work(m.jobs[i].program.scope);
             // A prior drained slot may have become reusable before this work
             // was selected. Service it before returning, or its wakeup is lost.
-            if ok { if changed { service(m); } return work,true; }
-            if m.jobs[i].phase==2 { m.jobs[i].phase=0; changed=true; }
+            if ok { if work.kind==q::CONTINUE { m.jobs[i].waiting=true; m.jobs[i].waiting_owner=work.ticket.owner; } if changed { service(m); } return work,true; }
+            if m.jobs[i].phase==2 { m.jobs[i].phase=0; m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; changed=true; }
         }
         if !changed { return q::Work{},false; } service(m);
     }
@@ -236,10 +311,25 @@ fn advance(m:Owner&,now:i64) -> bool {
     for i in JOBS { if m.jobs[i].phase==1 { tasks::advance(m.jobs[i].program,now); } }
     service(m); return true;
 }
+fn has_continuations(m:const Owner&) -> bool { if m.closed { return false; } for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { return true; } } return false; }
+fn continue_work(m:Owner&,owner:i64) -> bool {
+    if m.closed { return false; }
+    for i in JOBS {
+        if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].waiting_owner==owner && m.jobs[i].program.scope.owner==owner && m.jobs[i].program.scope.active && m.jobs[i].program.yielded && !m.jobs[i].program.scope.continuation {
+            m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; let accepted=tasks::continue_work(m.jobs[i].program); service(m); return accepted;
+        }
+    }
+    return false;
+}
+fn continue_pending(m:Owner&) -> i64 {
+    if m.closed { return 0; }
+    var pending:i64[JOBS]=[0;JOBS]; var count:i64=0; for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { pending[count]=m.jobs[i].waiting_owner; count+=1; } }
+    var accepted:i64=0; for i in count { if continue_work(m,pending[i]) { accepted+=1; } } return accepted;
+}
 fn deadline(m:const Owner&) -> i64 {
     var due:i64=-1; for i in JOBS { let next=q::deadline(m.jobs[i].program.scope); if next>=0 && (due<0 || next<due) { due=next; } } return due;
 }
-fn published(m:Owner&) -> u64 { let mask=m.dirty; m.dirty=0; return mask; }
+fn published(m:Owner&) -> u64 { let mask=m.dirty; m.dirty=0; m.flush_boundary=false; return mask; }
 fn dispose_child(m:Owner&,handle:life::Handle) -> bool {
     if m.closed || !m.has_view || !life::accepts(m.children,handle) { return false; }
     if handle.slot==0 { dispose(m); return true; }

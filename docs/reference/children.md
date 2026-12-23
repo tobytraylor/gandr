@@ -1,12 +1,14 @@
 ---
 title: "Children / Gandr"
-description: "Required typed GSX children, exact-once placement and lexical forwarding."
+description: "Typed GSX children, named content, optional empty slots and lexical forwarding."
 eyebrow: "COMPOSITION REFERENCE"
 ---
 
 # Children
 
-Children is a composition parameter for one required group of nested GSX.
+Children is a typed composition parameter for caller-supplied GSX. The parameter
+named `children` receives nested markup; other Children parameters receive
+markup-valued props.
 
 ## Declare and supply
 
@@ -63,9 +65,9 @@ component without a Children parameter rejects nested content.
 The compiler requires exactly one placement, including placement reached through
 forwarding wrappers. Dropping a required slot or inserting the same slot twice
 is an error. Children is not an HTML string, scalar signal or render callback.
-It cannot be assigned to state, used in arithmetic, read through members or
-passed through an attribute. Scalar expressions in supplied markup still work
-normally.
+It cannot be assigned to state, used in arithmetic or read through members.
+Named Children parameters receive markup-valued attributes or a forwarded
+Children binding. Scalar expressions in supplied markup work normally.
 
 ## Bindings and lifetime
 
@@ -78,12 +80,77 @@ Existing Show, Loading, Errored and Reveal restrictions remain in force; slots
 do not relax their required child shapes. [Matched route layouts](../learn/building/layouts.md)
 use the same Children placement contract.
 
+## Named and optional content
+
+Declare additional Children parameters for named content. Supply markup as an
+ordinary prop, such as `heading={<h1>Title</h1>}`, and forward an existing
+Children binding with `heading={heading}`. The original tags and caller's
+signal/handler bindings survive forwarding. A default of `<></>` makes a
+parameter optional; other default content is rejected.
+
+The heading's child-local button and the body's parent-local button update
+independently:
+
+<!-- gandr:example {"ref":"ExampleNamedChildrenPlayer"} -->
+
+**`examples/reactivity/NamedChildren.gsx`**
+
+```gsx
+// Named Children parameters use ordinary typed props; nested markup remains the
+// canonical body slot named children. The footer has an intentional empty default.
+fn Panel(heading: Children, children: Children, footer: Children =
+    <></>) {
+    return (
+        <section>
+            <Frame heading={heading} />
+            <main>{children}</main>
+            <footer>{footer}</footer>
+        </section>
+    );
+}
+
+fn Frame(heading: Children) {
+    return
+    <header>{heading}</header>
+    ;
+}
+
+fn Badge() {
+    signal count = 0;
+    return
+    <button onClick={() => count++}>Badge {count}</button>
+    ;
+}
+
+fn App() {
+    signal clicks = 0;
+    return (
+        <Panel heading={
+            <>
+                <h1>Named heading</h1>
+                <Badge />
+            </>}>
+            <button onClick={() => clicks++}>Nested body {clicks}</button>
+        </Panel>
+    );
+}
+```
+<!-- /gandr:example -->
+
 ## Supported scope
 
-One required Children parameter per component, statically known markup and
-forwarding are supported by the normal compiler pipeline. Dynamic render
-factories, named/optional slots and first-class stored Children values are not
-supported. The experimental collections profile rejects Children parameters.
+Children parameters per component, statically known markup and forwarding are
+supported by the normal compiler pipeline. Named Children parameters use
+markup-valued props, while nested markup supplies the parameter named
+`children`. An empty-fragment default such as `footer: Children = <></>` is
+optional content. Dynamic render factories and first-class stored Children
+values are not supported. The experimental collections profile rejects
+Children parameters.
+
+A named slot can be forwarded without copying it: `Frame` can declare
+`heading: Children` and receive `heading={heading}` from its parent. The
+forwarded handle retains the original caller bindings and must still be placed
+exactly once.
 Markdown layouts retain their separate static frontmatter/template contract.
 
 Read the [guide](../learn/concepts/children.md) and the

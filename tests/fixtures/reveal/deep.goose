@@ -13,5 +13,5 @@ fn main() { let argv = args(); var m = owner::begin(); var work: q::Work[>..] = 
     answer(m, work, 0); check(m.published.loading_content == 7 && model::loading_fallbacks(m.published) == 8, "middle together releases at deepest natural minimal readiness while outer waits for completion");
     var invalid = m.published; invalid.loading_content |= 16; check(!model::renderable(invalid), "three-level sequential footer cannot appear before full composite completion");
     answer(m, work, 3); check(m.published.loading_content == 31 && model::valid(m.published), "deep completion advances the entire composite frontier");
-    if argv.len > 2 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
+    if argv.len > 2 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); var html: u8[>..] = []; model::html(html, m.published); assert(write_file(argv[2], html)); }
     owner::dispose(m); }

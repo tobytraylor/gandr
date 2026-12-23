@@ -15,9 +15,10 @@ const goose = createGooseImports(access, {
   writeStdout() {}, writeStderr(bytes) {throw Error(new TextDecoder().decode(bytes));},
 });
 const env = {
-  host_copy_state(pointer, length) {
-    assert.equal(Number(length), image.length);
-    new Uint8Array(state.memory.buffer, Number(pointer), image.length).set(image); return 1;
+  host_copy_frame_v1(...args) {
+    const destination=access.readSliceView(args);
+    assert.ok(destination.len >= image.length);
+    destination.view.set(image); return BigInt(image.length);
   },
   host_text() {}, host_attribute() {}, host_class() {}, host_property() {}, host_remove() {}, host_schedule_flush() {},
 };

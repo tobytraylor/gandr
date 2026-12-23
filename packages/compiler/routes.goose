@@ -249,13 +249,13 @@ fn emit(directory: const u8[:], public: const u8[:]) {
     }
     preloads.push(']');
     format(out, "fn preload_routes(out:u8[>..]&) { out.append(", gs::view(gs::quoted(gs::store(preloads))), "); }\n");
-    out.append("fn html(id:i64,out:u8[>..]&,image:u8[>..]&) {\n");
+    out.append("fn html(id:i64,out:u8[>..]&,image:u8[>..]&) -> bool {\n");
     for p, i in pages {
-        format(out, "    if id==", i, " { let state:", gs::view(p.module), "::State[1]=[", gs::view(p.module), "::initial()]; ", gs::view(p.module), "::html(out,state[0]);");
-        if p.interactive { out.append(" image.append(bytes_of(state));"); }
-        out.append(" return; }\n");
+        format(out, "    if id==", i, " { let prepared = ", gs::view(p.module), "::try_initial(); if !prepared.ok { return false; } let state:", gs::view(p.module), "::State[1]=[prepared.state]; ", gs::view(p.module), "::html(out,state[0]);");
+        if p.interactive { out.append(" image.append(to_bytes(state));"); }
+        out.append(" return true; }\n");
     }
-    out.append("}\nfn asset(target:const u8[:],out:u8[>..]&) -> bool {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return false; }\n");
+    out.append("    return false;\n}\nfn asset(target:const u8[:],out:u8[>..]&) -> bool {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return false; }\n");
     for p, i in pages { if p.interactive { format(out, "    if path==\"/_pages/", gs::view(p.module), ".wasm\" { out.append(asset", i, "); return true; }\n"); } }
     out.append("    return false;\n}\n");
     out.append("fn source_name(id:i64) -> const u8[:] {\n");

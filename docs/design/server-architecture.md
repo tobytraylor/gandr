@@ -77,7 +77,7 @@ Implemented defaults are intentionally explicit:
 
 Timers use reactor handles, not sleeping threads. Writes retain owned buffers until asynchronous write/close completion. The current service sends one bounded response per request. A global byte-budget failure closes the connection; a task-admission failure is surfaced to Goose. Full connection capacity accepts/closes excess sockets without allocating application frames, so clients may see a reset/EOF rather than HTTP 503. These are testable overload policies, not silent unlimited queues.
 
-Future streaming needs per-connection high/low watermarks, a bounded chunk queue, and a writable notification so producers can suspend. Slow consumers must not cause unbounded buffering or monopolize the loop. Readiness-based chunk emission is part of the target specification, but the current implementation does not expose a streaming API. Its delayed-reader check proves independent progress and retained write bytes, not sustained large-stream backpressure.
+The bounded chunked transport now supplies this first streaming slice: `r_stream_begin/write/end` retain one owned write per connection, return a busy result until the drain wake, and let producers retry a retained packet; disconnect and cancellation release the pending write and owned operations. See [native streaming transport](native-streaming-transport.md) and [compiler output streams](compiler-output-streams.md). Slow consumers still must not cause unbounded buffering or monopolize the loop. The existing delayed-reader checks prove bounded writes and independent progress, not sustained adversarial fairness or tail-latency behavior across mixed slow and busy clients.
 
 ## HTTP scope and production requirements
 
@@ -89,7 +89,7 @@ Before production use:
 - Add keep-alive with per-connection request sequencing and explicit limits; decide HTTP/2 support at the reverse proxy versus application boundary.
 - Use a documented TLS/reverse-proxy arrangement, trusted forwarding rules, and production bind configuration. This service binds only loopback and does not implement TLS.
 - Add a general outbound HTTP client with async DNS, TLS, chunked responses, pooling, and cancellation, plus real database adapters and bounded connection acquisition.
-- Add streaming producer backpressure, scheduler fairness instrumentation, per-request CPU budgets where enforceable, and error containment.
+- Add scheduler fairness instrumentation, mixed slow-reader/busy-owner tail-latency evidence, per-request CPU budgets where enforceable, and error containment. The bounded streaming producer backpressure slice is implemented; broader streaming boundaries remain separate work.
 - Add multi-loop sharding, configurable graceful draining, operational metrics, sustained load/soak testing, memory measurements, parser fuzzing, and deployment/resource limits.
 
 The target architecture includes those capabilities; implementing the first reactor does not establish production readiness or full reactive-framework semantics.

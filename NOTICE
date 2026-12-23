@@ -15,6 +15,8 @@ source hashes and revisions are recorded in third_party/dependencies.json:
   Feather MIT attribution. See packages/browser/vendor/lucide/.
 * Website GitHub mark: GitHub Octicons, MIT; see
   website/public/OCTICONS-LICENSE and https://github.com/primer/octicons.
+* Website Discord mark: Tabler Icons, MIT; see
+  website/public/TABLER-LICENSE and website/public/discord-upstream.json.
 * Website Three.js modules: MIT; see
   website/public/graphics/shared/vendor/THREE-LICENSE. Selected effect sources
   under website/public/graphics/effects retain the separate copyright and

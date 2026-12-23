@@ -9,6 +9,23 @@ import conditional_emit;
 import loading_emit;
 import errored_emit;
 
+// All resumable clients use the same framed state boundary.  The host only
+// copies bytes into the bounded destination; Goose owns framing, verification,
+// cardinality, and model-validity checks before the image becomes live.
+fn emit_frame_restore(out: u8[>..]&, model_name: Text) {
+    format(out,
+        "extern fn host_copy_frame_v1(destination:u8[:]) -> i64;\n",
+        "fn restore_state_frame(image:", view(model_name), "::State[1]&) -> bool {\n",
+        "    var state_frame:u8[>..]=[];\n",
+        "    state_frame.resize(bytes_of(image).len + 10, 0);\n",
+        "    let size=host_copy_frame_v1(state_frame);\n",
+        "    if size<=0 || size>state_frame.len { return false; }\n",
+        "    let loaded,ok=from_bytes<", view(model_name), "::State[>..]>(state_frame[..size]);\n",
+        "    if !ok || loaded.len!=1 || !", view(model_name), "::valid(loaded[0]) { return false; }\n",
+        "    image[0]=loaded[0]; return true;\n",
+        "}\n");
+}
+
 recursive fn emit_effect_record_compare(out: u8[>..]&, typ: i32, left: Text, right: Text, depth: i64 = 0) {
     if depth > 4 { fail("nested effect record comparison exceeds the declared record depth"); }
     let record = records[typ - RECORD_BASE]; var field = record.fields.head; var needs_separator = false;
@@ -28,10 +45,96 @@ recursive fn emit_effect_record_compare(out: u8[>..]&, typ: i32, left: Text, rig
     }
 }
 
+recursive fn emit_record_leaf_compare(out: u8[>..]&, root_typ: i32, typ: i32, source_code: Text, pending_code: Text, path: Text, field_bit: u64) {
+    if typ < RECORD_BASE || typ >= LIST_BASE { return; }
+    var member = records[typ - RECORD_BASE].fields.head;
+    while member >= 0 {
+        let node = nodes[edges[member].value];
+        let next_path = if path.len > 0 { cat(path, store("."), node.text) } else { node.text };
+        let next_source = cat(source_code, store("."), node.text);
+        let next_pending = cat(pending_code, store("."), node.text);
+        if node.a >= RECORD_BASE && node.a < LIST_BASE { emit_record_leaf_compare(out, root_typ, node.a as i32, next_source, next_pending, next_path, field_bit); }
+        else {
+            let token = record_path_lookup(root_typ, next_path);
+            if token != 0 {
+                if node.a == STRING_TYPE { format(out, "    if (q.mask & ", field_bit, ") != 0 && !av::same(", view(next_source), ", ", view(next_pending), ") { q.leaf_dirty |= ", token, "; }\n"); }
+                else { format(out, "    if (q.mask & ", field_bit, ") != 0 && ", view(next_source), " != ", view(next_pending), " { q.leaf_dirty |= ", token, "; }\n"); }
+            }
+        }
+        member = edges[member].next;
+    }
+}
+
+fn emit_imported_foreign_name(typ: i32) -> Text {
+    for imported in imported_records { if imported.typ == typ { return imported.foreign; } }
+    return Text {};
+}
+recursive fn emit_nested_imported_argument_prepare(out: u8[>..]&, typ: i32, source: Text, prefix: Text) {
+    let record = records[typ - RECORD_BASE]; var field = record.fields.head; var index: i64 = 0;
+    while field >= 0 {
+        let member = nodes[edges[field].value]; let child = cat(source, store("."), member.text); let name = cat(prefix, store("f"), number(index), store("_"));
+        if member.a >= RECORD_BASE && member.a < LIST_BASE { emit_nested_imported_argument_prepare(out, member.a as i32, child, cat(name, store("_"))); }
+        else if member.a == STRING_TYPE {
+            let cap = imported_record_text_cap(typ, index);
+            format(out, "var ", view(name), ":u8[..", cap, "] = []; let ", view(name), "_bytes=av::view(", view(child), "); assert(", view(name), "_bytes.len <= ", cap, "); ", view(name), ".append(", view(name), "_bytes); ");
+        }
+        index++; field = edges[field].next;
+    }
+}
+recursive fn append_imported_argument_value(out: u8[>..]&, typ: i32, source: Text, prefix: Text) {
+    let foreign = emit_imported_foreign_name(typ); if foreign.len == 0 { fail("nested imported record has no foreign nominal type"); } let record = records[typ - RECORD_BASE]; format(out, view(foreign), " {");
+    var field = record.fields.head; var index: i64 = 0; var first = true;
+    while field >= 0 {
+        let member = nodes[edges[field].value]; let child = cat(source, store("."), member.text); let name = cat(prefix, store("f"), number(index), store("_"));
+        if !first { out.append(","); } first = false; format(out, " ", view(member.text), ": ");
+        if member.a >= RECORD_BASE && member.a < LIST_BASE { append_imported_argument_value(out, member.a as i32, child, cat(name, store("_"))); }
+        else if member.a == STRING_TYPE { out.append(view(name)); }
+        else if member.a == BOOL_TYPE { format(out, "if ", view(child), " != 0 { true } else { false }"); }
+        else { out.append(view(child)); }
+        index++; field = edges[field].next;
+    }
+    out.append(" }");
+}
+recursive fn emit_imported_result_prepare(out: u8[>..]&, typ: i32, source: Text, prefix: Text) {
+    let record = records[typ - RECORD_BASE]; var field = record.fields.head; var index: i64 = 0;
+    while field >= 0 {
+        let member = nodes[edges[field].value]; let child = cat(source, store("."), member.text); let name = cat(prefix, store("f"), number(index), store("_"));
+        if member.a >= RECORD_BASE && member.a < LIST_BASE { emit_imported_result_prepare(out, member.a as i32, child, cat(name, store("_"))); }
+        else if member.a == STRING_TYPE {
+            let cap = imported_record_text_cap(typ, index);
+            format(out, "assert(", view(child), ".len <= ", cap, "); let ", view(name), "=av::text(", view(child), "[..", view(child), ".len]); ");
+        }
+        index++; field = edges[field].next;
+    }
+}
+recursive fn append_imported_result_value(out: u8[>..]&, typ: i32, source: Text, prefix: Text) {
+    format(out, view(type_name(typ)), " {");
+    let record = records[typ - RECORD_BASE]; var field = record.fields.head; var index: i64 = 0; var first = true;
+    while field >= 0 {
+        let member = nodes[edges[field].value]; let child = cat(source, store("."), member.text); let name = cat(prefix, store("f"), number(index), store("_"));
+        if !first { out.append(","); } first = false; format(out, " ", view(member.text), ": ");
+        if member.a >= RECORD_BASE && member.a < LIST_BASE { append_imported_result_value(out, member.a as i32, child, cat(name, store("_"))); }
+        else if member.a == STRING_TYPE { out.append(view(name)); }
+        else if member.a == BOOL_TYPE { format(out, "if ", view(child), " { 1 } else { 0 }"); }
+        else { out.append(view(child)); }
+        index++; field = edges[field].next;
+    }
+    out.append(" }");
+}
+
 fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     var out: u8[>..] = [];
     format(out, "// Generated by packages/compiler/gsxc.goose. Do not edit.\nnamespace ", view(module_name), ";\nimport std;\n");
-    for imported in imported_modules { format(out, "import ", view(imported.alias), " from \"", view(module_import_path(imported.path)), "\";\n"); }
+    for imported, imported_index in imported_modules {
+        if async_browser_emit && async_server_module_start >= 0 && imported_index >= async_server_module_start { continue; }
+        var needed = !imported.native_only || resource_acquisitions.len > 0;
+        for selected in resource_acquisitions {
+            let contract = resource_contracts[selected];
+            if same(imported.alias, contract.issuer.module) || same(imported.alias, contract.inspect.module) || same(imported.alias, contract.consume.module) || same(imported.alias, contract.cleanup.module) { needed = true; }
+        }
+        if needed { format(out, "import ", view(imported.alias), " from \"", view(module_import_path(imported.path)), "\";\n"); }
+    }
+    if !async_view_mode { format(out, "namespace av=", view(module_name), ";\n"); }
     if effects_mode { format(out, "import ", view(effects_support_namespace), ";\n"); }
     if (has_owned_text() || text_inputs()) && !async_view_mode {
         var runtime_path: u8[>..] = []; if !env("GANDR_REPO_ROOT", runtime_path) { fail("owned text requires the framework root"); } runtime_path.append("/packages/runtime/tasks/owned_text.goose"); var runtime: u8[>..] = []; if !read_file(runtime_path, runtime) { fail("cannot read canonical owned text runtime"); }
@@ -39,26 +142,28 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         var upstream:     u8[>..] = []; if !read_file(text_path, upstream) { fail("cannot read pinned goose-text runtime"); }
         let prefix = "// SPDX-License-Identifier: Apache-2.0\nnamespace text;\nimport std;\n";
         if !starts_with(upstream, prefix) { fail("invalid pinned goose-text header"); }
-        format(out, "// UTF-8 functions: goose-text (Apache-2.0); see third_party/dependencies.json.\nnamespace gandr_utf8=", view(module_name), ";\nnamespace av=", view(module_name), ";\n"); out.append(upstream[prefix.len..]);
+        format(out, "// UTF-8 functions: goose-text (Apache-2.0); see third_party/dependencies.json.\nnamespace gandr_utf8=", view(module_name), ";\n"); out.append(upstream[prefix.len..]);
         let marker = "const TEXT_BYTES"; let start = find(runtime, marker); if start < 0 { fail("invalid owned text runtime"); } out.append(runtime[start..]);
     }
     if error_boundaries.len > 0 { out.append("import async_tasks.failure_scopes; namespace failures=failure_scopes;\n"); }
     if async_view_mode { format(out, "import async_tasks.async_values;\nnamespace av=async_values;\nimport ", view(async_program_namespace), ";\nnamespace gsx_async_functions=", view(async_program_namespace), ";\nconst READY:u64=", ((1 as u64) << fields.len) - 1, ";\n"); }
     if async_view_mode { out.append(if instances.len > 1 { "fn static_event_generation() -> i64 { return 1; }\n" } else { "fn static_event_generation() -> i64 { return 0; }\n" }); }
+    out.append(if resource_acquisitions.len > 0 { "const CLIENT_SUPPORTED: bool = false;\n" } else { "const CLIENT_SUPPORTED: bool = true;\n" });
     format(out, "const SCHEMA: u64 = 0x", view(schema), ";\n");
     emit_record_types(out);
-    for f in imported_functions {
+    for f, imported_index in imported_functions {
+        if async_browser_emit && async_server_function_start >= 0 && imported_index >= async_server_function_start { continue; }
         var uses_adapter = f.result >= RECORD_BASE && f.result < LIST_BASE;
-        for i in f.arity { if f.params[i] >= RECORD_BASE && f.params[i] < LIST_BASE { uses_adapter = true; } }
+        for i in f.arity { if imported_parameter_type(f, i) >= RECORD_BASE && imported_parameter_type(f, i) < LIST_BASE { uses_adapter = true; } }
         if uses_adapter {
             format(out, "fn ", view(f.adapter), "(");
             for i in f.arity {
                 if i > 0 { out.append(", "); }
                 format(out, "p", i, ": ");
-                if f.params[i] >= RECORD_BASE && f.params[i] < LIST_BASE { format(out, view(type_name(f.params[i]))); }
-                else if f.params[i] >= ENUM_BASE { format(out, view(type_name(f.params[i]))); }
-                else if f.params[i] == BOOL_TYPE { out.append("bool"); }
-                else if f.params[i] == STRING_TYPE { out.append("const u8[:]"); }
+                if imported_parameter_type(f, i) >= RECORD_BASE && imported_parameter_type(f, i) < LIST_BASE { format(out, view(type_name(imported_parameter_type(f, i)))); }
+                else if imported_parameter_type(f, i) >= ENUM_BASE { format(out, view(type_name(imported_parameter_type(f, i)))); }
+                else if imported_parameter_type(f, i) == BOOL_TYPE { out.append("bool"); }
+                else if imported_parameter_type(f, i) == STRING_TYPE { out.append("const u8[:]"); }
                 else { out.append("i64"); }
             }
             format(out, ") -> ");
@@ -68,6 +173,24 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             else if f.result == STRING_TYPE { out.append("u8[>..]"); }
             else { out.append("i64"); }
             out.append(" { ");
+            // Imported record arguments are copied into the adapter's nominal
+            // Goose struct before the call expression is emitted. Keep the
+            // bounded arrays transient: the GSX record owns an av::Text, while
+            // the imported ABI owns a bounded live-length u8[..N] value.
+            for i in f.arity {
+                if imported_parameter_type(f, i) >= RECORD_BASE && imported_parameter_type(f, i) < LIST_BASE {
+                    if imported_record_has_nested(imported_parameter_type(f, i)) { emit_nested_imported_argument_prepare(out, imported_parameter_type(f, i), cat(store("p"), number(i)), cat(store("__gs_arg_"), number(i), store("_"))); }
+                    if !imported_record_has_nested(imported_parameter_type(f, i)) { let input_record = records[imported_parameter_type(f, i) - RECORD_BASE]; var prep_field = input_record.fields.head; var prep_index: i64 = 0;
+                        while prep_field >= 0 {
+                            let prep_member = nodes[edges[prep_field].value];
+                            if prep_member.a == STRING_TYPE {
+                                let cap = imported_record_text_cap(imported_parameter_type(f, i), prep_index);
+                                format(out, "var __gs_arg_", i, "_", view(prep_member.text), ":u8[..", cap, "] = []; let __gs_arg_", i, "_", view(prep_member.text), "_bytes = av::view(p", i, ".", view(prep_member.text), "); assert(__gs_arg_", i, "_", view(prep_member.text), "_bytes.len <= ", cap, "); __gs_arg_", i, "_", view(prep_member.text), ".append(__gs_arg_", i, "_", view(prep_member.text), "_bytes); ");
+                            }
+                            prep_index++; prep_field = edges[prep_field].next;
+                        } }
+                }
+            }
             if f.result >= RECORD_BASE && f.result < LIST_BASE { format(out, "let foreign: ", view(f.foreign_result), " = "); }
             else if f.result >= ENUM_BASE { format(out, "let foreign: ", view(type_name(f.result)), " = "); }
             else if f.result == BOOL_TYPE { out.append("let foreign: bool = "); }
@@ -76,15 +199,20 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             format(out, view(f.module), "::", view(f.name), "(");
             for i in f.arity {
                 if i > 0 { out.append(", "); }
-                if f.params[i] >= RECORD_BASE && f.params[i] < LIST_BASE {
+                if imported_parameter_type(f, i) >= RECORD_BASE && imported_parameter_type(f, i) < LIST_BASE {
+                    if imported_record_has_nested(imported_parameter_type(f, i)) {
+                        var arg_value: u8[>..] = []; append_imported_argument_value(arg_value, imported_parameter_type(f, i), cat(store("p"), number(i)), cat(store("__gs_arg_"), number(i), store("_"))); out.append(arg_value);
+                        continue;
+                    }
                     var foreign_type = Text {};
-                    for imported in imported_records { if imported.typ == f.params[i] { foreign_type = imported.foreign; } }
+                    for imported in imported_records { if imported.typ == imported_parameter_type(f, i) { foreign_type = imported.foreign; } }
                     format(out, view(foreign_type), " {");
-                    let input_record = records[f.params[i] - RECORD_BASE]; var field = input_record.fields.head; var first = true;
+                    let input_record = records[imported_parameter_type(f, i) - RECORD_BASE]; var field = input_record.fields.head; var first = true;
                     while field >= 0 {
                         let member = nodes[edges[field].value]; if !first { out.append(","); } first = false;
                         format(out, " ", view(member.text), ": ");
                         if member.a == BOOL_TYPE { format(out, "if p", i, ".", view(member.text), " != 0 { true } else { false }"); }
+                        else if member.a == STRING_TYPE { format(out, "__gs_arg_", i, "_", view(member.text)); }
                         else { format(out, "p", i, ".", view(member.text)); }
                         field = edges[field].next;
                     }
@@ -98,16 +226,28 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
                 // actual length is authoritative; no terminator or tail bytes
                 // participate in the conversion. av::text performs the existing
                 // UTF-8 and owned-tail validation exactly once.
-                var text_index: i64 = 0;
-                let result_record_for_text = records[f.result - RECORD_BASE]; var text_field = result_record_for_text.fields.head;
-                while text_field >= 0 { let text_member = nodes[edges[text_field].value]; if text_member.a == STRING_TYPE { let cap = imported_record_text_cap(f.result, text_index); format(out, " assert(foreign.", view(text_member.text), ".len <= ", cap, "); let __gs_text_", text_index, " = av::text(foreign.", view(text_member.text), "[..foreign.", view(text_member.text), ".len]); "); } text_index++; text_field = edges[text_field].next; }
-                out.append(" return "); format(out, view(type_name(f.result)), " {");
-                let result_record = records[f.result - RECORD_BASE]; var field = result_record.fields.head; var result_index: i64 = 0;
-                while field >= 0 { let member = nodes[edges[field].value]; format(out, " ", view(member.text), ": "); if member.a == BOOL_TYPE { format(out, "if foreign.", view(member.text), " { 1 } else { 0 }"); } else if member.a == STRING_TYPE { format(out, "__gs_text_", result_index); } else { format(out, "foreign.", view(member.text)); } out.append(","); result_index++; field = edges[field].next; }
-                out.append(" }");
+                if imported_record_has_nested(f.result) {
+                    emit_imported_result_prepare(out, f.result, store("foreign"), store("__gs_result_"));
+                    out.append(" return "); append_imported_result_value(out, f.result, store("foreign"), store("__gs_result_"));
+                } else {
+                    var text_index: i64 = 0;
+                    let result_record_for_text = records[f.result - RECORD_BASE]; var text_field = result_record_for_text.fields.head;
+                    while text_field >= 0 { let text_member = nodes[edges[text_field].value]; if text_member.a == STRING_TYPE { let cap = imported_record_text_cap(f.result, text_index); format(out, " assert(foreign.", view(text_member.text), ".len <= ", cap, "); let __gs_text_", text_index, " = av::text(foreign.", view(text_member.text), "[..foreign.", view(text_member.text), ".len]); "); } text_index++; text_field = edges[text_field].next; }
+                    out.append(" return "); format(out, view(type_name(f.result)), " {");
+                    let result_record = records[f.result - RECORD_BASE]; var field = result_record.fields.head; var result_index: i64 = 0;
+                    while field >= 0 { let member = nodes[edges[field].value]; format(out, " ", view(member.text), ": "); if member.a == BOOL_TYPE { format(out, "if foreign.", view(member.text), " { 1 } else { 0 }"); } else if member.a == STRING_TYPE { format(out, "__gs_text_", result_index); } else { format(out, "foreign.", view(member.text)); } out.append(","); result_index++; field = edges[field].next; }
+                    out.append(" }");
+                }
             } else { out.append(" return foreign;"); }
             out.append(" }\n");
         }
+    }
+    if resource_acquisitions.len > 0 {
+        out.append("struct ResourceScope {\n");
+        for selected, i in resource_acquisitions {
+            format(out, "    handle_", i, ": i64 = 0, consumed_", i, ": bool = false,\n");
+        }
+        out.append("}\n");
     }
     out.append("struct State {\n");
     format(out,
@@ -120,24 +260,74 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     for f, i in fields { format(out, "    v", i, ": ", view(storage_type(f.value.typ)), " = ", view(zero_value(f.value.typ)), ",\n"); }
     for group, g in keyed_groups { format(out, "    g", g, ": KeyedMeta = KeyedMeta {},\n"); }
     if keyed_groups.len > 0 { out.append("    list_error: i64 = 0,\n"); }
-    out.append("}\nstruct Writes {\n    mask: u64 = 0,\n");
+    out.append("}\n");
+    out.append("struct InitialResult { state: State, ok: bool = true }\n");
+    if resource_acquisitions.len > 0 {
+        // Generated consume wrappers are the only place where a resource is
+        // marked transferred.  This keeps the marker tied to the actual
+        // adapter operation and avoids treating an arbitrary read as a close.
+        for selected, r in resource_acquisitions {
+            let resource = resource_contracts[selected];
+            for value, v in fields {
+                if value.value.resource_contract == selected && value.value.resource_op == 1 {
+                    let consume = cat(resource.consume.module, store("::"), resource.consume.name);
+                    if eq(resource.consume.result, "bool") {
+                        format(out, "fn resource_consume_", v, "(scope: ResourceScope&) -> ", view(storage_type(value.value.typ)), " { let value = ", view(consume), "(scope.handle_", r, "); scope.consumed_", r, " = true; return if value { 1 } else { 0 }; }\n");
+                    } else {
+                        format(out, "fn resource_consume_", v, "(scope: ResourceScope&) -> ", view(storage_type(value.value.typ)), " { let value = ", view(consume), "(scope.handle_", r, "); scope.consumed_", r, " = true; return value; }\n");
+                    }
+                }
+            }
+        }
+    }
+    out.append("struct Writes {\n    mask: u64 = 0,\n    leaf_dirty: u64 = 0,\n");
     if async_view_mode { out.append("    refresh_mask: u64 = 0,\n"); }
     if multi_errors() { format(out, "    reset_error:i64[", error_boundaries.len, "]=[0;", error_boundaries.len, "],\n"); } else if error_boundaries.len > 0 { out.append("    reset_error:i64=0,\n"); }
     if async_view_mode && instances.len > 1 { out.append("    enabled:u64=READY,\n"); }
     for f, i in fields { if f.kind == SIGNAL { format(out, "    p", i, ": ", view(storage_type(f.value.typ)), " = ", view(zero_value(f.value.typ)), ",\n"); } }
-    out.append("}\nfn initial() -> State {\n    var s = State {};\n");
+    if resource_acquisitions.len > 0 { out.append("}\nfn initial_scope(scope: ResourceScope&) -> State {\n    var s = State {};\n"); }
+    else { out.append("}\nfn initial() -> State {\n    var s = State {};\n"); }
     conditional_compiler::initial(out);
     for f, i in fields {
         if f.owner < 0 && f.kind != ASYNC_SIGNAL && (conditional_branches.len == 0 || instances[f.instance].branch < 0) {
+            if resource_acquisitions.len > 0 {
+                for selected, r in resource_acquisitions {
+                    if resource_acquisition_fields[r] == i { let resource = resource_contracts[selected]; format(out, "    scope.handle_", r, " = ", view(resource.issuer.module), "::", view(resource.issuer.name), "();\n"); }
+                }
+            }
             let value = stored(f.value);
             if async_view_mode { format(out, "    if (s.ready & ", f.value.deps, ")==", f.value.deps, " { s.v", i, "=", view(value), "; s.ready|=", (1 as u64) << i, "; }\n"); }
-            else { format(out, "    s.v", i, " = ", view(value), ";\n"); }
+            else {
+                var emitted_resource_consume = false;
+                if resource_acquisitions.len > 0 {
+                    for selected, r in resource_acquisitions {
+                        if f.value.resource_contract == selected && f.value.resource_op == 1 { format(out, "    s.v", i, " = resource_consume_", i, "(scope);\n"); emitted_resource_consume = true; }
+                        if f.value.resource_contract == selected && f.value.resource_op == 3 {
+                            let resource = resource_contracts[selected]; let inspect = cat(resource.inspect.module, store("::"), resource.inspect.name);
+                            if eq(resource.inspect.result, "bool") { format(out, "    s.v", i, " = if ", view(inspect), "(scope.handle_", r, ") { 1 } else { 0 };\n"); }
+                            else { format(out, "    s.v", i, " = ", view(inspect), "(scope.handle_", r, ");\n"); }
+                            emitted_resource_consume = true;
+                        }
+                        if f.value.resource_contract == selected && f.value.resource_op == 2 { fail("resource cleanup must not appear in a State initializer"); }
+                    }
+                }
+                if !emitted_resource_consume { format(out, "    s.v", i, " = ", view(value), ";\n"); }
+            }
+        }
+    }
+    if resource_acquisitions.len > 0 {
+        for selected, r in resource_acquisitions {
+            if resource_acquisition_fields[r] >= fields.len { let resource = resource_contracts[selected]; format(out, "    scope.handle_", r, " = ", view(resource.issuer.module), "::", view(resource.issuer.name), "();\n"); }
         }
     }
     conditional_compiler::initialize(out);
     loading_compiler::initialize(out);
     for group, g in keyed_groups { format(out, "    reconcile_group", g, "(s);\n"); }
-    out.append(if loading_boundaries.len > 0 || error_boundaries.len > 0 { "    return s;\n}\nfn well_formed(s: const State&) -> bool {\n    return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1" } else { "    return s;\n}\nfn valid(s: const State&) -> bool {\n    return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1" });
+    if resource_acquisitions.len > 0 {
+        out.append("    return s;\n}\nfn initial() -> State { var scope = ResourceScope {}; var state = initial_scope(scope); assert(cleanup_resources(scope)); return state; }\nfn try_initial() -> InitialResult { var scope = ResourceScope {}; var state = initial_scope(scope); let ok = cleanup_resources(scope); return InitialResult { state: state, ok: ok }; }\nfn valid(s: const State&) -> bool {\n    return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1");
+    } else {
+        out.append(if loading_boundaries.len > 0 || error_boundaries.len > 0 { "    return s;\n}\nfn well_formed(s: const State&) -> bool {\n    return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1" } else { "    return s;\n}\nfn valid(s: const State&) -> bool {\n    return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1" });
+    }
     for f, i in fields { if f.value.typ == BOOL_TYPE { format(out, " && (s.v", i, " == 0 || s.v", i, " == 1)"); } }
     if async_view_mode && conditional_branches.len == 0 { out.append(if loading_boundaries.len > 0 || error_boundaries.len > 0 { " && (s.ready & ~READY)==0" } else { " && s.ready==READY" }); }
     conditional_compiler::validation(out);
@@ -149,14 +339,22 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         if f.value.typ >= ENUM_BASE { var enum_expr: u8[>..] = []; format(enum_expr, "s.v", i); format(out, " && ", view(imported_enum_valid(f.value.typ, store(enum_expr)))); }
     }
     for group, g in keyed_groups { format(out, " && valid_group", g, "(s)"); }
-    out.append(";\n}\nfn stage<Flush>(s: State&, q: Writes&, event: i32, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {\n    if s.active == 0 || checked < -1 || checked > 1 { return 0; }\n    var published: u64 = 0;\n");
+    out.append(";\n}\n");
+    if resource_acquisitions.len == 0 { out.append("fn try_initial() -> InitialResult { return InitialResult { state: initial(), ok: true }; }\n"); }
+    if ref_slots.len > 0 { out.append("fn ref_focus(slot:i32)->bool { return false; }\n"); }
+    out.append("var preview_invalid:bool=false;\nfn stage_projected<Flush>(s: State&, q: Writes&, event: i32, latest: const State&, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {\n    if s.active == 0 || checked < -1 || checked > 1 { return 0; }\n    preview_invalid=false;\n    var published: u64 = 0;\n");
     for event, i in events {
         format(out, "    if event == ", i, " {\n");
         if event.payload == 2 || event.payload == 3 { out.append("        if !text_input || checked!=-1 || input.len>256 || !av::utf8(input) { return 0; } let __gs_event_text=av::text(input);\n"); }
         else if event.payload == 1 { out.append("        if checked < 0 || text_input { return 0; }\n"); }
         else { out.append("        if checked >= 0 || text_input { return 0; }\n"); }
         if event.owner >= 0 { format(out, "        if !(", view(owner_active(event.owner)), ") || generation != s.g", event.owner / 8, ".generation[", event.owner % 8, "] { return 0; }\n"); }
-        if keyed_groups.len > 0 { out.append("        let before_event = q; s.list_error = 0;\n"); }
+        out.append("        let before_event = q;\n");
+        if keyed_groups.len > 0 { out.append("        s.list_error = 0;\n"); }
+        for preview_offset in event.preview_count {
+            let preview_index = event.preview_start + preview_offset;
+            format(out, "        if !preview_ready", preview_index, "(latest,q) { q=before_event; return published; }\n");
+        }
         var cursor = event.instructions.head;
         while cursor >= 0 {
             let ins = instructions[edges[cursor].value];
@@ -167,9 +365,12 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
                 cursor = edges[cursor].next; continue;
             }
             if ins.kind == FLUSH {
-                out.append("        published |= Flush(s, q);\n");
+                out.append("        published |= Flush(s, q); if s.active==0 { return published; }\n");
                 if event.owner >= 0 { format(out, "        if !(", view(owner_active(event.owner)), ") || generation != s.g", event.owner / 8, ".generation[", event.owner % 8, "] { return published; }\n"); }
                 cursor = edges[cursor].next; continue;
+            }
+            if ins.kind == RETURN_FLUSH_INSTRUCTION {
+                out.append(view(ins.code)); cursor = edges[cursor].next; continue;
             }
             if ins.kind == UPDATE {
                 out.append(view(ins.code));
@@ -177,6 +378,9 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             }
             if ins.kind == CALLBACK_ACTION {
                 out.append(view(ins.code));
+                cursor = edges[cursor].next; continue;
+            }
+            if ins.kind == REF_FOCUS_INSTRUCTION {
                 cursor = edges[cursor].next; continue;
             }
             if ins.kind == RESET_ACTION {
@@ -188,6 +392,7 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
                 cursor = edges[cursor].next; continue;
             }
             format(out, "        {\n            let next: ", view(storage_type(fields[ins.field].value.typ)), " = ", view(ins.code), ";\n");
+            out.append("            if preview_invalid { q = before_event; preview_invalid=false; return published; }\n");
             if fields[ins.field].value.typ >= LIST_BASE {
                 for group, g in keyed_groups {
                     if group.source.root == ins.field { format(out, "            if !keys_group", g, "(next) { q = before_event; s.list_error = 1; return published; }\n"); }
@@ -201,14 +406,20 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         }
         out.append("        return published | q.mask;\n    }\n");
     }
-    out.append("    return 0;\n}\nfn commit(s: State&, q: Writes&");
+    out.append("    return 0;\n}\nfn stage<Flush>(s: State&, q: Writes&, event: i32, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {\n    return stage_projected(s,q,event,s,generation,checked,input,text_input,Flush);\n}\nfn commit(s: State&, q: Writes&");
     if async_view_mode && instances.len > 1 { out.append(", enabled:u64=READY"); }
-    out.append(") -> u64 {\n    if s.active == 0 { q.mask = 0; return 0; }\n");
+    out.append(") -> u64 {\n    if s.active == 0 { q.mask = 0; q.leaf_dirty = 0; return 0; }\n    q.leaf_dirty = 0;\n");
     for f, i in fields { if f.kind == SIGNAL && (f.value.typ == OWNED_TEXT_TYPE || (async_view_mode && f.value.typ == STRING_TYPE)) { format(out, "    if (q.mask & ", (1 as u64) << i, ")!=0 && !av::valid(q.p", i, ") { q.mask=0;return 0; }\n"); } }
     out.append("    var dirty: u64 = 0;\n");
     for f, i in fields {
         if f.kind != SIGNAL { continue; }
-        format(out, "    if (q.mask & ", (1 as u64) << i, ") != 0 && s.v", i, " != q.p", i, " { s.v", i, " = q.p", i, "; dirty |= ", (1 as u64) << i, "; }\n");
+        if f.value.typ >= RECORD_BASE && f.value.typ < LIST_BASE {
+            format(out, "    if (q.mask & ", (1 as u64) << i, ") != 0 && s.v", i, " != q.p", i, " {\n");
+            emit_record_leaf_compare(out, f.value.typ, f.value.typ, cat(store("s.v"), number(i)), cat(store("q.p"), number(i)), Text {}, (1 as u64) << i);
+            format(out, "        s.v", i, " = q.p", i, "; dirty |= ", (1 as u64) << i, "; }\n");
+        } else {
+            format(out, "    if (q.mask & ", (1 as u64) << i, ") != 0 && s.v", i, " != q.p", i, " { s.v", i, " = q.p", i, "; dirty |= ", (1 as u64) << i, "; }\n");
+        }
     }
     out.append("    q.mask = 0; return settle(s, dirty");
     if async_view_mode && instances.len > 1 { out.append(", enabled & q.enabled"); }
@@ -244,10 +455,28 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     out.append("    return dirty;\n}\nfn read(s: const State&, index: i32) -> i64 {\n");
     for f, i in fields { if f.value.typ == INT_TYPE || f.value.typ == BOOL_TYPE { format(out, "    if index == ", i, " { return s.v", i, "; }\n"); } }
     out.append("    return 0;\n}\n");
+    out.append("fn preview_state(latest:const State&,q:const Writes&) -> State { var result=project(latest,q);\n");
+    if async_view_mode {
+        for field, i in fields {
+            if field.kind == ASYNC_SIGNAL || (field.kind == MEMO && (field.value.deps & async_influence) != 0) {
+                let bit = (1 as u64) << i;
+                format(out, "    if (latest.ready & ", bit, ")!=0 { result.v", i, "=latest.v", i, "; result.ready|=", bit, "; }\n");
+            }
+        }
+    }
+    out.append("    return result; }\n");
     for value, i in previews {
         let typ = if value.typ == OWNED_TEXT_TYPE { store("av::Text") } else if value.typ == STRING_TYPE { store(if async_view_mode { "av::Text" } else { "const u8[:]" }) } else { type_name(value.typ) };
-        format(out, "fn preview", i, "(s: const State&, q: const Writes&) -> ", view(typ), " {\n    let tentative = project(s, q); return preview_value", i, "(tentative, q);\n}\n",
-            "fn preview_value", i, "(s: const State&, q: const Writes&) -> ", view(typ), " { return ", view(value.code), "; }\n");
+        if async_view_mode {
+            let ready = value.deps & async_influence;
+            format(out, "fn preview_ready", i, "(latest:const State&,q:const Writes&) -> bool { let tentative=preview_state(latest,q); return (tentative.ready & ", ready, ")==", ready, "; }\n",
+                "fn preview", i, "(s: const State&, q: const Writes&, latest: const State&) -> ", view(typ), " {\n    let tentative = preview_state(latest, q); return preview_value", i, "(tentative, q);\n}\n",
+                "fn preview_value", i, "(s: const State&, q: const Writes&) -> ", view(typ), " {\n    if (s.ready & ", ready, ")==", ready, " { return ", view(value.code), "; }\n    preview_invalid=true; return ", view(zero_value(value.typ)), ";\n}\n");
+        } else {
+            format(out, "fn preview_ready", i, "(latest:const State&,q:const Writes&) -> bool { return true; }\n",
+                "fn preview", i, "(s: const State&, q: const Writes&, latest: const State&) -> ", view(typ), " {\n    let tentative = preview_state(latest, q); return preview_value", i, "(tentative, q);\n}\n",
+                "fn preview_value", i, "(s: const State&, q: const Writes&) -> ", view(typ), " { return ", view(value.code), "; }\n");
+        }
     }
     out.append("""
 fn escaped(out: u8[>..]&, text: const u8[:]) {
@@ -276,6 +505,21 @@ fn html(out: u8[>..]&, s: const State&) {
     loading_compiler::model_helpers(out);
     errored_compiler::model_helpers(out);
     emit_group_functions(out);
+    if resource_acquisitions.len > 0 {
+        out.append("fn cleanup_resources(scope: ResourceScope&) -> bool { var ok = true;\n");
+        var reverse: i64 = resource_acquisitions.len - 1;
+        while reverse >= 0 {
+            let selected = resource_acquisitions[reverse]; let resource = resource_contracts[selected]; let i = reverse;
+            let cleanup = cat(resource.cleanup.module, store("::"), resource.cleanup.name);
+            format(out, "    if !scope.consumed_", i, " && !", view(cleanup), "(scope.handle_", i, ") { ok = false; }\n");
+            reverse--;
+        }
+        out.append("    return ok; }\n");
+        // Native/SSR owners use this generated scope wrapper.  The resource
+        // lifetime ends after serialization, so cleanup is part of the actual
+        // render path rather than a caller's ad-hoc direct hook invocation.
+        out.append("fn render(out: u8[>..]&) -> bool { var scope = ResourceScope {}; var state = initial_scope(scope); html(out, state); return cleanup_resources(scope); }\n");
+    }
     if keyed_groups.len > 0 {
         out.append("fn apply_scoped(s: State&, event: i32, generation: i64) -> u64 { var q = Writes {}; let published = stage(s, q, event, generation, commit); return published | commit(s, q); }\n");
         emit_keyed_model_api(out);
@@ -285,25 +529,51 @@ fn html(out: u8[>..]&, s: const State&) {
 }
 fn emit_client(module_name: Text) -> u8[>..] {
     var out: u8[>..] = [];
+    if resource_acquisitions.len > 0 {
+        // Typed resources are server-initialization scope only in this slice.
+        // Emit a deliberate inert client artifact rather than importing a
+        // native adapter into browser code.
+        out.append("// Resource contracts are server-only in this profile.\nimport std;\nexport fn resume() -> bool { return false; }\nexport fn dispose() {}\nfn main() {}\n"); return out;
+    }
     format(out, "// Generated component runtime bindings; application logic stays in Goose.\nimport std;\nimport ", view(module_name), ";\n");
-    for imported in imported_modules { format(out, "import ", view(imported.alias), " from \"", view(module_import_path(imported.path)), "\";\n"); }
+    if ref_slots.len > 0 { out.append("import browser;\nimport browser_runtime;\nnamespace br=browser_runtime;\n"); }
+    for imported, imported_index in imported_modules { if !(async_browser_emit && async_server_module_start >= 0 && imported_index >= async_server_module_start) && !imported.native_only { format(out, "import ", view(imported.alias), " from \"", view(module_import_path(imported.path)), "\";\n"); } }
     if effects_mode { format(out, "import ", view(effects_support_namespace), ";\n"); }
-    if has_owned_text() || text_inputs() { format(out, "namespace av=", view(module_name), ";\n"); }
+    format(out, "namespace av=", view(module_name), ";\n");
     if text_inputs() { out.append("extern fn host_input_text(destination:u8[:]) -> i64;\n"); }
     for b in bindings { if b.kind == 3 { out.append("extern fn host_text_property(id:i32,name:const u8[:],value:const u8[:]);\n"); break; } }
     format(out,
-        "extern fn host_copy_state(destination: ", view(module_name), "::State&, size: i64) -> bool;\n",
         "extern fn host_text(id: i32, text: const u8[:]);\nextern fn host_attribute(id: i32, name: const u8[:], value: const u8[:]);\nextern fn host_class(id: i32, name: const u8[:], value: bool);\nextern fn host_property(id: i32, name: const u8[:], value: bool);\nextern fn host_remove();\n",
         "extern fn host_schedule_flush();\n",
         "var image: ", view(module_name), "::State[1] = [", view(module_name), "::State {}];\nvar resumed = false;\n",
         "var pending_writes = ", view(module_name), "::Writes {};\n");
+    emit_frame_restore(out, module_name);
     if text_inputs() { format(out, "export fn event_text(id:i32,generation:i64=0) -> u64 { if !resumed || image[0].active==0 || generation!=0 { return 0; } var bytes:u8[256]=[0;256];let size=host_input_text(bytes);if size<0 || size>256 { return 0; } let mask=", view(module_name), "::stage(image[0],pending_writes,id,0,-1,bytes[..size],true,flush_turn);if pending_writes.mask!=0 { host_schedule_flush(); }return mask; }\n"); }
+    if ref_slots.len > 0 {
+        out.append("var ref_scope: br::Scope = br::Scope {};\nvar ref_ready: bool = false;\nvar ref_status:i32 = br::FAILED;\nvar ref_handles: web::HTMLElement[16] = [web::HTMLElement {}; 16];\nfn activate_refs() -> bool {\n    let opened = br::scope(); if opened.status != br::OK { ref_status=opened.status; return false; } ref_scope = opened.value;\n    let app_root = web::appRoot(ref_scope); if app_root.status != br::OK { ref_status=app_root.status; br::dispose(ref_scope); return false; }\n");
+        for slot, i in ref_slots {
+            format(out, "    let ref_selector", i, ":u8[>..]=[]; ref_selector", i, ".append(\"[data-gs-ref=\\\"", i, "\\\"]\"); let ref_found", i, "=web::Element_call_querySelector(app_root.value,br::text(ref_selector", i, ")); if ref_found", i, ".status != br::OK || !ref_found", i, ".value.has { ref_status=ref_found", i, ".status; br::dispose(ref_scope); return false; } ref_handles[", i, "]=web::HTMLElement { handle: ref_found", i, ".value.value.handle };\n");
+        }
+        out.append("    ref_ready=true; ref_status=br::OK; return true;\n}\nfn ref_focus(slot:i32)->bool { if !ref_ready || slot<0 || slot>=16 { ref_status=br::FAILED; return false; } let result=web::HTMLElement_call_focus(ref_handles[slot]); ref_status=result.status; return result.status == br::OK; }\nexport fn ref_diagnostic()->i32 { return ref_status; }\n");
+    }
     emit_keyed_client_storage(out);
-    format(out, "export fn resume() -> bool {\n    if resumed || !host_copy_state(image[0], bytes_of(image).len) || !", view(module_name), "::valid(image[0]) { return false; }\n");
+    format(out, "export fn resume() -> bool {\n    if resumed || !restore_state_frame(image) { return false; }\n");
+    if ref_slots.len > 0 { out.append("    if !activate_refs() { return false; }\n"); }
     emit_keyed_resume(out);
     format(out,
         "    resumed = true; run_effects(0); return true;\n}\nexport fn event(id: i32) -> u64 {\n    if !resumed || image[0].active == 0 { return 0; }\n",
         "    if id < 0 { return 0; }\n");
+    if ref_slots.len > 0 {
+        out.append("    ref_status=br::OK;\n");
+        for event, i in events {
+            var ref_cursor = event.instructions.head;
+            while ref_cursor >= 0 {
+                let ref_instruction = instructions[edges[ref_cursor].value];
+                if ref_instruction.kind == REF_FOCUS_INSTRUCTION { format(out, "    if id == ", i, " && !ref_focus(", ref_instruction.field, ") { return 0; }\n"); }
+                ref_cursor = edges[ref_cursor].next;
+            }
+        }
+    }
     for event, i in events { if event.payload == 1 { format(out, "    if id == ", i, " { return 0; }\n"); } }
     format(out,
         "    let staged = ", view(module_name), "::stage(image[0], pending_writes, id, flush_turn);\n",
@@ -316,12 +586,12 @@ fn emit_client(module_name: Text) -> u8[>..] {
         "export fn flush() -> u64 { if !resumed || image[0].active == 0 { return 0; } return flush_turn(image[0], pending_writes); }\n",
         "export fn pending() -> u64 { return pending_writes.mask; }\n",
         "fn flush_turn(state: ", view(module_name), "::State&, writes: ", view(module_name), "::Writes&) -> u64 {\n",
-        "    let dirty = ", view(module_name), "::commit(state, writes);\n    publish(dirty); return dirty;\n}\n",
+        "    let dirty = ", view(module_name), "::commit(state, writes); let leaf_dirty = writes.leaf_dirty; writes.leaf_dirty = 0;\n    publish(dirty, leaf_dirty); return dirty;\n}\n",
     );
     emit_publication(out, module_name);
     format(out, "export fn read(index: i32) -> i64 { return ", view(module_name), "::read(image[0], index); }\n",
         "export fn read_latest(index: i32) -> i64 { let preview = ", view(module_name), "::project(image[0], pending_writes); return ", view(module_name), "::read(preview, index); }\n",
-        "export fn snapshot_size() -> i64 { return bytes_of(image).len; }\n");
+        "export fn snapshot_size() -> i64 { return to_bytes(image).len; }\n");
     if dev_state_mode {
         out.append("export fn dev_seed(index: i32, value: i64) -> bool { if !resumed || image[0].active == 0 { return false; }\n");
         for field, index in fields {
@@ -332,9 +602,9 @@ fn emit_client(module_name: Text) -> u8[>..] {
         out.append("    return false; }\n");
     }
     if effects_mode {
-        out.append("export fn dispose() { if resumed && image[0].active == 1 { dispose_effects(); image[0].active = 0; pending_writes.mask = 0; host_remove(); } }\nfn main() {}\n");
+        out.append("export fn dispose() { if resumed && image[0].active == 1 { dispose_effects(); image[0].active = 0; pending_writes.mask = 0; host_remove();"); if ref_slots.len > 0 { out.append(" if ref_ready { br::dispose(ref_scope); ref_ready=false; }"); } out.append(" } }\nfn main() {}\n");
     } else {
-        out.append("export fn dispose() { if resumed && image[0].active == 1 { image[0].active = 0; pending_writes.mask = 0; host_remove(); } }\nfn main() {}\n");
+        out.append("export fn dispose() { if resumed && image[0].active == 1 { image[0].active = 0; pending_writes.mask = 0; host_remove();"); if ref_slots.len > 0 { out.append(" if ref_ready { br::dispose(ref_scope); ref_ready=false; }"); } out.append(" } }\nfn main() {}\n");
     }
     if keyed_groups.len > 0 {
         format(out, "export fn event_scoped(id: i32, generation: i64) -> u64 {\n    if !resumed || image[0].active == 0 { return 0; }\n");
@@ -352,18 +622,22 @@ fn emit_client(module_name: Text) -> u8[>..] {
     return out;
 }
 fn emit_publication(out: u8[>..]&, module_name: Text) {
-    format(out, "fn publish(dirty: u64) {\n    let s: const ", view(module_name), "::State& = image[0];\n    var text: u8[>..] = [];\n");
+    format(out, "fn publish(dirty: u64, leaf_dirty: u64 = 0) {\n    let s: const ", view(module_name), "::State& = image[0];\n    var text: u8[>..] = [];\n");
     conditional_compiler::client_publish(out);
     errored_compiler::client_publish(out);
     loading_compiler::client_publish(out);
     emit_keyed_publish(out, module_name);
     for binding, i in bindings {
         if binding.value.deps == 0 { continue; }
+        // Preserve safety for older or opaque Value constructors that carry
+        // deps without classifying every source. Classified leaf/unfiltered
+        // metadata can optimize, but never at the cost of a missed update.
+        let unclassified = binding.value.deps & (~(binding.value.unfiltered_deps | binding.value.leaf_sources));
         if async_view_mode && instances.len > 1 {
             if conditional_branches.len > 0 || loading_boundaries.len > 0 || error_boundaries.len > 0 { format(out, "    if owner::visible(state,", binding.instance, ") {\n"); }
             else { format(out, "    if owner::child(state,", binding.instance, ").slot>=0 {\n"); }
         }
-        format(out, "    if (", view(owner_active(binding.owner)), ") && (dirty & ", binding.value.deps, ") != 0 {\n");
+        format(out, "    if (", view(owner_active(binding.owner)), ") && (((dirty & ", (binding.value.unfiltered_deps | unclassified), ") != 0) || ((dirty & ", binding.value.leaf_sources, ") != 0 && (leaf_dirty & ", binding.value.leaf_deps, ") != 0)) {\n");
         if binding.kind == 4 { let name = quoted(binding.name); format(out, "        host_class(", binding.node, ", ", view(name), ", ", view(binding.value.code), ");\n"); }
         else {
             out.append("        text.clear();");
@@ -388,11 +662,22 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
             out.append("; }\n");
             format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": ", view(effect_type), " = ", view(effect_zero), ";\n");
         } else if effect.trigger.typ == OWNED_TEXT_TYPE { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": av::Text = av::Text {};\n"); }
+        else if effect.trigger.typ >= ENUM_BASE { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": ", view(storage_type(effect.trigger.typ)), " = ", view(zero_value(effect.trigger.typ)), ";\n"); }
         else { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": i64 = 0;\n"); }
-        for cleanup in effect.cleanup_count { format(out, "var effect_handle", i, "_", cleanup, ": i64 = 0;\nvar effect_cleanup", i, "_", cleanup, ": bool = false;\n"); }
+        var cleanup_arg_base: i64 = effect.cleanup_arg_start;
+        for cleanup in effect.cleanup_count {
+            let cleanup_type = effect_cleanup_types[effect.cleanup_start + cleanup];
+            format(out, "var effect_handle", i, "_", cleanup, ": ", if cleanup_type == BOOL_TYPE { "bool" } else { "i64" }, " = ", if cleanup_type == BOOL_TYPE { "false" } else { "0" }, ";\nvar effect_cleanup", i, "_", cleanup, ": bool = false;\n");
+            let argument_count = effect_cleanup_arg_counts[effect.cleanup_start + cleanup];
+            for argument in argument_count {
+                let argument_type = effect_cleanup_arg_types[cleanup_arg_base + argument];
+                format(out, "var effect_cleanup_arg", cleanup_arg_base + argument, ": ", if argument_type == BOOL_TYPE { "bool" } else if argument_type == OWNED_TEXT_TYPE { "av::Text" } else { "i64" }, " = ", if argument_type == BOOL_TYPE { "false" } else if argument_type == OWNED_TEXT_TYPE { "av::Text {}" } else { "0" }, ";\n");
+            }
+            cleanup_arg_base += argument_count;
+        }
         if effect.owner >= 0 || (conditional_branches.len > 0 && instances[effect.instance].branch >= 0) { format(out, "var effect_generation", i, ": i64 = 0;\n"); }
     }
-    for effect, i in effects { if effect.cleanup_count > 0 { format(out, "fn cleanup_effect", i, "() {\n"); for reverse in effect.cleanup_count { let j = effect.cleanup_count - 1 - reverse; let call = effect_cleanup_calls[effect.cleanup_start + j]; format(out, "    if effect_cleanup", i, "_", j, " { ", view(effects_support_namespace), "::", view(call), "(effect_handle", i, "_", j, "); effect_cleanup", i, "_", j, " = false; }\n"); } out.append("}\n"); } }
+    for effect, i in effects { if effect.cleanup_count > 0 { format(out, "fn cleanup_effect", i, "() {\n"); for reverse in effect.cleanup_count { let j = effect.cleanup_count - 1 - reverse; let call = effect_cleanup_calls[effect.cleanup_start + j]; let args = effect_cleanup_args[effect.cleanup_start + j]; format(out, "    if effect_cleanup", i, "_", j, " { ", view(effects_support_namespace), "::", view(call), "(effect_handle", i, "_", j, if args.len > 0 { ", " } else { "" }, view(args), "); effect_cleanup", i, "_", j, " = false; }\n"); } out.append("}\n"); } }
     if effects_mode { out.append("fn dispose_effects() {\n"); for effect, i in effects { if effect.cleanup_count > 0 { format(out, "    cleanup_effect", i, "();\n"); } } out.append("}\n"); }
     format(out, "fn run_effects(dirty: u64) {\n    if !resumed || image[0].active == 0 { return; }\n    let s: const ", view(module_name), "::State& = image[0];\n");
     for effect, i in effects {
@@ -421,6 +706,9 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
         } else if record_trigger {
             let effect_type = cat(module_name, store("::"), storage_type(trigger.typ));
             format(out, "        let effect_stored: ", view(effect_type), " = effect_value;\n        if !effect_ready", i, " || !effect_record_same", i, "(effect_previous", i, ", effect_stored) {\n");
+        } else if trigger.typ >= ENUM_BASE {
+            let effect_type = storage_type(trigger.typ);
+            format(out, "        let effect_stored: ", view(effect_type), " = effect_value;\n        if !effect_ready", i, " || effect_previous", i, " != effect_stored {\n");
         } else {
             format(out, "        let effect_stored: i64 = ", view(stored_trigger), ";\n        if !effect_ready", i, " || effect_previous", i, " != effect_stored {\n");
         }
@@ -438,7 +726,13 @@ fn jstring(out: u8[>..]&, text: Text) { json::format_string(out, view(text)); }
 fn jkey(out: u8[>..]&, key: const u8[:]) { json::format_key(out, key); }
 fn jvalue(out: u8[>..]&, value: Value) {
     jkey(out, "code"); jstring(out, value.code); out.push(',');
-    jkey(out, "type"); jstring(out, type_name(value.typ)); out.push(',');
+    jkey(out, "type");
+    if value.typ == CALLBACK_TYPE {
+        var signature: u8[>..] = []; signature.append("fn("); if value.callback_type != RESET_TYPE { signature.append(view(type_name(value.callback_type))); } signature.append(")");
+        if value.callback_result_type != RESET_TYPE { signature.append(" -> "); signature.append(view(type_name(value.callback_result_type))); }
+        json::format_string(out, signature);
+    } else { jstring(out, type_name(value.typ)); }
+    out.push(',');
     jkey(out, "deps"); format(out, value.deps);
 }
 fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
@@ -448,16 +742,22 @@ fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
     out.append(if forms_profile() { "{\"format\":17,\"profile\":\"forms-v1\"," } else if multi_errors() { "{\"format\":16,\"profile\":\"async-view-errored-v2\"," } else if text_inputs() { "{\"format\":15,\"profile\":\"text-input-v1\"," } else if has_owned_text() && !async_view_mode { "{\"format\":14,\"profile\":\"owned-text-v1\"," } else if error_composition() { "{\"format\":13,\"profile\":\"async-view-error-composition-v1\"," } else if nested_reveal() { "{\"format\":12,\"profile\":\"async-view-reveal-v3\"," } else if keyed_conditions() { if reveal_groups.len > 0 { "{\"format\":11,\"profile\":\"async-view-reveal-v2\"," } else { "{\"format\":11,\"profile\":\"async-view-conditional-v2\"," } } else if reveal_groups.len > 0 { "{\"format\":10,\"profile\":\"async-view-reveal-v1\"," } else if error_boundaries.len > 0 { "{\"format\":9,\"profile\":\"async-view-errored-v1\"," } else if nested_loading() { "{\"format\":8,\"profile\":\"async-view-loading-v2\"," } else if loading_boundaries.len > 0 { "{\"format\":7,\"profile\":\"async-view-loading-v1\"," } else if conditional_branches.len > 0 { "{\"format\":6,\"profile\":\"async-view-conditional-v1\"," } else if async_view_mode { "{\"format\":5,\"profile\":\"async-view-v1\"," } else { "{\"format\":4," }); jkey(out, "root"); jstring(out, root); out.push(',');
     if actions_mode { out.clear(); out.append("{\"format\":18,\"profile\":\"actions-v1\","); jkey(out, "root"); jstring(out, root); out.push(','); }
     jkey(out, "schema"); jstring(out, schema); out.push(','); jkey(out, "sourceSha256"); jstring(out, source_hash);
+    if ref_slots.len > 0 {
+        out.append(",\"browserRefs\":[");
+        for ref, i in ref_slots { if i > 0 { out.push(','); } format(out, "{\"slot\":", i, ",\"interface\":"); jstring(out, ref.interface_name); out.append("}"); }
+        out.push(']');
+    }
     out.append(",\"dependencies\":[");
     for module, index in module_loaded {
         if index > 0 { out.push(','); }
         out.append("{\"path\":"); jstring(out, module); out.append(",\"sha256\":"); jstring(out, module_hashes[index]); out.push('}');
     }
     out.push(']');
+    if resource_acquisitions.len > 0 { out.append(",\"serverOnly\":true,\"clientSupported\":false"); }
     out.append(",\"goosePackages\":[");
     for imported, index in imported_modules {
         if index > 0 { out.push(','); }
-        out.append("{\"name\":"); jstring(out, imported.alias); out.append(",\"path\":"); jstring(out, imported.path); out.push('}');
+        out.append("{\"name\":"); jstring(out, imported.alias); out.append(",\"path\":"); jstring(out, imported.path); if imported.native_only { out.append(",\"nativeOnly\":true"); } out.push('}');
     }
     out.push(']');
     if route_layout_count > 0 { format(out, ",\"routeLayouts\":1,\"layoutCount\":", route_layout_count); }
@@ -540,7 +840,7 @@ fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
         for call, i in action_calls {
             if i > 0 { out.push(','); }
             format(out, "{\"id\":", i, ",\"target\":", call.target, ",\"pending\":", action_targets[call.target].pending, ",\"function\":", call.function, ",\"event\":", call.event, ",\"arity\":", call.arity, ",\"args\":[");
-            for a in call.arity { if a > 0 { out.push(','); } out.push('{'); jvalue(out, call.args[a]); out.push('}'); }
+            for a in call.arity { if a > 0 { out.push(','); } out.push('{'); jvalue(out, action_call_argument(call, a)); out.push('}'); }
             out.append("]}");
         }
         out.append("],\"effects\":[");

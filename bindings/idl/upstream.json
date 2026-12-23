@@ -17,6 +17,13 @@
       "gitBlob": "29056f1bf0999657669accaf7544b53d0d464955"
     },
     {
+      "file": "html.idl",
+      "sourcePath": "ed/idl/html.idl",
+      "url": "https://raw.githubusercontent.com/w3c/webref/1fba1bebc523233fce8c7228a6c6f7c03e42ebef/ed/idl/html.idl",
+      "sha256": "0f2ddf1344362e95e069f9e118d6f4d10917f7ba9b23619616c1f62b3e18683c",
+      "gitBlob": "fa2daa3b778e321e97e49b1e145a44ab3e13f087"
+    },
+    {
       "file": "LICENSE.webref",
       "sourcePath": "LICENSE",
       "url": "https://raw.githubusercontent.com/w3c/webref/1fba1bebc523233fce8c7228a6c6f7c03e42ebef/LICENSE",

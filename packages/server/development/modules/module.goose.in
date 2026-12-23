@@ -44,7 +44,7 @@ export fn route_packet(id: i64) -> const u8[:] {
         buffer.append("<div id=\"solid-view\">"); model::html(buffer, state); buffer.append("</div>");
         let image: model::State[1] = [state];
         buffer.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-module=\"");
-        buffer.append(IDENTITY); buffer.append("\">"); base64::encode(buffer, bytes_of(image)); buffer.append("</script>");
+        buffer.append(IDENTITY); buffer.append("\">"); base64::encode(buffer, image.to_bytes()); buffer.append("</script>");
     }
     return buffer;
 }

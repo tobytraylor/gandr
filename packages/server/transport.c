@@ -296,8 +296,8 @@ static int respond_cookie(Conn *c, int status, const char *body, size_t len, int
     static const char *types[] = { "text/plain; charset=utf-8", "text/html; charset=utf-8",
         "text/javascript; charset=utf-8", "application/wasm", "text/css; charset=utf-8",
         "application/octet-stream", "application/json", "image/png", "image/jpeg",
-        "image/svg+xml", "image/gif", "image/x-icon", "font/woff2" };
-    if (mime < 0 || mime > 12) return 0;
+        "image/svg+xml", "image/gif", "image/x-icon", "font/woff2", "application/xml; charset=utf-8" };
+    if (mime < 0 || mime > 13) return 0;
     const char *reason = status == 200 ? "OK" : status == 201 ? "Created" : status == 401 ? "Unauthorized" : status == 409 ? "Conflict" : status == 404 ? "Not Found" :
         status == 403 ? "Forbidden" : status == 413 ? "Content Too Large" :
         status == 415 ? "Unsupported Media Type" : status == 405 ? "Method Not Allowed" : status == 431 ? "Request Header Fields Too Large" :

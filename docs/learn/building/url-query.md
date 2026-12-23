@@ -4,7 +4,7 @@ description: "Read and update bounded typed route query values in native Goose a
 eyebrow: "BUILDING APPS"
 ---
 
-# Typed route state.
+# Typed URL query values
 
 Decode route query values once, update the keys your route owns, and preserve the rest.
 
@@ -69,6 +69,63 @@ unchanged `url.goose` and `address.goose` source and uses its query parsing,
 serialization, and duplicate-replacement operations. UTF-8 validation comes
 from the adopted [goose-text](https://github.com/carabistouflette/goose-text)
 library.
+
+## Synchronize application state and the URL
+
+A useful URL such as `/products?page=2&filter=duck#results` has three distinct
+parts. The pathname selects the page, the query stores shareable input, and
+the fragment identifies a location within the document. Passing a complete URL
+to `query::parse` is incorrect: supply only its query text, with or without a
+leading `?`. Serialization returns query text without a pathname, `?` or hash.
+
+The implemented codec handles the middle of the synchronization flow:
+
+1. Obtain query text from the request or browser location in an appropriate host adapter.
+2. Parse it and validate each route-owned value before starting dependent work.
+3. Apply a user change with a checked setter, preserving unrelated keys.
+4. Serialize the changed query and compose the destination with its pathname and fragment.
+5. Navigate or update browser history, then reconcile state when Back/Forward changes the location.
+
+Steps 1, 4 and 5 are not an automatic Gandr signal/history binding. The example
+above executes parsing, typed reads, updates and serialization; it never changes
+the browser address bar. Assigning a GSX signal does not update the URL, and
+mutating a parsed `Params` value does not navigate.
+
+For a shareable filter, decide that the URL is the committed input and keep an
+unfinished text edit separate until submission. A page number can default to
+one when its state is `Missing`; `Invalid` and `Duplicate` require an explicit
+application policy instead of silently using that default. Reset pagination
+when a filter change makes the old page inappropriate. These are application
+policies, not defaults imposed by the codec.
+
+## Updating, clearing and validating keys
+
+The setters return success or failure; check that result before serializing.
+`set_i64`, `set_bool` and `set_text` replace the owned key's occurrences and
+retain unrelated parameters. `set_text(params, "filter", "")` stores an empty
+value; it does not remove the key. There is no public delete-key helper in this
+wrapper. Do not assume Solid's empty/null deletion convention applies here.
+
+Malformed percent encoding invalidates the whole parse. Typed reads distinguish
+missing, invalid and duplicate values; text has a 256-byte UTF-8 bound, not a
+256-character allowance. Boolean reads use `true` and `false`. The application
+must separately enforce domain rules such as a positive page number. An empty
+serialization alone cannot distinguish an invalid parse from a valid empty
+query; inspect parse validity and read outcomes first.
+
+## Browser history and reactive location
+
+[Solid's navigation guide](https://docs.solidjs.com/routing/solid-router/navigation/)
+connects search values to reactive location and history. Gandr does not yet offer
+that public router integration. Push versus replace, scroll preservation,
+Back/Forward reconciliation, debounced edits and disposal of listeners need a
+matched browser adapter; do not simulate two-way binding with mutually updating
+effects or copy a JavaScript router model into the GSX application.
+
+Ordinary anchors can link to a known query-bearing destination today. Supported
+hosts still need to pass URL input to application work explicitly. The
+[documentation host's navigation](../routing/navigation.md) is a separate site
+capability, not proof of a general query-bound signal API.
 
 ## Current boundary
 

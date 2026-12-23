@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createGooseImports} from '../packages/browser/vendor/runtime.js';
 import {createMemoryAccess} from '../packages/browser/vendor/memory.js';
 import {createHash} from 'node:crypto';
+import {appendFrameCapture, installFrameHost} from './frame_capture.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const cliArgs=process.argv.slice(2);
@@ -36,13 +37,14 @@ fn main() {
     var writes=store_update_model::Writes{};
     for i in argv.len { if i<3 { continue; } let event,ok=parse_int(argv[i]); assert(ok); store_update_model::stage(state,writes,event as i32,store_update_model::commit); }
     store_update_model::commit(state,writes);
-    let image:store_update_model::State[1]=[state]; assert(write_file(argv[1],bytes_of(image))); var html:u8[>..]=[]; store_update_model::html(html,state); assert(write_file(argv[2],html));
+    let image:store_update_model::State[1]=[state]; assert(write_file(argv[1],to_bytes(image))); var html:u8[>..]=[]; store_update_model::html(html,state); assert(write_file(argv[2],html));
 }
 `);
 const native=path.join(out,'fixture');
 execFileSync(path.join(root,'scripts/goose'),['build','--debug','-o',native,fixture],{cwd:root,stdio:'inherit'});
 const tool=path.join(root,'.tools/goose-to-wasm-v2026.6-10-linux-x64');
 const wasm=path.join(out,'app.wasm');
+appendFrameCapture(path.join(out,'client.goose'));
 execFileSync(path.join(tool,'bin/goosew'),[path.join(out,'client.goose'),'--stdlib',path.join(tool,'stdlib-web'),'-O2','-o',wasm],{cwd:root,stdio:'inherit'});
 const module=new WebAssembly.Module(readFileSync(wasm));
 function nativeRun(events) {
@@ -58,15 +60,16 @@ function mockDom() {
   }};
 }
 async function wasmRun(initial,targetModule=module) {
-  const document=mockDom(); const state={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(state); let pointer=0;
+  const document=mockDom(); const state={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(state); let captured=null;
   const metrics={textWrites:[],output:''};
   const imports={goose:createGooseImports(mem,{writeStdout(b){metrics.output+=new TextDecoder().decode(b);},writeStderr(b){throw Error(new TextDecoder().decode(b));}}),env:{
-    host_copy_state(p,n){if(Number(n)!==initial.length)return 0;pointer=Number(p);new Uint8Array(state.memory.buffer,pointer,initial.length).set(initial);return 1;},
     host_text(id,...args){const text=mem.readSliceUtf8(args).text;document.querySelector(`[data-gs-text="${id}"]`).textContent=text;metrics.textWrites.push({id,text});},
     host_attribute(){},host_schedule_flush(){},host_remove(){},
   }};
+  const capture=installFrameHost({env:imports.env,mem,frame:initial});
   const instance=new WebAssembly.Instance(targetModule,imports); const api=instance.exports; state.memory=api.memory;state.reserve=api['goose.reserve'];api._start();
-  assert(api.resume()); return {app:{exports:api,metrics,dispose:()=>api.dispose()},document,bytes:()=>Buffer.from(new Uint8Array(state.memory.buffer,pointer,initial.length))};
+  assert(api.resume()); api.test_capture_state(); captured=capture();
+  return {app:{exports:api,metrics,dispose:()=>api.dispose()},document,bytes:()=>{api.test_capture_state(); captured=capture(); return captured;}};
 }
 const initial=nativeRun([]); const first=await wasmRun(initial.bytes);
 assert.deepEqual(first.bytes(),initial.bytes); assert.equal(first.app.metrics.textWrites.length,0);
@@ -94,13 +97,14 @@ const nestedOut=path.join(root,'build/nested-draft-runtime'); mkdirSync(nestedOu
 const nestedSource=path.join(root,'examples/records/NestedDraft.gsx');
 assert.ok(existsSync(nestedSource),'canonical NestedDraft.gsx is present');
 execFileSync(path.join(root,'scripts/gsxc'),[nestedSource,'--namespace','nested_draft_model','--out',nestedOut],{cwd:root,stdio:'inherit'});
+appendFrameCapture(path.join(nestedOut,'client.goose'));
 const nestedFixture=path.join(nestedOut,'fixture.goose');
 writeFileSync(nestedFixture,`import std;
 import os;
 import nested_draft_model;
 fn main() {
     let argv=args(); var state=nested_draft_model::initial();
-    let initialImage:nested_draft_model::State[1]=[state]; assert(write_file(argv[3],bytes_of(initialImage)));
+    let initialImage:nested_draft_model::State[1]=[state]; assert(write_file(argv[3],to_bytes(initialImage)));
     var before:u8[>..]=[]; nested_draft_model::html(before,state); assert(write_file(argv[1],before));
     var writes=nested_draft_model::Writes{}; nested_draft_model::stage(state,writes,0,nested_draft_model::commit); nested_draft_model::commit(state,writes);
     var after:u8[>..]=[]; nested_draft_model::html(after,state); assert(write_file(argv[2],after));
@@ -146,7 +150,7 @@ const canonicalManifest=JSON.parse(readFileSync(path.join(canonicalDir,'manifest
 assert.equal(canonicalManifest.sourceSha256,hash(path.join(root,'examples/reactivity/StoreUpdate.gsx')));
 copyFileSync(path.join(canonicalDir,'stores_model.goose'),path.join(out,'stores_model.goose'));
 const canonicalFixtureSource=path.join(out,'canonical_smoke.goose');
-writeFileSync(canonicalFixtureSource,`import std;\nimport os;\nimport stores_model;\nfn main() { let argv=args(); var state=stores_model::initial(); var q=stores_model::Writes{}; var before:u8[>..]=[]; stores_model::html(before,state); let initialImage:stores_model::State[1]=[state]; assert(write_file(argv[1],bytes_of(initialImage))); assert(write_file(argv[2],before)); stores_model::stage(state,q,0,stores_model::commit); stores_model::commit(state,q); var after:u8[>..]=[]; stores_model::html(after,state); let afterImage:stores_model::State[1]=[state]; assert(write_file(argv[3],bytes_of(afterImage))); assert(write_file(argv[4],after)); }\n`);
+writeFileSync(canonicalFixtureSource,`import std;\nimport os;\nimport stores_model;\nfn main() { let argv=args(); var state=stores_model::initial(); var q=stores_model::Writes{}; var before:u8[>..]=[]; stores_model::html(before,state); let initialImage:stores_model::State[1]=[state]; assert(write_file(argv[1],to_bytes(initialImage))); assert(write_file(argv[2],before)); stores_model::stage(state,q,0,stores_model::commit); stores_model::commit(state,q); var after:u8[>..]=[]; stores_model::html(after,state); let afterImage:stores_model::State[1]=[state]; assert(write_file(argv[3],to_bytes(afterImage))); assert(write_file(argv[4],after)); }\n`);
 const canonicalFixture=path.join(out,'canonical-fixture');
 execFileSync(path.join(root,'scripts/goose'),['build','--debug','-o',canonicalFixture,canonicalFixtureSource],{cwd:root,stdio:'inherit'});
 const canonicalInitialState=path.join(out,'canonical-initial.bin'),canonicalInitialHtml=path.join(out,'canonical-initial.html'),canonicalAfterState=path.join(out,'canonical-after.bin'),canonicalAfterHtml=path.join(out,'canonical-after.html');

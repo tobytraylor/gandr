@@ -12,7 +12,7 @@ function wellFormed(text){
     else if(c>=0xdc00&&c<=0xdfff)return false;
   }return true;
 }
-export function createBrowserHost(definition,{memory,instance,global=globalThis,onCallbackError=err=>{
+export function createBrowserHost(definition,{memory,instance,global=globalThis,roots={},onCallbackError=err=>{
   if(typeof globalThis.reportError==='function')globalThis.reportError(err);else queueMicrotask(()=>{throw err;});
 },maxScopes=32,maxHandles=1024,maxResults=64,maxListeners=256}={}){
   if(definition.format!==1||definition.profile!=='browser-bindings-v1')throw Error('Unsupported binding ABI');
@@ -137,7 +137,13 @@ export function createBrowserHost(definition,{memory,instance,global=globalThis,
     host_bind_call:(operation,owner,receiver,packet)=>attempt(()=>{
       const op=definition.operations[operation];if(!op||op.id!==operation)error('BindingABIError','Unknown operation');
       const s=scope(owner),args=argumentsFrom(s,slice(packet),op.args);let value,target;
-      if(op.kind==='root')value=global[op.member];
+      if(op.kind==='root'){
+        const override=Object.prototype.hasOwnProperty.call(roots,op.member)?roots[op.member]:undefined;
+        if(override!==undefined){
+          const resultName=op.result&&op.result.kind==='object'?op.result.name:undefined;
+          value=resultName?checkObject(override,resultName):override;
+        }else value=global[op.member];
+      }
       else if(op.kind==='construct'){
         const C=global[op.owner];if(typeof C!=='function')error('BindingUnavailableError','Constructor unavailable');value=Reflect.construct(C,args);
       }else{

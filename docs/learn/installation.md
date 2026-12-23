@@ -107,3 +107,66 @@ claim signed release provenance.
 Optional extension source/version management is separate. The current UI
 scaffold copies the SDK-provided component source. There is no independent
 extension updater or dependency-version solver in this preview.
+
+## Use Gandr in a Pixi application environment
+
+Pixi is optional. It can manage the C compiler, `pkg-config`, libuv and the
+small shell tools around an application while Gandr continues to manage its
+matched compiler/runtime SDK and project `.gandr-version` pin. The SDK identity
+is therefore recorded by Gandr's installer and project pin, not resolved by
+`pixi.lock`.
+
+For a new app using the starter, scaffold the empty destination first with an
+already-installed Gandr CLI, then copy the optional `templates/pixi-gandr/`
+files from a current Gandr checkout or unpacked SDK. The published
+0.1.0-beta.1 SDK predates this template:
+
+```sh
+mkdir my-gandr-app && cd my-gandr-app
+gandr new . --template filesystem-site
+pixi init
+cp /path/to/gandr/templates/pixi-gandr/pixi.toml .
+mkdir -p scripts
+cp /path/to/gandr/templates/pixi-gandr/scripts/*.sh scripts/
+pixi install
+GANDR_VERSION=0.1.0-beta.1 pixi run install
+pixi run check
+pixi run build
+pixi run export
+```
+
+`gandr new` requires an empty destination. If the app starts as an empty Pixi
+workspace instead, run `pixi init`, copy the three scripts and `pixi.toml`, add
+the app's `routes/` and `build.goose`, and then run `pixi run install`; do not
+run `gandr new .` after the workspace is non-empty.
+
+For an existing Pixi workspace, preserve its `pixi.toml`, channels and
+dependencies. Copy in the three Gandr scripts without overwriting existing
+files, and merge the template's native build dependencies and Gandr tasks;
+then run `pixi install`, resolving any reported dependency conflicts explicitly.
+The public GitHub release installer is the default.
+For the private beta, authenticate `gh` with `gh auth login`; the bootstrap
+falls back to `gh release download` when an unauthenticated HTTP download is
+rejected. `GANDR_INSTALLER_URL` and `GANDR_DIST_URL` are available for mirrors
+and local tests.
+
+The template stores the SDK under `.pixi/gandr` by default and provides
+`pixi run dev` for the reserved-port development server. Two Pixi projects can
+keep different Gandr versions because each has its own SDK directory and
+`.gandr-version`. An inherited global `GANDR_HOME` is ignored; use
+`GANDR_PIXI_HOME` only for an explicit project-local override. Upgrades remain
+explicit through `pixi run gandr sdk update` and `pixi run gandr sdk use VERSION .`.
+
+The template registers a Pixi activation hook. After installation,
+`pixi shell` and `pixi run bash -c 'gandr --version'` select the project's
+`.pixi/gandr` automatically; before installation the hook safely leaves `PATH`
+unchanged. For a regular shell, run `source .pixi/gandr/env`; this places the
+project SDK on `PATH`, so `gandr doctor` and [`gandr lsp`](../reference/editor.md#start-the-server) use the pinned version.
+With extension client 0.0.10 or newer, set `gsx.languageServer.path` to
+`${workspaceFolder}/.pixi/gandr/bin/gandr` to select this managed SDK explicitly.
+Earlier clients can use [`gandr lsp`](../reference/editor.md#start-the-server) through their normal PATH discovery;
+they cannot use this launcher as an explicitly configured compiler path.
+
+This optional integration is currently Linux x86_64 preview support. It does
+not require Python or Node for consumer builds, publish a Conda package, or
+replace the ordinary Gandr installer.

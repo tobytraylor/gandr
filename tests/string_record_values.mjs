@@ -25,7 +25,7 @@ fn main() {
     var html: u8[>..] = [];
     string_record_model::html(html, state);
     let image: string_record_model::State[1] = [state];
-    assert(write_file(argv[1], bytes_of(image)));
+    assert(write_file(argv[1], to_bytes(image)));
     assert(write_file(argv[2], html));
 }
 `;
@@ -62,7 +62,7 @@ function wasmRun(initial) {
     const imports = {
         goose: createGooseImports(memory, {writeStdout() {}, writeStderr(bytes) { throw Error(new TextDecoder().decode(bytes)); }}),
         env: {
-            host_copy_state(pointer, size) { if (Number(size) !== initial.length) return 0; imagePointer = Number(pointer); new Uint8Array(state.memory.buffer, imagePointer, initial.length).set(initial); return 1; },
+            host_copy_frame_v1(...args) { const destination=memory.readSliceView(args); if (initial.length > destination.len) return 0n; destination.view.set(initial); imagePointer = Number(destination.ptr); return BigInt(initial.length); },
             host_text(id, ...bytes) { writes.push({id: Number(id), text: memory.readSliceUtf8(bytes).text}); },
             host_attribute() {}, host_property() {}, host_schedule_flush() {}, host_remove() {},
         },

@@ -15,7 +15,9 @@ The working profile uses For with each and a named keyed selector over bounded s
 Keys are scoped to a list. Reordering preserves child-local state, DOM ranges and generation-checked handlers. Removed rows are disposed; new rows receive fresh identities. Duplicate-key commits are rejected transactionally.
 
 ## Tracking limits
-Records contain integer, boolean and bounded owned UTF-8 string fields and are tracked as whole items. There are eight slots per list within the default 63-field page bound. The key remains an integer field; string fields participate in whole-record equality and update the retained row when their bytes change. Nested lists, reference fields, arbitrary key functions, writable field paths and async producers remain unsupported.
+Records contain integer, boolean and bounded owned UTF-8 string fields and are tracked as whole items. There are eight slots per list within the default 63-field page bound. A named key function may select one direct integer field or one direct bounded owned UTF-8 string field; string keys use validated live-byte equality. Other string fields participate in whole-record equality and update the retained row when their bytes change. Nested lists, reference fields, arbitrary key functions, writable field paths and async producers remain unsupported.
+
+The generated `group_key` diagnostic accessor is integer-only for compatibility. Querying a text-key group asserts and fails closed; text-key consumers should use the normal rendered/state proof rather than a new public key accessor.
 
 <!-- gandr:example {"ref":"ExampleNamedUsersPlayer"} -->
 

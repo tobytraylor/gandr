@@ -158,6 +158,7 @@ import async_parent_child_model_tasks;
 namespace gsx_async_functions=async_parent_child_model_tasks;
 const READY:u64=31;
 fn static_event_generation() -> i64 { return 1; }
+const CLIENT_SUPPORTED: bool = true;
 const SCHEMA: u64 = 0xf1bd8350f3050df2;
 struct State {
     magic: u32 = 0x47535831, version: u32 = 1, schema: u64 = SCHEMA, active: i64 = 1,
@@ -168,8 +169,10 @@ struct State {
     v3: i64 = 0,
     v4: i64 = 0,
 }
+struct InitialResult { state: State, ok: bool = true }
 struct Writes {
     mask: u64 = 0,
+    leaf_dirty: u64 = 0,
     refresh_mask: u64 = 0,
     enabled:u64=READY,
     p0: i64 = 0,
@@ -182,13 +185,18 @@ fn initial() -> State {
 fn valid(s: const State&) -> bool {
     return s.magic == 0x47535831 && s.version == 1 && s.schema == SCHEMA && s.active == 1 && s.ready==READY;
 }
-fn stage<Flush>(s: State&, q: Writes&, event: i32, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {
+fn try_initial() -> InitialResult { return InitialResult { state: initial(), ok: true }; }
+var preview_invalid:bool=false;
+fn stage_projected<Flush>(s: State&, q: Writes&, event: i32, latest: const State&, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {
     if s.active == 0 || checked < -1 || checked > 1 { return 0; }
+    preview_invalid=false;
     var published: u64 = 0;
     if event == 0 {
         if checked >= 0 || text_input { return 0; }
+        let before_event = q;
         {
             let next: i64 = (((if (q.mask & 1) != 0 { q.p0 } else { s.v0 })) + (1));
+            if preview_invalid { q = before_event; preview_invalid=false; return published; }
             q.p0 = next;
             if next != s.v0 { q.mask |= 1; }
             else { q.mask &= ~(1 as u64); }
@@ -197,8 +205,12 @@ fn stage<Flush>(s: State&, q: Writes&, event: i32, generation: i64 = 0, checked:
     }
     return 0;
 }
+fn stage<Flush>(s: State&, q: Writes&, event: i32, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {
+    return stage_projected(s,q,event,s,generation,checked,input,text_input,Flush);
+}
 fn commit(s: State&, q: Writes&, enabled:u64=READY) -> u64 {
-    if s.active == 0 { q.mask = 0; return 0; }
+    if s.active == 0 { q.mask = 0; q.leaf_dirty = 0; return 0; }
+    q.leaf_dirty = 0;
     var dirty: u64 = 0;
     if (q.mask & 1) != 0 && s.v0 != q.p0 { s.v0 = q.p0; dirty |= 1; }
     q.mask = 0; return settle(s, dirty, enabled & q.enabled);
@@ -234,6 +246,12 @@ fn read(s: const State&, index: i32) -> i64 {
     if index == 4 { return s.v4; }
     return 0;
 }
+fn preview_state(latest:const State&,q:const Writes&) -> State { var result=project(latest,q);
+    if (latest.ready & 2)!=0 { result.v1=latest.v1; result.ready|=2; }
+    if (latest.ready & 4)!=0 { result.v2=latest.v2; result.ready|=4; }
+    if (latest.ready & 8)!=0 { result.v3=latest.v3; result.ready|=8; }
+    if (latest.ready & 16)!=0 { result.v4=latest.v4; result.ready|=16; }
+    return result; }
 fn escaped(out: u8[>..]&, text: const u8[:]) {
     var start:i64=0; var i:i64=0;
     while i < text.len {
@@ -284,13 +302,14 @@ namespace av=async_values; namespace life=component_scopes; namespace q=async_ta
 namespace model=async_parent_child_model; namespace tasks=async_parent_child_model_tasks; namespace gsx_async_functions=async_parent_child_model_tasks;
 const JOBS:i64=4;
 const INSTANCES:i64=4;
+const HAS_INLINE_FLUSH:bool=false;
 const COMPUTATIONS:u64=30;
-struct Job { phase:i32=0, program:tasks::Program, failure:failures::State=failures::State{} }
+struct Job { phase:i32=0, program:tasks::Program, failure:failures::State=failures::State{}, waiting:bool=false, waiting_owner:i64=0 }
 struct Owner {
     published:model::State, current:model::State, writes:model::Writes, jobs:Job[JOBS],
     children:life::Tree, lanes:u64[63]=[0;63], failed:u64=0, forced:u64=0,
     status:i32=q::PENDING, failure_status:i32=q::FAILED, error:q::Error=q::Error{}, has_view:bool=false, closed:bool=false,
-    now:i64=0, dirty:u64=0, mount_error:u64=0,    error_latched:bool=false,
+    now:i64=0, dirty:u64=0, mount_error:u64=0, flush_boundary:bool=false,    error_latched:bool=false,
 }
 fn empty() -> Owner {
     let job=Job{program:tasks::empty()}; let state=model::State{};
@@ -340,10 +359,10 @@ fn source_differences(a:const model::State&,b:const model::State&) -> u64 { var 
     return mask;
 }
 fn retire_mask(m:Owner&,mask:u64) {
-    if (mask & 2)!=0 && m.jobs[0].phase==1 { cancel_failure(m,0); tasks::dispose(m.jobs[0].program); m.jobs[0].phase=2; }
-    if (mask & 4)!=0 && m.jobs[1].phase==1 { cancel_failure(m,1); tasks::dispose(m.jobs[1].program); m.jobs[1].phase=2; }
-    if (mask & 8)!=0 && m.jobs[2].phase==1 { cancel_failure(m,2); tasks::dispose(m.jobs[2].program); m.jobs[2].phase=2; }
-    if (mask & 16)!=0 && m.jobs[3].phase==1 { cancel_failure(m,3); tasks::dispose(m.jobs[3].program); m.jobs[3].phase=2; }
+    if (mask & 2)!=0 && m.jobs[0].phase==1 { cancel_failure(m,0); tasks::dispose(m.jobs[0].program); m.jobs[0].phase=2; m.jobs[0].waiting=false; m.jobs[0].waiting_owner=0; }
+    if (mask & 4)!=0 && m.jobs[1].phase==1 { cancel_failure(m,1); tasks::dispose(m.jobs[1].program); m.jobs[1].phase=2; m.jobs[1].waiting=false; m.jobs[1].waiting_owner=0; }
+    if (mask & 8)!=0 && m.jobs[2].phase==1 { cancel_failure(m,2); tasks::dispose(m.jobs[2].program); m.jobs[2].phase=2; m.jobs[2].waiting=false; m.jobs[2].waiting_owner=0; }
+    if (mask & 16)!=0 && m.jobs[3].phase==1 { cancel_failure(m,3); tasks::dispose(m.jobs[3].program); m.jobs[3].phase=2; m.jobs[3].waiting=false; m.jobs[3].waiting_owner=0; }
 }
 fn retire(m:Owner&) { retire_mask(m,model::READY); }
 fn join_lane(m:Owner&,var mask:u64) -> u64 {
@@ -378,10 +397,10 @@ fn publish_ready(m:Owner&) -> bool {
     var changed=false;
     for i in 63 {
         let pending=m.lanes[i];
-        var mask=pending;        mask=error_publish_mask(m,pending,mask);
-        if mask==0 || ((m.failed & ~error_mask(m)) & pending)!=0 || ((m.current.ready | error_mask(m)) & mask)!=mask ||
+        var mask=pending;        mask=error_publish_mask(m,pending,mask);        if mask==0 || ((m.failed & ~error_mask(m)) & pending)!=0 || ((m.current.ready | error_mask(m)) & mask)!=mask ||
             (m.writes.refresh_mask & mask)!=0 || !queued_matches_mask(m,m.current,mask) { continue; }
-        m.dirty|=if m.has_view { differences(m.published,m.current) & mask } else { mask };        publish_error(m,mask);
+        m.dirty|=if m.has_view { differences(m.published,m.current) & mask } else { mask };
+        publish_error(m,mask);
         copy_fields(m.published,m.current,mask); m.writes.mask &= ~mask;
         m.forced &= ~mask; m.lanes[i] &= ~mask; changed=true;
     }    if !m.has_view && m.published.ready==model::READY { m.has_view=true; }
@@ -451,6 +470,13 @@ fn initialize_children(m:Owner&) {
     life::add(m.children,0);
     life::add(m.children,0);
     life::add(m.children,0);
+}fn fallback_latest(m:const Owner&,latest:model::State) -> model::State {
+    var result=latest;
+    if (result.ready & 2)==0 && (m.published.ready & 2)!=0 { result.v1=m.published.v1; result.ready|=2; }
+    if (result.ready & 4)==0 && (m.published.ready & 4)!=0 { result.v2=m.published.v2; result.ready|=4; }
+    if (result.ready & 8)==0 && (m.published.ready & 8)!=0 { result.v3=m.published.v3; result.ready|=8; }
+    if (result.ready & 16)==0 && (m.published.ready & 16)!=0 { result.v4=m.published.v4; result.ready|=16; }
+    return result;
 }
 fn begin(now:i64=0) -> Owner {
     var m=empty(); if now<0 { m.status=q::FAILED; m.error=q::Error{kind:q::INVALID}; m.closed=true; return m; }
@@ -462,12 +488,28 @@ fn restore(state:model::State) -> Owner {
     restore_error(m); publish_ready(m); return m;
 }
 fn child(m:const Owner&,index:i32) -> life::Handle { life::handle(m.children,index) }
-fn stage_scoped(m:Owner&,event:i32,handle:life::Handle,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 {
+fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&,event:i32,handle:life::Handle) -> u64 {
+    if m.closed || !m.has_view { return 0; }
+    if !accepts_event(m,event,handle) { s.active=0; return 0; }
+    m.writes=q; flush(m);
+    let dirty=m.dirty; m.flush_boundary=dirty!=0; Publish(0);
+    if m.closed || !m.has_view || !accepts_event(m,event,handle) { s.active=0; return 0; } q=m.writes; s=m.published; return dirty;
+}
+fn stage_scoped_with_publish<Publish>(m:Owner&,event:i32,handle:life::Handle,input:const u8[:],text_input:bool,checked:i32) -> u64 {
     if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
     if !visible(m,handle.slot) { return 0; }
-    return model::stage(m.published,m.writes,event,0,checked,input,text_input,model::commit);
+    var latest=m.current;var pending=m.writes;model::commit(latest,pending);latest=fallback_latest(m,latest);
+    if !HAS_INLINE_FLUSH { return model::stage_projected(m.published,m.writes,event,latest,0,checked,input,text_input,model::commit); }
+    var projected=m.published; var event_writes=m.writes;
+    let result=model::stage_projected(projected,event_writes,event,latest,0,checked,input,text_input) { s,q => event_flush(s,q,m,event,handle) { ignored => Publish(ignored) } };
+    if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
+    m.writes=event_writes;
+    return result;
 }
-fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { var handle=child(m,event_instance(event)); handle.generation=event_generation(m,handle.slot); return stage_scoped(m,event,handle,input,text_input,checked); }
+fn stage_scoped(m:Owner&,event:i32,handle:life::Handle,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { return stage_scoped_with_publish(m,event,handle,input,text_input,checked) { ignored => 0 }; }
+fn stage_with_publish<Publish>(m:Owner&,event:i32,input:const u8[:],text_input:bool,checked:i32) -> u64 { var handle=child(m,event_instance(event)); handle.generation=event_generation(m,handle.slot); return stage_scoped_with_publish(m,event,handle,input,text_input,checked) { ignored => Publish(ignored) }; }
+fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { return stage_with_publish(m,event,input,text_input,checked) { ignored => 0 }; }
+fn flush_pending(m:const Owner&) -> bool { return m.flush_boundary; }
 fn valid_refresh(m:const Owner&,field:i32) -> bool {
     if m.closed || !m.has_view { return false; }    if field==1 { return visible(m,0); }
     if field==2 { return visible(m,1); }
@@ -484,6 +526,7 @@ fn refresh_impact(field:i32) -> u64 {
 }
 fn flush(m:Owner&) {
     if m.closed || !m.has_view { return; }
+    m.flush_boundary=false;
     let reset=take_reset(m);
     let before_active=live_fields(m); m.writes.mask &= before_active; m.writes.refresh_mask &= before_active;
     let desired=desired_state(m);
@@ -516,8 +559,8 @@ fn take_work(m:Owner&) -> q::Work,bool {
             let work,ok=q::take_work(m.jobs[i].program.scope);
             // A prior drained slot may have become reusable before this work
             // was selected. Service it before returning, or its wakeup is lost.
-            if ok { if changed { service(m); } return work,true; }
-            if m.jobs[i].phase==2 { m.jobs[i].phase=0; changed=true; }
+            if ok { if work.kind==q::CONTINUE { m.jobs[i].waiting=true; m.jobs[i].waiting_owner=work.ticket.owner; } if changed { service(m); } return work,true; }
+            if m.jobs[i].phase==2 { m.jobs[i].phase=0; m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; changed=true; }
         }
         if !changed { return q::Work{},false; } service(m);
     }
@@ -536,10 +579,25 @@ fn advance(m:Owner&,now:i64) -> bool {
     for i in JOBS { if m.jobs[i].phase==1 { tasks::advance(m.jobs[i].program,now); } }
     service(m); return true;
 }
+fn has_continuations(m:const Owner&) -> bool { if m.closed { return false; } for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { return true; } } return false; }
+fn continue_work(m:Owner&,owner:i64) -> bool {
+    if m.closed { return false; }
+    for i in JOBS {
+        if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].waiting_owner==owner && m.jobs[i].program.scope.owner==owner && m.jobs[i].program.scope.active && m.jobs[i].program.yielded && !m.jobs[i].program.scope.continuation {
+            m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; let accepted=tasks::continue_work(m.jobs[i].program); service(m); return accepted;
+        }
+    }
+    return false;
+}
+fn continue_pending(m:Owner&) -> i64 {
+    if m.closed { return 0; }
+    var pending:i64[JOBS]=[0;JOBS]; var count:i64=0; for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { pending[count]=m.jobs[i].waiting_owner; count+=1; } }
+    var accepted:i64=0; for i in count { if continue_work(m,pending[i]) { accepted+=1; } } return accepted;
+}
 fn deadline(m:const Owner&) -> i64 {
     var due:i64=-1; for i in JOBS { let next=q::deadline(m.jobs[i].program.scope); if next>=0 && (due<0 || next<due) { due=next; } } return due;
 }
-fn published(m:Owner&) -> u64 { let mask=m.dirty; m.dirty=0; return mask; }
+fn published(m:Owner&) -> u64 { let mask=m.dirty; m.dirty=0; m.flush_boundary=false; return mask; }
 fn dispose_child(m:Owner&,handle:life::Handle) -> bool {
     if m.closed || !m.has_view || !life::accepts(m.children,handle) { return false; }
     if handle.slot==0 { dispose(m); return true; }
@@ -567,6 +625,7 @@ fn refresh_failed_job(m:Owner&,field:i32) -> bool {
     invalidate(m,requested); m.forced |= (1 as u64)<<field;
     service(m); return true;
 }fn error_mask(m:const Owner&) -> u64 { 0 }
+fn retire_error_branch(m:Owner&,fields:u64) {}
 fn error_invalidate(m:Owner&,mask:u64) {}
 fn handle_error(m:Owner&,field:u64,error:q::Error,status:i32) -> bool { false }
 fn error_publish_mask(m:const Owner&,pending:u64,mask:u64) -> u64 { mask }
@@ -658,10 +717,10 @@ namespace av=async_values;
 import json;
 import async_parent_child_model_support;
 namespace q=async_tasks; namespace f=async_frames;
-const FRAMES:i64=2; const VALUES:i64=8;
-struct Frame { active:bool=false,function:i32=-1,pc:i32=0,argument:i64=0,extra_arguments:i64[3]=[0;3],result:q::Task<i64> = q::Task<i64> {},returning:bool=false,returned:i64=0,values:i64[8]=[0;8],ready:bool[8]=[false;8],enabled:bool[8]=[false;8],started:bool[8]=[false;8],waiting:bool[8]=[false;8],tasks:q::Task<i64>[8]=[q::Task<i64> {};8] }
-struct Program { payloads:av::Store=av::Store{},context:i64=0,scope:q::Scope,pool:q::Store<i64>,frames:Frame[2],root:q::Task<i64>,outcome:q::Outcome<i64>,changed:bool=false }
-fn empty() -> Program { Program { scope:q::Scope{},pool:q::Store<i64>{owner:0,id:0,seed:0,cells:[q::Cell<i64>{value:0};32]},frames:[Frame{};2],root:q::Task<i64>{},outcome:q::Outcome<i64>{status:q::PENDING,value:0} } }
+const FRAMES:i64=2; const VALUES:i64=8; const YIELDS:bool=true;
+struct Frame { active:bool=false,function:i32=-1,pc:i32=0,argument_base:i64=0,result:q::Task<i64> = q::Task<i64> {},returning:bool=false,returned:i64=0,values:i64[8]=[0;8],ready:bool[8]=[false;8],enabled:bool[8]=[false;8],started:bool[8]=[false;8],waiting:bool[8]=[false;8],tasks:q::Task<i64>[8]=[q::Task<i64> {};8] }
+struct Program { payloads:av::Store=av::Store{},context:i64=0,argument_capacity:i64=1,arguments:i64[2]=[0;2],scope:q::Scope,pool:q::Store<i64>,frames:Frame[2],root:q::Task<i64>,outcome:q::Outcome<i64>,changed:bool=false,yielded:bool=false }
+fn empty() -> Program { Program { argument_capacity:1,arguments:[0;2],scope:q::Scope{},pool:q::Store<i64>{owner:0,id:0,seed:0,cells:[q::Cell<i64>{value:0};32]},frames:[Frame{};2],root:q::Task<i64>{},outcome:q::Outcome<i64>{status:q::PENDING,value:0} } }
 fn return_type(function:i32) -> i32 {
     if function==1 { return 1; }
     if function==2 { return 1; }
@@ -693,7 +752,7 @@ fn eval_0(m:Program&,slot:i64) -> bool {
     if !f::running(m) { return false; }
     if m.frames[slot].ready[0] { return true; }
     m.frames[slot].enabled[0]=true;
-    m.frames[slot].values[0]=m.frames[slot].argument;
+    m.frames[slot].values[0]=m.arguments[m.frames[slot].argument_base+0];
     if !f::running(m) { return false; }
     m.frames[slot].ready[0]=true; m.changed=true; return true;
 }
@@ -778,6 +837,7 @@ fn eval_7(m:Program&,slot:i64) -> bool {
     m.frames[slot].ready[7]=true; m.changed=true; return true;
 }
 fn step_1(m:Program&,slot:i64) {
+    if m.yielded { return; }
     if m.frames[slot].enabled[0] && !m.frames[slot].ready[0] { eval_0(m,slot); }
     if m.frames[slot].enabled[1] && !m.frames[slot].ready[1] { eval_1(m,slot); }
     if m.frames[slot].enabled[2] && !m.frames[slot].ready[2] { eval_2(m,slot); }
@@ -812,7 +872,7 @@ fn eval_8(m:Program&,slot:i64) -> bool {
     if !f::running(m) { return false; }
     if m.frames[slot].ready[0] { return true; }
     m.frames[slot].enabled[0]=true;
-    m.frames[slot].values[0]=m.frames[slot].argument;
+    m.frames[slot].values[0]=m.arguments[m.frames[slot].argument_base+0];
     if !f::running(m) { return false; }
     m.frames[slot].ready[0]=true; m.changed=true; return true;
 }
@@ -831,6 +891,7 @@ fn eval_9(m:Program&,slot:i64) -> bool {
     return f::value(m,slot,1);
 }
 fn step_2(m:Program&,slot:i64) {
+    if m.yielded { return; }
     if m.frames[slot].enabled[0] && !m.frames[slot].ready[0] { eval_8(m,slot); }
     if m.frames[slot].enabled[1] && !m.frames[slot].ready[1] { eval_9(m,slot); }
     if !f::running(m) { return; }
@@ -844,7 +905,7 @@ fn step_2(m:Program&,slot:i64) {
     }
 }
 fn service(m:Program&) {
-    f::settle(m);
+    f::settle(m); if m.yielded { return; }
     for pass in 64 {
         if !f::running(m) { return; }
         m.changed=false;
@@ -857,14 +918,14 @@ fn service(m:Program&) {
         f::settle(m);
         if !m.changed { return; }
     }
-    if f::running(m) { f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); }
+    if f::running(m) { if YIELDS { m.yielded=true; if !q::continue_later(m.scope) { m.yielded=false; f::stop(m,q::FAILED,m.scope.fatal); } } else { f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); } }
 }
 const DEFAULT_TIMEOUT_MS:i64=1000;
 fn begin_arguments(function:i32,arguments:const i64[:],now:i64=0,timeout_ms:i64=DEFAULT_TIMEOUT_MS,payloads:av::Store=av::Store{},context:i64=0) -> Program {
     var m=empty();m.context=context;m.payloads=payloads; m.scope=q::scope(); var valid=false;
     if function==1 && arguments.len==1 { valid=true; }
     if function==2 && arguments.len==1 { valid=true; }
-    if !valid || !q::advance(m.scope,now) { f::stop(m,q::FAILED,q::Error{kind:q::INVALID}); return m; } m.pool=q::store(m.scope,0 as i64); var launch:i64[4]=[0;4]; var launch_count:i64=0;
+    if !valid || !q::advance(m.scope,now) { f::stop(m,q::FAILED,q::Error{kind:q::INVALID}); return m; } m.pool=q::store(m.scope,0 as i64); var launch:i64[1]=[0;1]; var launch_count:i64=0;
     if function==1 { launch[0]=arguments[0]; launch_count=1; }
     if function==2 { launch[0]=arguments[0]; launch_count=1; }
     m.root=f::spawn_arguments(m,function,launch[..launch_count],timeout_ms); service(m); return m;
@@ -889,6 +950,7 @@ fn advance(m:Program&,now:i64) -> bool {
     if now<m.scope.now { return false; } if !f::running(m) { return true; }
     q::advance(m.scope,now); service(m); return true;
 }
+fn continue_work(m:Program&) -> bool { if !f::running(m) || !m.yielded || m.scope.continuation { return false; } m.yielded=false; service(m); return true; }
 fn dispose(m:Program&) { f::stop(m,q::CANCELLED,q::Error{kind:q::CANCELLATION}); }
 fn render(out:u8[>..]&,m:const Program&) {
     format(out,"{\"status\":",m.outcome.status,",\"error\":",m.outcome.error.kind,",\"value\":");
@@ -914,7 +976,16 @@ var image:model::State[1]=[model::State{}]; var resumed=false; var state=owner::
 fn restore_branches() {}
 fn restore_loading() {}
 fn restore_errored() {}
-extern fn host_copy_state(destination:model::State&,size:i64) -> bool;
+extern fn host_copy_frame_v1(destination:u8[:]) -> i64;
+fn restore_state_frame(image:async_parent_child_model::State[1]&) -> bool {
+    var state_frame:u8[>..]=[];
+    state_frame.resize(bytes_of(image).len + 10, 0);
+    let size=host_copy_frame_v1(state_frame);
+    if size<=0 || size>state_frame.len { return false; }
+    let loaded,ok=from_bytes<async_parent_child_model::State[>..]>(state_frame[..size]);
+    if !ok || loaded.len!=1 || !async_parent_child_model::valid(loaded[0]) { return false; }
+    image[0]=loaded[0]; return true;
+}
 extern fn host_text(id:i32,text:const u8[:]);
 extern fn host_attribute(id:i32,name:const u8[:],value:const u8[:]);
 extern fn host_property(id:i32,name:const u8[:],value:bool);
@@ -923,6 +994,7 @@ extern fn host_schedule_flush();
 extern fn task_host_start(owner:i64,slot:i32,generation:i64,store:i32,operation:i32,key:i64,bytes:const u8[:]) -> bool;
 extern fn task_host_cancel(owner:i64,slot:i32,generation:i64,store:i32);
 extern fn task_host_cancel_scope(owner:i64);
+extern fn task_host_continue(owner:i64);
 extern fn task_host_body(out:u8[>..]&);
 extern fn task_host_result(text:const u8[:]);
 fn drain() {
@@ -930,6 +1002,7 @@ fn drain() {
         let work,ok=owner::take_work(state); if !ok { break; } let t=work.ticket;
         if work.kind==q::CANCEL_SCOPE { task_host_cancel_scope(t.owner); }
         else if work.kind==q::CANCEL { task_host_cancel(t.owner,t.slot,t.generation,t.store); }
+        else if work.kind==q::CONTINUE { task_host_continue(t.owner); }
         else if !task_host_start(t.owner,t.slot,t.generation,t.store,work.request.operation,work.request.key,work.request.bytes[..work.request.size]) {
             owner::complete(state,t,503,"");
         }
@@ -938,17 +1011,17 @@ fn drain() {
 fn diagnostics() { var text:u8[>..]=[]; format(text,"{\"status\":",state.status,",\"error\":",state.error.kind,",\"heldWrites\":",state.writes.mask,"}"); task_host_result(text); }
 fn update() -> u64 { drain(); let dirty=owner::published(state); if dirty!=0 { image[0]=state.published; publish(dirty); } diagnostics(); return dirty; }
 export fn resume() -> bool {
-    if resumed || !host_copy_state(image[0],bytes_of(image).len) || !model::valid(image[0]) { return false; }
+    if resumed || !restore_state_frame(image) { return false; }
     state=owner::restore(image[0]); resumed=true; restore_branches(); restore_loading(); restore_errored(); run_effects(0); diagnostics(); return true;
 }
 export fn event(id:i32) -> u64 {
-    if !resumed || state.closed { return 0; } let mask=owner::stage(state,id);
+    if !resumed || state.closed { return 0; } let mask=owner::stage_with_publish(state,id,[],false,-1) { ignored => update() };
     if state.writes.mask!=0 || state.writes.refresh_mask!=0 || reset_pending() || !owner::queued_matches(state,state.current) { host_schedule_flush(); } return mask;
 }
 export fn event_checked(id:i32,checked:i32) -> u64 {
     if !resumed || state.closed || checked<0 || checked>1 { return 0; }
-    let mask=owner::stage(state,id,[],false,checked);
-    if state.writes.mask!=0 || state.writes.refresh_mask!=0 || reset_pending() || !owner::queued_matches(state,state.current) { host_schedule_flush(); } return mask;
+    let mask=owner::stage_with_publish(state,id,[],false,checked) { ignored => update() };
+    if owner::flush_pending(state) { return mask | update(); } if state.writes.mask!=0 || state.writes.refresh_mask!=0 || reset_pending() || !owner::queued_matches(state,state.current) { host_schedule_flush(); } return mask;
 }
 export fn flush() -> u64 { if !resumed || state.closed { return 0; } owner::flush(state); return update(); }
 export fn refresh(index:i32) -> bool { if !resumed || state.closed { return false; } let accepted=owner::refresh(state,index); update(); return accepted; }
@@ -956,6 +1029,7 @@ export fn completed(id:i64,slot:i32,generation:i64,store:i32,status:i32) -> bool
     if !resumed || state.closed { return false; } var body:u8[>..]=[]; task_host_body(body);
     let accepted=owner::complete(state,q::Token{owner:id,slot:slot,generation:generation,store:store},status,body); update(); return accepted;
 }
+export fn continue_work(owner_id:i64) -> bool { if !resumed || state.closed { return false; } let accepted=owner::continue_work(state,owner_id); if !accepted { return false; } update(); return true; }
 export fn advance(now:i64) -> bool { if state.closed { return false; } if !owner::advance(state,now) { return false; } if resumed { update(); } return true; }
 export fn deadline() -> i64 { owner::deadline(state) }
 export fn status() -> i32 { state.status }
@@ -966,39 +1040,39 @@ export fn read_latest(index:i32) -> i64 {
     assert(index>=0 && index<63); let projected=model::project(image[0],state.writes);
     assert((projected.ready & ((1 as u64)<<index))!=0); return model::read(projected,index);
 }
-export fn snapshot_size() -> i64 { bytes_of(image).len }
+export fn snapshot_size() -> i64 { to_bytes(image).len }
 export fn dispose() { if !state.closed { owner::dispose(state); drain(); image[0].active=0; if resumed { host_remove(); } } }// Renderer/lifecycle interop only. Static GSX has no dynamic mounting syntax yet.
 export fn component_generation(index:i32) -> i64 { event_generation(index) }
 export fn dispose_child(index:i32,generation:i64) -> bool {
     var handle=owner::child(state,index); if handle.generation!=generation { return false; }
     let accepted=owner::dispose_child(state,handle); if accepted { update(); } return accepted;
 }export fn event_checked_scoped(id:i32,generation:i64,checked:i32) -> u64 { if !resumed || state.closed || checked<0 || checked>1 { return 0; }
-    let instance=owner::event_instance(id);if instance<0 {return 0;}var handle=owner::child(state,instance);if event_generation(handle.slot)!=generation {return 0;}handle.generation=generation;let mask=owner::stage_scoped(state,id,handle,[],false,checked);if state.writes.mask!=0 {host_schedule_flush();}return mask;}
+    let instance=owner::event_instance(id);if instance<0 {return 0;}var handle=owner::child(state,instance);if event_generation(handle.slot)!=generation {return 0;}handle.generation=generation;let mask=owner::stage_scoped_with_publish(state,id,handle,[],false,checked) { ignored => update() };if state.writes.mask!=0 {host_schedule_flush();}return mask;}
 fn reset_pending() -> bool { false }
 fn event_generation(index:i32) -> i64 { owner::child(state,index).generation }
-fn publish(dirty: u64) {
+fn publish(dirty: u64, leaf_dirty: u64 = 0) {
     let s: const async_parent_child_model::State& = image[0];
     var text: u8[>..] = [];
     if owner::child(state,0).slot>=0 {
-    if (true) && (dirty & 2) != 0 {
+    if (true) && (((dirty & 2) != 0) || ((dirty & 0) != 0 && (leaf_dirty & 0) != 0)) {
         text.clear(); format(text, s.v1);
         host_text(0, text);
     }
     }
     if owner::child(state,1).slot>=0 {
-    if (true) && (dirty & 4) != 0 {
+    if (true) && (((dirty & 4) != 0) || ((dirty & 0) != 0 && (leaf_dirty & 0) != 0)) {
         text.clear(); format(text, s.v2);
         host_text(1, text);
     }
     }
     if owner::child(state,2).slot>=0 {
-    if (true) && (dirty & 8) != 0 {
+    if (true) && (((dirty & 8) != 0) || ((dirty & 0) != 0 && (leaf_dirty & 0) != 0)) {
         text.clear(); format(text, s.v3);
         host_text(2, text);
     }
     }
     if owner::child(state,3).slot>=0 {
-    if (true) && (dirty & 16) != 0 {
+    if (true) && (((dirty & 16) != 0) || ((dirty & 0) != 0 && (leaf_dirty & 0) != 0)) {
         text.clear(); format(text, s.v4);
         host_text(3, text);
     }

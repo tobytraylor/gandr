@@ -30,6 +30,8 @@ var preview_layout_js:      u8[>..] = [];
 var preview_layout_css:     u8[>..] = [];
 var landing_brand_js:       u8[>..] = [];
 var github_mark:            u8[>..] = [];
+var discord_mark:           u8[>..] = [];
+var sitemap:                u8[>..] = []; var robots: u8[>..] = [];
 var docs_sidebar_js:        u8[>..] = [];
 var word_reveal_js:         u8[>..] = [];
 var source_css:             u8[>..] = [];
@@ -61,6 +63,9 @@ fn load_assets() {
     assert(page_routes::has_site_css()); css.append(page_routes::site_css());
     assert(read_file("website/public/logo.png", logo));
     assert(read_file("website/public/github.svg", github_mark));
+    assert(read_file("website/public/discord.svg", discord_mark));
+    assert(read_file("build/public/sitemap.xml", sitemap));
+    assert(read_file("build/public/robots.txt", robots));
     assert(read_file("website/public/docs-sidebar.js", docs_sidebar_js));
     assert(read_file("website/public/word-reveal.js", word_reveal_js));
     assert(read_file("packages/browser/site-chrome.js", chrome));
@@ -244,6 +249,9 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     // Compatibility entry after renaming the comparison page to Benchmarks.
     if path == "/performance" || path == "/performance/" { path.clear(); path.append("/benchmarks"); }
     if path == "/site-chrome.js" { reply(id, 200, 2, chrome); return true; }
+    if path == "/sitemap.xml" { reply(id, 200, 13, sitemap); return true; }
+    if path == "/robots.txt" { reply(id, 200, 0, robots); return true; }
+    if path == "/discord.svg" { reply(id, 200, 9, discord_mark); return true; }
     if path == "/preview-layout.js" { presentation_asset(id, 2, "website/public/preview-layout.js", preview_layout_js); return true; }
     if path == "/preview-layout.css" { presentation_asset(id, 4, "website/public/preview-layout.css", preview_layout_css); return true; }
     if path == "/landing-brand.js" { presentation_asset(id, 2, "website/public/landing-brand.js", landing_brand_js); return true; }
@@ -270,6 +278,19 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/docs-sidebar.js" { presentation_asset(id, 2, "website/public/docs-sidebar.js", docs_sidebar_js); return true; }
     if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
+    if starts_with(path, "/roadmap/design/") {
+        var design:u8[>..]=[];
+        if feature_assets::roadmap_asset(path, design) { reply(id, 200, 0, design); return true; }
+        reply(id, 404, 0, "Not found"); return true;
+    }
+    // This website uses the normal compiler's per-route browser bindings.
+    // The fixed generated names are served lazily so watch can add refs.
+    if path == "/_pages/bindings.js" || path == "/_pages/browser-host.js" {
+        let name = if path == "/_pages/bindings.js" { "bindings.js" } else { "browser-host.js" };
+        var bytes: u8[>..] = [];
+        if read_file(str("build/gandr/", name), bytes) { reply(id, 200, 2, bytes); return true; }
+        reply(id, 404, 0, "browser binding asset unavailable"); return true;
+    }
     var out: u8[>..] = [];
     if benchmark_assets::read(path, out) { reply(id, 200, 6, out); return true; }
     if page_routes::asset(path, out) { reply(id, 200, 3, out); return true; }

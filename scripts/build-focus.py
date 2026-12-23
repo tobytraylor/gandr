@@ -24,7 +24,7 @@ def build():
     (OUT / "focus_events_page.goose").write_text(page)
     fixture = OUT / "fixture.goose"
     fixture.write_text('''import std; import os; import base64; import focus_events;
-fn main() { var s=focus_events::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); focus_events::apply(s,event as i32); } } var out:u8[>..]=[]; focus_events::html(out,s); print(out); print("\\nSTATE|"); var image:focus_events::State[1]=[s]; var encoded:u8[>..]=[]; base64::encode(encoded,bytes_of(image)); print(encoded); print("\\nREAD|"); out=[]; format(out,focus_events::read(s,0)); print(out); print(","); out=[]; format(out,focus_events::read(s,1)); print(out); print("\\n"); }
+fn main() { var s=focus_events::initial(); let argv=args(); for i in argv.len { if i>0 { let event,ok=parse_int(argv[i]); assert(ok); focus_events::apply(s,event as i32); } } var out:u8[>..]=[]; focus_events::html(out,s); print(out); print("\\nSTATE|"); var image:focus_events::State[1]=[s]; var encoded:u8[>..]=[]; base64::encode(encoded,to_bytes(image)); print(encoded); print("\\nREAD|"); out=[]; format(out,focus_events::read(s,0)); print(out); print(","); out=[]; format(out,focus_events::read(s,1)); print(out); print("\\n"); }
 ''')
     subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib", str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(OUT / "fixture"), str(fixture)], cwd=ROOT, check=True)
     finish(ROOT, "focus-events", before, plan)

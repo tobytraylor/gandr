@@ -1,12 +1,11 @@
 # Current example publication status
 
-The source catalog currently contains 70 entries (68 teaching entries and 2 complete samples),
-with 51 preview URLs. These inventory counts do not imply a current full-site
-preview sweep. Latest route-layout increment checks the real four-file teaching
-group, actual Learn player and native/Wasm layout behavior; all26 selected
-canonical publication profiles are refreshed independently. Full-suite/broad
-preview sweeps remain deferred. Earlier counts/check descriptions below record
-the capabilities at their implementation milestones.
+The current inventory is generated from the authored catalog into
+`build/site-examples/manifest.json`; its counts change as source groups are added.
+The current timed release session qualified ten new code-only source groups with
+native/Wasm lifecycle checks and exact source-file hashes. The source-view
+aggregate was compiled and rendered directly; this is not a full-site preview
+sweep. Earlier counts/check descriptions below are historical milestones.
 
 The new route-layout example uses an explicit Goose catalog file list rather
 than a new JSON application manifest. It displays actual website route files

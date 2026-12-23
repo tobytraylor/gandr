@@ -17,7 +17,7 @@ fn ready() -> owner::Owner {
     assert(m.has_view && m.status == q::SUCCEEDED && model::valid(m.published)); owner::published(m); return m;
 }
 fn html(m: const owner::Owner&) -> u8[>..] { var out: u8[>..] = []; model::html(out, m.published); return out; }
-fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, bytes_of(image))); }
+fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, image.to_bytes())); }
 fn main() {
     let argv = args(); var first = owner::begin();
     assert(first.has_view && first.status == q::PENDING && model::renderable(first.published) && !model::valid(first.published));

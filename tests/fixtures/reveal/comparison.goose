@@ -9,7 +9,7 @@ fn gather(m: owner::Owner&, work: q::Work[>..]&) { work.clear(); loop { let w, o
 fn answer(m: owner::Owner&, w: q::Work) { var body: u8[>..] = []; format(body, (w.request.key / 10) % 10); assert(owner::complete(m, w.ticket, 200, body)); }
 fn all(m: owner::Owner&, work: const q::Work[:]) { for w in work { answer(m, w); } }
 fn event(m: owner::Owner&, id: i32) { owner::stage(m, id); owner::flush(m); }
-fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, bytes_of(image))); }
+fn save(m: const owner::Owner&, path: const u8[:]) { let image: model::State[1] = [m.published]; assert(write_file(path, image.to_bytes())); }
 fn main() {
     let argv = args(); var m = owner::begin(); var work: q::Work[>..] = [];
     check(m.has_view && m.published.loading_content == 0 && model::renderable(m.published), "twelve placeholders render before requests complete");

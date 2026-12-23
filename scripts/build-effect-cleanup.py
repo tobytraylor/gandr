@@ -14,7 +14,7 @@ import effect_cleanup_model;
 fn main() {
     var state:effect_cleanup_model::State[1] = [effect_cleanup_model::initial()];
     assert(effect_cleanup_model::valid(state[0]));
-    assert(write_file("build/effect-cleanup/state.bin", bytes_of(state)));
+    assert(write_file("build/effect-cleanup/state.bin", to_bytes(state)));
     var html:u8[>..]=[]; effect_cleanup_model::html(html,state[0]);
     assert(find(html,"Effect cleanup") >= 0);
     print("PASS effect cleanup SSR registers no browser resources");

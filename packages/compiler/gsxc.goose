@@ -18,6 +18,8 @@ import documentation;
 import layouts;
 import stream_output;
 import modules;
+import resource_analysis;
+import resource_contracts;
 import lsp;
 import service;
 
@@ -44,9 +46,15 @@ fn preload_async_modules(path: gs::Text) {
     while cursor < gs::module_imports.len {
         let edge = gs::module_imports[cursor];
         if gs::same(edge.owner, path) && edge.ordinary {
-            var resolved = gs::module_join(path, edge.path); if !file_exists(gs::view(resolved)) { let direct = gs::cat(resolved, gs::store(".goose")); if file_exists(gs::view(direct)) { resolved = direct; } }
-            if !file_exists(gs::view(resolved)) { gs::fail("cannot resolve async Goose module import"); }
+            var resolved = gs::module_import_join(edge); if !file_exists(gs::view(resolved)) { let direct = gs::cat(resolved, gs::store(".goose")); if file_exists(gs::view(direct)) { resolved = direct; } }
+            if !file_exists(gs::view(resolved)) { let package = gs::cat(resolved, gs::store("/"), edge.alias, gs::store(".goose")); if file_exists(gs::view(package)) { resolved = package; } }
+            if !file_exists(gs::view(resolved)) {
+                var message: u8[>..] = []; format(message, "cannot resolve async Goose module import: ", gs::view(edge.path));
+                gs::module_import_path_fail(edge.owner, edge.path_pos, message, "point the import to an existing Goose helper file or a package containing the imported alias's .goose file");
+            }
             gs::scan_goose_module(resolved, edge.alias);
+        } else if gs::same(edge.owner, path) {
+            gs::fail("GSX imports are not supported in async function inputs; use an ordinary Goose helper import");
         }
         cursor++;
     }
@@ -86,22 +94,160 @@ fn load_source(path: const u8[:]) {
     }
     gs::validate_utf8();
 }
+fn check_resource_contracts() {
+    for component in gs::components {
+        for declaration in gs::resource_contracts {
+            let result = resource_analysis::check_registered(component, declaration);
+            if result.code != resource_contracts::OK {
+                var reason = if result.code == resource_contracts::DOUBLE_CONSUME { "resource handle is already consumed" } else if result.code == resource_contracts::ESCAPE { "resource handle escapes its synchronous owner" } else if result.code == resource_contracts::ASYNC_ESCAPE { "resource handle cannot cross an async boundary" } else if result.code == resource_contracts::CONTROL_FLOW { "resource operations must be direct synchronous declarations; conditional or composed use is unsupported" } else if result.code == resource_contracts::BAD_ISSUER { "resource issuer does not match its typed contract" } else { "resource operation does not match its typed contract" };
+                var message: u8[>..] = []; format(message, "resource contract analysis rejected ", gs::view(declaration.name), ": ", reason, " (code ", result.code, ")");
+                gs::fail(message, if result.node >= 0 { gs::nodes[result.node].pos } else { component.name_pos });
+            }
+        }
+    }
+}
+// Configure the shared async parser for editor analysis.  This intentionally
+// stops before component lowering and never calls an emitter: diagnostics and
+// completion see the same declarations as a normal profile without producing
+// an application artifact.
+fn mark_server_import_boundary() {
+    async_compiler::imported_server_start = gs::imported_functions.len;
+    async_compiler::imported_server_module_start = gs::imported_modules.len;
+    gs::async_server_function_start = gs::imported_functions.len;
+    gs::async_server_module_start = gs::imported_modules.len;
+}
+fn prepare_lsp_profile(profile_path: const u8[:]) {
+    if !language_server::profile_async && !language_server::profile_async_view && !language_server::profile_actions { return; }
+    gs::async_mode = language_server::profile_async; gs::async_view_mode = language_server::profile_async_view; gs::actions_mode = language_server::profile_actions;
+    gs::stream_output_mode = language_server::profile_stream; async_compiler::native_host = language_server::profile_native_host;
+    async_compiler::default_timeout_ms = language_server::profile_timeout;
+    if language_server::profile_support_name.len > 0 { async_compiler::support_namespace = gs::store(language_server::profile_support_name); }
+    else { async_compiler::support_namespace = gs::store("lsp_async_support"); }
+    var function_path: u8[>..] = []; function_path.append(language_server::profile_functions);
+    if function_path.len == 0 && language_server::profile_async { function_path.append(profile_path); }
+    if function_path.len == 0 { gs::fail("async LSP analysis requires --functions"); }
+    preload_async_modules(gs::store(function_path)); async_compiler::parse();
+    if language_server::profile_server.len > 0 { mark_server_import_boundary(); preload_async_modules(gs::store(language_server::profile_server)); async_compiler::parse(true); }
+    let checked = async_compiler::lower(gs::store(""), true);
+    var support: u8[>..] = [];
+    if !language_server::read_overlay(language_server::profile_support, support) && !read_file(language_server::profile_support, support) { gs::fail("cannot read async capability support module"); }
+}
+// LSP-only preflight diagnostics are deliberately narrower than parser
+// recovery: once the source parsed, walk only the reachable component trees
+// and collect definite unknown component tags before lowering aborts. The
+// normal CLI remains fail-fast and continues to use the lowerer's diagnostics.
+var lsp_preflight_records: u8[>..]       = [];
+var lsp_preflight_seen:    gs::Text[>..] = [];
+var lsp_preflight_first:   bool          = true;
+var lsp_preflight_count:   i64           = 0;
+fn lsp_preflight_builtin(name: gs::Text) -> bool {
+    for item in ["Show", "For", "Loading", "Errored", "Reveal", "Title", "Meta"] { if gs::eq(name, item) { return true; } }
+    return false;
+}
+fn lsp_preflight_hint() -> u8[>..] {
+    var out: u8[>..] = []; out.append("supported components: "); var count: i64 = 0;
+    for component in gs::components {
+        if count > 0 { out.append(", "); }
+        out.append(gs::view(component.name)); count++;
+        if count >= 16 { if gs::components.len > count { out.append(", ..."); } break; }
+    }
+    if count == 0 { out.append("(none)"); }
+    return out;
+}
+fn lsp_preflight_record(n: const gs::Node&) {
+    if lsp_preflight_count >= 64 { return; }
+    var message: u8[>..] = []; format(message, "unknown component ", gs::view(n.text));
+    var record = gs::diagnostic_json_record(message, "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, lsp_preflight_hint());
+    let max_bytes: i64 = 48 * 1024 - 16;
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record(message, "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record("diagnostic detail omitted to fit LSP budget", "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { lsp_preflight_count = 64; return; }
+    lsp_preflight_count++;
+    if !lsp_preflight_first { lsp_preflight_records.push(','); } lsp_preflight_first = false;
+    lsp_preflight_records.append(record);
+}
+fn lsp_preflight_prop_known(component: const gs::Component&, name: gs::Text) -> bool {
+    var prop = component.props.head;
+    while prop >= 0 {
+        if gs::same(gs::nodes[gs::edges[prop].value].text, name) { return true; }
+        prop = gs::edges[prop].next;
+    }
+    return false;
+}
+fn lsp_preflight_prop_record(component: const gs::Component&, attr: const gs::Node&) {
+    if lsp_preflight_count >= 64 { return; }
+    // Reuse the lowerer's bounded declaration-order hint so editor and CLI
+    // diagnostics describe the same accepted prop surface.
+    gs::prop_name_hint(component);
+    var message: u8[>..] = []; format(message, "unknown prop ", gs::view(attr.text), " on ", gs::view(component.name));
+    var record = gs::diagnostic_json_record(message, "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, gs::view(gs::diagnostic_hint));
+    let max_bytes: i64 = 48 * 1024 - 16;
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record(message, "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record("diagnostic detail omitted to fit LSP budget", "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { lsp_preflight_count = 64; return; }
+    lsp_preflight_count++;
+    if !lsp_preflight_first { lsp_preflight_records.push(','); } lsp_preflight_first = false;
+    lsp_preflight_records.append(record);
+}
+recursive fn lsp_preflight_component(name: gs::Text) {
+    for prior in lsp_preflight_seen { if gs::same(prior, name) { return; } }
+    lsp_preflight_seen.push(name); let index = gs::component_index(name); if index >= 0 { lsp_preflight_node(gs::components[index].tree); }
+}
+recursive fn lsp_preflight_node(id: i64) {
+    if id < 0 || id >= gs::nodes.len { return; }
+    let n = gs::nodes[id];
+    if n.kind == gs::ELEMENT {
+        let declared = gs::component_index(n.text);
+        if declared >= 0 {
+            let component = gs::components[declared];
+            var attr = n.attrs.head;
+            while attr >= 0 {
+                let attr_node = gs::nodes[gs::edges[attr].value];
+                if attr_node.kind == gs::ATTR && !lsp_preflight_prop_known(component, attr_node.text) { lsp_preflight_prop_record(component, attr_node); }
+                attr = gs::edges[attr].next;
+            }
+            lsp_preflight_component(n.text);
+        }
+        else if !gs::allowed_tag(n.text) && gs::component_name_like(n.text) && !lsp_preflight_builtin(n.text) { lsp_preflight_record(n); }
+    }
+    var child = n.list.head; while child >= 0 { lsp_preflight_node(gs::edges[child].value); child = gs::edges[child].next; }
+    var attr = n.attrs.head; while attr >= 0 { let attr_node = gs::nodes[gs::edges[attr].value]; if attr_node.kind == gs::ATTR && attr_node.a >= 0 { let value = gs::nodes[attr_node.a]; if value.kind == gs::ELEMENT || value.kind == gs::FRAGMENT { lsp_preflight_node(attr_node.a); } } attr = gs::edges[attr].next; }
+}
+fn lsp_preflight_unknown(root: gs::Text) -> u8[>..] {
+    lsp_preflight_records.clear(); lsp_preflight_seen.clear(); lsp_preflight_first = true; lsp_preflight_count = 0; lsp_preflight_component(root);
+    if lsp_preflight_first { return ""; } return str("[", lsp_preflight_records, "]\n");
+}
 // Editor checks share the real parser/module loader/lowerer and emit no files.
 fn analyze_document(path: const u8[:]) {
     gs::diagnostics_mode = 1;
     for doc in language_server::documents { if doc.opened { gs::module_overlays.push(gs::store(doc.path)); } }
+    if (language_server::profile_functions.len > 0 && path == language_server::profile_functions) || (language_server::profile_server.len > 0 && path == language_server::profile_server) || (language_server::profile_async && language_server::profile_functions.len == 0) {
+        prepare_lsp_profile(path);
+        // Async profile inputs are parsed by the async frontend above, which
+        // already leaves their call nodes and imported-function metadata in
+        // the shared compiler tables.  Let hover/definition queries use that
+        // read-only parse without entering application lowering or emitting
+        // profile artifacts.  Server inputs still fail in prepare_lsp_profile
+        // before reaching this branch when their private checks reject them.
+        if language_server::query_requested() {
+            load_source(path);
+            write_stdout(language_server::query_json()); write_stdout("\n"); return;
+        }
+        write_stdout("{\"ok\":true,\"profileInput\":true}\n"); return;
+    }
+    prepare_lsp_profile(path);
     for file in language_server::includes {
         let resolved = if file.len > 0 && file[0] == '/' { gs::store(file) } else { gs::module_join(gs::store(str(language_server::working_directory, "/__lsp__.gsx")), gs::store(file)) };
         gs::module_load(resolved);
     }
-    let main_file = gs::store(path); gs::module_load(main_file); load_source(path);
+    let main_file = gs::store(path); gs::module_load(main_file); check_resource_contracts(); load_source(path);
     var root = gs::store(language_server::root_name);
     if root.len == 0 { root = gs::store("Page"); if gs::component_index(root) < 0 { root = gs::store("App"); } if gs::component_index(root) < 0 && gs::components.len > 0 { root = gs::components[gs::components.len - 1].name; } }
     // A declaration needing props has no standalone entry values. Its parsed
     // body is checked when an open consuming root supplies those props.
     let index = gs::component_index(root);
     let semantic = index >= 0 && gs::components[index].props.count == 0;
-    if semantic { let props = gs::Env {}; gs::lower_component(root, props); }
+    if semantic { let preflight = lsp_preflight_unknown(root); if preflight.len > 0 { write_stdout(preflight); return; } gs::ref_slots.clear(); let props = gs::Env {}; gs::lower_component(root, props); }
     if language_server::query_requested() { write_stdout(language_server::query_json()); write_stdout("\n"); return; }
     write_stdout(str("{\"ok\":true,\"semantic\":", semantic, "}\n"));
 }
@@ -123,7 +269,7 @@ fn compile<T>(argv: T[:]) {
     var i: i64 = 1;
     while i < argv.len {
         if argv[i] == "--help" || argv[i] == "-h" {
-            print("Usage: gsxc --lsp [--include FILE] [--root NAME]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
+            print("Usage: gsxc --lsp [--include FILE] [--root NAME] [async profile arguments]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
         }
         if argv[i] == "--async-timeout-ms" {
             if timeout_seen { gs::fail("--async-timeout-ms may be specified only once"); }
@@ -213,6 +359,7 @@ fn compile<T>(argv: T[:]) {
         preload_async_modules(functions_path); async_compiler::parse(); let functions_source = gs::store(gs::source);
         var server_source = gs::Text {};
         if server_path.len > 0 {
+            mark_server_import_boundary();
             preload_async_modules(server_path); async_compiler::parse(true); server_source = gs::store(gs::source);
             var public = false; for f in async_compiler::functions { if f.server { public = true; } }
             if !public { gs::fail("server source must declare at least one server async fn"); }
@@ -224,7 +371,7 @@ fn compile<T>(argv: T[:]) {
         var support: u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
         let shared_records = gs::records.len; load_source(gs::view(main_file)); gs::parse();
         if gs::records.len != shared_records { gs::fail("declare async record types in --functions; component-local scalar values, not records/collections declarations are supported"); }
-        if gs::effects_mode { gs::fail("effect helpers and cleanup are only supported in the default GSX profile; async-view/actions ownership is not implemented"); }
+        if gs::effects_mode { gs::fail("effect helpers and cleanup, including owned UTF-8 cleanup captures, are only supported in the default GSX profile; async-view/actions ownership is not implemented"); }
         let async_props = gs::Env {}; gs::lower_component(root, async_props);
         if gs::actions_mode {
             gs::validate_actions();
@@ -262,9 +409,10 @@ fn compile<T>(argv: T[:]) {
         }
         if gs::stream_output_mode { inputs.append("stream-output-v2-loading-reveal-fallback-range\n"); }
         format(inputs, if gs::actions_mode { "event-actions-v1\n" } else { "async-view-v1\n" }, gs::view(functions_source), "\n", support, "\n", gs::source, "\n", gs::view(root));
+        for module, index in gs::module_loaded { format(inputs, "\nmodule:", gs::view(module), ":", gs::view(gs::module_hashes[index])); }
         if server_path.len > 0 { format(inputs, if async_compiler::wire_v5() { "\nserver-functions-v5\n" } else { "\nserver-functions-v4\n" }, gs::view(server_source)); if gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 { inputs.append("\nserver-boundary-composition-v1\n"); } }
         let digest = sha256::hex(inputs); let source_hash = gs::store(digest); let schema = gs::store(digest[..16]);
-        let model = gs::emit_model(module_name, schema);
+        gs::module_emit_root = gs::store(output); let model = gs::emit_model(module_name, schema);
         var stream_source: u8[>..] = []; if gs::stream_output_mode { stream_source = stream_output_compiler::emit(module_name); }
         if server_path.len > 0 { server_function_compiler::prepare(module_name, schema); }
         let tasks = async_compiler::emit_model(gs::async_program_namespace, entry);
@@ -284,12 +432,12 @@ fn compile<T>(argv: T[:]) {
             write_output(output, "server-functions.json", server_function_compiler::manifest());
             let browser_model = gs::cat(module_name, gs::store("_browser")); let browser_owner = gs::cat(browser_model, gs::store("_owner"));
             gs::async_program_namespace = gs::cat(browser_model, gs::store("_tasks")); async_compiler::remote_servers = true;
-            let browser = gs::emit_model(browser_model, schema); let browser_tasks = async_compiler::emit_model(gs::async_program_namespace, entry);
+            gs::async_browser_emit = true; let browser = gs::emit_model(browser_model, schema); let browser_tasks = async_compiler::emit_model(gs::async_program_namespace, entry);
             let browser_owned = if gs::actions_mode { action_compiler::emit_owner(browser_model, browser_owner) } else { async_view_compiler::emit_owner(browser_model, browser_owner) }; let browser_client = if gs::actions_mode { action_compiler::emit_client(browser_model, browser_owner) } else { async_view_compiler::emit_client(browser_model, browser_owner) };
             name.clear(); format(name, gs::view(browser_model), ".goose"); write_output(output, name, browser);
             name.clear(); format(name, gs::view(gs::async_program_namespace), ".goose"); write_output(output, name, browser_tasks);
             name.clear(); format(name, gs::view(browser_owner), ".goose"); write_output(output, name, browser_owned);
-            write_output(output, "client.goose", browser_client);
+            write_output(output, "client.goose", browser_client); gs::async_browser_emit = false;
         } else { write_output(output, "client.goose", client); }
         write_output(output, "manifest.json", manifest);
         if gs::stream_output_mode { var stream_name: u8[>..] = []; format(stream_name, gs::view(module_name), "_stream.goose"); write_output(output, stream_name, stream_source); }
@@ -302,10 +450,11 @@ fn compile<T>(argv: T[:]) {
         if gs::collection_mode || includes.len > 0 || support_path.len == 0 { gs::fail("--async requires --support and cannot combine with --collections/--include"); }
         var project_root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", project_root) { gs::fail("--async requires the scripts/gsxc launcher to locate the shared runtime"); }
         project_root.append("/packages/runtime/tasks"); async_compiler::runtime_path = gs::store(project_root);
-        load_source(gs::view(main_file)); async_compiler::parse(); let entry = async_compiler::lower(root);
+        preload_async_modules(main_file); async_compiler::parse(); let entry = async_compiler::lower(root);
+        gs::module_emit_root = gs::store(output);
         let model = async_compiler::emit_model(module_name, entry); let client = async_compiler::emit_client(module_name);
-        let manifest = async_compiler::manifest(root, gs::store(sha256::hex(gs::source)));
-        var support: u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
+        var source_inputs: u8[>..] = []; source_inputs.append("async-modules-v1\n"); source_inputs.append(gs::source); for module, index in gs::module_loaded { format(source_inputs, "\n", gs::view(module), ":", gs::view(gs::module_hashes[index])); } let manifest = async_compiler::manifest(root, gs::store(sha256::hex(source_inputs)));
+        var support:       u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
         ensure_directory(output); var name: u8[>..] = []; format(name, gs::view(module_name), ".goose");
         write_output(output, name, model); write_output(output, "client.goose", client); write_output(output, "manifest.json", manifest);
         name.clear(); format(name, gs::view(support_name), ".goose"); write_output(output, name, support);
@@ -314,6 +463,7 @@ fn compile<T>(argv: T[:]) {
     var included_signature: u8[>..] = [];
     for path in includes { gs::module_load(path); }
     if !markdown { gs::module_load(main_file); }
+    check_resource_contracts();
     included_signature.append(gs::module_signature);
     load_source(gs::view(main_file));
     var source_inputs: u8[>..] = [];
@@ -329,7 +479,7 @@ fn compile<T>(argv: T[:]) {
     var schema = gs::store(digest[..16]);
     if gs::collection_mode {
         if includes.len > 0 { gs::fail("client collections currently use explicit source/support files, not --include"); }
-        if gs::effect_requires_owned_body() { gs::fail("effect cleanup locals are not supported in the client collection profile; use a synchronous helper effect"); }
+        if gs::effect_requires_owned_body() { gs::fail("effect cleanup locals, including owned UTF-8 cleanup captures, are not supported in the client collection profile; use a synchronous helper effect"); }
         var support: u8[>..] = [];
         if support_path.len > 0 && !read_file(gs::view(support_path), support) { gs::fail("cannot read collection helper file"); }
         let client = gs::emit_collections(root, gs::store(support));
@@ -343,7 +493,13 @@ fn compile<T>(argv: T[:]) {
     if gs::effects_mode && support_path.len == 0 { gs::fail("effects with cleanup require --support EFFECTS.goose"); }
     if gs::effects_mode && !named_support { gs::effects_support_namespace = gs::store("effect_support"); }
     let props = gs::Env {};
+    gs::resource_acquisitions.clear();
+    gs::resource_acquisition_fields.clear();
+    gs::ref_slots.clear();
     gs::lower_component(root, props);
+    if gs::resource_acquisitions.len > 0 && (gs::events.len > 0 || gs::effects.len > 0 || gs::async_signals.len > 0 || gs::keyed_groups.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0) {
+        gs::fail("resource contracts are server-only and cannot be used by an interactive or resumable page");
+    }
     if gs::dev_state_mode {
         if gs::instances.len != 1 || gs::keyed_groups.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::effects.len > 0 { gs::fail("--dev-state requires one synchronous root without effects, keyed state or UI boundaries"); }
         for field in gs::fields {

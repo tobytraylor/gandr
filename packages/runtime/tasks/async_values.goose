@@ -39,6 +39,15 @@ fn member(s: const Store&, handle: i64, typ: i32, index: i64) -> i64 {
     assert(handle > 0 && handle <= s.count); let obj = s.objects[handle - 1];
     assert(obj.typ == typ && index >= 0 && index < obj.count); return obj.cells[index];
 }
+// Copy-on-write field replacement. The old object is untouched if capacity or
+// identity validation fails, so immutable snapshots and aliases remain valid.
+fn replace_member(s: Store&, handle: i64, typ: i32, index: i64, value: i64) -> i64 {
+    if s.count < 0 || s.count >= OBJECTS || handle <= 0 || handle > s.count || s.objects[handle - 1].typ != typ || index < 0 { return 0; }
+    let old = s.objects[handle - 1]; if old.count > MEMBERS || index >= old.count { return 0; }
+    var cells: i64[8] = [0; 8];
+    for i in old.count { cells[i] = old.cells[i]; } cells[index] = value;
+    return object(s, typ, cells[..old.count]);
+}
 // Versioned, schema-ordered result framing. No JSON parser or JavaScript codec.
 struct Reader { at: i64 = 0, ok: bool = true }
 fn line(r: Reader&, body: const u8[:]) -> const u8[:] {

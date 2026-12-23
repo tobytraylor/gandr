@@ -2,9 +2,10 @@
 
 Status: the explicit cleanup form below is accepted and has a bounded first
 implementation. Returned cleanup blocks remain excluded. The implementation
-supports one scalar `i64` helper capture through an ordinary Goose `--support`
-module; general closures, async cleanup and dynamic ownership remain future
-work.
+supports scalar `i64`/`bool` handles and additional `i64`/`bool` arguments
+captured at registration through an ordinary Goose `--support` module; general
+closures, text/record captures, async cleanup and dynamic ownership remain
+future work.
 
 Solid2 separates tracked computation from untracked application. Its normal
 cleanup is returned from the apply function, runs before the next apply or on
@@ -58,6 +59,31 @@ nothing, and initial browser activation performs the first apply. Async cleanup,
 cleanup failure/recovery and dynamic ownership need explicit later contracts;
 this proposal is not approval to implement them all.
 
+The implemented bounded payload form allows additional `i64` or `bool`
+expressions after the cleanup handle:
+
+```gsx
+effect(count) {
+    value =>
+    let subscription = subscribe(value);
+    cleanup(subscription) { handle =>
+        unsubscribe(handle, value);
+    }
+    let flag = subscribeFlag(value > 0);
+    cleanup(flag) { handle =>
+        unsubscribeFlag(handle, value > 0);
+    }
+}
+```
+
+These expressions are evaluated and copied into the owned cleanup frame at
+registration time; disposal does not reread live component state. The
+source-backed proof is `examples/reactivity/EffectCapturedCleanup.gsx` with
+`examples/reactivity/effect-captured-support.goose`. It verifies old i64 and
+bool values, reverse cleanup order, equal-trigger suppression, DOM-before-effect
+ordering, native SSR inertness and Wasm disposal. Text/record values and
+arbitrary closures remain rejected.
+
 ## Alternative: returned cleanup block as a Gandr-only exception
 
 ```gsx
@@ -81,7 +107,7 @@ cleanup-on-dispose in `examples/reactivity/EffectCleanup.gsx`. Handles are
 runtime-only fields and never enter resumable `State`; SSR does not execute or
 register effects. Apply remains post-DOM and untracked.
 
-General library imports, arbitrary captures, async
+General library imports, text/record or arbitrary captures, async
 cleanup, cleanup failure/recovery, dynamic ownership and broader Solid2
 conformance remain separate work. Focused native/Wasm/browser checks should
 verify helper order and disposal; defer the broad edge matrix and full suite.

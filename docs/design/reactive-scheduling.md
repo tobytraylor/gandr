@@ -1,5 +1,32 @@
 # Reactive scheduling: scalar implementation contract
 
+## Reusable behavior and React hooks — December20 recommendation
+
+This discussion records a recommendation, not a new accepted authoring API.
+
+React hooks combine reusable behavior with React's rules for identifying state
+across repeated component calls. Gandr already assigns persistent signal storage
+and dependency relationships during compilation. Prefer the existing signals,
+effects with explicit cleanup, typed async functions, streams and ordinary Goose
+library functions rather than a second hook naming/calling convention.
+
+Timers, subscriptions and external clients still require a lifetime: stop them
+when their inputs change or their containing component ends. This is distinct
+from requiring a React hook mechanism. The bounded effect helper/scalar cleanup
+form is implemented; arbitrary helper-created reactive graphs, captures and
+general reusable lifetime composition remain unfinished. Do not imply every
+ordinary function can already declare reactive state or register cleanup.
+
+References: [React rules of hooks](https://react.dev/reference/rules/rules-of-hooks)
+and [effect setup/cleanup](https://react.dev/reference/react/useEffect).
+Solid calls reusable reactive functions
+[custom primitives](https://docs.solidjs.com/guides/custom-primitives/); its
+current owner/lifetime and setup/cleanup distinctions are a useful reference,
+not an automatic import of all its APIs into Gandr.
+Rechecked Awesome Goose and Goose Index; reuse the adopted task/stream and
+Goose helper foundations here. No additional library or migration is selected by
+this discussion.
+
 The next core step after the stream aside is B002: close the immediate-write mismatch before compiling async computations. Solid 2.0's [scheduling explanation](https://docs.solidjs.com/concepts/reactivity/#when-updates-land), [flush](https://docs.solidjs.com/reference/solid-js/reactivity/flush/) and [latest](https://docs.solidjs.com/reference/solid-js/reactivity/latest/) are the references. Its maintainer also confirms [latest sees staged scalar writes](https://github.com/solidjs/solid/issues/3215).
 
 ## Implemented contract
@@ -25,7 +52,27 @@ Following the relevant [Leptos browser integration](https://book.leptos.dev/web_
 
 ## Explicit remaining scope
 
-This step is scalar scheduling groundwork, not full Solid 2.0 conformance: async held frames, staged dynamic dependencies, optimistic lanes/actions, general effect cleanup and a native server-loop wakeup adapter remain separate work. The bounded synchronous callback/nested `flush() { ... }` slice is implemented: trailing-block writes drain at block return, nested scopes drain at their own return, and outer code resumes with committed reads. The arrow callback spelling is rejected as a duplicate syntax. It does not resolve async work, support return-valued callbacks, or add the separate `onFlush` primitive; async-view and collection profiles reject it. The standalone stream event queue keeps its own occurrence semantics; it must not be silently coalesced like scalar signal writes.
+### Host-neutral scheduler boundary — B002 bounded increment
+
+Generated native and browser hosts now use the same observation boundary in
+`packages/runtime/tasks/async_tasks.goose`. `observe(scope)` reports whether
+canonical work is queued, the next exact deadline, or a closed scope;
+`take_work`, `advance` and `dispose` remain the existing queue, deadline and
+scope operations. A disposed scope reports `CANCEL_READY` until its queued
+`CANCEL_SCOPE` work is drained, then reports `CLOSED`; cancellation therefore
+remains visible to the host. These helpers do not add a queue, worker, callback ABI or
+authoring syntax. The native host remains responsible for libuv wakeups and
+the browser host remains responsible for its microtask/timer callback. A host
+must call `observe` again after consuming work or receiving a completion.
+
+The focused proof covers queued work, dispatched deadlines, a pre-deadline
+advance, exact-deadline timeout, timeout cancellation delivery and terminal
+disposal in both native Goose and Wasm with identical output. This is the
+shared host boundary, not yet boundary-scoped async ownership or async-view
+`latest`/return-valued `flush` semantics.
+
+
+This step is scalar scheduling groundwork, not full Solid 2.0 conformance: async held frames, staged dynamic dependencies, optimistic lanes/actions, general effect cleanup and a native server-loop wakeup adapter remain separate work. The bounded synchronous callback/nested `flush() { ... }` slice is implemented: trailing-block writes drain at block return, nested scopes drain at their own return, and outer code resumes with committed reads. The arrow callback spelling is rejected as a duplicate syntax. It does not resolve async work, define general returning component handlers, or add the separate `onFlush` primitive; async-view uses its separate owner-aware path below, while collection coverage remains open. The standalone stream event queue keeps its own occurrence semantics; it must not be silently coalesced like scalar signal writes.
 
 The authoring form is deliberately one Goose-style trailing block:
 
@@ -44,13 +91,32 @@ onClick={() => {
 
 Writes already queued before entering the scope participate in its drain. A
 scope that leaves no pending writes does not schedule another host microtask;
-writes after the scope follow the ordinary event queue. The current slice does
-not provide a callback return value, async waiting, `onFlush`, action/onSettled
-integration or record-draft scope semantics.
+writes after the scope follow the ordinary event queue. Return-valued
+synchronous scopes are supported for direct scalar assignments:
+
+```gsx
+seen = flush() {
+    count = 2;
+    latest(count)
+};
+```
+
+The final expression is copied before the scope drain; the queued writes are
+then committed and the outer assignment is staged afterward. This bounded
+synchronous slice does not cover the separate async-view owner path,
+server-action or collection profiles, and does not support record/list targets
+or general callback return projections. Async waiting,
+`onFlush`, action/onSettled integration and record-draft scope semantics remain
+separate work.
+
+The same bounded scope forms are accepted inside static, non-keyed synchronous
+component callback bodies. Callback ownership remains with the declaring
+component. Bounded keyed callbacks also support these scopes and recheck the
+original owner generation after each drain; see [keyed callback flush](keyed-callback-flush.md).
 
 ## Bounded async-view extension, December 9
 
-The separate [async signal profile](async-signals.md) retains the previous coherent whole-owner frame while user-defined async functions resolve. Source writes remain queued across refreshes; supersession cancels old owned work, newer unflushed writes cannot be discarded by completion, and accepted sources/results/memos publish before DOM/effects. Source-only event latest remains available. Async-dependent latest/untrack and event-source flush are rejected pending their scoped suspension contracts; host flush starts a held update. Completed native SSR resumes without fetching. This is one static scalar owner, not general Loading/Errored/Reveal, dynamic tracking or full B002 conformance.
+The separate [async signal profile](async-signals.md) retains the previous coherent whole-owner frame while user-defined async functions resolve. Source writes remain queued across refreshes; supersession cancels old owned work, newer unflushed writes cannot be discarded by completion, and accepted sources/results/memos publish before DOM/effects. Source-only event latest remains available. A bounded async-view event `flush() { ... }` now drains the owner inline: ready values can publish before the event returns, while pending values retain the prior committed frame and newer queued writes. Callback arguments are copied at each invocation entry, and a retired owner/generation aborts the remaining event tail. This does not fake completion of unfinished I/O. Actions/onSettled bodies, server-RPC integration, collections, dynamic owners, `onFlush` and general async-dependent latest remain outside this qualified slice. Completed native SSR resumes without fetching. This is one static scalar owner, not general Loading/Errored/Reveal, dynamic tracking or full B002 conformance.
 
 ## Browser history lifetime
 
@@ -87,3 +153,17 @@ checks exercise both independent focus changes and a changed async input through
 a memo; two real browsers verify the unchanged request survives focus changes.
 Follow up within B002/B004 on duplicated single-/multi-owner scheduling paths and
 broader cross-job invalidation rather than claiming general scheduling parity.
+
+The return-valued synchronous slice is verified by tests/flush_value.py and
+its unmodified client Wasm resuming a native State[1] image. Committed number,
+text and boolean snapshots are captured before their source drain; latest
+previews use queued values. The host trace checks that each effect sees its
+trigger's already-published DOM value. All queued changes in this example drain
+inside the event, so no redundant host wakeup or later DOM publication occurs.
+The outer assignment is still staged after its scope drain. Existing synchronous
+non-keyed void component callbacks also support void and return-valued scopes;
+the callback retains authority over its original owner's signals. Native-image
+Wasm checks cover Unicode capture and per-publication DOM-before-effects.
+Bounded keyed callback scopes perform a post-drain owner-generation check.
+Static async-view events and callbacks use the owner-aware path above; collection
+and dynamic-owner integration remain separate work. Flush is excluded from action/onSettled bodies.

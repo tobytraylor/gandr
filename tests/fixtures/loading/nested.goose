@@ -22,7 +22,7 @@ fn main() {
     event(m, 4); assert(m.published.v2 == 1); answer(m, work[2]); answer(m, work[3]);
     assert(m.published.loading_content == 3 && m.published.v5 == 54 && owner::visible(m, 3) && model::valid(m.published));
     assert(owner::child(m, 3).generation == generation && find(html(m), "Waiting for inner") < 0);
-    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], bytes_of(image))); }
+    let argv = args(); if argv.len > 1 { let image: model::State[1] = [m.published]; assert(write_file(argv[1], image.to_bytes())); }
     print("PASS inner settlement preserves its existing owner while shell progress remains independent");
     event(m, 3); gather(m, work); assert(work.len == 4 && m.published.v1 == 3 && m.published.loading_content == 3);
     answer(m, work[2]); answer(m, work[3]); assert(m.published.v1 == 3 && m.published.v3 == 14 && m.published.v5 == 54);

@@ -81,7 +81,7 @@ fn handle(id:i64,path:const u8[:]) -> bool {
     out.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Gandr UI primitives</title><link rel=\"stylesheet\" href=\"/ui-primitives.css\"></head><body><main><h1>Gandr UI primitives</h1><div id=\"solid-view\">");
     ui_example::html(out,state[0]);
     out.append("</div></main><script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/ui-primitives.wasm\">");
-    base64::encode(out,bytes_of(state));
+    base64::encode(out,to_bytes(state));
     out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script></body></html>");
     r_reply_type(id,200,1,out); return true;
 }

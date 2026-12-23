@@ -61,13 +61,234 @@ fn App() {
 ```
 <!-- /gandr:example -->
 
-A helper can return a scalar `i64` handle. Register it with `cleanup(handle) { value => release(value); }`, using the actual cleanup helper's name. An effect can contain multiple helper-local/cleanup pairs. The compiler retains each handle outside serialized application state and releases them in reverse registration order before the next changed apply or on disposal. Equal trigger values retain the current resources. Native SSR does not acquire them; browser activation performs the first apply.
+A helper can return a scalar `i64` handle. Register it with `cleanup(handle) { value => release(value); }`, using the actual cleanup helper's name. A boolean payload can be selected explicitly with `let subscription: bool = subscribeFlag(value);`; the same cleanup form then passes a `bool` to the registered helper. An effect can contain multiple helper-local/cleanup pairs. The compiler retains each handle outside serialized application state and releases them in reverse registration order before the next changed apply or on disposal. Equal trigger values retain the current resources. Native SSR does not acquire them; browser activation performs the first apply.
 
 Read the [ordinary Goose support module](../../examples/reactivity/effect-support.goose) used by this example. Its function names and resource table are application code, not built-in subscribe/unsubscribe operations.
 
+## Typed cleanup payload
+
+An explicit `bool` annotation retains a boolean payload rather than the default
+integer handle. This complete example uses ordinary Goose helpers for setup
+and cleanup; pass the support file to the compiler with `--support` and
+`--support-namespace bool_effect_support`.
+
+<!-- gandr:example {"ref":"ExampleEffectBoolCleanupPlayer"} -->
+
+**`examples/reactivity/EffectBoolCleanup.gsx`**
+
+```gsx
+fn App() {
+    signal enabled = false;
+    effect(enabled) {
+        value =>
+        let subscription: bool = subscribeFlag(value);
+        cleanup(subscription) { handle =>
+            unsubscribeFlag(handle);
+        }
+    }
+    return (<main><p>{enabled}</p><button onClick={() => enabled = !enabled}>Toggle</button></main>);
+}
+```
+
+**`examples/reactivity/effect-bool-support.goose`**
+
+```goose
+namespace bool_effect_support;
+import std;
+var subscriptions: bool[8] = [false; 8];
+var next_slot: i64 = 0;
+fn subscribeFlag(value: bool) -> bool { if next_slot < subscriptions.len { subscriptions[next_slot] = value; next_slot += 1; } print("bool subscribe ", value); return value; }
+fn unsubscribeFlag(handle: bool) { print("bool unsubscribe ", handle); }
+```
+
+<!-- /gandr:example -->
+
+The first apply logs `bool subscribe false`. Toggling cleans up `false` before
+subscribing with `true`; disposal cleans up the current payload once. Native
+SSR does not run these browser effects. This support-module example is shown
+as code; its lifecycle is exercised by the native/Wasm test.
+
+## Capture cleanup arguments
+
+A cleanup helper can receive additional integer or boolean arguments after its
+handle. Gandr evaluates and copies these arguments when the cleanup is
+registered. Cleanup therefore receives the values associated with that
+registration, even after the component's signals change.
+
+<!-- gandr:example {"ref":"ExampleEffectCapturedCleanupPlayer"} -->
+
+**`examples/reactivity/EffectCapturedCleanup.gsx`**
+
+```gsx
+fn App() {
+    signal count = 0;
+
+    effect(count) {
+        value =>
+        let subscription = subscribe(value);
+        cleanup(subscription) { handle =>
+            unsubscribe(handle, value);
+        }
+        let flag = subscribeFlag(value > 0);
+        cleanup(flag) { handle =>
+            unsubscribeFlag(handle, value > 0);
+        }
+    }
+
+    return (
+        <main>
+            <h1>Captured effect cleanup</h1>
+            <p>{count}</p>
+            <button onClick={() => count += 1}>Increment</button>
+            <button onClick={() => count = count}>Keep count</button>
+        </main>
+    );
+}
+```
+
+**`examples/reactivity/effect-captured-support.goose`**
+
+```goose
+namespace captured_effect_support;
+import std;
+
+var active:      bool[64] = [false; 64];
+var values:      i64[64]  = [0; 64];
+var next_handle: i64      = 1;
+var flag_active: bool[64] = [false; 64];
+var flag_values: bool[64] = [false; 64];
+var next_flag:   i64      = 1;
+
+fn subscribe(value: i64) -> i64 {
+    if next_handle >= active.len { return 0; }
+    let handle = next_handle; next_handle += 1;
+    active[handle] = true; values[handle] = value;
+    print("captured subscribe handle=", handle, " value=", value);
+    return handle;
+}
+
+fn unsubscribe(handle: i64, expected: i64) {
+    if handle > 0 && handle < active.len && active[handle] {
+        active[handle] = false;
+        print("captured unsubscribe handle=", handle, " expected=", expected, " stored=", values[handle]);
+    }
+}
+
+fn subscribeFlag(value: bool) -> i64 {
+    if next_flag >= flag_active.len { return 0; }
+    let handle = next_flag; next_flag += 1;
+    flag_active[handle] = true; flag_values[handle] = value;
+    print("captured subscribeFlag handle=", handle, " value=", value);
+    return handle;
+}
+
+fn unsubscribeFlag(handle: i64, expected: bool) {
+    if handle > 0 && handle < flag_active.len && flag_active[handle] {
+        flag_active[handle] = false;
+        print("captured unsubscribeFlag expected=", expected, " stored=", flag_values[handle]);
+    }
+}
+```
+
+<!-- /gandr:example -->
+
+On a changed count, cleanup receives the previous integer and boolean values,
+then the effect registers new values. The flag cleanup runs before the integer
+cleanup because registrations are released in reverse order. Equal triggers
+retain both registrations. These are ordinary Goose helpers selected with
+`--support` and `--support-namespace captured_effect_support`.
+
+## Owned UTF-8 cleanup captures
+
+The synchronous profile accepts bounded owned UTF-8 cleanup arguments. Each
+argument is copied at registration time, so cleanup receives the original
+Unicode bytes even if an ambient label changes. In this source-backed example,
+`generation` is the cleanup effect's trigger; renaming `label` alone does not
+re-register either cleanup. A generation change releases old registrations in
+reverse order before acquiring the new label. Disposal releases the remaining
+registrations exactly once; native SSR remains inert.
+
+<!-- gandr:example {"ref":"ExampleEffectTextCleanupPlayer"} -->
+
+**`examples/reactivity/EffectTextCleanup.gsx`**
+
+```gsx
+fn App() {
+    signal label = "one";
+    signal generation = 0;
+    effect(label) {
+        value =>
+        print("label trigger ", value);
+    }
+    effect(generation) {
+        value =>
+        let subscription: i64 = subscribeLabel(label);
+        cleanup(subscription) { handle =>
+            unsubscribeLabel(handle, label);
+        }
+        let mirror: i64 = subscribeLabel(label);
+        cleanup(mirror) { handle =>
+            unsubscribeLabel(handle, label);
+        }
+    }
+    return (
+        <main>
+            <h1>Owned text cleanup</h1>
+            <p>{label}</p>
+            <button onClick={() => label = "two π 🪿"}>Rename</button>
+            <button onClick={() => generation += 1}>Trigger cleanup</button>
+            <button onClick={() => label = label}>Keep label</button>
+        </main>
+    );
+}
+```
+
+**`examples/reactivity/effect-text-support.goose`**
+
+```goose
+namespace text_effect_support;
+import std;
+var active:      bool[16] = [false; 16];
+var values:      u8[16][256];
+var lengths:     i64[16] = [0; 16];
+var next_handle: i64     = 1;
+fn subscribeLabel(value: const u8[:]) -> i64 {
+    if next_handle >= active.len { return 0; }
+    let handle = next_handle; next_handle += 1;
+    active[handle] = true; lengths[handle] = value.len;
+    for c, i in value { values[handle][i] = c; }
+    print("text subscribe handle=", handle, " value=", value);
+    return handle;
+}
+fn unsubscribeLabel(handle: i64, expected: const u8[:]) {
+    if handle > 0 && handle < active.len && active[handle] {
+        active[handle] = false;
+        print("text unsubscribe handle=", handle, " expected=", expected, " stored=", values[handle][..lengths[handle]]);
+    }
+}
+```
+
+<!-- /gandr:example -->
+
+This remains a bounded synchronous slice: owned UTF-8 is an additional cleanup
+argument, not the registered scalar handle. Returned cleanup blocks, no-argument
+effects, `onReady`, record captures, malformed/recoverable cleanup packets,
+async-view/actions/collection profiles and general dynamic ownership remain
+unsupported. Text retains the existing 256-byte UTF-8 owned-value contract.
+
 ## Current limits
 
-Each cleanup contains one ordinary helper call receiving its registered scalar handle. Keep each owned helper local paired with an explicit cleanup registration. General captures, asynchronous cleanup, cleanup failure recovery and general dynamic ownership are outside this profile. Existing print-only effects require no support module. Returned cleanup blocks are not supported; use the explicit registration form.
+Each cleanup contains one ordinary helper call whose first argument is its
+registered `i64` or explicitly annotated `bool` handle. Additional helper
+arguments may be `i64`, `bool`, or bounded owned UTF-8 values captured at
+registration time. Keep each owned helper local paired with an explicit cleanup
+registration. Text captures are copied into transient cleanup slots and passed
+as validated byte views. They are not serialized application state: native SSR
+does not acquire them, and browser activation performs the normal first apply.
+Record captures, arbitrary closures, asynchronous cleanup, cleanup failure
+recovery and general dynamic ownership are outside this profile. Existing
+print-only effects require no support module. Returned cleanup blocks are not
+supported; use the explicit registration form.
 
 ## Learn more
 Read [reactivity](../learn/concepts/reactivity.md) and the [checked overview source](../learn/index.md) for the actual supported input and native/browser verification.
@@ -106,6 +327,47 @@ fn record(value: const u8[:]) { print("topic=", value); }
 <!-- /gandr:example -->
 
 The support file is shown with the component on its example page. This uses the default synchronous profile; it does not add async effects, escaping string captures or cleanup handles other than the existing scalar handle contract.
+
+## Imported enum triggers
+
+The default synchronous profile also accepts a fieldless imported enum as an
+effect trigger. Enum values remain nominal: `messages::Locale.en` and
+`messages::Locale.es` are members of the same declared type, while an enum
+from another declaration is not interchangeable. Assigning a different member
+runs the effect once after the DOM update; assigning the same member is
+suppressed. Native SSR keeps the effect inert, as with other browser effects.
+
+<!-- gandr:example {"ref":"ExampleEnumEffectsPlayer"} -->
+
+**`examples/server_enums/EnumEffect.gsx`**
+
+```gsx
+import messages from "messages";
+
+fn App() {
+    signal locale = messages::Locale.en;
+    effect(locale) { value => print("effect locale=", value); }
+    return <main>
+        <p>{locale}</p>
+        <button onClick={() => locale = messages::Locale.es}>Update</button>
+        <button onClick={() => locale = locale}>Keep</button>
+    </main>;
+}
+```
+
+**`examples/server_enums/messages.goose`**
+
+```goose
+namespace messages;
+
+enum Locale { en, fr, es }
+```
+<!-- /gandr:example -->
+
+This is a bounded synchronous enum-trigger slice, alongside scalar, owned
+UTF-8, flat-record and nested-record triggers. It does not add enum cleanup
+handles or async/collection effects. The source group is code-only; its native
+and generated Wasm lifecycle is covered by the focused enum-effect proof.
 
 ## Flat-record triggers
 

@@ -1,7 +1,7 @@
 # Typed route query state (B017 slice)
 
 Gandr's first URL-state slice is a small, host-independent query codec in
-`src/lib/router/query/query.goose`. It is intended to be the shared foundation for
+`packages/routing/query/query.goose`. It is intended to be the shared foundation for
 the later URL-bound signal adapter; it does not yet read or write browser
 history and does not make a GSX signal two-way by itself.
 
@@ -29,13 +29,15 @@ Apache-2.0, pinned at `52cc3c9`. Its byte-oriented RFC 3986/form-query codec
 has matching strict percent decoding, `+` handling, duplicate preservation,
 and bounded query pairs, and was inspected from its source and API contract.
 Gandr vendors the pinned `url.goose` and its required `address.goose` unchanged
-under `src/lib/router/query/third_party/goose-url/`, including the upstream
+under `packages/routing/query/third_party/goose-url/`, including the upstream
 license, compiler revision, and source commit metadata. The local `query`
 module is only a typed policy wrapper over `parse_query`, `format_query`, and
 `query_set`; it does not duplicate their percent/form implementation. This
 slice intentionally does not claim browser WHATWG URL semantics.
 
 Run the focused proof with `python3 tests/router_query.py`. It compiles the
-same Goose example to a native executable and browser Wasm (the test compares
-the native output and verifies the Wasm artifact is produced). Browser history
-integration and signal synchronization remain a later B017 increment.
+same Goose example to a native executable and browser Wasm (the test executes Wasm and compares its output with native). Browser history
+integration and signal synchronization remain a later B017 increment. The
+Learn guide now separates codec mutation, URL composition and history/state
+reconciliation; setting empty text stores an empty value rather than deleting
+a key.

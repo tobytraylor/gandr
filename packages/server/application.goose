@@ -20,21 +20,29 @@ extern fn r_data(out: u8[>..]&);
 extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
 extern fn r_finish() -> i32;
 
-var wasm:             u8[>..] = [];
-var bridge:           u8[>..] = [];
-var css:              u8[>..] = [];
-var runtime:          u8[>..] = [];
-var memory:           u8[>..] = [];
-var floats:           u8[>..] = [];
-var math:             u8[>..] = [];
-var has_css:          bool    = false;
-var dev_mode:         bool    = false;
-var dev_css_path:     u8[>..] = [];
-var dev_css_revision: u8[>..] = [];
-var dev_css_js:       u8[>..] = [];
-var dev_state:        u8[>..] = [];
-var dev_reload:       u8[>..] = [];
-var dev_revision:     u8[>..] = [];
+var wasm: u8[>..] = [];
+// During watch, a page may gain its first ref without restarting this host.
+// Only these fixed generated asset names are read; request paths never reach IO.
+fn ref_binding_asset(name: const u8[:], stored: const u8[:], out: u8[>..]&) -> bool {
+    if application_dev::enabled { return read_file(name, out); }
+    out.append(stored); return out.len > 0;
+}
+var browser_bindings:     u8[>..] = [];
+var browser_binding_host: u8[>..] = [];
+var bridge:               u8[>..] = [];
+var css:                  u8[>..] = [];
+var runtime:              u8[>..] = [];
+var memory:               u8[>..] = [];
+var floats:               u8[>..] = [];
+var math:                 u8[>..] = [];
+var has_css:              bool    = false;
+var dev_mode:             bool    = false;
+var dev_css_path:         u8[>..] = [];
+var dev_css_revision:     u8[>..] = [];
+var dev_css_js:           u8[>..] = [];
+var dev_state:            u8[>..] = [];
+var dev_reload:           u8[>..] = [];
+var dev_revision:         u8[>..] = [];
 
 fn css_revision(bytes: const u8[:], out: u8[>..]&) {
     var value: i64 = 17;
@@ -50,9 +58,11 @@ fn dev_asset(out: u8[>..]&, path: const u8[:]) -> bool { if !dev_mode { return f
 
 fn load_assets() {
     application_dev::load();
-    assert(read_file("app.wasm", wasm));
-    assert(wasm.len <= 1024 * 1024);
-    assert(read_file("application-bridge.js", bridge));
+    if app_model::CLIENT_SUPPORTED {
+        assert(read_file("app.wasm", wasm));
+        assert(wasm.len <= 1024 * 1024);
+        assert(read_file("application-bridge.js", bridge));
+    }
     // CSS is optional.  When the generated app supplies it, the file is
     // preloaded and served from the same explicit allowlist as the Wasm.
     var mode: u8[>..] = []; dev_mode = env("GANDR_DEV_MODE", mode) && mode == "1";
@@ -64,6 +74,7 @@ fn load_assets() {
         if state_mode { assert(read_file("dev-state.json", dev_state)); assert(read_file("dev-reload.js", dev_reload)); var revision_bytes: u8[>..] = []; revision_bytes.append(wasm); revision_bytes.append(dev_state); revision_bytes.append(dev_reload); css_revision(revision_bytes, dev_revision); }
     } else { has_css = read_file("app.css", css); }
     assert(!has_css || css.len <= 262144);
+    if file_exists("bindings.js") { assert(read_file("bindings.js", browser_bindings)); assert(read_file("browser-host.js", browser_binding_host)); }
     assert(read_file("vendor/runtime.js", runtime));
     assert(read_file("vendor/memory.js", memory));
     assert(read_file("vendor/float.js", floats));
@@ -82,12 +93,15 @@ fn document(out: u8[>..]&, image: const app_model::State&) {
     application_dev::head(out);
     out.append("<main><div id=\"solid-view\">");
     app_model::html(out, image);
-    out.append("</div><script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/app.wasm\" data-gs-replay-clicks=\"1\">");
-    let snapshot: app_model::State[1] = [image];
-    base64::encode(out, bytes_of(snapshot));
-    out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>");
-    if dev_mode { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
-    if dev_revision.len > 0 { out.append("<script id=\"solid-dev-state\" type=\"application/json\">"); out.append(dev_state); out.append("</script><script type=\"module\" src=\"/dev-reload.js\" data-gandr-dev-revision=\""); out.append(dev_revision); out.append("\"></script>"); }
+    out.append("</div>");
+    if app_model::CLIENT_SUPPORTED {
+        out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/app.wasm\" data-gs-replay-clicks=\"1\">");
+        let snapshot: app_model::State[1] = [image];
+        base64::encode(out, snapshot.to_bytes());
+        out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>");
+        if dev_mode { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
+        if dev_revision.len > 0 { out.append("<script id=\"solid-dev-state\" type=\"application/json\">"); out.append(dev_state); out.append("</script><script type=\"module\" src=\"/dev-reload.js\" data-gandr-dev-revision=\""); out.append(dev_revision); out.append("\"></script>"); }
+    }
     out.append("</main></html>");
 }
 
@@ -100,6 +114,8 @@ fn request(id: i64, path: const u8[:]) -> bool {
     if development_mime >= 0 { reply(id, 200, development_mime, development); return true; }
     if clean == "/health" { reply(id, 200, 0, "ok"); return true; }
     if clean == "/app.wasm" { reply(id, 200, 3, wasm); return true; }
+    if clean == "/bindings.js" { var asset: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, asset) { reply(id, 200, 2, asset); return true; } }
+    if clean == "/browser-host.js" { var asset: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, asset) { reply(id, 200, 2, asset); return true; } }
     if clean == "/application-bridge.js" { reply(id, 200, 2, bridge); return true; }
     if dev_mode && clean == "/dev-css.js" { reply(id, 200, 2, dev_css_js); return true; }
     if dev_revision.len > 0 && clean == "/dev-reload.js" { reply(id, 200, 2, dev_reload); return true; }
@@ -113,7 +129,8 @@ fn request(id: i64, path: const u8[:]) -> bool {
     if clean == "/vendor/float.js" { reply(id, 200, 2, floats); return true; }
     if clean == "/vendor/math.js" { reply(id, 200, 2, math); return true; }
     if clean != "/" { reply(id, 404, 0, "not found"); return true; }
-    let image: app_model::State[1] = [app_model::initial()];
+    let prepared = app_model::try_initial(); if !prepared.ok { reply(id, 500, 0, "resource initialization failed"); return true; }
+    let image: app_model::State[1] = [prepared.state];
     var out: u8[>..] = [];
     document(out, image[0]);
     reply(id, 200, 1, out);

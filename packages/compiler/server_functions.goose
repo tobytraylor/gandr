@@ -25,7 +25,7 @@ fn prepare(module: gs::Text, schema: gs::Text) {
     for f, i in async_compiler::functions {
         if !f.server { continue; }
         var identity: u8[>..] = []; format(identity, if f.mutation { "gsx-action-v1\n" } else if async_compiler::wire_v5() { "gsx-rpc-v2\n" } else { "gsx-rpc-v1\n" }, gs::view(module), "\n", gs::view(f.name), "\n(");
-        for p in f.public_arity { if p > 0 { identity.push(','); } identity.append(gs::view(signature(f.param_types[async_compiler::parameter_index(f, p)]))); } format(identity, ")->", gs::view(signature(f.result_type)));
+        for p in f.public_arity { if p > 0 { identity.push(','); } identity.append(gs::view(signature(async_compiler::parameter_type(f, async_compiler::parameter_index(f, p))))); } format(identity, ")->", gs::view(signature(f.result_type)));
         let hash = sha256::hex(identity);
         async_compiler::server_urls[i] = gs::cat(gs::store(if async_compiler::wire_v5() { "/_gsx/rpc/v5/" } else { "/_gsx/rpc/" }), schema, gs::store("/"), gs::store(hash[..24]));
     }
@@ -35,7 +35,7 @@ fn manifest() -> u8[>..] {
     for f, i in async_compiler::functions {
         if !f.server { continue; } if !first { out.push(','); } first = false;
         out.append("{\"name\":"); json::format_string(out, gs::view(f.name)); out.append(",\"kind\":"); json::format_string(out, if f.mutation { "action" } else { "read" }); out.append(",\"url\":"); json::format_string(out, gs::view(async_compiler::server_urls[i]));
-        format(out, ",\"function\":", i, ",\"arguments\":["); for p in f.public_arity { if p > 0 { out.push(','); } json::format_string(out, gs::view(gs::type_name(f.param_types[async_compiler::parameter_index(f, p)]))); } out.append("],\"result\":"); json::format_string(out, gs::view(gs::type_name(f.result_type))); out.push('}');
+        format(out, ",\"function\":", i, ",\"arguments\":["); for p in f.public_arity { if p > 0 { out.push(','); } json::format_string(out, gs::view(gs::type_name(async_compiler::parameter_type(f, async_compiler::parameter_index(f, p))))); } out.append("],\"result\":"); json::format_string(out, gs::view(gs::type_name(f.result_type))); out.push('}');
     }
     out.append("],\"records\":["); var first_record = true;
     for record, record_index in gs::records {
@@ -57,14 +57,13 @@ fn emit(module: gs::Text, tasks: gs::Text) -> u8[>..] {
     out.append("    return 0;\n}\n");
     out.append("fn argument_type(function:i32,index:i64) -> i32 {\n");
     for f, i in async_compiler::functions { if f.server {
-        for p in f.public_arity { format(out, "    if function==", i, " && index==", p, " { return ", f.param_types[async_compiler::parameter_index(f, p)], "; }\n"); }
+        for p in f.public_arity { format(out, "    if function==", i, " && index==", p, " { return ", async_compiler::parameter_type(f, async_compiler::parameter_index(f, p)), "; }\n"); }
     } }
     format(out, "    return ", gs::INT_TYPE, ";\n}\n");
     out.append("fn context_required(function:i32) -> bool {\n");
     for f, i in async_compiler::functions { if f.server && async_compiler::requires_context(i) { format(out, "    if function==", i, " { return true; }\n"); } }
     out.append("    return false;\n}\n");
     out.append("""
-const FRAMED_REQUESTS:bool=@@FRAMED@@;
 extern fn r_now() -> i64;
 extern fn r_get(id:i64,tag:i32,port:i32,path:const u8[:]) -> bool;
 extern fn r_timer(id:i64,tag:i32,delay:i64) -> bool;
@@ -106,10 +105,11 @@ fn publish(f:Frame&) {
     if !model::encode_result(body,f.program,f.function) { r_reply_type(f.id,502,0,"invalid server result"); return; }
     r_reply_type(f.id,200,5,body);
 }
-fn decode_legacy(body:const u8[:],function:i32) -> i64[4],bool {
+fn decode_legacy(body:const u8[:],function:i32) -> i64[>..],bool {
     let expected=arity(function);
-    var args:i64[4]=[0;4]; var count:i64=0; var start:i64=0;
-    if expected<0 || expected>4 { return args,false; }
+    var args:i64[>..]=[]; var count:i64=0; var start:i64=0;
+    if expected<0 { return args,false; }
+    args.resize(expected,0);
     if expected==0 { return args,body.len==0; }
     for end in body.len+1 {
         if end<body.len && body[end]!='\n' { continue; }
@@ -128,9 +128,10 @@ fn decode_legacy(body:const u8[:],function:i32) -> i64[4],bool {
     }
     return args,count==expected;
 }
-fn decode_owned(body:const u8[:],function:i32) -> i64[4],av::Store,bool {
-    var args:i64[4]=[0;4];var payloads=av::Store{};var r=av::Reader{at:6};
-    if body.len<6 || body.len>384 || body[..6]!="GSXA1\n" {return args,payloads,false;}
+fn decode_owned(body:const u8[:],function:i32) -> i64[>..],av::Store,bool {
+    var args:i64[>..]=[];var payloads=av::Store{};var r=av::Reader{at:6};let expected=arity(function);
+    if expected<0 || body.len<6 || body.len>384 || body[..6]!="GSXA1\n" {return args,payloads,false;}
+    args.resize(expected,0);
     for p in arity(function) {
         let typ=argument_type(function,p);
         if typ==3 {let t=av::string(r,body);if !r.ok{return args,payloads,false;}args[p]=av::put_text(payloads,av::view(t));if args[p]==0{return args,payloads,false;}}
@@ -146,8 +147,7 @@ fn handle(id:i64,port:i32,path:const u8[:]) -> bool {
     let function=select(path); if function<0 { return false; }
     var body:u8[>..]=[];
     if !r_request_body(id,body) { r_reply_type(id,405,0,"POST required"); return true; }
-    var args:i64[4]=[0;4];var payloads=av::Store{};var ok=false;
-    if FRAMED_REQUESTS {let a,p,valid=decode_owned(body,function);args=a;payloads=p;ok=valid;}else{let a,valid=decode_legacy(body,function);args=a;ok=valid;}
+    @@DECODE@@
     if !ok { r_reply_type(id,400,0,"invalid typed arguments"); return true; }
     @@CONTEXT_CHECK@@
     let slot=id%16; if frames[slot].id!=0 { r_reply_type(id,503,0,"server function admission full"); return true; }
@@ -206,5 +206,7 @@ fn closed(id:i64) {
     }
     var enum_legacy_marker = "@@ENUM_LEGACY@@"; var enum_legacy_at = find(out, enum_legacy_marker); assert(enum_legacy_at >= 0); var with_enum_legacy: u8[>..] = []; with_enum_legacy.append(out[..enum_legacy_at]); with_enum_legacy.append(enum_legacy); with_enum_legacy.append(out[enum_legacy_at + enum_legacy_marker.len..]); out.clear(); out.append(with_enum_legacy);
     var enum_framed_marker = "@@ENUM_FRAMED@@"; var enum_framed_at = find(out, enum_framed_marker); assert(enum_framed_at >= 0); var with_enum_framed: u8[>..] = []; with_enum_framed.append(out[..enum_framed_at]); with_enum_framed.append(enum_framed); with_enum_framed.append(out[enum_framed_at + enum_framed_marker.len..]); out.clear(); out.append(with_enum_framed);
-    var final: u8[>..] = []; let marker = "@@FRAMED@@"; let at = find(out, marker); assert(at >= 0); final.append(out[..at]); final.append(if async_compiler::wire_v5() { "true" } else { "false" }); final.append(out[at + marker.len..]); return final;
+    var decode_marker: u8[>..] = "@@DECODE@@"; var decode_at = find(out, decode_marker); assert(decode_at >= 0); var decode_code: u8[>..] = [];
+    if async_compiler::wire_v5() { decode_code.append("let args,payloads,ok=decode_owned(body,function);"); } else { decode_code.append("let args,ok=decode_legacy(body,function);let payloads=av::Store{};"); }
+    var final: u8[>..] = []; final.append(out[..decode_at]); final.append(decode_code); final.append(out[decode_at + decode_marker.len..]); return final;
 }

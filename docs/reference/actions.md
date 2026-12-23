@@ -50,7 +50,7 @@ Here, `extern fn` is Gandr's capability declaration in a GSX server input. In
 ordinary Goose source, `extern fn` also declares foreign functions such as C
 bindings; it does not mean a browser-callable server function there either.
 
-Calls accept zero to four `i64`, `bool` or bounded `string` arguments. Results
+Calls accept a bounded signature-sized sequence of `i64`, `bool` or bounded `string` arguments; generated storage is derived from the declared signature rather than a four-argument authoring limit. Results
 are `i64` or `bool`. The browser and native programs use matching generated
 schemas; native implementations and their private helpers stay out of Wasm.
 
@@ -86,7 +86,7 @@ No automatic retry or exactly-once execution guarantee is supplied.
 
 Compile this first slice with `--actions`, an explicit shared function input,
 a server function input and a native support module. It supports one static
-component and at most four result targets. Pending action snapshots cannot be
+component and a bounded number of result targets. Pending action snapshots cannot be
 restored; only idle/completed form state is resumable.
 
 Event flush scopes are not supplied in this profile. There is no general async

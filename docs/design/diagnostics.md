@@ -1,4 +1,4 @@
-# Compiler diagnostics (B084 first slice)
+# Compiler diagnostics
 
 Gandr's compiler keeps its historical fail-fast text diagnostics by default.
 An opt-in machine-readable mode is available with:
@@ -15,20 +15,23 @@ current format is deliberately small:
 {
   "format": 1,
   "severity": "error",
-  "code": "GANDR-R001",
-  "message": "...",
+  "message": "unknown component Missing",
+  "code": "GSX001",
   "location": {
     "file": "SOURCE",
     "line": 1,
-    "column": 1,
+    "column": 21,
     "columnUnit": "unicode-codepoint"
   },
   "excerpt": {
     "text": "fn App() { return (<Missing />); }",
-    "caretColumn": 26,
+    "caretColumn": 21,
     "columnUnit": "unicode-codepoint"
   },
-  "help": { "path": "docs/diagnostics/GSX001.md" }
+  "hint": "supported components: App",
+  "help": {
+    "path": "docs/diagnostics/GSX001.md"
+  }
 }
 ```
 
@@ -41,22 +44,34 @@ first-class signal read), `GANDR-R002` (tracked value declared with `let`) and
 supported correction represented by the accompanying hint; they are not a
 promise that every compiler error has a code yet.
 
+The December21 source increment adds `GANDR-M023` for async argument-type
+mismatches and `GANDR-M024` for arity mismatches. Local and imported calls name
+the function, one-based argument or argument counts, and nominal expected and
+received types. Human hints and JSON `help.path` use the shared guide registry.
+The actual bad/correct guide bodies run under the async profile in
+`tests/async_diagnostic_messages.py`; their documentation fences explicitly
+skip the default synchronous compiler. Four positive profiles retain identical
+generated application bytes. Broader classifications remain pending.
+
 `location` is `null` when the compiler does not have a trustworthy position.
 When `location` is known, `excerpt` contains the normalized authored source
 line and a one-based Unicode-codepoint caret column. When the position or
 source snapshot is unavailable, `excerpt` is `null`; the compiler never
 manufactures a span. The excerpt is intentionally a complete line in this
-first slice, with long-line handling left for a later bounded-diagnostics
-increment. For the five classified repair codes, `help.path` points to a
-version-matched guide shipped under `docs/diagnostics/`; unclassified errors
-omit `help`. The path is relative to the Gandr SDK/framework root and is not a
+CLI format. The LSP separately uses a bounded response and can retain compact
+diagnostics when an excerpt will not fit. Selected classified errors include a
+`help.path` pointing to a version-matched guide shipped under `docs/diagnostics/`; other errors omit
+`help`. The path is relative to the Gandr SDK/framework root and is not a
 network URL.
 
-The first slice does not infer semantic spans through includes, recover to
-report multiple errors, emit fix-it edits, or provide an LSP. Five common
-repair sites now have stable codes as described above; all other failures
-remain unclassified. It intentionally does not claim complete source
-provenance.
+The ordinary compile command remains fail-fast and does not emit fix-it
+edits. The initial five repair sites above describe the first implementation;
+the current registry also includes the imported-module and async-call codes
+documented below. Failures without an assigned code still use `code: null`.
+Compiler-owned LSP checks reuse these diagnostics and collect selected classes
+of errors; see [bounded editor diagnostics](lsp-multiple-diagnostics.md).
+Neither interface claims complete semantic source provenance or general
+parser/type-error recovery.
 
 Three supported errors carry conservative repair hints: old getter-call syntax
 should use a bare signal read; a reactive `let` should use `signal` or an
@@ -72,7 +87,7 @@ bounded; Gandr does not guess with fuzzy suggestions. Included component nodes
 retain their included filename and source snapshot, so lowering reports the
 included file rather than applying its offset to the main page. Lowercase
 unknown HTML elements retain the existing intrinsic-element diagnostic. This
-remains a diagnostic convenience, not a language-server.
+uses the same metadata in CLI and compiler-owned editor queries.
 
 Unknown expression bindings likewise retain the parser's authored name
 position, including the originating file and source snapshot for imported
@@ -84,7 +99,12 @@ in `tests/diagnostic_hints.py`; generated fixtures and
 reports belong under `build/diagnostics` and are not authoring sources.
 
 
-## Compiler-owned LSP direction — December17 (B312)
+## Historical LSP foundation — December17 (B312)
+
+This section records the original foundation. Current editor capabilities and
+limits are documented in the [editor reference](../reference/editor.md); later
+hover, definition, completion and selected references/rename work supersede
+the initial pending-feature list below.
 
 Toby selects the upstream Goose packaging model: a language-server mode in our
 Goose-written compiler/toolchain, with shared analysis/diagnostics and a thin
@@ -153,3 +173,134 @@ names (User/Product), not generated Record_ names. Stable message prefixes and
 format1/schema/codes/locations remain unchanged. Nine CLI cases, including
 nominal-record and arity errors, pass against both checkout and packaged native
 compiler. Text labels are resolved to handles before borrowing arena views.
+
+## Imported record guidance — December22
+
+M009 and M010 now use the shared offline help registry for unsupported imported
+record fields and empty imported records. The former includes fixed versus
+bounded text arrays and literal byte capacities; the latter is a current Gandr
+bridge limitation, including unused declarations in the imported closure.
+`tests/imported_record_diagnostic_guides.py` checks the actual source group with
+native/executed-Wasm output, exact diagnostic tokens and retained output bytes.
+`tests/imported_record_guide_examples.py` extracts the four real guide fences
+and supplies their imported-helper context. No separate diagnostic engine,
+package or runtime layout is introduced.
+
+M011/M013 guidance additionally covers imported direct-field counts and portable
+extern declarations. The corrected default-profile nested shape retains all
+nine scalar values; it does not widen the standalone async leaf bound or add
+a host binding. `tests/imported_helper_boundary_guides.py` and
+`tests/imported_boundary_guide_examples.py` cover source locations, output
+preservation, native/Wasm results and the actual guide fences.
+
+M016/M017 guidance covers helper namespaces and alias-derived native build
+sidecars. Missing namespaces use the imported file start as their repair
+location; present namespaces retain their actual name token. Package fixtures
+and extracted guide contexts verify provenance and preserved prior output.
+
+M005/M006 now have executable incomplete-body and portable-capability repairs.
+Body scanning distinguishes name, string and punctuation tokens, preserving
+quoted capability names, braces and EOF-marker data. The change reuses the
+existing lexer, without an extra scan or runtime layout change. Native/Wasm
+fixtures, actual guide contexts, prior-output preservation and a byte-identical
+captured successful emission pass; compilation throughput was not measured.
+
+M001/M002 explain imported text result ownership and parameter borrowing. Native
+Goose controls accept the rejected signature examples; the help text identifies
+Gandr's narrower bridge policy rather than inventing a Goose restriction.
+`tests/imported_text_signature_guides.py` checks native/Wasm Unicode/escaping,
+exact helper tokens, owned/non-u8 parameter rejection, retained output and the
+four actual guide fences. Only offline help mappings change compiler behavior.
+
+Imported function-body block comments now follow pinned Goose's nested-comment
+behavior before capability or brace checks. Unterminated comments report M005
+at the opening delimiter; real operations following comments retain M006 at
+the operation token. The repair reuses lexer tokens and scans comment bytes
+in place; expression/signature comment syntax and application ABI are unchanged.
+
+M007/M018 guidance covers portable imports and quoted relative helper paths.
+The path resolver now receives the original import-token offset at both
+portable and native-header call sites; non-relative path rejection has an
+actual importer location instead of null. Admission and resolution rules are
+unchanged. A relative path whose helper cannot be resolved also uses M018 at
+that known token, with the existing file/package lookup order and a concrete
+restore-the-dependency repair. Focused portable native/Wasm, guide-context and
+retained-output checks are in `tests/imported_helper_import_guides.py`; missing
+portable and native-header targets retain the importing helper filename.
+Native-adapter runtime is not newly qualified by this diagnostic slice.
+
+M015/M019 guides explain portable top-level declarations and cyclic helper
+imports. Known recursive edges forward their existing path token into M019;
+unknown entry edges keep null fallback. Portable native/Wasm, actual guide
+contexts, retained output and existing graph/diagnostic checks pass. This is
+not a general purity proof or runtime task wait-graph analysis.
+
+M020/M022 guidance keeps package identity and native/portable roles explicit.
+The existing guards and null-location fallback are unchanged. Source-backed
+mixed-role and alias cases preserve output; separate portable native/Wasm and
+controlled native resource rendering pass with actual guide contexts. The
+current module-scanner code-string audit finds20 codes with offline guide
+paths. This is selected module admission coverage, not all compiler errors,
+all code paths or complete static verification.
+
+
+## Current classified coverage — December22
+
+The shared `diagnostic_help_for` registry currently maps27 explicitly emitted
+code strings to version-matched offline guides:
+
+| Area | Current classified sites |
+| --- | --- |
+| Components | GSX001 unknown component; GSX002 unknown prop. |
+| Reactive declarations and writes | R001 called signal read; R002 tracked `let`; R003 read-only write. |
+| Imported modules | Twenty emitted M-codes cover supported types/signatures, body scanning, declarations, fields, packages, imports, graph and profile boundaries. |
+| Async calls | M023 argument-type and M024 argument-count mismatches, for local and imported calls. |
+
+The module codes are M001, M002, M004–M013, M015–M020, M022 and M026.
+M003, M014 and M021 are not emitted module-scanner codes; the gaps in numbering
+do not mean missing guides. M026 is also used for public server-function record
+profile guards. Codes classify repair categories, so one guide can cover
+several related rejection sites.
+
+This count is a source inventory, not a claim that every error, branch,
+compiler profile or runtime failure is classified. Existing retained-output,
+source-position, native/Wasm and actual-guide-context proofs remain separate
+from the inventory. The frozen module checkpoint is recorded in
+[the durable backlog](burndown.md); the installed SDK keeps its own publication
+provenance.
+
+Both [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index](https://github.com/safdafang/goose-index) were revisited for this
+review. Reuse the existing compiler registry and source metadata for this
+contract clarification; no additional diagnostic engine or dependency was
+introduced or qualified.
+
+
+## Direct helper path provenance — December22
+
+Direct ordinary Goose imports retain their quoted path's original offset on
+compiler-only import-edge metadata. Missing targets and existing absolute-path
+rejections reuse M018 in default components, standalone async inputs and shared
+async-view functions. Direct project-local spellings and file/package lookup
+order are unchanged; dotted GSX component graph errors retain their separate
+behavior.
+
+An earlier imported component/helper can replace the shared source context.
+The import-only error wrapper restores the actual importing file, including an
+unsaved editor overlay, only when reporting a failure. The generic path joiner
+remains free of that source mutation, preserving Markdown/link callers and
+avoiding an extra source read on successful import resolution.
+
+The corrected component executes natively and in Wasm. Three CLI input profiles
+verify exact CRLF/Unicode file/token attribution, supported repair and retained
+output; an actual default-profile LSP conversation verifies an unsaved buffer's
+range, error clearing and no source writes. Successful emissions in all three
+profiles are byte-identical to the prior frozen native compiler with identical
+project/framework inputs. These are not new SDK-consumer or universal-editor
+claims. See `tests/direct_helper_import_diagnostics.py`,
+`tests/lsp_direct_helper_imports.py` and the source-backed
+[teaching group](/learn/examples/direct-helper-imports).
+
+This reuses the existing module resolver, parser offsets and common guide
+registry. No second diagnostic engine, package resolver or runtime/state ABI
+was introduced; the library-reuse assessment above still applies.

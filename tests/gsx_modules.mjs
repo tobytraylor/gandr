@@ -12,10 +12,11 @@ const goose = createGooseImports(access, {writeStdout() {}, writeStderr(bytes) {
   throw new Error(new TextDecoder().decode(bytes));
 }});
 const imports = {goose, env: {
-  host_copy_state(pointer, length) {
-    assert.equal(Number(length), initial.length);
-    new Uint8Array(state.memory.buffer, Number(pointer), initial.length).set(initial);
-    return 1;
+  host_copy_frame_v1(...args) {
+    const destination = access.readSliceView(args);
+    assert.ok(destination.len >= initial.length);
+    destination.view.set(initial);
+    return BigInt(initial.length);
   },
   host_text(id, ...args) { text.push({id: Number(id), value: access.readSliceUtf8(args).text}); },
   host_attribute() {}, host_class() {}, host_property() {},

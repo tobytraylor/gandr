@@ -18,7 +18,8 @@ Show a static fallback before first readiness and retain ready content during re
 
 `fallback` is required. In the first slice it is static intrinsic HTML: literal
 text and string attributes, without reactive expressions, handlers, components
-or async work. There is exactly one child: a component or a direct Loading, Reveal or Errored boundary. The async-view compiler
+or async work. There is exactly one child: a component or a direct Show,
+Loading, Reveal or Errored boundary. The async-view compiler
 selects the Loading profile automatically; no new compiler flag is needed.
 
 ## Readiness and refresh
@@ -41,12 +42,15 @@ explicit refresh/retry works on a visible ready async signal. A separate bounded
 
 ## Conditional composition
 
-A component selected by Show may return Loading. Mounting it can publish its
-fallback while its child waits. Removal cancels its exclusive work and removes
-the range. Remounting starts a new generation and resets first readiness;
-stale results/events are rejected.
+A Loading boundary may contain a direct Show child. Its outer boundary lifetime
+is retained: an initially hidden child settles to an empty range, a later
+pending mount does not flash fallback or render a zero-valued child, and a
+ready child publishes normally. Hiding cancels exclusive work and rejects
+stale results; showing again starts fresh child work without remounting the
+outer boundary. A component selected by Show may also return Loading, with the
+usual branch-generation reset.
 
-The current slice rejects Show/For inside Loading, async values
+The current slice rejects For inside Loading, async values
 passed from outside the boundary, dynamic head declarations and `on`/reset
 props. It supports up to eight boundaries, four async signals, 63 fields and
 64 component instances per page. Static synchronous children need no fallback.
@@ -91,12 +95,12 @@ scoped retry, see the bounded [Errored reference](errored.md).
 
 ## Direct composition
 
-Loading accepts a component or a direct Loading/Reveal/Errored child. A handled
+Loading accepts a component or a direct Show/Loading/Reveal/Errored child. A handled
 error counts as output only for data inside its scope; other data remains
 required. Reveal can coordinate a Loading that contains Errored, and Errored
-can wrap a whole Reveal. Direct Reveal members remain Loading/Reveal. Error
+can wrap a whole Reveal. Direct Reveal members remain Loading/Show/Reveal. Error
 composition has a separate format-13 profile; older profile formats remain.
-One Errored, static membership and the existing bounds apply. Show/For, nested
+One Errored, static membership and the existing bounds apply. For, nested
 error escalation, rich/domain server errors and streaming remain unsupported. Existing coarse server-function failures now compose with these boundaries; see the [server-function contract](server-boundaries.md). See
 [Composing async boundaries](../learn/concepts/boundary-composition.md) for the actual
 examples, retry behavior and checked scope.

@@ -73,10 +73,10 @@ in Wasm without refetching or rewriting the initial DOM. The visible fallback
 in this example belongs to a newly mounted browser child. Pending images cannot
 resume; streaming SSR and pending-work transfer are outside this profile.
 
-This bounded profile accepts one component or direct Loading/Reveal/Errored child, a static intrinsic HTML fallback
+This bounded profile accepts one component or direct Show/Loading/Reveal/Errored child, a static intrinsic HTML fallback
 and up to eight boundaries, including nesting. The async signal belongs in the child;
 passing an unresolved async value from outside is not supported yet. Loading
-can be returned by a Show child. Show/For inside Loading,
+can be returned by a Show child. For inside Loading,
 reactive/component Loading fallbacks, `on`/reset and pending indicators
 are outside this profile. A bounded Errored supplies failure UI and composes with Loading/Reveal.
 See [Composing async boundaries](boundary-composition.md). Read the [Reference](../../reference/loading.md) for exact rules.
