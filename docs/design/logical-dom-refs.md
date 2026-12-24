@@ -45,3 +45,7 @@ immediate. This does not admit mixed ref/write handlers, typed focus payloads,
 or a new binding ABI. The source-backed proof is
 `examples/reactivity/RefFocusReentry.gsx` with native/Wasm and Chromium/Firefox
 checks.
+
+The two-ref teaching source also has an ordinary source-backed site preview at
+`/demos/ref-focus-reentry`, linked from its Learn example. It uses the same
+generic bridge and generated binding assets as other static ref routes.

@@ -253,9 +253,9 @@ fn load() {
         "Focus a separate input through a typed logical slot owned by the component instance.",
         "Static synchronous HTMLElement refs use matched generated WebIDL bindings and scoped handles, without serialized DOM references. One focus operation per zero-payload handler; sixteen slots per page. Keyed/async refs, ref props/callbacks and other methods are unsupported.", "B011", "", "", "tests/logical_refs.py");
     add("ref-focus-reentry", "ExampleRefFocusReentry", "Deferred ref focus reentry", "Composition",
-        "examples/reactivity/RefFocusReentry.gsx", "",
+        "examples/reactivity/RefFocusReentry.gsx", "/demos/ref-focus-reentry",
         "Keep focusin and focusout ordering coherent when a generated ref focus call synchronously raises DOM events.",
-        "Code-only bounded ref proof. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. Mixed ref/write handlers, keyed/async refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
+        "Default static live preview. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. Mixed ref/write handlers, keyed/async refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
     add("callback-flush", "ExampleCallbackFlush", "Flush inside owner callbacks", "Reactivity",
         "examples/components/CallbackFlush.gsx", "/demos/callback-flush",
         "Publish writes from a child-invoked owner callback, capturing a projected number and a committed Unicode text snapshot before each drain.",
