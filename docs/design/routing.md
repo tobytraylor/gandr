@@ -35,7 +35,7 @@ Rules:
 
 ## Build and runtime
 
-[src/compiler/routes.goose](../../packages/compiler/routes.goose), launched by [scripts/gsroutes](../../scripts/gsroutes), discovers files, validates conventions and reads compiled page metadata, creates a deterministic plan and generates native dispatch. URL-derived module names stay stable when unrelated pages are added. All compiler and routing generation logic is Goose.
+[packages/compiler/routes.goose](../../packages/compiler/routes.goose), launched by [scripts/gsroutes](../../scripts/gsroutes), discovers files, validates conventions and reads compiled page metadata, creates a deterministic plan and generates native dispatch. URL-derived module names stay stable when unrelated pages are added. All compiler and routing generation logic is Goose.
 
 [scripts/build-site.py](../../scripts/build-site.py) orchestrates compilation. It calls the Goose GSX compiler with `--root Page --include website/components.gsx`, builds Wasm for pages with events/effects and packages generated models into one native route module. Python remains build orchestration. The server imports that generated module once.
 
@@ -45,7 +45,7 @@ Interactive pages emit their own native state image and Wasm URL. Static pages e
 
 Page cache keys include the compiled Goose compiler binary, pinned Wasm src/compiler/web stdlib, compiler options, shared source and page source/path. Output hashes are verified before reuse. A page edit rebuilds that page; a shared-file edit conservatively rebuilds all pages; metadata edits are GSX edits and rebuild that page. The build still scans the route tree and checks hashes. This is page-build reuse, not upstream Goose object-file incremental compilation or fine-grained shared-component dependency analysis. The native server link/build remains a separate step.
 
-The normalizer in [src/lib/router/routing.goose](../../packages/routing/routing.goose) ignores query strings for matching, accepts one trailing slash and decodes unreserved ASCII path bytes. It rejects malformed escapes, encoded separators/control bytes, duplicate slashes and dot/traversal segments. Requests select only build-generated routes/assets; URL strings never become filesystem read paths. Unknown or invalid routes fall through to the existing HTTP 404 response.
+The normalizer in [packages/routing/routing.goose](../../packages/routing/routing.goose) ignores query strings for matching, accepts one trailing slash and decodes unreserved ASCII path bytes. It rejects malformed escapes, encoded separators/control bytes, duplicate slashes and dot/traversal segments. Requests select only build-generated routes/assets; URL strings never become filesystem read paths. Unknown or invalid routes fall through to the existing HTTP 404 response.
 
 ```bash
 python3 scripts/build-reactor.py

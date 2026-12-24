@@ -236,8 +236,11 @@ contexts, retained output and existing graph/diagnostic checks pass. This is
 not a general purity proof or runtime task wait-graph analysis.
 
 M020/M022 guidance keeps package identity and native/portable roles explicit.
-The existing guards and null-location fallback are unchanged. Source-backed
-mixed-role and alias cases preserve output; separate portable native/Wasm and
+The existing guards now retain the conflicting import path and its importer
+file when that provenance is available; transitive conflicts point to the
+helper import that introduced the conflict. Unknown provenance retains the
+null-location fallback. Source-backed mixed-role and alias cases preserve
+output; separate portable native/Wasm and
 controlled native resource rendering pass with actual guide contexts. The
 current module-scanner code-string audit finds20 codes with offline guide
 paths. This is selected module admission coverage, not all compiler errors,

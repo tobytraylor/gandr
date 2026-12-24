@@ -72,7 +72,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
   const composing = new WeakSet(), deferredValues = new WeakMap(), composedValues = new WeakMap();
   function textControl(node) {
     const win=dom.defaultView ?? globalThis;
-    return Boolean(node && ((win.HTMLTextAreaElement && node instanceof win.HTMLTextAreaElement) || (win.HTMLInputElement && node instanceof win.HTMLInputElement && ['text','search','email','password'].includes(node.type))));
+    return Boolean(node && ((win.HTMLTextAreaElement && node instanceof win.HTMLTextAreaElement) || (win.HTMLInputElement && node instanceof win.HTMLInputElement && ['text','search','email','password','number'].includes(node.type))));
   }
   function valueControl(node) {
     const win=dom.defaultView ?? globalThis;

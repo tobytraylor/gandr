@@ -871,6 +871,7 @@ fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
         for group, g in keyed_groups {
             if g > 0 { out.push(','); }
             format(out, "{\"id\":", g, ",\"capacity\":8,\"sourceField\":", group.source.root, ",\"keyField\":"); jstring(out, group.key);
+            if group.key_expr.len > 0 { out.append(",\"keyExpression\":"); jstring(out, group.key_expr); }
             out.append(",\"itemFields\":[");
             for item, slot in group.items { if slot > 0 { out.push(','); } format(out, item); }
             out.append("]}");

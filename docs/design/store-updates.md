@@ -75,3 +75,14 @@ Nested records are exercised by the source-backed
 existing record compiler/runtime representation and queued/committed update
 contract; it does not introduce a second store or migrate to a community
 record library.
+
+## Read-only selected records
+
+The bounded selected-record step reuses the same owned record representation
+for `signal selectedUser = users[selectedIndex]`. It is a read-only projection:
+the list remains the mutation owner, and invalidation conservatively tracks the
+whole list plus the selected index. The proof covers nested fields, reorder,
+replacement and an indexed `update(users)` draft; it does not add a writable
+projection API or a general store graph. See
+[`selected-record projection`](selected-record-projection.md) and
+[`SelectedRecordProjection.gsx`](../../examples/records/SelectedRecordProjection.gsx).

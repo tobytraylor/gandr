@@ -1,9 +1,28 @@
 import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
+const releaseCoreChecks={
+  '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
+  '--async-loop-bounds-only':[['python3',['tests/async_loop_bounds.py']]],
+  '--server-continuations-only':[['python3',['tests/b004_continue_protocol.py']]],
+  '--static-loading-fallback-only':[['python3',['tests/static_loading_fallback.py']]],
+  '--static-loading-props-only':[['python3',['tests/static_loading_props.py']]],
+  '--wrapped-conditional-memo-only':[['python3',['tests/wrapped_conditional_memo.py']]],
+  '--untracked-conditional-memo-only':[['python3',['tests/untracked_conditional_memo.py']]],
+  '--dynamic-task-children-only':[['python3',['tests/dynamic_task_children.py']]],
+  '--async-view-effect-helpers-only':[['python3',['tests/async_view_effect_helpers.py']]],
+  '--number-input-only':[['python3',['tests/number_input.py']],['node',['tests/number_input_browser.mjs']],['node',['tests/number_input_async_browser.mjs']]],
+  '--optimistic-actions-only':[['python3',['tests/optimistic_action_reconciliation.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
+  '--solid-example-catalog-only':[['python3',['tests/solid_example_catalog.py']]],
+  '--foreign-enum-view-only':[['python3',['tests/async_foreign_enum_view.py']]],
+  '--computed-keys-only':[['python3',['tests/computed_keyed_keys.py']]],
+  '--selected-record-only':[['python3',['tests/selected_record_projection.py']]],
+};
 const addedChecks={
+  ...releaseCoreChecks,
+  '--record-rpc-round-trip-only':[['python3',['tests/server_record_round_trip.py']]],
   '--direct-helper-imports-only':[['python3',['tests/direct_helper_import_diagnostics.py']],['python3',['tests/lsp_direct_helper_imports.py']]],
-  '--imported-package-identities-only':[['python3',['tests/imported_package_identity_guides.py']]],
+  '--imported-package-identities-only':[['python3',['tests/imported_package_identity_guides.py']],['python3',['tests/imported_package_identity_locations.py']]],
   '--imported-helper-graphs-only':[['python3',['tests/imported_helper_graph_guides.py']]],
   '--imported-helper-imports-only':[['python3',['tests/imported_helper_import_guides.py']]],
   '--imported-text-signatures-only':[['python3',['tests/imported_text_signature_guides.py']]],
@@ -75,8 +94,11 @@ const addedChecks={
   '--source-navigation-only':[['node',['tests/source_components_lexer.mjs']],['node',['tests/source_components_browser.mjs']]],
   '--consumer-build-only':[['python3',['tests/consumer_plan.py']],['python3',['tests/consumer_build.py']],['node',['tests/consumer_build_browser.mjs']]],
 };
-if(args.length===1&&addedChecks[args[0]]){
-  for(const[command,argv]of addedChecks[args[0]]){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+const selectedChecks = args.length===1
+  ? (args[0]==='--release-core-only' ? Object.values(releaseCoreChecks).flat() : addedChecks[args[0]])
+  : undefined;
+if(selectedChecks){
+  for(const[command,argv]of selectedChecks){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
 }
 if(args.length===1&&args[0]==='--route-layouts-only'){const r=spawnSync('python3',['tests/route_layouts.py'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
 if(args.length===1&&args[0]==='--children-only'){const result=spawnSync('python3',['tests/children_slots.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);}
@@ -289,7 +311,11 @@ if (args.length === 0 || args.some(arg => ['--solid-only', '--solid-sanitize', '
 if (args.length === 0) suites.push(['python3',['tests/example_publication.py']],['node',['tests/example_verification.mjs']],['node',['tests/example_publication.mjs']]);
 if (args.length === 0) suites.push(['python3',['tests/native_results.py']],['python3',['extensions/db/check_reactor.py']],['python3',['tests/branch_dependencies.py']]);
 if(args.length===0)for(const checks of Object.values(addedChecks))suites.push(...checks);
+const seenChecks = new Set();
 for (const [command, argv] of suites) {
+  const key = JSON.stringify([command, argv]);
+  if (seenChecks.has(key)) continue;
+  seenChecks.add(key);
   const result = spawnSync(command, argv, { stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);

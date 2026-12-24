@@ -9,7 +9,11 @@ def compile_app(app,out,code='',namespace='package_identity'):
  if not code:assert r.returncode==0,r.stdout+r.stderr;return
  assert r.returncode!=0 and not r.stderr,r.stdout+r.stderr
  d=json.loads(r.stdout);assert d['code']==code,d;assert d['help']=={'path':f'docs/diagnostics/{code}.md'},d
- assert d['location'] is None and d['excerpt'] is None,d
+ # Package-role conflicts may arise in a transitive helper, but must still
+ # retain a source-backed location and excerpt.
+ assert d['location'] is not None and d['excerpt'] is not None,d
+ assert d['location']['line'] >= 1 and d['location']['column'] >= 1,d
+ assert d['location']['columnUnit'] == 'unicode-codepoint',d
  assert d['hint'],d
 
 def main():

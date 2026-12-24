@@ -37,7 +37,7 @@ reject('default-profile','fn Panel(){return(<p>Ready</p>);} fn App(){return(<Loa
 reject('missing-fallback',base.replace(' fallback={<p role="status">Waiting</p>}',''),'Loading requires')
 reject('reset-api',base.replace('<Loading fallback=','<Loading on={input} fallback='),'Loading requires')
 reject('fallback-expression',base.replace('<p role="status">Waiting</p>','<p>{input}</p>'),'static intrinsic HTML')
-reject('fallback-component',base.replace('<p role="status">Waiting</p>','<Panel input={input} />'),'static intrinsic HTML')
+reject('fallback-component',base.replace('<p role="status">Waiting</p>','<Panel input={input} />'),'Loading fallback components must be pure static components with no declarations, callbacks or context')
 reject('fallback-handler',base.replace('<p role="status">Waiting</p>','<button onClick={() => input++}>Wait</button>'),'fallback attributes currently require')
 reject('multiple-children',base.replace('<Panel input={input} />','<Panel input={input} /><Panel input={input} />'),'Loading requires')
 reject('intrinsic-child',base.replace('<Panel input={input} />','<p>Ready</p>'),'one component child')
@@ -47,7 +47,11 @@ nested=json.loads((OUT/'nested-loading/manifest.json').read_text())
 assert (nested['format'],nested['profile'],nested['componentOwnership'])==(8,'async-view-loading-v2',4)
 assert [(b['parent'],b['ancestors'],b['fields']) for b in nested['loading']]==[(-1,1,2),(0,3,0)]
 checks.append('nested Loading has versioned nearest-boundary ownership and ancestor metadata')
-reject('nested-show',base.replace('return (<p>{result}</p>);','return (<Show when={true}><Empty /></Show>);')+'fn Empty(){return(<p>Ready</p>);}','Show inside Loading')
+result=compile_source('nested-show',base.replace('return (<p>{result}</p>);','return (<Show when={true}><Empty /></Show>);')+'fn Empty(){return(<p>Ready</p>);}')
+assert result.returncode==0,result.stderr
+show=json.loads((OUT/'nested-show/manifest.json').read_text())
+assert len(show['loading'])==1 and len(show['branches'])==1
+checks.append('direct Show child inside Loading is accepted with branch metadata')
 reject('head-ownership',base.replace('<p>{result}</p>','<Title>Pending title</Title>'),'document head components inside Loading')
 reject('outside-async-prop','fn Panel(input:i64){return(<p>{input}</p>);} fn App(){signal id=3; signal result=loadPair(id); return(<Loading fallback={<p>Wait</p>}><Panel input={result}/></Loading>);}','async values owned by its child')
 many=''.join('<Loading fallback={<p>Wait</p>}><Empty /></Loading>' for _ in range(9))

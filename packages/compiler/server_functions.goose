@@ -70,7 +70,7 @@ extern fn r_timer(id:i64,tag:i32,delay:i64) -> bool;
 extern fn r_cancel(id:i64,tag:i32) -> bool;
 extern fn r_request_body(id:i64,out:u8[>..]&) -> bool;
 extern fn r_reply_type(id:i64,status:i32,mime:i32,body:const u8[:]) -> bool;
-struct Binding { tag:i32=0,ticket:q::Token=q::Token{} }
+struct Binding { tag:i32=0,ticket:q::Token=q::Token{},continuation:bool=false }
 struct Frame { id:i64=0,port:i32=0,function:i32=-1,program:model::Program=model::empty(),next:i32=1,bindings:Binding[64]=[Binding{};64] }
 var frames:Frame[16];
 fn drain(f:Frame&) {
@@ -80,11 +80,20 @@ fn drain(f:Frame&) {
             for i in 64 { if f.bindings[i].tag!=0 { r_cancel(f.id,f.bindings[i].tag); f.bindings[i]=Binding{}; } }
         } else if w.kind==q::CANCEL {
             for i in 64 { if f.bindings[i].tag!=0 && q::same(f.bindings[i].ticket,w.ticket) { r_cancel(f.id,f.bindings[i].tag); f.bindings[i]=Binding{}; } }
-        } else {
+        } else if w.kind==q::CONTINUE {
+            if f.next<=0 || f.next>=0x7fffffff || f.bindings[f.next%64].tag!=0 || !f.program.yielded {
+                async_frames::stop(f.program,q::FAILED,q::Error{kind:q::CAPACITY}); model::service(f.program); continue;
+            }
             let tag=f.next; f.next++;
-            if w.request.operation!=1 || tag<=0 || tag>=0x7fffffff || f.bindings[tag%64].tag!=0 {
+            f.bindings[tag%64]=Binding{tag:tag,ticket:w.ticket,continuation:true};
+            if !r_timer(f.id,tag,0) {
+                f.bindings[tag%64]=Binding{}; async_frames::stop(f.program,q::FAILED,q::Error{kind:q::TRANSPORT,code:503}); model::service(f.program);
+            }
+        } else {
+            if w.request.operation!=1 || f.next<=0 || f.next>=0x7fffffff || f.bindings[f.next%64].tag!=0 {
                 q::reject(f.program.scope,w.ticket,q::Error{kind:q::CAPACITY}); model::service(f.program); continue;
             }
+            let tag=f.next; f.next++;
             f.bindings[tag%64]=Binding{tag:tag,ticket:w.ticket};
             if !r_get(f.id,tag,f.port,w.request.bytes[..w.request.size]) {
                 f.bindings[tag%64]=Binding{}; q::reject(f.program.scope,w.ticket,q::Error{kind:q::TRANSPORT,code:503}); model::service(f.program);
@@ -155,8 +164,16 @@ fn handle(id:i64,port:i32,path:const u8[:]) -> bool {
 }
 fn complete(id:i64,tag:i32,status:i32,body:const u8[:]) -> bool {
     let slot=id%16; if frames[slot].id!=id { return false; }
-    var frame:Frame& = frames[slot]; model::advance(frame.program,r_now());
-    if tag>0 { let binding=frame.bindings[tag%64]; if binding.tag==tag { frame.bindings[tag%64]=Binding{}; model::complete(frame.program,binding.ticket,status,body); } }
+    var frame:Frame& = frames[slot];
+    if tag>0 {
+        let binding=frame.bindings[tag%64]; if binding.tag!=tag { return true; }
+        model::advance(frame.program,r_now()); frame.bindings[tag%64]=Binding{};
+        if binding.continuation { let owner_ok=frame.program.scope.active && frame.program.scope.owner==binding.ticket.owner; if status==200 && frame.program.outcome.status==q::PENDING && owner_ok && frame.program.yielded && !frame.program.scope.continuation { model::continue_work(frame.program); } else if status!=200 && frame.program.outcome.status==q::PENDING && owner_ok { async_frames::stop(frame.program,q::FAILED,q::Error{kind:q::TRANSPORT,code:status}); } }
+        else { model::complete(frame.program,binding.ticket,status,body); }
+        publish(frame); return true;
+    }
+    if tag < -1 || tag == 0 { return true; }
+    model::advance(frame.program,r_now());
     publish(frame); return true;
 }
 fn closed(id:i64) {
@@ -169,7 +186,7 @@ fn closed(id:i64) {
     if async_compiler::native_host {
         var hosted: u8[>..] = []; var at: i64 = 0;
         let cancel = "r_cancel(f.id,f.bindings[i].tag)";
-        while at < out.len { let offset = find(out[at..], cancel); if offset < 0 { hosted.append(out[at..]); break; } hosted.append(out[at..at + offset]); format(hosted, gs::view(async_compiler::support_namespace), "::cancel(f.id,f.bindings[i].tag)"); at += offset + cancel.len; }
+        while at < out.len { let offset = find(out[at..], cancel); if offset < 0 { hosted.append(out[at..]); break; } hosted.append(out[at..at + offset]); format(hosted, "if f.bindings[i].continuation { r_cancel(f.id,f.bindings[i].tag); } else { ", gs::view(async_compiler::support_namespace), "::cancel(f.id,f.bindings[i].tag); }"); at += offset + cancel.len; }
         out.clear(); out.append(hosted); hosted.clear();
         let operation_check = "w.request.operation!=1 || "; let g = find(out, operation_check); assert(g >= 0); hosted.append(out[..g]); hosted.append(out[g + operation_check.len..]); out.clear(); out.append(hosted); hosted.clear();
         let request = "r_get(f.id,tag,f.port,w.request.bytes[..w.request.size])"; let r = find(out, request); assert(r >= 0); hosted.append(out[..r]); format(hosted, gs::view(async_compiler::support_namespace), "::start(f.id,tag,f.port,w.request)"); hosted.append(out[r + request.len..]); out.clear(); out.append(hosted);

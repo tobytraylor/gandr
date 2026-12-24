@@ -16,9 +16,20 @@ they are not endorsed implementations or evidence of full Solid compatibility.
 Each is registered in `website/examples/catalog.goose` and has a current Learn
 example page. `tests/solid_example_catalog.py` compiles these exact authored
 files afresh, builds their native renderers and browser Wasm, and records source,
-native, Wasm and initial-image hashes. Its JavaScript runner resumes the actual
-native image without initial DOM writes and executes the generated events.
-Expected initial/final values match the existing translated-example suite.
+native, Wasm and initial-image hashes. The strengthened scalar cases validate
+independent numeric and text expectations at every event: nine shipping events
+cross the threshold both ways and clamp at one, three cart events toggle the
+discount on/off around a quantity change, and two updates exercise both nested
+line items. Every checkpoint validates the native model and records its state
+and HTML hashes.
+
+The JavaScript runner resumes the actual native initial image into persistent
+text nodes seeded from native HTML, uses manifest-derived binding IDs, and checks
+all 14 event checkpoints against the native rendering. Activation writes nothing;
+the clamp produces no redundant publication, and late events after disposal
+produce no callbacks. Conditional classes retain their separate native HTML and
+actual Wasm token-update proof. This runner uses a minimal DOM host, not a
+browser engine.
 
 That check compares Gandr native and Wasm behavior. It does **not** execute the
 upstream JavaScript or certify cross-framework semantic equivalence. The existing
@@ -33,13 +44,15 @@ Reuse the existing source examples before adding a second copy of a concept.
 | Area | Current examples | Current boundary |
 | --- | --- | --- |
 | Signals and derivations | Counter, ShippingEstimate, DerivedCart | Language signals and tracked derivations; no general dynamic reactive graph. |
-| Conditional dependencies | ConditionalMemo | A derived conditional expression changes its active dependencies. It is not a synchronous Show implementation. |
+| Conditional dependencies | ConditionalMemo, WrappedConditionalMemo | Pure unary/eager scalar wrappers retain active masks; opaque calls and logical expressions stay conservative. |
 | Component branches | ConditionalChildren, NestedChildren | Supported async-view Show lifetimes and cancellation; distinct from conditional text. |
 | Semantic classes | ConditionalClasses | Bounded class objects/arrays; no arbitrary dynamic keys or CSS type contracts. |
 | Effects and cleanup | EffectCleanup, RecordEffect, NestedRecordEffect | Supported trigger shapes and explicit scalar cleanup; general helper-created reactive lifetimes remain unfinished. |
 | Children and context | NamedChildren, AncestorContext | Typed markup slots, empty defaults, forwarding and bounded nominal readonly ancestor values; not general stored render factories/interfaces. |
 | Keyed lists and drafts | KeyedUsers, NamedUsers, NestedCollectionDraft, CollectionClearDraft | Bounded records, retained rows and transactional edits; not nested/runtime-sized resumable collections or general property subscriptions. |
-| Forms | Preferences, TextInputs, checkbox/select examples | Implemented typed handlers and bounded values; broader form/navigation contracts remain separate. |
+| Forms | Preferences, TextInputs, [NumberInput](../../examples/forms/NumberInput.gsx), checkbox/select examples | Controlled bounded string values and native browser constraints; numeric coercion and general form/navigation contracts remain separate. |
+| Selected records | [SelectedRecordProjection](../../examples/records/SelectedRecordProjection.gsx) | Read-only index selection with conservative list/index dependencies; no mutable or stable-key lens. |
+| Action preparation | [Pending proposal](../../examples/actions/Optimistic.gsx) | Queued scalar preparation and one busy task lane; no concurrent optimistic transaction or automatic revalidation. |
 | Async and boundaries | Existing async, Loading, Errored, Reveal and streaming examples | Each profile has explicit limits; a working bounded combination does not imply unrestricted composition. |
 
 `KeyedUsers.gsx` and the other project examples are not additional translations
@@ -49,9 +62,9 @@ than promoting every Solid-inspired feature to a conformance claim.
 ## Remaining B015 work
 
 B015 remains partial. Expand the conformance catalog alongside B002/B004–B014
-and the compatibility ledger. General stores/projections, arbitrary dynamic
-ownership, render factories/refs, unrestricted async composition, optimistic
-actions and application-router integration still need implementation before
+and the compatibility ledger. General mutable stores and projection lenses, arbitrary dynamic
+ownership, render factories/refs, unrestricted async composition, concurrent
+optimistic transactions and application-router integration still need implementation before
 corresponding translated examples can claim equivalent behavior.
 
 A new adaptation needs the exact upstream reference, an explicit change note,
@@ -59,3 +72,16 @@ canonical source registration, appropriate fresh native/Wasm/browser behavior,
 Learn/Reference coverage and truthful publication associations. Future fuller
 conformance should execute the upstream examples too; the current native/Wasm
 check deliberately reports `upstreamJavaScriptExecuted: false`.
+
+## December23 reuse review
+
+Both [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index](https://github.com/safdafang/goose-index) were checked for this
+coverage increment. URL, HTTP and task-planning libraries do not supply the
+compiler-generated state, native HTML and resumed Wasm publication contract
+being tested. No suitable UI conformance adapter was identified. Reuse the
+existing authored examples, catalog compiler runner, standard HTML parser and
+shared browser bridge; no new dependency or second example implementation is
+needed. Catalog listings alone are not compatibility or license evidence for
+adopting their projects. This review does not authorize a router or runtime
+migration.

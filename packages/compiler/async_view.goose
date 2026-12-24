@@ -237,7 +237,9 @@ fn valid_refresh(m:Owner&,field:i32) -> bool {
         format(out, "    if field==", field, " {\n");
         for dependent, j in gs::async_signals {
             let dependent_bit = (1 as u64) << dependent.field;
-            if (impact & dependent_bit) != 0 { format(out, "        if m.jobs[", j, "].phase==1 { cancel_failure(m,", j, "); tasks::dispose(m.jobs[", j, "].program); m.jobs[", j, "].phase=2; } else { m.jobs[", j, "].phase=0; }\n"); }
+            // A previous retirement may still own queued cancellation work.
+            // Keep its program until take_work drains it before reusing the job.
+            if (impact & dependent_bit) != 0 { format(out, "        if m.jobs[", j, "].phase==1 { cancel_failure(m,", j, "); tasks::dispose(m.jobs[", j, "].program); m.jobs[", j, "].phase=2; } else if m.jobs[", j, "].phase!=2 { m.jobs[", j, "].phase=0; }\n"); }
         }
         format(out, "        m.current.ready &= ~(", impact, " as u64); m.refresh_mask |= ", bit, "; prepare_failures(m,", impact, ");\n        return true;\n    }\n");
     }
@@ -319,6 +321,7 @@ fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
     var out: u8[>..] = [];
     format(out, "import std;\nimport ", gs::view(module), ";\nimport ", gs::view(owner), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_values;\nnamespace av=async_values;\nnamespace model=", gs::view(module), "; namespace owner=", gs::view(owner), "; namespace q=async_tasks;\n");
     format(out, "import ", gs::view(gs::async_program_namespace), ";\nnamespace gsx_async_functions=", gs::view(gs::async_program_namespace), ";\n");
+    if gs::effects_mode { format(out, "import ", gs::view(gs::effects_support_namespace), ";\n"); }
     for imported, imported_index in gs::imported_modules { if !(gs::async_browser_emit && gs::async_server_module_start >= 0 && imported_index >= gs::async_server_module_start) && !imported.native_only { format(out, "import ", gs::view(imported.alias), " from \"", gs::view(gs::module_import_path(imported.path)), "\";\n"); } }
     if gs::text_inputs() { out.append("extern fn host_input_text(destination:u8[:]) -> i64;\n"); }
     for b in gs::bindings { if b.kind == 3 { out.append("extern fn host_text_property(id:i32,name:const u8[:],value:const u8[:]);\n"); break; } }

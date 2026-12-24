@@ -113,6 +113,30 @@ fn App() { return (
 
 This slice exposes key text only. Modifier/code fields, preventDefault authoring and keyed/async/collection handlers are not supported here.
 
+## Number inputs
+
+Static default components and private static async-view components may use a
+number input through the existing controlled text path:
+
+```gsx
+fn App() {
+    signal amount = "";
+    return <input type="number" value={amount}
+        onInput={(event) => amount = event.currentTarget.value} />;
+}
+```
+
+`event.currentTarget.value` remains a bounded UTF-8 string. Empty, signed and
+decimal values are not coerced to `i64` or floating point, and Gandr does not
+expose `valueAsNumber` or add a numeric binding. Number `min`, `max` and `step`
+must be static string literals; `required` keeps its existing boolean
+attribute contract. Validation remains browser-owned rather than domain/server
+validation. Browsers may sanitize invalid numeric DOM assignments according to
+HTML rules. `onKeyDown` continues to expose only the existing `event.key`
+string payload; it does not read the numeric control value or add a keyboard
+ABI. Keyed, collection and dynamic controls remain unsupported here;
+focused number-input native/Wasm and Chromium/Firefox proofs pass.
+
 ## Async component focus
 
 Focus and blur use the same owner event dispatch and component-generation checks

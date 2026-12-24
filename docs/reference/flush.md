@@ -27,9 +27,15 @@ generation aborts the remaining event tail.
 This is a code-only bounded slice, shown by
 `examples/async/FlushView.gsx` with `FlushViewFunctions.gsx` and
 `signal-capabilities.goose`. It does not complete I/O synchronously and does
-not add `onFlush`. Action/onSettled bodies, server-RPC integration, collections,
-dynamic owners and general async-dependent [`latest`](latest.md) remain outside this
-qualified slice.
+not add `onFlush`. The same static profile also qualifies scalar server-function
+RPC at this boundary: native SSR runs the generated server body, while the
+generated client sends a typed POST and retains the prior frame until the
+response is ready. See [`FlushComponent.gsx`](../../examples/server_functions/FlushComponent.gsx)
+and [`server_function_flush.py`](../../tests/server_function_flush.py). This
+proof uses mocked fetches with actual Wasm, not production HTTP transport or a
+real-browser run. The code-only teaching group is [server-function-flush](/learn/examples/server-function-flush).
+Action/onSettled bodies, collections, dynamic owners and
+general async-dependent [`latest`](latest.md) remain outside this qualified slice.
 
 ## Synchronous scopes
 Use [`flush() { ... }`](flush.md) for a synchronous scope. Writes remain staged inside it;

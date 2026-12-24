@@ -7,7 +7,8 @@ specific; it is not a ban on the record, enum, or nested record declaration.
 ## Imported enum fields
 
 An imported record containing a fieldless imported enum is supported in the
-default synchronous profile and in standalone `--async`. Keep the helper
+default synchronous profile, standalone `--async`, and the bounded private
+static `--async-view` extension (focused native/Wasm owner and client proof qualified). Keep the helper
 module and its nominal declarations together:
 
 ```goose
@@ -25,13 +26,12 @@ async fn App(id: i64) -> modes::Profile {
 }
 ```
 
-This shape remains outside the current `--async-view`, actions, and
-collections profiles. Those profiles should use scalar fields or a supported
-flat record shape instead. The exact standalone proof is
+Actions and collections remain outside this shape; use scalar fields or a
+supported flat record shape there. The standalone proof is
 `examples/async_imports/ForeignEnumRecords.gsx` and
 `tests/async_foreign_enum_records.py`.
 
-```gsx {"mode":"skip","reason":"requires the profile-specific compiler invocation and helper module; use the standalone source above for a supported invocation"}
+```gsx {"mode":"skip","reason":"requires the private async-view invocation and helper module; tests/async_foreign_enum_view.py supplies the complete qualified context"}
 import modes from "./modes";
 fn App() { signal value = modes::Profile { mode: modes::Mode.cold, label: "x", count: 1 }; return <p>{value.count}</p>; }
 ```

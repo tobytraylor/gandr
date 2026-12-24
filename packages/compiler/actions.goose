@@ -32,7 +32,7 @@ fn emit_owner(module: gs::Text, owner: gs::Text) -> u8[>..] {
     format(out, "// Generated event-triggered action owner.\nnamespace ", gs::view(owner), ";\nimport std;\nimport ", gs::view(module), ";\nimport ", gs::view(gs::async_program_namespace), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_frames;\nimport async_tasks.async_values;\nnamespace model=", gs::view(module), "; namespace tasks=", gs::view(gs::async_program_namespace), "; namespace q=async_tasks; namespace av=", gs::view(module), "; namespace payload=async_values;\n");
     format(out, "const ACTIONS:i64=", gs::action_targets.len, ";\n");
     out.append("""
-struct Job { phase:i32=0, program:tasks::Program }
+struct Job { phase:i32=0, program:tasks::Program, waiting:bool=false, waiting_owner:i64=0 }
 struct Owner {
     published:model::State, writes:model::Writes, jobs:Job[ACTIONS],
     status:i32=q::SUCCEEDED, error:q::Error=q::Error{}, closed:bool=false,
@@ -50,7 +50,7 @@ fn restore(state:model::State)->Owner {
     for target in gs::action_targets { format(out, "    if state.v", target.pending, "!=0 { m.status=q::FAILED; m.error=q::Error{kind:q::INVALID}; m.closed=true; return m; }\n"); }
     out.append("    m.published=state; return m;\n}\nfn retire(m:Owner&) {\n");
     for target, t in gs::action_targets {
-        format(out, "    if m.jobs[", t, "].phase==2 && m.jobs[", t, "].program.scope.count==0 && (m.writes.mask & ", (1 as u64) << target.pending, ")==0 { m.jobs[", t, "].phase=0; }\n");
+        format(out, "    if m.jobs[", t, "].phase==2 && m.jobs[", t, "].program.scope.count==0 && (m.writes.mask & ", (1 as u64) << target.pending, ")==0 { m.jobs[", t, "].phase=0; m.jobs[", t, "].waiting=false; m.jobs[", t, "].waiting_owner=0; }\n");
     }
     out.append("}\nfn service(m:Owner&) {\n    if m.closed { return; }\n");
     for target, t in gs::action_targets {
@@ -67,7 +67,8 @@ fn restore(state:model::State)->Owner {
             var named = gs::action_call_argument(call, arg); named.code = gs::cat(gs::store("argument_"), gs::number(arg));
             out.append(gs::view(action_argument(named, gs::store("payloads"))));
         }
-        format(out, "];\n        m.writes.p", target.pending, "=1; m.writes.mask|=", (1 as u64) << target.pending, ";\n        m.jobs[", t, "].program=tasks::begin_arguments(", call.function, ",arguments,m.now,tasks::DEFAULT_TIMEOUT_MS,payloads);\n        m.jobs[", t, "].phase=1; m.status=q::PENDING; m.error=q::Error{}; service(m); return ", (1 as u64) << target.pending, ";\n    }\n");
+        if gs::events[call.event].instructions.count > 1 { format(out, "];\n        model::stage(m.published,m.writes,", call.event, ",0,-1,[],false,model::commit);\n        m.writes.p", target.pending, "=1; m.writes.mask|=", (1 as u64) << target.pending, ";\n        m.jobs[", t, "].program=tasks::begin_arguments(", call.function, ",arguments,m.now,tasks::DEFAULT_TIMEOUT_MS,payloads);\n        m.jobs[", t, "].phase=1; m.status=q::PENDING; m.error=q::Error{}; service(m); return ", (1 as u64) << target.pending, ";\n    }\n"); }
+        else { format(out, "];\n        m.writes.p", target.pending, "=1; m.writes.mask|=", (1 as u64) << target.pending, ";\n        m.jobs[", t, "].program=tasks::begin_arguments(", call.function, ",arguments,m.now,tasks::DEFAULT_TIMEOUT_MS,payloads);\n        m.jobs[", t, "].phase=1; m.status=q::PENDING; m.error=q::Error{}; service(m); return ", (1 as u64) << target.pending, ";\n    }\n"); }
     }
     out.append("""
     return model::stage(m.published,m.writes,event,0,-1,[],false,model::commit);
@@ -88,9 +89,19 @@ fn publish(m:Owner&)->u64 { let dirty=m.dirty; m.dirty=0; return dirty; }
 fn take_work(m:Owner&)->q::Work,bool {
     for i in ACTIONS {
         let work,ok=q::take_work(m.jobs[i].program.scope);
-        if ok { return work,true; }
+        if ok { if work.kind==q::CONTINUE { m.jobs[i].waiting=true; m.jobs[i].waiting_owner=work.ticket.owner; } return work,true; }
     }
     retire(m); return q::Work{},false;
+}
+fn continue_work(m:Owner&,owner:i64)->bool {
+    if m.closed { return false; }
+    for i in ACTIONS {
+        if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].waiting_owner==owner && m.jobs[i].program.scope.owner==owner && m.jobs[i].program.scope.active && m.jobs[i].program.yielded && !m.jobs[i].program.scope.continuation {
+            m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0;
+            let accepted=tasks::continue_work(m.jobs[i].program); service(m); return accepted;
+        }
+    }
+    return false;
 }
 fn complete(m:Owner&,ticket:q::Token,status:i32,body:const u8[:])->bool {
     if m.closed { return false; }
@@ -116,7 +127,7 @@ fn error(m:const Owner&)->i32 { m.error.kind }
 fn pending(m:const Owner&)->u64 { m.writes.mask }
 fn dispose(m:Owner&) {
     if m.closed { return; }
-    for i in ACTIONS { if m.jobs[i].phase==1 { tasks::dispose(m.jobs[i].program); } }
+    for i in ACTIONS { if m.jobs[i].phase==1 { tasks::dispose(m.jobs[i].program); } m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; }
     m.closed=true; m.status=q::CANCELLED; m.writes=model::Writes{}; m.published.active=0;
 }
 """);
@@ -126,11 +137,12 @@ fn dispose(m:Owner&) {
 // Browser shell.  The transport bridge consumes the same task work packets as
 // async-view, while model publication remains ordinary generated Goose.
 fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
-    var out: u8[>..] = []; format(out, "import std;\nimport ", gs::view(module), ";\nimport ", gs::view(owner), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_values;\nnamespace model=", gs::view(module), ";namespace q=async_tasks;namespace state=", gs::view(owner), ";namespace av=", gs::view(module), ";namespace payload=async_values;\nconst ACTIONS:i64=", gs::action_targets.len, ";\nvar image:model::State[1]=[model::State{}];var current=state::empty();var resumed=false;\nextern fn host_schedule_flush();extern fn task_host_start(owner:i64,slot:i32,generation:i64,store:i32,operation:i32,key:i64,bytes:const u8[:])->bool;extern fn task_host_cancel(owner:i64,slot:i32,generation:i64,store:i32);extern fn task_host_cancel_scope(owner:i64);extern fn task_host_body(out:u8[>..]&);\n");
+    var out: u8[>..] = []; format(out, "import std;\nimport ", gs::view(module), ";\nimport ", gs::view(owner), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_values;\nnamespace model=", gs::view(module), ";namespace q=async_tasks;namespace state=", gs::view(owner), ";namespace av=", gs::view(module), ";namespace payload=async_values;\nconst ACTIONS:i64=", gs::action_targets.len, ";\nvar image:model::State[1]=[model::State{}];var current=state::empty();var resumed=false;\nextern fn host_schedule_flush();extern fn task_host_start(owner:i64,slot:i32,generation:i64,store:i32,operation:i32,key:i64,bytes:const u8[:])->bool;extern fn task_host_cancel(owner:i64,slot:i32,generation:i64,store:i32);extern fn task_host_cancel_scope(owner:i64);extern fn task_host_continue(owner:i64);extern fn task_host_body(out:u8[>..]&);\n");
     for imported, imported_index in gs::imported_modules { if !(gs::async_browser_emit && gs::async_server_module_start >= 0 && imported_index >= gs::async_server_module_start) && !imported.native_only { format(out, "import ", gs::view(imported.alias), " from \"", gs::view(gs::module_import_path(imported.path)), "\";\n"); } }
     gs::emit_frame_restore(out, module);
-    out.append("fn drain(){loop{let work,ok=state::take_work(current);if !ok{break;}if work.kind==q::CANCEL_SCOPE{task_host_cancel_scope(work.ticket.owner);}else if work.kind==q::CANCEL{task_host_cancel(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store);}else if !task_host_start(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store,work.request.operation,work.request.key,work.request.bytes[..work.request.size]){state::complete(current,work.ticket,503,\"\");if current.writes.mask!=0{host_schedule_flush();}}}}\n");
+    out.append("fn drain(){loop{let work,ok=state::take_work(current);if !ok{break;}if work.kind==q::CANCEL_SCOPE{task_host_cancel_scope(work.ticket.owner);}else if work.kind==q::CANCEL{task_host_cancel(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store);}else if work.kind==q::CONTINUE{task_host_continue(work.ticket.owner);}else if !task_host_start(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store,work.request.operation,work.request.key,work.request.bytes[..work.request.size]){state::complete(current,work.ticket,503,\"\");if current.writes.mask!=0{host_schedule_flush();}}}}\n");
     out.append("extern fn host_input_text(destination:u8[:])->i64;\nexport fn resume()->bool{if resumed||!restore_state_frame(image){return false;}current=state::restore(image[0]);if current.closed{return false;}resumed=true;run_effects(0);return true;}\nexport fn event(id:i32)->u64{if !resumed{return 0;}let result=state::stage(current,id);if result!=0{host_schedule_flush();}return result;}\nexport fn event_text(id:i32,generation:i64=0)->u64{if !resumed||generation!=0{return 0;}var bytes:u8[256]=[0;256];let size=host_input_text(bytes);if size<0||size>256{return 0;}let result=state::stage_text(current,id,bytes[..size]);if result!=0{host_schedule_flush();}return result;}\nexport fn event_checked(id:i32,checked:i32)->u64{if !resumed||checked<0||checked>1{return 0;}let result=state::stage_checked(current,id,checked);if result!=0{host_schedule_flush();}return result;}\nexport fn flush()->u64{if !resumed{return 0;}state::flush(current);drain();let dirty=state::publish(current);if dirty!=0{image[0]=current.published;publish(dirty);}return dirty;}\nexport fn completed(owner:i64,slot:i32,generation:i64,store:i32,status:i32)->bool{if !resumed{return false;}var body:u8[>..]=[];task_host_body(body);let result=state::complete(current,q::Token{owner:owner,slot:slot,generation:generation,store:store},status,body);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn advance(now:i64)->bool{if !resumed{return !current.closed;}let result=state::advance(current,now);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn deadline()->i64{return state::deadline(current);}\nexport fn status()->i32{return state::status(current);}\nexport fn error()->i32{return state::error(current);}\nexport fn pending()->u64{return state::pending(current);}\nexport fn read(index:i32)->i64{return model::read(image[0],index); }\nexport fn read_latest(index:i32)->i64{let projected=model::project(image[0],current.writes);return model::read(projected,index); }\nexport fn snapshot_size()->i64{return to_bytes(image).len;}\nexport fn dispose(){if !resumed{return;}state::dispose(current);drain();resumed=false;image[0].active=0;host_remove();}\n");
+    out.append("export fn continue_work(owner:i64)->bool{if !resumed{return false;}let accepted=state::continue_work(current,owner);drain();if accepted{host_schedule_flush();}return accepted;}\n");
     out.append("extern fn host_text(id:i32,text:const u8[:]);extern fn host_attribute(id:i32,name:const u8[:],value:const u8[:]);extern fn host_property(id:i32,name:const u8[:],value:bool);extern fn host_text_property(id:i32,name:const u8[:],value:const u8[:]);extern fn host_remove();\n");
     gs::emit_publication(out, module);
     out.append("fn main(){}\n"); return out;

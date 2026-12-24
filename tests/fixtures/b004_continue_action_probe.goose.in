@@ -1,0 +1,76 @@
+import std;
+import continue_action_model_owner;
+import async_tasks from "__TASKS__";
+namespace owner=continue_action_model_owner; namespace q=async_tasks;
+fn cpu(m:const owner::Owner&)->u8[>..] {
+ var bytes:u8[>..]=[];bytes.append(to_bytes(m.jobs[__TARGET__].program.frames));return bytes;
+}
+fn prepare(m:owner::Owner&) {assert(owner::stage(m,__EVENT__)!=0);owner::flush(m);}
+fn begin_wait(m:owner::Owner&)->i64 {
+ let first,ready=owner::take_work(m);assert(ready&&first.kind==q::START);
+ assert(!owner::continue_work(m,first.ticket.owner));
+ assert(owner::complete(m,first.ticket,200,"5000"));
+ let id=m.jobs[__TARGET__].program.scope.owner;
+ assert(id>0&&m.jobs[__TARGET__].program.yielded&&m.jobs[__TARGET__].program.scope.continuation);
+ let paused=cpu(m);assert(!owner::continue_work(m,id));assert(cpu(m)==paused);
+ return id;
+}
+fn work_pair(m:owner::Owner&)->q::Work,q::Work {
+ var io=q::Work{};var turn=q::Work{};var got_io=false;var got_turn=false;
+ for i in 4 {
+  let w,ready=owner::take_work(m);if !ready {break;}
+  if w.kind==q::START {assert(!got_io);io=w;got_io=true;}
+  else if w.kind==q::CONTINUE {assert(!got_turn);turn=w;got_turn=true;}
+ }
+ assert(got_io&&got_turn&&m.jobs[__TARGET__].waiting);
+ assert(io.ticket.owner==turn.ticket.owner);
+ return io,turn;
+}
+fn cancel_drain(m:owner::Owner&)->i64 {
+ var scopes:i64=0;
+ loop {
+  let w,ready=owner::take_work(m);if !ready {break;}
+  assert(w.kind==q::CANCEL_SCOPE||w.kind==q::CANCEL);
+  if w.kind==q::CANCEL_SCOPE {scopes+=1;}
+ }
+ return scopes;
+}
+fn finish(m:owner::Owner&) {
+ for i in 256 {
+  let w,ready=owner::take_work(m);if !ready {break;}
+  if w.kind==q::START {assert(owner::complete(m,w.ticket,200,"5001"));}
+  else if w.kind==q::CONTINUE {assert(owner::continue_work(m,w.ticket.owner));}
+ }
+ assert(m.status==q::SUCCEEDED);owner::flush(m);
+ assert(m.published.__RESULT_FIELD__==15001);
+ assert(m.jobs[__TARGET__].phase==0&&!m.jobs[__TARGET__].waiting&&m.jobs[__TARGET__].waiting_owner==0);
+}
+fn check_waiting() {
+ var m=owner::begin();prepare(m);let old=begin_wait(m);let io,turn=work_pair(m);let paused=cpu(m);
+ assert(!owner::continue_work(m,old+1));assert(cpu(m)==paused);
+ owner::service(m);assert(cpu(m)==paused);
+ assert(owner::advance(m,m.now+1));assert(cpu(m)==paused);
+ assert(owner::complete(m,io.ticket,200,"5001"));assert(cpu(m)==paused);
+ assert(owner::continue_work(m,turn.ticket.owner));assert(cpu(m)!=paused);finish(m);
+ prepare(m);let fresh=begin_wait(m);let next_io,next_turn=work_pair(m);
+ assert(fresh!=old&&!owner::continue_work(m,old));
+ owner::dispose(m);assert(cancel_drain(m)==1);
+}
+fn check_cancel() {
+ var m=owner::begin();prepare(m);let id=begin_wait(m);let io,turn=work_pair(m);
+ assert(q::accepts(m.jobs[__TARGET__].program.scope,io.ticket));
+ owner::dispose(m);assert(m.closed&&!m.jobs[__TARGET__].program.scope.active);
+ assert(!owner::continue_work(m,id));assert(!owner::complete(m,io.ticket,200,"5001"));
+ assert(cancel_drain(m)==1);assert(!owner::continue_work(m,turn.ticket.owner));
+}
+fn check_deadline() {
+ var m=owner::begin();prepare(m);let id=begin_wait(m);let io,turn=work_pair(m);
+ assert(owner::advance(m,m.now+100000));assert(m.status==q::TIMED_OUT);
+ assert(!owner::continue_work(m,id));assert(m.status==q::TIMED_OUT);
+ assert(!owner::complete(m,io.ticket,200,"5001"));assert(m.status==q::TIMED_OUT);
+ owner::flush(m);assert(cancel_drain(m)==1);
+ assert(m.jobs[__TARGET__].phase==0&&!m.jobs[__TARGET__].waiting&&m.jobs[__TARGET__].waiting_owner==0);
+ prepare(m);let fresh=begin_wait(m);let fresh_io,fresh_turn=work_pair(m);
+ assert(fresh!=id&&!owner::continue_work(m,id));owner::dispose(m);assert(cancel_drain(m)==1);
+}
+fn main(){check_waiting();check_cancel();check_deadline();print("PASS B004 action owner continuation native/Wasm: waiting, cancellation, deadline and fresh ownership");}

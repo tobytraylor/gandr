@@ -357,7 +357,7 @@ on-type formatting for GSX; disable `editor.formatOnType` for GSX to opt out.
 Unsupported or ambiguous contexts return no result. These expanded completion
 features require the current compiler and extension; SDK 0.1.0-beta.1 predates
 them.
-Incremental edits, references, rename, semantic tokens and general parser/type-error recovery remain pending. The documented async profile flags supply build context; they do not infer capabilities from an arbitrary workspace. Ordinary Goose files use
+Incremental edits are supported, while workspace-wide references, rename, semantic tokens and general parser/type-error recovery remain pending. The bounded references slice covers analyzed-source component opening/paired-closing tags and imported helper calls; it does not infer capabilities from an arbitrary workspace. The documented async profile flags supply build context. Ordinary Goose files use
 upstream [goose lsp](https://github.com/aardappel/goose/blob/master/docs/command_line.md#10-the-language-server).
 
 ## Component outline

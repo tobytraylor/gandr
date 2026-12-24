@@ -217,7 +217,7 @@ fn load() {
     add("package-identities", "ExamplePackageIdentities", "Native and portable package identities", "Developer tools",
         "examples/tooling/package-identity/Alias.gsx", "",
         "Keep one package identity and choose its portable or resource-adapter role within each compilation.",
-        "Code-only M020/M022 examples. Separate portable native/Wasm and controlled native resource rendering return42. Both mixed-role import orders and alias conflicts reject with offline repair links while retaining prior output. Graph checks keep honest null source locations. The adapter uses pure Goose control values; this is not a live HTTP or general browser-resource integration.", "B084, B099", "", "examples/tooling/package-identity", "tests/imported_package_identity_guides.py");
+        "Code-only M020/M022 examples. Separate portable native/Wasm and controlled native resource rendering return42. Both mixed-role import orders and alias conflicts reject with offline repair links while retaining prior output. Conflicts identify their authored import path, including transitive helper imports; unknown provenance retains a null location. The adapter uses pure Goose control values; this is not a live HTTP or general browser-resource integration.", "B084, B099", "", "examples/tooling/package-identity", "tests/imported_package_identity_guides.py");
     entries[entries.len - 1].file_count = 6;
     entries[entries.len - 1].files[0] = gs::store("Alias.gsx");
     entries[entries.len - 1].files[1] = gs::store("Mixed.gsx");
@@ -395,6 +395,13 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("SavedLoop.gsx");
     entries[entries.len - 1].files[1] = gs::store("SavedLoop.js");
+    add("async-loop-bounds", "ExampleAsyncLoopBounds", "Async loop bound expressions", "Async",
+        "examples/async/AsyncLoopBounds.gsx", "",
+        "Resolve count and range bounds once, then retain loop indices and accumulators across awaited body work.",
+        "Code-only standalone async source group. The shared expression parser accepts integer calls, arithmetic and member expressions at range endpoints; pending bounds use existing frame readiness. Native/executed Wasm proof covers bound ordering, empty loops, cancellation and late completion rejection. General iterators, recovery and other continuation owner profiles remain separate work.", "B004", "", "examples/async", "tests/async_loop_bounds.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("AsyncLoopBounds.gsx");
+    entries[entries.len - 1].files[1] = gs::store("capabilities.goose");
     add("async-while", "ExampleAsyncWhile", "Async while continuations", "Async",
         "examples/async/While.gsx", "",
         "Count through a bounded while loop in the standalone async profile, preserving progress across later turns.",
@@ -404,15 +411,44 @@ fn load() {
     add("async-view-while", "ExampleAsyncViewWhile", "Async-view cooperative while loops", "Async",
         "examples/async/WhileView.gsx", "",
         "Run two independent async-view signals whose CPU while loops yield and resume alongside external work.",
-        "Code-only source group for the matched async-view compiler/owner protocol. Cooperative loop continuations are bounded and later-turn based; actions/RPC remain gated, synchronous helpers are not preempted, and this is not a generic consumer backend.", "B004", "", "examples/async", "tests/while_view.py");
+        "Code-only source group for the matched async-view compiler/owner protocol. Cooperative loop continuations are bounded and later-turn based; action/RPC owners have a separate continuation adapter group, synchronous helpers are not preempted, and this is not a generic consumer backend.", "B004", "", "examples/async", "tests/while_view.py");
     entries[entries.len - 1].file_count = 3;
     entries[entries.len - 1].files[0] = gs::store("WhileView.gsx");
     entries[entries.len - 1].files[1] = gs::store("WhileViewFunctions.gsx");
     entries[entries.len - 1].files[2] = gs::store("signal-capabilities.goose");
+    add("server-continuations", "ExampleServerContinuations", "Action and server continuations", "Async",
+        "examples/actions/Continue.gsx", "",
+        "Carry bounded cooperative loop continuations through action and typed server-function owners.",
+        "Code-only B004 source group. Action and server/RPC owners reuse the drained CONTINUE protocol with owner validation, monotonic timer tags, cancellation and stale-wake rejection. Native/Wasm and sanitizer proof passes; this does not claim general preemption, fairness, iterator support, browser-engine/live-HTTP behavior or a new wire/frame ABI.", "B004", "", "examples", "tests/b004_continue_protocol.py");
+    entries[entries.len - 1].file_count = 8;
+    entries[entries.len - 1].files[0] = gs::store("actions/Continue.gsx");
+    entries[entries.len - 1].files[1] = gs::store("actions/ContinueServer.gsx");
+    entries[entries.len - 1].files[2] = gs::store("actions/ContinueBackend.goose");
+    entries[entries.len - 1].files[3] = gs::store("actions/Functions.gsx");
+    entries[entries.len - 1].files[4] = gs::store("server_functions/ContinueComponent.gsx");
+    entries[entries.len - 1].files[5] = gs::store("server_functions/ContinueFunctions.gsx");
+    entries[entries.len - 1].files[6] = gs::store("server_functions/ContinueServer.gsx");
+    entries[entries.len - 1].files[7] = gs::store("server_functions/ContinueCapabilities.goose");
+    add("static-loading-fallback", "ExampleStaticLoadingFallback", "Static Loading fallback components", "Async",
+        "examples/async/StaticLoadingFallback.gsx", "",
+        "Reuse pure static components as Loading fallbacks without adding runtime owners or state.",
+        "Code-only normal async-view source group. No-prop, declaration-free components and fragments expand into static intrinsic HTML. Native and actual Chromium/Firefox Wasm checks cover metadata parity, pending/ready transitions, retained refresh and disposal. Dynamic props remain rejected in this no-prop example; literal scalar props have a separate static-loading-props group. Handlers, state, context, refs, async fallback work, stream-output components and Errored escalation remain outside this increment.", "B005", "", "examples/async", "tests/static_loading_fallback.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("StaticLoadingFallback.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Parallel.gsx");
+    entries[entries.len - 1].files[2] = gs::store("signal-capabilities.goose");
+    add("static-loading-props", "ExampleStaticLoadingProps", "Literal props in Loading fallbacks", "Async",
+        "examples/async/StaticLoadingProps.gsx", "",
+        "Expand a pure Loading fallback with literal scalar props and nested prop forwarding.",
+        "Code-only B005 source group. Pure fallback components accept literal i64, bool and bounded string props; string values substitute text and static attributes without runtime instances, fields or bindings. Browser/native proof is qualified separately; dynamic/composite values, helper calls, records, enums, defaults, children, stream output and Errored fallback changes remain unsupported. String props are capped at 256 UTF-8 bytes.", "B005", "", "examples", "tests/static_loading_props.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async/StaticLoadingProps.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async/Parallel.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async/signal-capabilities.goose");
     add("async-view-flush", "ExampleAsyncViewFlush", "Async-view owner flush boundaries", "Async",
         "examples/async/FlushView.gsx", "",
         "Publish ready async-view work synchronously from an existing event flush boundary while retaining pending frames.",
-        "Code-only source group for the bounded async-view owner protocol. Ready values publish before the event returns; pending values retain the prior committed frame, newer writes survive and retired generations abort. Actions and collections remain excluded; server-RPC integration is unqualified. This does not add onFlush or complete unfinished I/O.", "B002", "", "examples/async", "tests/async_view_flush.py");
+        "Code-only source group for the bounded async-view owner protocol. Ready values publish before the event returns; pending values retain the prior committed frame, newer writes survive and retired generations abort. Actions and collections remain excluded; bounded scalar RPC flush has a separate server-function-flush example. This does not add onFlush or complete unfinished I/O.", "B002", "", "examples/async", "tests/async_view_flush.py");
     entries[entries.len - 1].file_count = 3;
     entries[entries.len - 1].files[0] = gs::store("FlushView.gsx");
     entries[entries.len - 1].files[1] = gs::store("FlushViewFunctions.gsx");
@@ -555,12 +591,21 @@ fn load() {
     add("async-latest", "ExampleAsyncLatest", "Preview ready async results", "Async and safety",
         "examples/async_latest/Component.gsx", "",
         "Preview a current ready async value and retain a published sibling while coherent refresh is pending.",
-        "Event-only bounded async-view preview. Native/Wasm checks exercise generations and queued sources; the JavaScript comparison is an explicit snapshot helper, not a reactive runtime. Code-only.", "B002", "", "examples", "tests/async_latest.py");
+        "Event-only bounded async-view preview. Native/Wasm and generated-client checks cover cancellation draining, queued sources and independent static siblings; the JavaScript comparison is an explicit snapshot helper, not a reactive runtime. Code-only.", "B002", "", "examples", "tests/async_latest.py");
     entries[entries.len - 1].file_count = 4;
     entries[entries.len - 1].files[0] = gs::store("async_latest/Component.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/Parallel.gsx");
     entries[entries.len - 1].files[2] = gs::store("async/signal-capabilities.goose");
     entries[entries.len - 1].files[3] = gs::store("async_latest/Comparison.js");
+    add("server-function-flush", "ExampleServerFunctionFlush", "Flush across a server-function request", "Async and safety",
+        "examples/server_functions/FlushComponent.gsx", "",
+        "Publish local callback writes inline while generated scalar RPC replacements retain their prior coherent view.",
+        "Code-only static async-view source group. Native and generated-client Wasm checks cover direct events and void component callbacks, two inline DOM-before-effect publications, exact typed POST encoding, queued newer input, supersession and disposal. Fetch responses are controlled by the proof; this is not a production transport or real-browser HTTP test. Actions/onSettled, collections and dynamic ownership remain excluded.", "B002, B016", "", "examples/server_functions", "tests/server_function_flush.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("FlushComponent.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("Server.gsx");
+    entries[entries.len - 1].files[3] = gs::store("capabilities.goose");
     add("nested-async-records", "ExampleNestedAsyncRecords", "Nested async record results", "Async and safety",
         "examples/async_records/NestedViewComponent.gsx", "",
         "Return a bounded nested record with owned text, then resume and refresh it in the browser.",
@@ -677,6 +722,20 @@ fn load() {
         "examples/reactivity/ConditionalMemo.gsx", "/conditional-memo",
         "A synchronous conditional memo observes its selector and selected branch; inactive edits leave that memo unevaluated.",
         "Direct and directly nested conditional masks retain conservative unions for schemas. Wrapped, opaque and async expressions keep their existing conservative path. This is not a general dynamic reactive graph.", "B195, B006", "", "", "tests/core_examples.mjs", "build/example-verification/conditional-memo.json", "conditional-memo", "wasm-browser");
+    add("wrapped-conditional-memo", "ExampleWrappedConditionalMemo", "Wrapped conditional memo dependencies", "Reactivity",
+        "examples/reactivity/WrappedConditionalMemo.gsx", "",
+        "Track selected branch dependencies through unary, eager, logical, opaque-helper and short-circuit expressions.",
+        "Code-only default synchronous proof. Wrapped conditional expressions preserve selected-branch evaluation counts; opaque helper calls remain conservative, and logical short-circuiting guards an unsafe division. Scalar native/Wasm host checks are included; this example makes no DOM or browser-runtime claim and is not a general dynamic reactive graph.", "B006", "", "examples/reactivity", "tests/wrapped_conditional_memo.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("WrappedConditionalMemo.gsx");
+    entries[entries.len - 1].files[1] = gs::store("conditional_helpers/conditional_helpers.goose");
+    add("untracked-conditional-memo", "ExampleUntrackedConditionalMemo", "Untracked conditional memo safety", "Reactivity",
+        "examples/reactivity/UntrackedConditionalMemo.gsx", "",
+        "Preserve conservative dependency unions when conditional selectors use untrack or arrive through live component props and context.",
+        "Code-only default synchronous proof. Active masks are disabled for untracked and live prop/context expressions so delayed mask reevaluation cannot select a stale branch; pure source/memo conditionals retain bounded masks. Native/Wasm lifecycle checks cover direct, forwarded, context and opaque-helper paths; this is not a general dynamic reactive graph or browser-runtime claim.", "B006", "", "examples/reactivity", "tests/untracked_conditional_memo.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("UntrackedConditionalMemo.gsx");
+    entries[entries.len - 1].files[1] = gs::store("conditional_helpers/conditional_helpers.goose");
     add("string-store", "ExampleStringStore", "Strings in record stores", "Reactivity",
         "examples/reactivity/StringStore.gsx", "/string-store",
         "Update owned UTF-8 fields in a flat record draft and pass the live record to a typed child component.",
@@ -1000,6 +1059,15 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("RecordParametersComponent.gsx");
     entries[entries.len - 1].files[1] = gs::store("RecordParameters.gsx");
     entries[entries.len - 1].files[2] = gs::store("RecordParametersServer.gsx");
+    add("record-rpc-round-trip", "ExampleRecordRpcRoundTrip", "Record RPC round trip", "Async and data",
+        "examples/server_records/RoundTrip.gsx", "",
+        "Round-trip a bounded Profile record through a generated typed server-function request and response.",
+        "Code-only source group. A pure public Profile-to-Profile echo uses the v5 typed request/result path with owned UTF-8 and boolean fields; native and generated Wasm checks cover SSR resumption, malformed responses and disposal. Nested or enum records, production RPC/auth/HTTP and browser-engine behavior are outside this slice.", "B016", "", "examples/server_records", "tests/server_record_round_trip.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("RoundTrip.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("Server.gsx");
+    entries[entries.len - 1].files[3] = gs::store("support.goose");
     add("async-dependencies", "ExampleAsyncDependencies", "Async dependency ordering", "Async and streams",
         "examples/async_dependencies/Wrapped.gsx", "",
         "A synchronous helper waits for its arguments while independent work continues; dependent pipelines advance without waiting for unrelated siblings.",
@@ -1038,6 +1106,20 @@ fn load() {
         "packages/runtime/output/demo.goose", "/regions",
         "Owned producers publish early content, defer pending children and respect bounded output and I/O admission.",
         "Runtime demo with handwritten producer frames. Output scopes are distinct from Goose memory regions; general compiled output producers and native streaming SSR are outside this example.", "B054, B004, B020");
+    add("dynamic-task-children", "ExampleDynamicTaskChildren", "Bounded dynamic child task ownership", "Async and streams",
+        "examples/ownership/DynamicTaskChildren.goose", "",
+        "Inspect the bounded internal registry that connects reusable child lifetimes to canonical typed task ownership.",
+        "Code-only ordinary Goose runtime proof. Native and O2 Wasm cover flat and bounded nested keyed slots, optional parent handles, global keys, exact-token subtree cancellation, join-pinned ancestor reclaim, queue-drained reuse, fresh generations and full 32-level capacity. This is not dynamic GSX For, nested output, effect cleanup, SSR handoff or a browser preview.", "B007", "", "examples", "tests/dynamic_task_children.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("ownership/DynamicTaskChildren.goose");
+    add("async-view-effect-helpers", "ExampleAsyncViewEffectHelpers", "Async-view effect helpers", "Async and streams",
+        "examples/async_effects/Component.gsx", "",
+        "Call a bounded Goose capability helper from a private static async-view effect after a coherent result publishes.",
+        "Code-only private one-owner async-view source group. i64 and bool effect triggers may call scalar i64/bool helpers from the declared support namespace; native and generated Wasm checks cover DOM-before-effect ordering, initial resumption, retained equal refreshes and disposal. Cleanup locals, UI/keyed boundaries, actions, server functions and stream output remain outside this slice.", "B008", "", "examples/async_effects", "tests/async_view_effect_helpers.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("Component.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("capabilities.goose");
     add("server-functions", "ExampleServerFunctions", "Typed server functions", "Full-stack",
         "examples/server_functions/Server.gsx", "/server-functions",
         "One server-only function body becomes a native call during SSR and a generated typed POST reference in browser Wasm.",
@@ -1054,6 +1136,45 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("async_imports/ForeignEnumRecords.gsx");
     entries[entries.len - 1].files[1] = gs::store("async_imports/enum_record_bridge.goose");
     entries[entries.len - 1].files[2] = gs::store("async/capabilities.goose");
+    add("async-view-foreign-enum-records", "ExampleAsyncViewForeignEnumRecords", "Foreign enum records in async-view", "Async and data",
+        "examples/async_imports/ForeignEnumView.gsx", "",
+        "Resume a private async-view owner from SSR state and publish nominal enum-bearing records returned by ordinary Goose helpers.",
+        "Code-only private App async-view proof. Native and generated Wasm cover cold-to-warm enum publication, bounded UTF-8/count fields, SSR no-refetch, held refresh, disposal, invalid child/enum payloads and transactional capacity rollback. This is a one-owner bridge; Shell/multi-owner boundaries, actions, collections, public RPC and browser-engine claims remain outside this slice.", "B009, B004", "", "examples", "tests/async_foreign_enum_view.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("async_imports/ForeignEnumView.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_imports/ForeignEnumViewFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("async_imports/enum_record_bridge.goose");
+    entries[entries.len - 1].files[3] = gs::store("async/capabilities.goose");
+    add("computed-keys", "ExampleComputedKeys", "Computed integer keyed selectors", "Composition",
+        "examples/reactivity/ComputedKeys.gsx", "",
+        "Use a bounded pure integer expression over two record fields as a keyed row identity.",
+        "Code-only keyed rendering proof. Native and executed Wasm cover composite arithmetic keys, reorder/local-state retention, same-key updates with changed fields, changed-key remounts, stale events, distinct-record duplicate rejection and typed forged-frame validation. This remains the bounded synchronous keyed slice; text keys, dynamic ownership and full browser claims are covered elsewhere or excluded.", "B010", "", "examples/reactivity", "tests/computed_keyed_keys.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("ComputedKeys.gsx");
+    add("number-inputs", "ExampleNumberInputs", "Controlled number inputs", "Forms and controls",
+        "examples/forms/NumberInput.gsx", "",
+        "Control an HTML number input through its string value while preserving native browser constraints.",
+        "Code-only default and private async-view source group. The proof covers string-controlled empty/negative/decimal values, static min/max/step/required attributes, native normalization, key-only keyboard handling, SSR state, and an async string submission path. Browser validation remains native; no numeric coercion, valueAsNumber, files, keyed rows, collections or domain validation are claimed.", "B012, B004", "", "examples", "tests/number_input.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("forms/NumberInput.gsx");
+    entries[entries.len - 1].files[1] = gs::store("forms/NumberInputAsync.gsx");
+    entries[entries.len - 1].files[2] = gs::store("forms/number_input_functions.gsx");
+    entries[entries.len - 1].files[3] = gs::store("async/capabilities.goose");
+    add("selected-record-projection", "ExampleSelectedRecordProjection", "Selected-record projections", "Composition",
+        "examples/records/SelectedRecordProjection.gsx", "",
+        "Project a selected record from a bounded list while retaining conservative list and index dependencies.",
+        "Code-only default GSX proof. A read-only selected value follows valid index changes, list reordering and bounded nested-record replacement while owner drafts update the source list. Whole-list/index tracking stays conservative; mutable lenses, general reactive graphs, untrack and browser-engine behavior are outside this slice.", "B013", "", "examples/records", "tests/selected_record_projection.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("SelectedRecordProjection.gsx");
+    add("pending-action-proposals", "ExamplePendingActionProposals", "Pending action proposals", "Forms and controls",
+        "examples/actions/Optimistic.gsx", "",
+        "Keep an editable draft separate from a pending proposal and the last server-confirmed result.",
+        "Code-only static action source group. Scalar preparation is queued before one final action call; arguments use committed entry values and a busy lane rejects the entire handler. Failure retains the confirmed result and newer draft edits. Concurrent optimistic graphs, automatic retry/read revalidation and backend transaction rollback remain outside this slice.", "B014", "", "examples/actions", "tests/optimistic_action_reconciliation.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("Optimistic.gsx");
+    entries[entries.len - 1].files[1] = gs::store("OptimisticServer.gsx");
+    entries[entries.len - 1].files[2] = gs::store("OptimisticBackend.goose");
+    entries[entries.len - 1].files[3] = gs::store("OptimisticFunctions.gsx");
     add("async-record-enum-fields", "ExampleAsyncRecordEnumFields", "Enum fields in async records", "Async and data",
         "examples/async_records/EnumFields.gsx", "",
         "Carry a nominal fieldless enum inside an owned async record while preserving its value across awaited work.",

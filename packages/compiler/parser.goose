@@ -161,7 +161,13 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
         else { left = node(Node { kind: NAME, text: t.value, pos: t.pos }); }
     } else { fail("expected an integer, boolean, binding, or expression", t.pos); }
     loop {
-        if eat(".") { left = node(Node { kind: MEMBER, text: take_name(), a: left, pos: nodes[left].pos }); }
+        if at(".") {
+            // A range delimiter belongs to the enclosing async for statement,
+            // while a single dot continues the ordinary member expression.
+            let mark = position; token(); let range = at("."); position = mark;
+            if range { break; }
+            take("."); left = node(Node { kind: MEMBER, text: take_name(), a: left, pos: nodes[left].pos });
+        }
         else if eat("[") { let index = parse_expression(0, depth + 1); take("]"); left = node(Node { kind: INDEX, a: left, b: index, pos: nodes[left].pos }); }
         else { break; }
     }
@@ -385,13 +391,14 @@ recursive fn parse_element(depth: i64 = 0) -> i64 {
             }
             if source[position] == '<' { append(children, parse_element(depth + 1)); }
             else if source[position] == '{' {
+                let interpolation_pos = position;
                 take("{"); let expression = parse_expression(); take("}");
-                append(children, node(Node { kind: INTERPOLATION, a: expression }));
+                append(children, node(Node { kind: INTERPOLATION, a: expression, pos: interpolation_pos }));
             } else {
                 let start = position;
                 while position < source.len && source[position] != '<' && source[position] != '{' { position++; }
                 let text = normalized_text(start, position);
-                if text.len > 0 { append(children, node(Node { kind: TEXT, text: text })); }
+                if text.len > 0 { append(children, node(Node { kind: TEXT, text: text, pos: start })); }
             }
         }
         return node(Node { kind: FRAGMENT, text: tag, attrs: attrs, list: children, pos: tag_pos });
@@ -431,19 +438,20 @@ recursive fn parse_element(depth: i64 = 0) -> i64 {
         }
         if source[position] == '<' { append(children, parse_element(depth + 1)); }
         else if source[position] == '{' {
+            let interpolation_pos = position;
             take("{");
             if eq(tag, "For") {
                 let param = take_name(); take("=>"); let tree = parse_element(depth + 1); take("}");
                 append(children, node(Node { kind: ROW_BLOCK, text: param, a: tree }));
             } else {
                 let expression = parse_expression(); take("}");
-                append(children, node(Node { kind: INTERPOLATION, a: expression }));
+                append(children, node(Node { kind: INTERPOLATION, a: expression, pos: interpolation_pos }));
             }
         } else {
             let start = position;
             while position < source.len && source[position] != '<' && source[position] != '{' { position++; }
             let text = normalized_text(start, position);
-            if text.len > 0 { append(children, node(Node { kind: TEXT, text: text })); }
+            if text.len > 0 { append(children, node(Node { kind: TEXT, text: text, pos: start })); }
         }
     }
     return node(Node { kind: ELEMENT, text: tag, attrs: attrs, list: children, pos: tag_pos, member_name_pos: closing_name_pos, member_name_end: closing_name_end });

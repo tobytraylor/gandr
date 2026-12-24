@@ -43,11 +43,11 @@ integer and owned UTF-8 fields. Authored record declarations may use the same
 nominal fieldless enum cells in the private static `--async-view` profile; the
 basic native/Wasm qualification is shown by
 [EnumFieldsView.gsx](../../examples/async_records/EnumFieldsView.gsx).
-This authored async-view path does not admit foreign enum-record adapters.
-The separate [foreign enum-record mapping](foreign-enum-records.md) remains
-standalone-`--async` only: async-view, actions, collections and RPC codecs are
-still gated there. No new wire/state format or runtime-global enum storage is
-introduced, and the two qualifications must not be conflated.
+The private static async-view path now also admits bounded foreign enum-record
+arguments/results through the existing adapter; its focused native/Wasm owner and
+client-bridge proof is qualified. Actions, collections and RPC codecs remain gated.
+No new wire/state format or runtime-global enum storage is introduced, and the
+authored-cell and foreign-adapter qualifications must not be conflated.
 
 The same private static async-view profile now qualifies scalar enum signals:
 awaited and immediately completed enum results validate their ordinal before

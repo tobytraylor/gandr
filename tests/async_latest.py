@@ -1,12 +1,17 @@
 """Focused native/Wasm proof for async-dependent latest owner projection."""
 from pathlib import Path
+import json
+import os
+import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
+from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 APP = (ROOT / "examples/async_latest/Component.gsx").read_text()
-MULTI_APP = APP.replace("fn App()", "fn Child()", 1) + "\nfn App(){return (<Child/>);}\n"
+MULTI_APP = APP.replace("fn App()", "fn Child()", 1) + "\nfn App(){return (<><Child/><Child/></>);}\n"
 PROBE = r'''import std;
 import async_signal_model;
 import async_signal_model_owner;
@@ -21,10 +26,76 @@ fn main(){
     owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4);let stale=work[0].ticket;owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4&&!owner::complete(m,stale,200,"999"));answer_delta(m,work[0],100);answer_delta(m,work[1],100);
     assert(m.status==q::PENDING&&m.current.ready & (1 as u64)<<1 != 0&&m.current.ready & (1 as u64)<<2 == 0);
     owner::stage(m,0);assert(m.writes.mask!=0&&m.writes.p3==470&&m.writes.p4==74&&m.published.v3==0);
-    answer(m,work[2]);answer(m,work[3]);assert(m.published.v3==0&&m.writes.p3==470&&m.writes.p4==74);owner::stage(m,1);assert(m.writes.p0==18&&m.writes.p3==470&&m.writes.p6==36);print("PASS async-dependent latest reads a ready fast result, retained settled sibling, source-write projection and source-only memo");
+    answer(m,work[2]);answer(m,work[3]);assert(m.published.v3==0&&m.writes.p3==470&&m.writes.p4==74);owner::stage(m,1);assert(m.writes.p0==18&&m.writes.p3==470&&m.writes.p6==36);
+    var replacement=owner::begin();gather(replacement,work);for i in work.len{answer(replacement,work[i]);}
+    owner::stage(replacement,0);owner::flush(replacement);gather(replacement,work);assert(work.len==4);
+    answer_delta(replacement,work[0],100);answer_delta(replacement,work[1],100);
+    let retired=work[2].ticket;owner::stage(replacement,0);owner::flush(replacement);
+    var cancellations:i64=0;var starts:i64=0;
+    loop{let next,ok=owner::take_work(replacement);if !ok{break;}if next.kind==q::CANCEL_SCOPE&&next.ticket.owner==retired.owner{cancellations+=1;}if next.kind==q::START{starts+=1;}}
+    assert(cancellations==1&&starts==4&&!owner::complete(replacement,retired,200,"999"));
+    print("PASS async-dependent latest reads a ready fast result, retained settled sibling, source-write projection and source-only memo; cancellation drains before job reuse");
 }'''
 
-with tempfile.TemporaryDirectory(prefix="gandr-async-latest-", dir=ROOT / "build") as name:
+
+def client_proof(out, children=1):
+    """Resume the authored component, then execute its generated event handlers."""
+    image_probe = out / "image.goose"
+    preamble = PROBE[:PROBE.index('fn main(){')].replace('../../packages/runtime/tasks', str(ROOT / 'packages/runtime/tasks'))
+    image_probe.write_text('import os;\n' + preamble + f'''fn main() {{
+    var m=owner::begin(); var work:q::Work[>..]=[];
+    gather(m,work); assert(work.len=={4 * children});
+    for i in work.len {{ answer(m,work[i]); }}
+    assert(m.has_view && model::valid(m.published));
+    let image:model::State[1]=[m.published];
+    assert(write_file("{out / 'state.bin'}",to_bytes(image)));
+    var html:u8[>..]=[]; model::html(html,m.published);
+    assert(write_file("{out / 'initial.html'}",html));
+}}
+''')
+    binary = out / "image"
+    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(binary), str(image_probe)], cwd=ROOT, check=True)
+    subprocess.run([str(binary)], cwd=ROOT, check=True)
+
+    class TextSpans(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.values = {}
+            self.current = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "span":
+                self.current = dict(attrs).get("data-gs-text")
+
+        def handle_data(self, data):
+            if self.current is not None:
+                self.values[self.current] = self.values.get(self.current, "") + data
+
+        def handle_endtag(self, tag):
+            if tag == "span":
+                self.current = None
+
+    parsed = TextSpans()
+    parsed.feed((out / "initial.html").read_text())
+    assert list(parsed.values.values()) == ["0"] * (3 * children), parsed.values
+    (out / "initial.json").write_text(json.dumps(parsed.values))
+    subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(out / "client.wasm")], cwd=ROOT, check=True)
+    subprocess.run(["node", str(ROOT / "tests/async_latest_client.mjs")], cwd=ROOT,
+                   env={**os.environ, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
+
+@contextmanager
+def proof_directory():
+    name = tempfile.mkdtemp(prefix="gandr-async-latest-", dir=ROOT / "build")
+    try:
+        yield name
+    except BaseException:
+        print(f"Retained failed async latest artifacts: {name}", flush=True)
+        raise
+    else:
+        shutil.rmtree(name)
+
+
+with proof_directory() as name:
     out = Path(name)
     functions = ROOT / "examples/async/Parallel.gsx"
     support = ROOT / "examples/async/signal-capabilities.goose"
@@ -41,10 +112,12 @@ with tempfile.TemporaryDirectory(prefix="gandr-async-latest-", dir=ROOT / "build
     subprocess.run([str(TOOL / "bin/goosew"), str(probe), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
     assert wasm.read_bytes()[:4] == b"\0asm"
     subprocess.run(["node", str(ROOT / "tests/async_latest.mjs")], cwd=ROOT, env={**__import__('os').environ, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
+    client_proof(out)
     multi = Path(name) / "multi"; multi.mkdir()
     multi_source = multi / "App.gsx"; multi_source.write_text(MULTI_APP)
     subprocess.run([str(ROOT / "scripts/gsxc"), str(multi_source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(multi)], cwd=ROOT, check=True)
     assert "stage_projected" in (multi / "async_signal_model_owner.goose").read_text()
     subprocess.run([str(ROOT / "scripts/goose"), "check", str(multi / "async_signal_model_owner.goose")], cwd=ROOT, check=True)
+    client_proof(multi, children=2)
 subprocess.run(["node", str(ROOT / "tests/async_latest_js.mjs")], cwd=ROOT, check=True)
-print("PASS async-dependent latest native execution, Wasm build parity and multi-owner generation")
+print("PASS async-dependent latest native/Wasm owner parity and generated single/multi-instance clients")

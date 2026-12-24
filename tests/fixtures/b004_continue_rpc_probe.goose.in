@@ -1,0 +1,77 @@
+import std;
+import __RPC__;
+import __MODEL__;
+import async_tasks from "__TASKS__";
+namespace rpc=__RPC__; namespace tasks=__MODEL__; namespace q=async_tasks;
+extern fn r_test_reset();
+extern fn r_test_clock(now:i64);
+extern fn r_test_deny(deny:bool);
+extern fn r_test_tag(id:i64,kind:i32)->i32;
+extern fn r_test_count(id:i64,kind:i32)->i32;
+extern fn r_test_gets(id:i64)->i32;
+extern fn r_test_turns(id:i64)->i32;
+extern fn r_test_status(id:i64)->i32;
+extern fn r_test_replies(id:i64)->i32;
+extern fn r_test_value(id:i64)->i64;
+extern fn r_test_adapter_cancels()->i32;
+extern fn r_cancel(id:i64,tag:i32)->bool;
+fn cpu(id:i64)->u8[>..] {var bytes:u8[>..]=[];bytes.append(to_bytes(rpc::frames[id%16].program.frames));return bytes;}
+fn start(id:i64) {
+ assert(rpc::handle(id,5577,"__RPC_PATH__"));assert(r_test_gets(id)==1&&r_test_status(id)==0);
+ let first=r_test_tag(id,1);assert(first>0);assert(r_cancel(id,first));assert(rpc::complete(id,first,200,"5000"));
+ assert(r_test_gets(id)==2&&r_test_count(id,1)==1&&r_test_count(id,2)==1);
+ assert(rpc::frames[id%16].program.yielded&&r_test_status(id)==0);
+}
+fn finish(id:i64) {
+ for turn in 256 {
+  if r_test_status(id)!=0 {break;}
+  let io=r_test_tag(id,1);
+  if io>0 {assert(r_cancel(id,io));assert(rpc::complete(id,io,200,"5001"));}
+  else {let tag=r_test_tag(id,2);assert(tag>0);assert(r_cancel(id,tag));assert(rpc::complete(id,tag,200,""));}
+ }
+ assert(r_test_status(id)==200&&r_test_value(id)==15001&&r_test_replies(id)==1);
+ assert(r_test_count(id,0)==0&&r_test_gets(id)==2&&r_test_turns(id)>0);
+}
+fn check_progress() {
+ r_test_reset();let id:i64=101;start(id);let paused=cpu(id);
+ tasks::service(rpc::frames[id%16].program);assert(cpu(id)==paused);
+ r_test_clock(1);assert(tasks::advance(rpc::frames[id%16].program,1));assert(cpu(id)==paused);
+ let io=r_test_tag(id,1);assert(r_cancel(id,io));assert(rpc::complete(id,io,200,"5001"));assert(cpu(id)==paused);
+ let tag=r_test_tag(id,2);assert(!rpc::complete(id+16,tag,200,""));assert(cpu(id)==paused);
+ let turns=r_test_turns(id);assert(rpc::complete(id,123456,200,""));assert(cpu(id)==paused&&r_test_turns(id)==turns);
+ assert(r_cancel(id,tag));assert(rpc::complete(id,tag,200,""));let resumed=cpu(id);assert(resumed!=paused);
+ let after=r_test_turns(id);assert(rpc::complete(id,tag,200,""));assert(cpu(id)==resumed&&r_test_turns(id)==after);
+ finish(id);rpc::closed(id);print("PASS RPC yield, accepted I/O pause, later-turn resume and duplicate/foreign suppression");
+}
+fn check_deadline() {
+ r_test_reset();let id:i64=102;start(id);let paused=cpu(id);let now=rpc::frames[id%16].program.scope.now;
+ r_test_clock(tasks::DEFAULT_TIMEOUT_MS+1);
+ assert(rpc::complete(id,123456,200,""));assert(cpu(id)==paused&&rpc::frames[id%16].program.scope.now==now&&r_test_status(id)==0);
+ let tag=r_test_tag(id,2);assert(r_cancel(id,tag));assert(rpc::complete(id,tag,200,""));
+ assert(rpc::frames[id%16].program.outcome.status==q::TIMED_OUT&&r_test_status(id)==504&&r_test_count(id,0)==0);
+ rpc::closed(id);print("PASS RPC stale wake leaves clock unchanged; deadline wins over valid continuation");
+}
+fn check_cancel_and_isolation() {
+ r_test_reset();let a:i64=103;let b:i64=104;start(a);start(b);let held=cpu(b);let stale=r_test_tag(a,2);
+ finish(a);assert(cpu(b)==held&&r_test_status(b)==0);rpc::closed(a);
+ rpc::closed(b);assert(r_test_count(b,1)==0&&r_test_count(b,2)==0);assert(!rpc::complete(b,stale,200,""));
+ r_cancel(b,-1);assert(r_test_count(b,0)==0);
+ assert(rpc::handle(b+16,5577,"__RPC_PATH__"));rpc::closed(b+16);r_cancel(b+16,-1);
+ print("PASS RPC sibling isolation, disconnect cancellation, stale wake and slot reuse");
+}
+fn check_capacity() {
+ r_test_reset();let id:i64=105;start(id);let held=cpu(id);
+ assert(rpc::handle(id+16,5577,"__RPC_PATH__"));assert(r_test_status(id+16)==503&&cpu(id)==held);
+ rpc::closed(id);r_cancel(id,-1);assert(r_test_count(id,2)==0);r_test_deny(true);
+ assert(rpc::handle(id+16,5577,"__RPC_PATH__"));let first=r_test_tag(id+16,1);assert(r_cancel(id+16,first));assert(rpc::complete(id+16,first,200,"5000"));
+ assert(r_test_status(id+16)==502&&rpc::frames[id%16].program.outcome.error.kind==q::TRANSPORT&&r_test_count(id+16,0)==0);
+ rpc::closed(id+16);r_test_deny(false);start(id+32);finish(id+32);rpc::closed(id+32);
+ print("PASS RPC admission/timer failure drains work and recovers capacity");
+}
+fn check_tag_limit() {
+ r_test_reset();let id:i64=106;start(id);let tag=r_test_tag(id,2);rpc::frames[id%16].next=0x7fffffff;
+ assert(r_cancel(id,tag));assert(rpc::complete(id,tag,200,""));
+ assert(r_test_status(id)==502&&rpc::frames[id%16].program.outcome.error.kind==q::CAPACITY&&r_test_count(id,0)==0);
+ rpc::closed(id);print("PASS RPC continuation tag limit fails before integer overflow");
+}
+fn main(){check_progress();check_deadline();check_cancel_and_isolation();check_capacity();check_tag_limit();if __NATIVE_HOST__ {assert(r_test_adapter_cancels()>0);} else {assert(r_test_adapter_cancels()==0);}}

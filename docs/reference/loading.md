@@ -16,11 +16,27 @@ Show a static fallback before first readiness and retain ready content during re
 </Loading>
 ```
 
-`fallback` is required. In the first slice it is static intrinsic HTML: literal
-text and string attributes, without reactive expressions, handlers, components
-or async work. There is exactly one child: a component or a direct Show,
+`fallback` is required. It may be static intrinsic HTML (literal text and
+string attributes) or a pure component/fragment containing only static
+intrinsic markup. Fallback components may declare literal `i64`, `bool` or
+bounded `string` props; they cannot declare signals, effects,
+callbacks, refs, context or async work; nested pure components are expanded at
+compile time and create no owner, state field, binding, event, effect or
+resumable metadata. There is exactly one child: a component or a direct Show,
 Loading, Reveal or Errored boundary. The async-view compiler
 selects the Loading profile automatically; no new compiler flag is needed.
+
+Pure component expansion is bounded to 4096 expanded nodes, 256 KiB of literal
+source-markup accounting and 32 component levels. This accounting bounds the
+source text represented by the expansion; it is not an exact escaped-HTML byte
+limit. Cycles, dynamic/composite/helper/record/enum/defaulted values, children,
+control components and impure definitions are rejected with source-located
+diagnostics. String props may substitute text interpolations and string
+attributes; ordinary intrinsic HTML validation, escaping and attribute policy
+remain unchanged.
+
+Literal string props are capped at 256 UTF-8 bytes; values are copied into the
+expanded static markup and do not become runtime bindings.
 
 ## Readiness and refresh
 
@@ -52,7 +68,10 @@ usual branch-generation reset.
 
 The current slice rejects For inside Loading, async values
 passed from outside the boundary, dynamic head declarations and `on`/reset
-props. It supports up to eight boundaries, four async signals, 63 fields and
+props. Stream-output Loading remains intrinsic-only, and Errored fallbacks keep
+their typed error/reset contract. It supports up to sixteen boundaries,
+eight boundaries and eight async signals without Reveal; existing Reveal
+composition permits up to sixteen of each. The other bounds remain 63 fields and
 64 component instances per page. Static synchronous children need no fallback.
 
 ## Nested boundaries
@@ -80,6 +99,12 @@ Nested Loading uses format 8, `async-view-loading-v2`, ownership 4 and explicit
 parent/ancestor metadata. Existing non-Loading formats 5/6 remain separate.
 
 See the [live example](../../examples/async/Loading.gsx) and
+[pure static fallback example](../../examples/async/StaticLoadingFallback.gsx),
+[literal-prop fallback example](../../examples/async/StaticLoadingProps.gsx),
+[native/Wasm fallback proof](../../tests/static_loading_fallback.py) and
+[browser/Wasm companion](../../tests/static_loading_fallback.mjs), and
+[literal-prop proof](../../tests/static_loading_props.py) with its
+[browser companion](../../tests/static_loading_props.mjs), and
 [Learn guide](../learn/concepts/loading.md). The first-readiness and retained-refresh
 behavior follows the guidance of
 [Solid's Loading reference](https://docs.solidjs.com/reference/solid-js/components-jsx/loading/);

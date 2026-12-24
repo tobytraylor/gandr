@@ -11,7 +11,7 @@ const JUMP: i32 = 105; const PRINT: i32 = 106; const ARG: i32 = 107; const LOCAL
 struct Function { name: gs::Text, parameter_base: i64 = 0, result_type: i32 = gs::INT_TYPE, arity: i64, public_arity: i64 = 0, context: bool = false, async: bool, external: bool, server: bool = false, server_only: bool = false, mutation: bool = false, body: gs::List, pos: i64, file: gs::Text, source: gs::Text,
     first: i64 = 0, count: i64 = 0, start: i64 = 0, end: i64 = 0, sync_body: gs::List = gs::List {} }
 struct Expr { kind: i32, text: gs::Text = gs::Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1, callee: i64 = -1, imported: i64 = -1, typ: i32 = gs::INT_TYPE, slot: i64 = 0, args: gs::List = gs::List {} }
-struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false }
+struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false }
 struct Env { names: gs::Text[64] = [gs::Text {}; 64], values: i64[64] = [0; 64], mutable: bool[64] = [false; 64], count: i64 = 0 }
 var functions:        Function[>..] = []; var parameter_names: gs::Text[>..] = []; var parameter_types: i32[>..] = [];
 var expressions:      Expr[>..]     = []; var instructions: Instruction[>..] = [];
@@ -91,7 +91,9 @@ recursive fn parse_block(depth: i64 = 0) -> gs::List {
             n.kind = BRANCH; n.a = gs::parse_expression(); n.list = parse_block(depth + 1);
             if gs::eat("else") { n.attrs = parse_block(depth + 1); }
         } else if gs::eat("for") {
-            n.kind = LOOP; n.text = gs::take_name(); gs::take("in"); if range_marker() { n.a = range_bound(); gs::take("."); gs::take("."); n.b = range_bound(); } else { n.a = gs::parse_expression(); } n.list = parse_block(depth + 1);
+            n.kind = LOOP; n.text = gs::take_name(); gs::take("in"); n.a = gs::parse_expression();
+            if gs::eat(".") { gs::take("."); n.b = gs::parse_expression(); }
+            n.list = parse_block(depth + 1);
         } else if gs::eat("while") {
             n.kind = LOOP; n.flag = true; n.a = gs::parse_expression(); n.list = parse_block(depth + 1);
         } else if gs::eat("break") { n.kind = BREAK; gs::take(";");
@@ -315,24 +317,6 @@ recursive fn body_mutates(body: gs::List, name: gs::Text) -> bool {
     }
     return false;
 }
-fn range_marker() -> bool {
-    let mark = gs::position; var dot = false; var found = false;
-    loop {
-        let t = gs::token();
-        if t.kind == 0 && (gs::eq(t.value, "<eof>") || gs::eq(t.value, "{") || gs::eq(t.value, ";")) { break; }
-        let next_dot = t.kind == 0 && gs::eq(t.value, ".");
-        if dot && next_dot { found = true; break; }
-        dot = next_dot;
-    }
-    gs::position = mark; return found;
-}
-fn range_bound() -> i64 {
-    let negative = gs::eat("-"); let t = gs::peek();
-    if t.kind == 2 { gs::token(); let value = gs::node(gs::Node { kind: gs::NUM, text: t.value, pos: t.pos }); return if negative { gs::node(gs::Node { kind: gs::UNARY, text: gs::store("-"), a: value }) } else { value }; }
-    if negative { gs::fail("async range bounds support integer literals or names", t.pos); }
-    if t.kind == 1 { return gs::node(gs::Node { kind: gs::NAME, text: gs::take_name(), pos: t.pos }); }
-    gs::fail("async range bounds support integer literals or names", t.pos); return -1;
-}
 recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
     if depth > 128 { bad("async expression lowering depth exceeds 128"); }
     let n = gs::nodes[id]; var e = Expr { kind: n.kind, text: n.text };
@@ -476,7 +460,6 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
             instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement });
         } else if n.kind == LOOP {
             if n.flag {
-                if gs::actions_mode || server_functions_profile { bad("async while is currently supported only by standalone --async and matched async-view owners", n.pos); }
                 if expressions[value].typ != gs::BOOL_TYPE { bad("async while condition requires bool", gs::nodes[n.a].pos); }
                 let init = instructions.len; instructions.push(Instruction { kind: LOOP_INIT, expression: value, while_loop: true });
                 let body_start = instructions.len; let body_begin = expressions.len;
@@ -502,14 +485,18 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                 let range_end = if n.b >= 0 { expression(n.b, env) } else { -1 };
                 if range_end >= 0 && expressions[range_end].typ != gs::INT_TYPE { bad("async for range end requires i64", n.pos); }
                 let loop_var = add(Expr { kind: LOOPVAR, text: n.text, typ: gs::INT_TYPE });
-                let init = instructions.len; instructions.push(Instruction { kind: LOOP_INIT, expression: value, aux: loop_var, range_end: range_end, ranged: range_end >= 0 });
+                // Only a mutable source cell can change under LOOP_NEXT.
+                // Other expressions already retain a stable frame value.
+                let bound = if range_end >= 0 { range_end } else { value };
+                let loop_limit = if expressions[bound].kind == MUTABLE { add(Expr { kind: LOOPVAR, typ: gs::INT_TYPE }) } else { bound };
+                let init = instructions.len; instructions.push(Instruction { kind: LOOP_INIT, expression: value, aux: loop_var, range_end: range_end, limit: loop_limit, ranged: range_end >= 0 });
                 let body_start = instructions.len; let body_begin = expressions.len;
                 var loop_env = env;
                 bind(loop_env, n.text, loop_var);
                 let body_returned = lower_block(n.list, loop_env, depth + 1, loop_depth + 1); let body_end = expressions.len;
                 let reset_begin = if body_begin < body_end { expressions[body_begin].slot } else { 0 };
                 let reset_end = if body_begin < body_end { expressions[body_end - 1].slot + 1 } else { 0 };
-                instructions.push(Instruction { kind: LOOP_NEXT, expression: loop_var, target: body_start, aux: if range_end >= 0 { range_end } else { value }, begin: reset_begin, end: reset_end, ranged: range_end >= 0 });
+                instructions.push(Instruction { kind: LOOP_NEXT, expression: loop_var, target: body_start, aux: loop_limit, begin: reset_begin, end: reset_end, ranged: range_end >= 0 });
                 instructions[init].target = instructions.len;
                 let loop_end = instructions.len;
                 for at in body_start..loop_end - 1 {
@@ -1142,11 +1129,9 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
     if needs_support { format(out, "import ", gs::view(support_namespace), ";\n"); }
     let frame_count = frame_limit(); let value_count = value_limit(); var argument_capacity: i64 = 1;
     for fun in functions { argument_capacity = max(argument_capacity, fun.arity); }
-    // Standalone --async and matched async-view clients have continuation
-    // hosts, so their CPU scheduler budget yields cooperatively. Actions and
-    // server-function profiles retain structured CAPACITY until their owner
-    // adapters implement the same protocol.
-    let profile_yields = (gs::async_mode || gs::async_view_mode) && !gs::actions_mode && !server_functions_profile && !remote_servers;
+    // All owners now opt into the same later-turn continuation protocol. The
+    // action and server emitters provide their own transport-aware adapters.
+    let profile_yields = gs::async_mode || gs::async_view_mode || gs::actions_mode || server_functions_profile;
     format(out, "namespace q=async_tasks; namespace f=async_frames;\nconst FRAMES:i64=", frame_count, "; const VALUES:i64=", value_count, "; const YIELDS:bool=", profile_yields, ";\n");
     format(out, "struct Frame { active:bool=false,function:i32=-1,pc:i32=0,argument_base:i64=0,result:q::Task<i64> = q::Task<i64> {},returning:bool=false,returned:i64=0,values:i64[", value_count, "]=[0;", value_count, "],ready:bool[", value_count, "]=[false;", value_count, "],enabled:bool[", value_count, "]=[false;", value_count, "],started:bool[", value_count, "]=[false;", value_count, "],waiting:bool[", value_count, "]=[false;", value_count, "],tasks:q::Task<i64>[", value_count, "]=[q::Task<i64> {};", value_count, "] }\n");
     format(out, "struct Program { payloads:av::Store=av::Store{},context:i64=0,argument_capacity:i64=", argument_capacity, ",arguments:i64[", frame_count * argument_capacity, "]=[0;", frame_count * argument_capacity, "],scope:q::Scope,pool:q::Store<i64>,frames:Frame[", frame_count, "],root:q::Task<i64>,outcome:q::Outcome<i64>,changed:bool=false,yielded:bool=false }\nfn empty() -> Program { Program { argument_capacity:", argument_capacity, ",arguments:[0;", frame_count * argument_capacity, "],scope:q::Scope{},pool:q::Store<i64>{owner:0,id:0,seed:0,cells:[q::Cell<i64>{value:0};32]},frames:[Frame{};", frame_count, "],root:q::Task<i64>{},outcome:q::Outcome<i64>{status:q::PENDING,value:0} } }\n");
@@ -1211,8 +1196,10 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
                     format(out, "            m.frames[slot].pc=if ", gs::view(typed(ins.expression)), " { ", pc + 1, " } else { ", ins.target - fun.start, " }; m.changed=true; continue;\n");
                 } else if ins.ranged {
                     format(out, "            if !eval_", ins.range_end, "(m,slot) { return; }\n");
+                    if ins.limit != ins.range_end { format(out, "            m.frames[slot].values[", expressions[ins.limit].slot, "]=", gs::view(value(ins.range_end)), "; m.frames[slot].ready[", expressions[ins.limit].slot, "]=true; m.frames[slot].enabled[", expressions[ins.limit].slot, "]=true;\n"); }
                     format(out, "            if ", gs::view(value(ins.expression)), " >= ", gs::view(value(ins.range_end)), " { m.frames[slot].pc=", ins.target - fun.start, "; } else { m.frames[slot].values[", expressions[ins.aux].slot, "]=", gs::view(value(ins.expression)), "; m.frames[slot].ready[", expressions[ins.aux].slot, "]=true; m.frames[slot].enabled[", expressions[ins.aux].slot, "]=true; m.frames[slot].pc=", pc + 1, "; }\n            m.changed=true; continue;\n");
                 } else {
+                    if ins.limit != ins.expression { format(out, "            m.frames[slot].values[", expressions[ins.limit].slot, "]=", gs::view(value(ins.expression)), "; m.frames[slot].ready[", expressions[ins.limit].slot, "]=true; m.frames[slot].enabled[", expressions[ins.limit].slot, "]=true;\n"); }
                     format(out, "            if ", gs::view(value(ins.expression)), " <= 0 { m.frames[slot].pc=", ins.target - fun.start, "; } else { m.frames[slot].values[", expressions[ins.aux].slot, "]=0; m.frames[slot].ready[", expressions[ins.aux].slot, "]=true; m.frames[slot].enabled[", expressions[ins.aux].slot, "]=true; m.frames[slot].pc=", pc + 1, "; }\n            m.changed=true; continue;\n");
                 }
             } else if ins.kind == LOOP_NEXT {

@@ -1,0 +1,84 @@
+import std;
+import os;
+import async_tasks from "__TASKS__";
+import async_tasks.async_values;
+import __MODEL___tasks;
+import __MODEL___browser_tasks;
+import __MODEL___rpc;
+namespace q=async_tasks; namespace av=async_values;
+namespace native=__MODEL___tasks; namespace remote=__MODEL___browser_tasks; namespace rpc=__MODEL___rpc;
+
+fn save(dir:const u8[:],name:const u8[:],body:const u8[:]) {
+    if dir.len==0 { return; }
+    var path:u8[>..]=[]; format(path,dir,"/",name); assert(write_file(path,body));
+}
+fn start(seed:i64) -> remote::Program {
+    var payloads=av::Store{};
+    let text=av::put_text(payloads,if seed==3 { "東京" } else { "π 🪿" });
+    let profile=av::object(payloads,__RECORD_TYPE__,[seed,text,if seed==3 { 0 } else { 1 }]);
+    return remote::begin_arguments(__FUNCTION__,[profile],0,30000,payloads);
+}
+fn profile(s:const av::Store&,handle:i64,seed:i64) {
+    assert(av::valid_record_handle(s,handle,__RECORD_TYPE__,3));
+    assert(av::member(s,handle,__RECORD_TYPE__,0)==seed);
+    assert(av::member(s,handle,__RECORD_TYPE__,2)==(if seed==3 { 0 } else { 1 }));
+    let text=av::get_text(s,av::member(s,handle,__RECORD_TYPE__,1));
+    assert(av::view(text)==(if seed==3 { "東京" } else { "π 🪿" }));
+}
+fn objects(s:const av::Store&,count:i64) -> u8[>..] {
+    var bytes:u8[>..]=[];
+    for i in count { bytes.append(to_bytes([s.objects[i]])); }
+    return bytes;
+}
+fn live_bytes(s:const av::Store&,count:i64) -> u8[>..] {
+    var bytes:u8[>..]=[]; bytes.append(s.bytes[..count]); return bytes;
+}
+fn server_echo(out:u8[>..]&,body:const u8[:]) {
+    let args,payloads,ok=rpc::decode_owned(body,__FUNCTION__); assert(ok);
+    profile(payloads,args[0],4);
+    let server=native::begin_arguments(__FUNCTION__,args[..1],0,30000,payloads);
+    assert(server.outcome.status==q::SUCCEEDED); profile(server.payloads,server.outcome.value,4);
+    assert(native::encode_result(out,server,__FUNCTION__));
+}
+fn make_oracles(out:u8[>..]&,dir:const u8[:]) {
+    var m=start(4); let work,ready=q::take_work(m.scope); assert(ready && work.kind==q::START);
+    let packet=work.request.bytes[..work.request.size]; let separator=find(packet,"\n"); assert(separator>0);
+    assert(rpc::select(packet[..separator])==__FUNCTION__);
+    let body=packet[separator+1..]; save(dir,"request4.bin",body);
+    server_echo(out,body); save(dir,"response4.bin",out);
+    assert(out=="GSX1\n4\n7:π 🪿\ntrue\n");
+    assert(remote::complete(m,work.ticket,200,out) && m.outcome.status==q::SUCCEEDED);
+    profile(m.payloads,m.outcome.value,4);
+}
+fn distinct_result(valid:const u8[:]) {
+    var m=start(3); let work,ready=q::take_work(m.scope); assert(ready);
+    let input=m.arguments[0]; let count=m.payloads.count; let used=m.payloads.used;
+    let old_objects=objects(m.payloads,count); let old_bytes=live_bytes(m.payloads,used);
+    assert(remote::complete(m,work.ticket,200,valid) && m.outcome.status==q::SUCCEEDED);
+    assert(m.outcome.value!=input); profile(m.payloads,m.outcome.value,4); profile(m.payloads,input,3);
+    assert(objects(m.payloads,count)==old_objects && m.payloads.bytes[..used]==old_bytes);
+}
+fn malformed(which:i64,valid:const u8[:],dir:const u8[:]) {
+    var body:u8[>..]=[]; body.append(valid);
+    if which==0 { body[body.len-2]='x'; }
+    else if which==1 { body[9]=255; }
+    else { body.append("extra"); }
+    save(dir,if which==0 { "malformed-bool.bin" } else if which==1 { "malformed-utf8.bin" } else { "malformed-trailing.bin" },body);
+    var m=start(3); let work,ready=q::take_work(m.scope); assert(ready);
+    let input=m.arguments[0]; let count=m.payloads.count; let used=m.payloads.used;
+    let old_objects=objects(m.payloads,count); let old_bytes=live_bytes(m.payloads,used);
+    assert(remote::complete(m,work.ticket,200,body));
+    assert(m.outcome.status==q::FAILED && m.outcome.error.kind==q::DECODE);
+    assert(m.payloads.count==count && m.payloads.used==used);
+    assert(objects(m.payloads,count)==old_objects && m.payloads.bytes[..used]==old_bytes);
+    profile(m.payloads,input,3);
+}
+fn main() {
+    let a=args(); let dir=if a.len>1 { a[1] } else { "" };
+    var valid:u8[>..]=[]; make_oracles(valid,dir);
+    distinct_result(valid);
+    for which in 3 { malformed(which,valid,dir); }
+    var meta:u8[>..]=[]; format(meta,"{\"decodeError\":",q::DECODE,"}\n"); save(dir,"runtime-meta.json",meta);
+    print("PASS native RPC request/result codecs and distinct owned record result");
+    print("PASS malformed bool/UTF8/trailing response restores live payload prefix");
+}

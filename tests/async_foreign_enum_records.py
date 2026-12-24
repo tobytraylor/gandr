@@ -105,18 +105,34 @@ async fn App(id:i64)->i64 { let other=enum_record_bridge::OtherMode.cold; let va
     ], cwd=ROOT, text=True, capture_output=True)
     assert rejected.returncode != 0 and "async record field initializer type mismatch" in rejected.stderr, rejected.stdout + rejected.stderr
 
-    component = folder / "Component.gsx"
-    component.write_text("fn App(){ signal value=1; return <p>{value}</p>; }\n")
-    gated = subprocess.run([
-        str(ROOT / "scripts/gsxc"), str(component), "--async-view", "--functions", str(SOURCE),
-        "--support", str(SUPPORT), "--namespace", "foreign_enum_records_view_negative",
-        "--out", str(folder / "view-out"), "--diagnostics", "json",
-    ], cwd=ROOT, text=True, capture_output=True)
-    assert gated.returncode != 0 and not gated.stderr, gated.stdout + gated.stderr
-    diagnostic = json.loads(gated.stdout)
-    assert diagnostic["code"] == "GANDR-M026", diagnostic
-    assert "imported enum record fields are unsupported in async-view" in diagnostic["message"], diagnostic
-    assert diagnostic["help"]["path"] == "docs/diagnostics/GANDR-M026.md", diagnostic
+    # Each rejected profile is independently valid before adding the same foreign module.
+    action_functions = folder / "ActionFunctions.gsx"
+    action_functions.write_text("// No shared declarations needed by the flat action.\n")
+    profile_cases = [
+        ("actions", 'fn App(){ signal response=0; return <form onSubmit={() => response=savePreferences("Toby","pro","email")}><button type="submit">Save</button><p>{response}</p></form>; }\n',
+         ["--actions", "--functions", str(action_functions), "--server-functions", str(ROOT / "examples/actions/Server.gsx"), "--support", str(ROOT / "examples/actions/Backend.goose")]),
+        ("collections", 'struct Row { id:i64 } fn rowKey(row:Row)->i64{return row.id;} fn App(){ signal rows:Row[>..]=[]; return <ul><For each={rows} keyed={rowKey}>{row => <li>{row.id}</li>}</For></ul>; }\n',
+         ["--collections", "--support", str(ROOT / "packages/runtime/collections/collections_runtime.goose")]),
+    ]
+    for profile, source, flags in profile_cases:
+        component = folder / (profile + ".gsx")
+        target = folder / (profile + "-out")
+        component.write_text(source)
+        command = [str(ROOT / "scripts/gsxc"), str(component), *flags, "--namespace", "foreign_enum_records_profile", "--out", str(target), "--diagnostics", "json"]
+        control = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+        assert control.returncode == 0, control.stdout + control.stderr
+        before = {p.relative_to(target): p.read_bytes() for p in target.rglob("*") if p.is_file()}
+        if profile == "actions":
+            action_functions.write_text('import enum_record_bridge from "./enum_record_bridge";\n')
+        else:
+            component.write_text('import enum_record_bridge from "./enum_record_bridge";\n' + source)
+        gated = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+        assert gated.returncode != 0 and not gated.stderr, (profile, gated.returncode, gated.stdout, gated.stderr)
+        diagnostic = json.loads(gated.stdout)
+        assert diagnostic["code"] == "GANDR-M026", diagnostic
+        assert diagnostic["message"] == "imported enum record fields are unsupported in actions and collections", diagnostic
+        assert diagnostic["help"]["path"] == "docs/diagnostics/GANDR-M026.md", diagnostic
+        assert {p.relative_to(target): p.read_bytes() for p in target.rglob("*") if p.is_file()} == before
 
 report = ROOT / os.environ.get("GANDR_TEST_RESULTS_DIR", "build") / "async-foreign-enum-records.json"
 report.parent.mkdir(parents=True, exist_ok=True)
@@ -126,7 +142,7 @@ report.write_text(json.dumps({
     "wrapper": "Wrapper { profile:Profile, active:bool }",
     "expected": {"mode": 1, "label": "π 🪿", "count": 27},
     "collisionStress": "StressProfile mode/f0/label/count -> 17",
-    "negativeChecks": ["flat enum tag99", "nested wrapper enum tag99", "capacity admission", "OtherMode nominal mismatch", "async-view foreign enum-record gate"],
+    "negativeChecks": ["flat enum tag99", "nested wrapper enum tag99", "capacity admission", "OtherMode nominal mismatch", "actions/collections foreign enum-record gates with valid controls and unchanged outputs"],
     "fullSuiteRun": False,
 }, indent=2) + "\n")
 print(run.stdout, end="")

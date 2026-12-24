@@ -15,7 +15,7 @@ run again when its inputs change.
 - **`server action fn` — public write.** The body runs on the server. A supported event handler invokes it through generated typed RPC; rendering or updating a dependency does not invoke it.
 - **`server async fn` — public read.** The body runs on the server. An async signal or shared async function can call it; changing a tracked input can start a replacement read. See [server functions](../learn/building/server-functions.md).
 - **`extern fn` — private synchronous capability.** This declaration has a signature and a semicolon, with no GSX body. The native support module supplies the implementation. In the action profile, an action can call it, but reactive server reads cannot.
-- **`extern async fn` — private asynchronous capability.** The native support adapter describes work for the task runtime to start and complete later. A server async function can call it without exposing that capability directly to the browser. See [async functions](async.md#backend-capability-declarations).
+- **`extern async fn` — private asynchronous capability.** The native support adapter describes work for the task runtime to start and complete later. A server async function or action can call it without exposing that capability directly to the browser. See [async functions](async.md#backend-capability-declarations).
 
 The two `server` forms define public operations; the two `extern` forms connect
 those operations to backend implementations. An external declaration does not
@@ -56,10 +56,25 @@ schemas; native implementations and their private helpers stay out of Wasm.
 
 ## Event assignment
 
-In this profile, an event handler contains one assignment from an action call
+In this profile, an event handler ends with one assignment from an action call
 to a writable source signal. The result type must match the signal's type.
 Arguments use committed values at dispatch. Rendering, signal invalidation and
 restoration do not start the action.
+
+The bounded scalar-prefix extension allows local integer and boolean signal
+assignments before that final call.
+Arguments are captured before the prefix runs, and prefix writes stay queued
+until the ordinary event flush. A busy action rejects the entire handler,
+including the prefix. Existing handlers containing only the action assignment
+retain their generated behavior.
+
+The [pending-proposal source](../../examples/actions/Optimistic.gsx) keeps an
+editable draft, a captured proposal and a confirmed result separately. It uses
+the proposal while pending and the confirmed result after settlement. This
+keeps later draft edits independent of a failed request. The prefix cannot call
+helpers, preview queued values, invoke callbacks or browser operations, or write
+any action result or pending signal. See the
+[scalar preparation contract](../design/server-actions.md#b014-queued-scalar-preparation).
 
 The [actual form](../../examples/actions/Component.gsx) and
 [Learn player](../learn/building/server-actions.md) show the complete working source.

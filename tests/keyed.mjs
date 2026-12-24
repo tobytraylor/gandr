@@ -132,7 +132,7 @@ const badDir = path.join(out, 'reject'); mkdirSync(badDir, { recursive: true });
 const source = readFileSync(path.join(root, 'examples/reactivity/examples/KeyedUsers.gsx'), 'utf8');
 for (const [label, text, expected] of [
   ['missing key selector', source.replace('keyed={userKey}', 'keyed={unknownKey}'), /declared synchronous record key function/],
-  ['computed key selector', source.replace('return user.id;', 'return user.id + 1;'), /return one i64 or string record field/],
+  ['division key selector', source.replace('return user.id;', 'return user.id / 1;'), /key functions require a direct i64 or string field, or pure integer arithmetic/],
   ['wrong record field', source.replace('age: 20', 'missing: 20'), /unknown record field/],
   ['wrong field type', source.replace('age: 20', 'age: true'), /field initializer type mismatch/],
   ['record field initializer type mismatch', source.replace('age: i64', 'age: string'), /record field initializer type mismatch/],

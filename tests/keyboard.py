@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-keyboard-") as directory:
     checkbox.write_text('fn App() { signal value = ""; return (<input type="checkbox" onKeyDown={(event) => value = event.key} />); }\n')
     result = subprocess.run([str(ROOT / "scripts/gsxc"), str(checkbox), "--out", str(root / "checkbox-out")],
                             capture_output=True, text=True)
-    assert result.returncode == 1 and "onKeyDown requires a text input or textarea" in result.stderr
+    assert result.returncode == 1 and "onKeyDown requires a text/search/email/password/number input or textarea" in result.stderr
 
     for member in ["code","currentTarget.key"]:
         wrong.write_text('fn App() { signal value = ""; return (<input onKeyDown={(event) => value = event.'+member+'} />); }\n')

@@ -397,3 +397,53 @@ under `build/dec21-async-view-yield`. This supports the accepted scoped,
 cooperative execution direction without universal channels, a second scheduler
 or arbitrary synchronous-call preemption. Actions/RPC continuations, general
 dynamic ownership and universal deadlock/fairness proofs remain open.
+
+## December23 — bounded child task ownership
+
+The qualified B007 increment reuses the existing component lifetime
+tree and one canonical B003 task scope. Child removal revokes the component
+handle before cancelling its exclusive task references. Reclamation waits for
+the canonical host queue to drain and for join pins to release; compatible
+siblings and tasks outside the registry retain their own authority.
+
+This applies the selected structured-ownership direction without another
+scheduler or a universal channel representation. The
+[internal contract](dynamic-child-tasks.md) keeps typed result storage owned by
+its original store and does not claim arbitrary resource destruction. Native/Wasm
+lifecycle, capacity, join pinning and warm-memory checks pass, alongside focused
+native ASan/UBSan and exact-source publication. Generic
+dynamic output, shared-consumer ownership, effect cleanup and GSX integration
+remain deferred; this runtime seam does not settle their authoring APIs.
+
+## December23 — queued action preparation
+
+The bounded B014 application keeps its editable draft, pending proposal and
+confirmed result separate while reusing the existing model queue and B003 task
+identity. Admission rejects a busy event before any prefix writes; settlement
+accepts only the current task token. The native proof executes the backend write
+after its awaited gate, preserves newer queued edits, and rejects an obsolete
+completion during retry. The generated Wasm client consumes the native codec's
+result and suppresses late publication after disposal.
+
+This reinforces the existing scoped-authority direction without a second
+scheduler, revision counter or rollback runtime. Concurrent optimistic layers,
+shared-read revalidation, backend transactions and general dynamic ownership
+still need their own contracts. The focused native/Wasm evidence does not settle
+those deferred designs or establish full Solid action compatibility.
+
+## December23 — action and server continuation adapters
+
+The B004 adapters reuse B003's existing `CONTINUE` work and scoped identities.
+They add owner waiting checks and reactor timer bindings to the generated
+action/RPC boundaries. Accepted I/O can settle while CPU frames remain paused;
+only a matching drained continuation resumes them. Deadline, disconnect,
+capacity, stale-wake and native-adapter cancellation routing checks pass in the
+focused native/Wasm and ASan/UBSan probes. The generated action client consumes
+an actual native-encoded result through a controlled fetch host.
+
+This extends the shared execution foundation without a new scheduler or
+authoring syntax. It does not establish fairness, general preemption, dynamic
+output ownership or a universal pipeline engine. The scoped-authority and
+bounded-work direction remains useful; the broader deferred designs remain
+separate. Evidence is recorded in
+`build/dec23-release/B004-adapter/qualification.json`.

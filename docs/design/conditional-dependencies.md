@@ -22,13 +22,21 @@ retains the union of useLeft, left, and right for schema and downstream
 purposes.
 
 The lowering is recursive for conditional expressions. A conditional nested
-directly inside another conditional contributes its selected mask. Operators,
-unary/member/index expressions and opaque helper calls currently retain their
-conservative union instead of propagating an inner active mask; this is an
-intentional safe fallback rather than a new rejection. Existing supported
-markup/conditional cases remain accepted. Async-view lowering also retains its
-existing conservative dependency behavior; this increment is for synchronous
-scalar memos only.
+directly inside another conditional contributes its selected mask. Unary
+expressions and eager arithmetic/comparison operators preserve and combine
+active masks for safe scalar operands. Logical operators, member/index
+expressions and opaque helper/resource calls retain their conservative union.
+The mask-specific guard also retains the conservative union for any expression
+containing `untrack(...)` or a live `prop`/`context` read. Active masks run later
+while settling, outside the original expression evaluation; reevaluating an
+untracked or live incoming value there can choose a different branch without
+having a dependency edge for that choice. This prevents stale selection while
+preserving the ordinary value and schema dependency union. Opaque calls and
+resources remain conservative as well, so mask evaluation never invokes an
+operation a second time. Existing supported markup/conditional cases remain
+accepted.
+Async-view lowering also retains its existing conservative dependency behavior;
+this increment is for synchronous scalar memos only.
 
 Generated active masks are explicitly `u64` at their boundary with the dirty
 bitmap. This matters for nested conditionals whose values are owned strings:
@@ -68,8 +76,37 @@ branch-owned values and collections are not represented by this path. The
 existing direct-source selector path is unchanged.
 
 The existing admission gate still requires one static owner with no UI boundaries.
-Both Goose library directories were rechecked. No dependency was added: the
-listed caller-driven task planner is not a compiler dependency tracker, and its
-source/license fetch was unavailable in this pass, so no compatibility claim is
-made. The implementation reuses existing Gandr masks, selected-branch dispatch
-and canonical task ownership.
+Both Goose library directories were rechecked on December 23. No dependency was
+added: the listed caller-driven task planner is not a compiler dependency
+tracker, and its source/license fetch was unavailable in this pass, so no
+compatibility claim is made. The implementation reuses the existing Gandr AST
+predicate, masks, selected-branch dispatch and canonical task ownership.
+
+The wrapped-expression regression proof is qualified in the focused B006 lane:
+[wrapped_conditional_memo.py](../../tests/wrapped_conditional_memo.py) and
+[wrapped_conditional_memo.mjs](../../tests/wrapped_conditional_memo.mjs) cover
+unary and eager scalar wrappers plus an opaque selector-call counter. Sequential
+regression logs are under `build/dec23-release/B006/regressions/` and the
+untracked-selector regression batch. The batch retains the existing native/Wasm
+proofs and makes no general-graph or measured-performance claim.
+
+## Untracked selectors and incoming values
+
+The focused [untracked selector example](../../examples/reactivity/UntrackedConditionalMemo.gsx)
+qualifies the conservative path. Initially, `untrack(flag) ? left : right`
+selects left 10. Changing flag alone leaves the memo at 10; changing left must
+then evaluate the expression using the current flag, producing right 20. The
+old active-mask test instead reread flag before deciding whether to evaluate,
+incorrectly skipping that left update. Live prop and inherited-context reads
+can hide the same untracked expression or an opaque helper call.
+
+The mask-only guard now retains the full dependency union for those cases.
+It deliberately also retains the union for otherwise safe prop/context
+conditionals; a more precise optimization would need additional provenance.
+Shared callback/action expression checks retain their previous behavior.
+[The native/O2 Wasm proof](../../tests/untracked_conditional_memo.py) and
+[generated-client companion](../../tests/untracked_conditional_memo.mjs) check
+eight observations with exact values, eight memo evaluation counters and eight
+SSR-seeded DOM text bindings. Two forwarding levels, inherited context, opaque
+helper-call counts, queued publication and disposal are included. This adds no
+runtime graph, authoring API, Value layout or wire format.

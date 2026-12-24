@@ -65,7 +65,7 @@ struct Field { instance: i64, name: Text, kind: i32, value: Value, owner: i64 = 
 struct Instruction { field: i64, code: Text, kind: i32 = ACTION, inline_flush: bool = false }
 struct Event { instance: i64, instructions: List, owner: i64 = -1, payload: i32 = 0, preview_start: i64 = 0, preview_count: i64 = 0 }
 struct ActionTarget { field: i64, pending: i64 = -1 }
-struct ActionCall { target: i64, function: i64, argument_base: i64 = 0, arity: i32 = 0, event: i64 = -1 }
+struct ActionCall { target: i64, function: i64, argument_base: i64 = 0, arity: i32 = 0, event: i64 = -1, source: i64 = -1 }
 struct ViewBinding { instance: i64 = -1, kind: i32, value: Value, node: i64 = -1, name: Text = Text {}, owner: i64 = -1 }
 // Ref slots are browser-only logical handles. They have no State field.
 struct RefSlot { name: Text, interface_name: Text, node: i64 = -1 }
@@ -73,8 +73,8 @@ var ref_slots: RefSlot[>..] = [];
 struct Instance { name: Text, props: Env, parent: i64 = -1, branch: i64 = -1, loading: i64 = -1, errored: i64 = -1, error_fallback: bool = false }
 struct Effect { instance: i64, trigger: Value, body: Text, owner: i64 = -1, apply: Text = Text {}, cleanup_start: i64 = 0, cleanup_count: i64 = 0, cleanup_arg_start: i64 = 0 }
 struct KeyedGroup {
-    source: Value, key: Text, typ: i32, key_type: i32 = INT_TYPE,
-    items:  i64[8]                                    = [-1; 8], rows: Text[8] = [Text {}; 8],
+    source: Value, key: Text, key_expr: Text = Text {}, typ: i32, key_type: i32 = INT_TYPE,
+    items:  i64[8]                           = [-1; 8], rows: Text[8] = [Text {}; 8],
 }
 var keyed_groups:  KeyedGroup[>..] = [];
 var form_controls: bool            = false; var current_select: Value = Value {}; var in_select: bool = false;
@@ -164,11 +164,17 @@ var update_draft_name:   Text       = Text {};
 var update_index_node:   i64        = -1;
 var html_code:           u8[>..]    = [];
 // Literal bytes accumulate until a dynamic statement or captured subtree boundary.
-var html_static:     u8[>..]            = [];
-var next_node_id:    i64                = 0;
-var component_stack: Text[32]           = [Text {}; 32];
-var bound_callbacks: BoundCallback[>..] = [];
-var callback_scopes: CallbackScope[>..] = [];
+var html_static:     u8[>..]  = [];
+var next_node_id:    i64      = 0;
+var component_stack: Text[32] = [Text {}; 32];
+// Loading fallback component expansion is compiler-only: expanded nodes are
+// lowered as ordinary intrinsic markup and never become runtime instances.
+var fallback_component_stack:         Text[32]           = [Text {}; 32];
+var fallback_component_depth:         i64                = 0;
+var fallback_expansion_nodes:         i64                = 0;
+var fallback_expansion_literal_bytes: i64                = 0;
+var bound_callbacks:                  BoundCallback[>..] = [];
+var callback_scopes:                  CallbackScope[>..] = [];
 const CALLBACK_ACTION: i32 = 2;
 const REFRESH_ACTION:  i32 = 3;
 fn field_name(id: i64) -> Text { cat(store("v"), number(id)) }
@@ -183,25 +189,28 @@ fn staged_read(id: i64, typ: i32) -> Text {
 var event_payload: i32 = 0;
 fn text_inputs() -> bool { for e in events { if e.payload == 2 || e.payload == 3 { return true; } } return false; }
 fn text_value(value: const Value&) -> bool { return value.typ == STRING_TYPE || value.typ == OWNED_TEXT_TYPE; }
-// Returning callbacks are deliberately pure projections in this first slice.
-// In particular, do not let a resource acquisition or arbitrary helper call
-// hide inside a callback body: resource analysis is declaration/tree based and
-// does not treat callback bodies as independent owners yet.
-recursive fn callback_expression_has_call(id: i64, env: const Env&) -> bool {
+// Shared expression guard for callback projections and active dependency masks.
+// Resource references and opaque calls are conservative in both contexts.
+// mask_recheck additionally rejects reads whose values may have been produced
+// by untrack or by a live prop/context: masks run later, outside the original
+// expression evaluation, so reevaluating those reads can select a stale branch.
+recursive fn expression_has_call_or_resource(id: i64, env: const Env&, mask_recheck: bool = false) -> bool {
     if id < 0 { return false; }
     let n = nodes[id];
     if n.kind == CALL { return true; }
     if n.kind == NAME || n.kind == READ {
         let binding = lookup(env, n.text);
         if binding >= 0 && env.entries[binding].value.resource >= 0 { return true; }
+        if mask_recheck && binding >= 0 && (env.entries[binding].kind == PROP || env.entries[binding].kind == CONTEXT) { return true; }
         return false;
     }
-    if n.kind == BINARY && ((n.a >= 0 && callback_expression_has_call(n.a, env)) || (n.b >= 0 && callback_expression_has_call(n.b, env))) { return true; }
-    if n.kind == CONDITIONAL && ((n.a >= 0 && callback_expression_has_call(n.a, env)) || (n.b >= 0 && callback_expression_has_call(n.b, env)) || (n.c >= 0 && callback_expression_has_call(n.c, env))) { return true; }
-    if (n.kind == UNARY || n.kind == MEMBER || n.kind == UNTRACK || n.kind == LATEST || n.kind == TYPED) && n.a >= 0 && callback_expression_has_call(n.a, env) { return true; }
-    if n.kind == INDEX && ((n.a >= 0 && callback_expression_has_call(n.a, env)) || (n.b >= 0 && callback_expression_has_call(n.b, env))) { return true; }
+    if mask_recheck && n.kind == UNTRACK { return true; }
+    if n.kind == BINARY && ((n.a >= 0 && expression_has_call_or_resource(n.a, env, mask_recheck)) || (n.b >= 0 && expression_has_call_or_resource(n.b, env, mask_recheck))) { return true; }
+    if n.kind == CONDITIONAL && ((n.a >= 0 && expression_has_call_or_resource(n.a, env, mask_recheck)) || (n.b >= 0 && expression_has_call_or_resource(n.b, env, mask_recheck)) || (n.c >= 0 && expression_has_call_or_resource(n.c, env, mask_recheck))) { return true; }
+    if (n.kind == UNARY || n.kind == MEMBER || n.kind == UNTRACK || n.kind == LATEST || n.kind == TYPED) && n.a >= 0 && expression_has_call_or_resource(n.a, env, mask_recheck) { return true; }
+    if n.kind == INDEX && ((n.a >= 0 && expression_has_call_or_resource(n.a, env, mask_recheck)) || (n.b >= 0 && expression_has_call_or_resource(n.b, env, mask_recheck))) { return true; }
     var p = n.list.head;
-    while p >= 0 { if callback_expression_has_call(edges[p].value, env) { return true; } p = edges[p].next; }
+    while p >= 0 { if expression_has_call_or_resource(edges[p].value, env, mask_recheck) { return true; } p = edges[p].next; }
     return false;
 }
 fn action_target_for(field: i64) -> i64 { for target, i in action_targets { if target.field == field { return i; } } return -1; }
@@ -219,6 +228,20 @@ fn validate_actions() {
     for target, t in action_targets {
         var found = false; for call in action_calls { if call.target == t { found = true; break; } }
         if !found { fail("isPending result has no server-action submit handler"); }
+    }
+    for call in action_calls {
+        let event = events[call.event];
+        var cursor = event.instructions.head;
+        while cursor >= 0 {
+            let instruction = instructions[edges[cursor].value];
+            if instruction.kind == SERVER_ACTION_INSTRUCTION { break; }
+            if instruction.kind != ACTION || instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), nodes[call.source]); }
+            if fields[instruction.field].value.typ != INT_TYPE && fields[instruction.field].value.typ != BOOL_TYPE { error_node(store("server-action prefixes may assign only i64 or bool signals"), nodes[call.source]); }
+            for target in action_targets {
+                if target.field == instruction.field || target.pending == instruction.field { error_node(store("server-action prefixes may not write an action result or pending signal"), nodes[call.source]); }
+            }
+            cursor = edges[cursor].next;
+        }
     }
 }
 fn owned(value: Value) -> Value {
@@ -309,7 +332,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                 if lookup(callback_env, target.param) >= 0 { fail("callback parameter shadows an owner binding"); }
                 bind(callback_env, Binding { name: target.param, kind: PROP, value: argument });
             }
-            if callback_expression_has_call(return_node.a, callback_env) { fail("returning callback bodies may not call helpers or resource operations"); }
+            if expression_has_call_or_resource(return_node.a, callback_env) { fail("returning callback bodies may not call helpers or resource operations"); }
             var value = if target.param_type == RESET_TYPE { lower_expression(return_node.a, callback_env) } else { lower_expression(return_node.a, callback_env, target.param, argument) };
             if value.resource >= 0 || value.resource_contract >= 0 { fail("returning callback bodies may not acquire or consume resources"); }
             if value.typ != target.result_type && !(target.result_type == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { fail("returning callback result does not match its fn signature"); }
@@ -451,17 +474,17 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         }
         if value.typ == EVENT_TYPE {
             if event_payload == 3 {
-                if !eq(n.text, "key") { fail("keyboard event values only expose key"); }
+                if !eq(n.text, "key") { error_node(store("keyboard event values only expose key"), n); }
                 return Value { code: store("__gs_event_text"), typ: if async_view_mode { STRING_TYPE } else { OWNED_TEXT_TYPE } };
             }
             if !eq(n.text, "currentTarget") {
-                if event_payload == 2 { fail("text input event values only expose currentTarget.value"); }
+                if event_payload == 2 { error_node(store("text input event values only expose currentTarget.value"), n); }
                 fail("event values only expose currentTarget.checked in checkbox handlers");
             }
             return Value { code: store("__gs_event_target"), typ: EVENT_TARGET_TYPE };
         }
         if value.typ == EVENT_TARGET_TYPE {
-            if event_payload == 2 { if !eq(n.text, "value") { fail("text input event targets only expose value"); } return Value { code: store("__gs_event_text"), typ: if async_view_mode { STRING_TYPE } else { OWNED_TEXT_TYPE } }; }
+            if event_payload == 2 { if !eq(n.text, "value") { error_node(store("text input event targets only expose value"), n); } return Value { code: store("__gs_event_text"), typ: if async_view_mode { STRING_TYPE } else { OWNED_TEXT_TYPE } }; }
             if !eq(n.text, "checked") { fail("checkbox event targets only expose checked"); }
             return Value { code: store("(checked != 0)"), typ: BOOL_TYPE };
         }
@@ -564,7 +587,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         let a = lower_expression(n.a, env, local_name, local);
         let expected = if eq(n.text, "!") { BOOL_TYPE } else { INT_TYPE };
         if a.typ != expected { error(cat(n.text, store(" requires "), type_name(expected))); }
-        return Value { code: cat(store("("), n.text, store("("), a.code, store("))")), typ: a.typ, deps: a.deps, leaf_deps: a.leaf_deps, leaf_sources: a.leaf_sources, unfiltered_deps: a.unfiltered_deps, leaf_complete: a.deps == 0 || a.leaf_complete };
+        return Value { code: cat(store("("), n.text, store("("), a.code, store("))")), typ: a.typ, deps: a.deps, leaf_deps: a.leaf_deps, leaf_sources: a.leaf_sources, unfiltered_deps: a.unfiltered_deps, leaf_complete: a.deps == 0 || a.leaf_complete, active_deps: a.active_deps };
     }
     if n.kind == BINARY {
         var a = lower_expression(n.a, env, local_name, local);
@@ -580,8 +603,12 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             error(cat(store("incompatible operands for "), n.text, store(": "), type_name(a.typ), store(", "), type_name(b.typ)));
         }
         let complete = (a.deps == 0 || a.leaf_complete) && (b.deps == 0 || b.leaf_complete);
+        var active = Text {};
+        if !logical && (a.active_deps.len > 0 || b.active_deps.len > 0) {
+            active = cat(store("(("), dependency_mask(a), store(") | ("), dependency_mask(b), store("))"));
+        }
         return Value { code: cat(store("(("), a.code, store(") "), n.text, store(" ("), b.code, store("))")),
-            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete };
+            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete, active_deps: active };
     }
     if n.kind == CONDITIONAL {
         let condition = lower_expression(n.a, env, local_name, local);
@@ -591,10 +618,9 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if no.typ == OWNED_TEXT_TYPE && yes.typ == STRING_TYPE { yes = owned(yes); }
         if condition.typ != BOOL_TYPE || yes.typ != no.typ { fail("conditional requires a boolean test and matching branch types"); }
         var active = Text {};
-        // Keep async-view and opaque expressions on the conservative path.
-        // The ordinary synchronous emitter can safely evaluate this mask at
-        // settle time because the condition and branches use committed state.
-        if !async_view_mode {
+        // Keep async-view and opaque expressions on the conservative path;
+        // evaluating a helper/resource call again for a mask is not safe.
+        if !async_view_mode && !expression_has_call_or_resource(id, env, true) {
             var mask: u8[>..] = [];
             format(mask, "((", condition.deps, " as u64) | (if ", view(condition.code), " { ", view(dependency_mask(yes)), " } else { ", view(dependency_mask(no)), " }))");
             active = store(mask);
@@ -755,7 +781,13 @@ fn safe_href(text: Text) -> bool {
 fn blank_text(t: Text) -> bool { for c in view(t) { if !is_space(c) { return false; } } return true; }
 fn text_element(n: const Node&) -> bool {
     if eq(n.text, "textarea") { return true; } if !eq(n.text, "input") { return false; }
-    var p = n.attrs.head; while p >= 0 { let a = nodes[edges[p].value]; if eq(a.text, "type") { return nodes[a.a].kind == STRING && (eq(nodes[a.a].text, "text") || eq(nodes[a.a].text, "search") || eq(nodes[a.a].text, "email") || eq(nodes[a.a].text, "password")); } p = edges[p].next; } return true;
+    var p = n.attrs.head; while p >= 0 { let a = nodes[edges[p].value]; if eq(a.text, "type") { return nodes[a.a].kind == STRING && (eq(nodes[a.a].text, "text") || eq(nodes[a.a].text, "search") || eq(nodes[a.a].text, "email") || eq(nodes[a.a].text, "password") || eq(nodes[a.a].text, "number")); } p = edges[p].next; } return true;
+}
+fn number_element(n: const Node&) -> bool {
+    if !eq(n.text, "input") { return false; }
+    var p = n.attrs.head;
+    while p >= 0 { let attr = nodes[edges[p].value]; if eq(attr.text, "type") { return nodes[attr.a].kind == STRING && eq(nodes[attr.a].text, "number"); } p = edges[p].next; }
+    return false;
 }
 fn checkbox_element(n: const Node&) -> bool {
     if !eq(n.text, "input") { return false; }
@@ -1016,7 +1048,6 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         let local = Value { code: staged_read(entry.field, entry.value.typ), typ: entry.value.typ };
         if actions_mode && !action.flag && action.a >= 0 && nodes[action.a].kind == CALL {
             if payload != 0 { fail("server actions currently require a form submit handler without an event payload"); }
-            if list.count > 0 { fail("a server-action submit handler may contain only one action assignment"); }
             if edges[cursor].next >= 0 { fail("a server-action submit handler may contain only one final action assignment"); }
             let call = nodes[action.a]; let function = async_compiler::find(call.text);
             if function < 0 || !async_compiler::functions[function].mutation { fail("event calls must name a declared server action fn"); }
@@ -1026,7 +1057,22 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             if result_type != INT_TYPE && result_type != BOOL_TYPE { fail("the first server-action slice supports only i64 or bool results"); }
             if entry.value.typ != result_type { fail("server action result type must match its signal target"); }
             let target_slot = ensure_action_target(entry.field, entry.value.typ);
-            let call_index = action_calls.len; var call_meta = ActionCall { target: target_slot, function: function, argument_base: action_arguments.len, arity: call.list.count as i32, event: -1 };
+            var prefix_raw = nodes[handler].list.head;
+            while prefix_raw >= 0 && prefix_raw != cursor {
+                let prior = nodes[edges[prefix_raw].value];
+                if prior.kind != ACTION || prior.flag { error_node(store("server-action prefixes may contain only scalar signal assignments"), call); }
+                if prior.a < 0 || expression_has_call_or_resource(prior.a, event_env) { error_node(store("server-action prefixes may not call helpers or resources"), call); }
+                prefix_raw = edges[prefix_raw].next;
+            }
+            if previews.len > event_preview_start { error_node(store("server-action prefixes may not use latest()"), call); }
+            var prefix_cursor = list.head;
+            while prefix_cursor >= 0 {
+                let prior_instruction = instructions[edges[prefix_cursor].value];
+                if prior_instruction.kind != ACTION || prior_instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), call); }
+                if fields[prior_instruction.field].value.typ != INT_TYPE && fields[prior_instruction.field].value.typ != BOOL_TYPE { error_node(store("server-action prefixes may assign only i64 or bool signals"), call); }
+                prefix_cursor = edges[prefix_cursor].next;
+            }
+            let call_index = action_calls.len; var call_meta = ActionCall { target: target_slot, function: function, argument_base: action_arguments.len, arity: call.list.count as i32, event: -1, source: action.a };
             var p = call.list.head; var ai: i64 = 0;
             while p >= 0 {
                 let arg = lower_expression(edges[p].value, event_env); let expected = async_compiler::parameter_type(async_compiler::functions[function], async_compiler::parameter_index(async_compiler::functions[function], ai));
@@ -1120,7 +1166,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 if decl.body.count != 1 { fail("returning callbacks must contain exactly one return expression"); }
                 let returning = nodes[edges[decl.body.head].value];
                 if returning.kind != RETURN || returning.a < 0 { fail("returning callback must contain exactly one return expression"); }
-                if callback_expression_has_call(returning.a, callback_env) { fail("returning callback bodies may not call helpers or resource operations"); }
+                if expression_has_call_or_resource(returning.a, callback_env) { fail("returning callback bodies may not call helpers or resource operations"); }
                 var result = if decl.param_type == RESET_TYPE { lower_expression(returning.a, callback_env) } else { lower_expression(returning.a, callback_env, decl.setter, Value { code: store("__callback_arg"), typ: decl.param_type }) };
                 if result.resource >= 0 || result.resource_contract >= 0 { fail("returning callback bodies may not acquire or consume resources"); }
                 if result.typ != nodes[callback_node].c as i32 && !(nodes[callback_node].c as i32 == STRING_TYPE && result.typ == OWNED_TEXT_TYPE) { fail("returning callback result does not match its fn signature"); }
@@ -1147,6 +1193,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
         }
         if decl.kind == EFFECT {
             let trigger = lower_expression(decl.expression, env);
+            if async_view_mode && effects_mode && trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE { error_node(store("async-view effect helper triggers support only i64 or bool"), nodes[decl.expression]); }
             if trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE && trigger.typ != OWNED_TEXT_TYPE && !(trigger.typ >= RECORD_BASE && trigger.typ < LIST_BASE) && trigger.typ < ENUM_BASE { fail("effect triggers require i64, bool, string, imported fieldless enum or a declared record"); }
             in_effect_apply = true;
             var effect_env = env;
@@ -1181,6 +1228,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                     while arg >= 0 {
                         if !first { arguments.append(", "); } first = false;
                         let value = lower_expression(edges[arg].value, effect_env, decl.name, Value { code: store("effect_value"), typ: trigger.typ });
+                        if async_view_mode && effects_mode && statement_node.kind != PRINT && value.typ != INT_TYPE && value.typ != BOOL_TYPE { error_node(store("async-view effect helpers support only i64 or bool arguments"), nodes[edges[arg].value]); }
                         if async_view_mode && value.typ >= RECORD_BASE && value.typ < ENUM_BASE { fail("effect print requires a scalar or string record field"); }
                         if statement_node.kind == PRINT {
                             let temporary = cat(store("effect_argument"), number(edges[arg].value));
@@ -1457,12 +1505,12 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let event = lower_event(attr.a, env, instance);
             html_text(cat(store(if eq(attr.text, "onFocus") { " data-gs-focus=\"" } else { " data-gs-blur=\"" }), number(event), store("\"")));
         } else if eq(attr.text, "onInput") {
-            if !text_element(n) || current_owner >= 0 || collection_mode { fail("onInput requires a static text/search/email/password input or textarea outside keyed rows and collections"); }
+            if !text_element(n) || current_owner >= 0 || collection_mode { error_node(store("onInput requires a static text/search/email/password/number input or textarea outside keyed rows and collections"), attr); }
             if val.kind != HANDLER { fail("onInput requires a typed event arrow function"); }
             let event = lower_event(attr.a, env, instance, 2); html_text(cat(store(" data-gs-input=\""), number(event), store("\"")));
             typed_text_event = true;
         } else if eq(attr.text, "onKeyDown") {
-            if !text_element(n) { fail("onKeyDown requires a text input or textarea"); }
+            if !text_element(n) { fail("onKeyDown requires a text/search/email/password/number input or textarea"); }
             if current_owner >= 0 || collection_mode { fail("onKeyDown requires text controls outside keyed rows and collections"); }
             if val.kind != HANDLER { fail("onKeyDown requires a typed event arrow function"); }
             let event = lower_event(attr.a, env, instance, 3);
@@ -1484,7 +1532,10 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let event = lower_event(attr.a, env, instance, 1);
             html_text(cat(store(" data-gs-change=\""), number(event), store("\"")));
         } else {
-            if !allowed_attr(attr.text) { error(cat(store("unsupported attribute "), attr.text)); }
+            let number_constraint = eq(attr.text, "min") || eq(attr.text, "max") || eq(attr.text, "step");
+            if number_constraint && number_element(n) {
+                if val.kind != STRING { error_node(store("number input min, max and step require static string literals"), val); }
+            } else if !allowed_attr(attr.text) { error(cat(store("unsupported attribute "), attr.text)); }
             if eq(attr.text, "class") && (val.kind == CLASS_MAP || val.kind == ARRAY) {
                 class_tokens = [];
                 html_text(store(" class=\""));
@@ -1527,7 +1578,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 cursor = edges[cursor].next; continue;
             }
             if eq(attr.text, "value") && (text_element(n) || eq(n.text, "select")) {
-                let value = lower_expression(attr.a, env); if !text_value(value) { fail("text control value requires string"); }
+                let value = lower_expression(attr.a, env); if !text_value(value) { error_node(store("text control value requires string"), val); }
                 if eq(n.text, "textarea") { textarea_value = attr.a; }
                 else if eq(n.text, "select") { select_value = attr.a; }
                 else { html_text(store(" value=\"")); formatted(value); html_text(store("\"")); }
@@ -1592,6 +1643,26 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
     if stream_output_mode { stream_leave(stream_before); stream_add(StreamNode { kind: STREAM_CLOSE, tag: n.text, instance: instance, pos: n.pos }); }
 }
 
+fn keyed_member_type(typ: i32, name: Text) -> i32 {
+    if typ < RECORD_BASE || typ >= LIST_BASE { return -1; }
+    var p = records[typ - RECORD_BASE].fields.head;
+    while p >= 0 { let member = nodes[edges[p].value]; if same(member.text, name) { return member.a as i32; } p = edges[p].next; }
+    return -1;
+}
+recursive fn keyed_integer_expression(id: i64, parameter: Text, record: i32, depth: i64 = 0) -> bool {
+    if depth > 64 { return false; }
+    if id < 0 { return false; }
+    let n = nodes[id];
+    if n.kind == NUM { return true; }
+    if n.kind == NAME { return false; }
+    if n.kind == MEMBER { if n.a < 0 || nodes[n.a].kind != NAME || !same(nodes[n.a].text, parameter) { return false; } return keyed_member_type(record, n.text) == INT_TYPE; }
+    if n.kind == UNARY { return eq(n.text, "-") && keyed_integer_expression(n.a, parameter, record, depth + 1); }
+    if n.kind == BINARY {
+        if !eq(n.text, "+") && !eq(n.text, "-") && !eq(n.text, "*") { return false; }
+        return keyed_integer_expression(n.a, parameter, record, depth + 1) && keyed_integer_expression(n.b, parameter, record, depth + 1);
+    }
+    return false;
+}
 recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
     if reveal_groups.len > 0 { fail("Reveal does not support keyed children in the first slice"); }
     if current_error >= 0 || error_boundaries.len > 0 { fail("For and Errored cannot share a page in this bounded profile"); }
@@ -1612,24 +1683,29 @@ recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_dept
     if source.typ < LIST_BASE || source.root < 0 { fail("For each requires a scalar-record source collection"); }
     if fields[source.root].kind != SIGNAL && fields[source.root].kind != CONSTANT { fail("derived collections need reconciliation support beyond this first keyed slice"); }
     let record = RECORD_BASE + source.typ - LIST_BASE;
-    var key = Text {};
+    var key = Text {}; var key_expr = Text {};
     for function in key_functions {
         if !same(function.name, selector) { continue; }
         if function.record != record { fail("key function parameter does not match collection item type"); }
         let expr = nodes[function.expression];
-        if expr.kind != MEMBER || nodes[expr.a].kind != NAME || !same(nodes[expr.a].text, function.param) {
-            fail("key functions currently return one i64 or string record field directly");
+        if expr.kind == MEMBER && nodes[expr.a].kind == NAME && same(nodes[expr.a].text, function.param) {
+            let member = nodes[record_member(record, expr.text)];
+            if function.result != member.a || (function.result != INT_TYPE && function.result != STRING_TYPE) { error_node(store("key functions must return an i64 or string field matching the selected record member"), expr); }
+            key = expr.text;
+        } else {
+            if function.result != INT_TYPE || !keyed_integer_expression(function.expression, function.param, record) { error_node(store("key functions require a direct i64 or string field, or pure integer arithmetic"), expr); }
+            var key_env = Env {}; bind(key_env, Binding { name: function.param, kind: PROP, value: Value { code: store("item"), typ: record } });
+            let lowered_key = lower_expression(function.expression, key_env);
+            if lowered_key.typ != INT_TYPE { error_node(store("computed key functions must return i64"), expr); }
+            key_expr = lowered_key.code;
         }
-        let member = nodes[record_member(record, expr.text)];
-        if function.result != member.a || (function.result != INT_TYPE && function.result != STRING_TYPE) { fail("key functions must return an i64 or string field matching the selected record member"); }
-        key = expr.text;
     }
-    if key.len == 0 { fail("For keyed requires a declared synchronous record key function"); }
+    if key.len == 0 && key_expr.len == 0 { fail("For keyed requires a declared synchronous record key function"); }
     let row_block = nodes[edges[n.list.head].value];
     if row_block.kind != ROW_BLOCK { fail("For requires a named child block: { item => <Child ... /> }"); }
     var key_type = INT_TYPE;
     for function in key_functions { if same(function.name, selector) { key_type = function.result; break; } }
-    let group = keyed_groups.len; keyed_groups.push(KeyedGroup { source: source, key: key, typ: record, key_type: key_type });
+    let group = keyed_groups.len; keyed_groups.push(KeyedGroup { source: source, key: key, key_expr: key_expr, typ: record, key_type: key_type });
     for slot in LIST_CAPACITY {
         let owner = group * LIST_CAPACITY + slot; current_owner = owner;
         if fields.len >= 63 { fail("prototype supports at most 63 reactive bindings per page, including keyed row slots"); }
@@ -1703,6 +1779,140 @@ recursive fn static_fallback(id: i64, depth: i64 = 0) {
     var p = n.attrs.head;
     while p >= 0 { let attr = nodes[edges[p].value]; if nodes[attr.a].kind != STRING { fail("Loading fallback attributes currently require string literals; reactive values and handlers are not supported"); } p = edges[p].next; }
     p = n.list.head; while p >= 0 { static_fallback(edges[p].value, depth + 1); p = edges[p].next; }
+}
+fn fallback_expansion_node(n: const Node&) {
+    if fallback_component_depth > 0 {
+        fallback_expansion_nodes++;
+        if fallback_expansion_nodes > 4096 { error_node(store("Loading fallback component expansion exceeds 4096 nodes"), n); }
+    }
+}
+fn fallback_expansion_bytes(n: const Node&) {
+    if fallback_component_depth > 0 {
+        fallback_expansion_literal_bytes += n.text.len;
+        if n.kind == ELEMENT {
+            fallback_expansion_literal_bytes += 2;
+            var p = n.attrs.head;
+            while p >= 0 {
+                let attr = nodes[edges[p].value];
+                fallback_expansion_literal_bytes += attr.text.len + nodes[attr.a].text.len + 4;
+                p = edges[p].next;
+            }
+        }
+        if fallback_expansion_literal_bytes > 262144 { error_node(store("Loading fallback component expansion exceeds 256 KiB of literal markup"), n); }
+    }
+}
+fn fallback_literal_integer(id: i64, source_node: const Node&) -> Text {
+    let n = nodes[id];
+    if n.kind == NUM {
+        let value, ok = parse_int(view(n.text)); if !ok || value < 0 { error_node(store("Loading fallback integer prop exceeds the i64 range"), source_node); }
+        return number(value);
+    }
+    if n.kind == UNARY && eq(n.text, "-") && nodes[n.a].kind == NUM {
+        let value, ok = parse_int(view(nodes[n.a].text)); if !ok || value < 0 { error_node(store("Loading fallback integer prop exceeds the i64 range"), source_node); }
+        if value == 0 { return number(0); }
+        return cat(store("-"), number(value));
+    }
+    error_node(store("Loading fallback props require literal i64, bool or string values"), source_node); return Text {};
+}
+fn fallback_literal_value(id: i64, env: const Env&, source_node: const Node&) -> Value {
+    let n = nodes[id];
+    if n.kind == NAME {
+        let found = lookup(env, n.text);
+        if found < 0 || env.entries[found].kind != PROP { error_node(store("Loading fallback props may only use literal values or declared parent props"), source_node); }
+        let value = env.entries[found].value;
+        if value.root < 0 { error_node(store("Loading fallback prop cannot capture an outer runtime value"), source_node); }
+        return value;
+    }
+    if n.kind != NUM && n.kind != UNARY && n.kind != BOOL && n.kind != STRING { error_node(store("Loading fallback props require literal i64, bool or string values"), source_node); }
+    if n.kind == UNARY && (!eq(n.text, "-") || nodes[n.a].kind != NUM) { error_node(store("Loading fallback props require literal i64, bool or string values"), source_node); }
+    if n.kind == STRING && n.text.len > 256 { error_node(store("Loading fallback string props are limited to 256 UTF-8 bytes"), source_node); }
+    var canonical = n.text;
+    if n.kind == NUM || n.kind == UNARY { canonical = fallback_literal_integer(id, source_node); }
+    return Value { typ: if n.kind == NUM || n.kind == UNARY { INT_TYPE } else if n.kind == BOOL { BOOL_TYPE } else { STRING_TYPE }, code: canonical, root: id, literal_bytes: canonical.len };
+}
+fn fallback_literal_text(value: const Value&, source_node: const Node&) -> Text {
+    if value.root < 0 || value.root >= nodes.len { error_node(store("Loading fallback prop has no literal source"), source_node); }
+    let n = nodes[value.root];
+    if n.kind == BOOL { return store(if n.a == 1 { "true" } else { "false" }); }
+    if n.kind == NUM || n.kind == UNARY { return value.code; }
+    if n.kind == STRING { return n.text; }
+    error_node(store("Loading fallback props require literal i64, bool or string values"), source_node); return Text {};
+}
+// Expand only pure declaration-free components with literal props used by a normal
+// async-view Loading fallback.  This deliberately clones the source tree
+// instead of rewriting it: the same component may still be lowered normally
+// elsewhere in the page.  Component expansion starts the bounded budget;
+// intrinsic-only fallbacks retain the historical depth-only contract above.
+recursive fn expand_static_fallback(id: i64, env: const Env&, markup_depth: i64 = 0) -> i64 {
+    let n = nodes[id];
+    if markup_depth > 256 { error_node(store("Loading fallback nesting limit exceeded"), n); }
+    if n.kind == ELEMENT && (eq(n.text, "Show") || eq(n.text, "For") || eq(n.text, "Loading") || eq(n.text, "Errored") || eq(n.text, "Reveal") || eq(n.text, "Title") || eq(n.text, "Meta")) {
+        error_node(store("Loading fallback components may contain only static intrinsic markup"), n);
+    }
+    if n.kind == INTERPOLATION {
+        if fallback_component_depth == 0 { error_node(store("Loading fallback currently requires static intrinsic HTML or pure components"), n); }
+        if nodes[n.a].kind != NAME { error_node(store("Loading fallback interpolation must reference a declared literal prop"), n); }
+        let expression_node = nodes[n.a]; let anchor = if expression_node.pos >= 0 { expression_node } else { n }; let value = fallback_literal_value(n.a, env, anchor);
+        var copy = n; copy.kind = TEXT; copy.text = fallback_literal_text(value, anchor); copy.a = -1; copy.b = -1; copy.c = -1; copy.list = List {}; copy.attrs = List {};
+        fallback_expansion_node(copy); fallback_expansion_bytes(copy); return node(copy);
+    }
+    if n.kind == ELEMENT && component_index(n.text) >= 0 {
+        let index = component_index(n.text); let definition = components[index];
+        if n.list.count != 0 { error_node(store("Loading fallback components do not accept children"), n); }
+        if definition.declarations.count != 0 || definition.callbacks.count != 0 || definition.context.count != 0 { error_node(store("Loading fallback components must be pure static components with no declarations, callbacks or context"), nodes[definition.tree]); }
+        var child_env = Env {};
+        if definition.props.count > child_env.entries.len || n.attrs.count > child_env.entries.len { error_node(store("Loading fallback literal prop limit exceeded"), n); }
+        var duplicate_check = n.attrs.head;
+        while duplicate_check >= 0 { let first_attr = edges[duplicate_check].value; var later = edges[duplicate_check].next; while later >= 0 { let later_attr = edges[later].value; if same(nodes[first_attr].text, nodes[later_attr].text) { error_node(cat(store("duplicate Loading fallback prop "), nodes[later_attr].text), n); } later = edges[later].next; } duplicate_check = edges[duplicate_check].next; }
+        var prop_cursor = definition.props.head;
+        while prop_cursor >= 0 {
+            let prop = nodes[edges[prop_cursor].value]; var supplied = -1; var attr_cursor = n.attrs.head;
+            if prop.b >= 0 { error_node(store("Loading fallback props do not support default values"), n); }
+            if prop.a != INT_TYPE && prop.a != BOOL_TYPE && prop.a != STRING_TYPE { error_node(store("Loading fallback props support only i64, bool and string declarations"), n); }
+            while attr_cursor >= 0 { let attr = nodes[edges[attr_cursor].value]; if same(attr.text, prop.text) { supplied = edges[attr_cursor].value; break; } attr_cursor = edges[attr_cursor].next; }
+            if supplied < 0 { error_node(cat(store("Loading fallback component is missing literal prop "), prop.text), n); }
+            let attr = nodes[supplied]; let value_node = nodes[attr.a]; let anchor = if value_node.pos >= 0 { value_node } else { n }; let value = fallback_literal_value(attr.a, env, anchor); if value.typ != prop.a { error_node(cat(store("Loading fallback prop type does not match "), prop.text), anchor); }
+            bind(child_env, Binding { name: prop.text, kind: PROP, value: value }); prop_cursor = edges[prop_cursor].next;
+        }
+        var extra = n.attrs.head;
+        while extra >= 0 { let attr = nodes[edges[extra].value]; if lookup(child_env, attr.text) < 0 { error_node(cat(store("unknown Loading fallback prop "), attr.text), n); } extra = edges[extra].next; }
+        if fallback_component_depth >= 32 { error_node(store("Loading fallback component nesting limit exceeded"), n); }
+        for i in fallback_component_depth { if same(fallback_component_stack[i], definition.name) { error_node(store("recursive Loading fallback component expansion"), n); } }
+        fallback_component_stack[fallback_component_depth] = definition.name; fallback_component_depth++;
+        let expanded = expand_static_fallback(definition.tree, child_env, markup_depth + 1);
+        fallback_component_depth--;
+        return expanded;
+    }
+    if n.kind == TEXT { fallback_expansion_node(n); fallback_expansion_bytes(n); return id; }
+    if n.kind != FRAGMENT && (n.kind != ELEMENT || !allowed_tag(n.text)) { error_node(store("Loading fallback currently requires static intrinsic HTML or pure components"), n); }
+    var copy = n; copy.list = List {}; copy.attrs = List {}; var children_changed = false; var attrs_changed = false;
+    var attr_cursor = if n.kind == ELEMENT { n.attrs.head } else { -1 };
+    while attr_cursor >= 0 {
+        let attr_id = edges[attr_cursor].value; let attr = nodes[attr_id]; let value_node = nodes[attr.a]; var replacement = attr_id;
+        if value_node.kind != STRING {
+            if fallback_component_depth == 0 { error_node(store("Loading fallback attributes currently require string literals; reactive values and handlers are not supported"), n); }
+            let anchor = if value_node.pos >= 0 { value_node } else { n }; let value = fallback_literal_value(attr.a, env, anchor);
+            if value.typ != STRING_TYPE { error_node(store("Loading fallback attributes require string literals or string props"), anchor); }
+            var literal = value_node; literal.kind = STRING; literal.text = fallback_literal_text(value, anchor); literal.a = -1; literal.b = -1; literal.c = -1; replacement = node(literal);
+            var copied_attr = attr; copied_attr.a = replacement; replacement = node(copied_attr);
+        }
+        if replacement != attr_id && !attrs_changed { attrs_changed = true; var prior_attr = n.attrs.head; while prior_attr != attr_cursor { append(copy.attrs, edges[prior_attr].value); prior_attr = edges[prior_attr].next; } }
+        if attrs_changed { append(copy.attrs, replacement); } attr_cursor = edges[attr_cursor].next;
+    }
+    if !attrs_changed { copy.attrs = n.attrs; }
+    var p = n.list.head;
+    while p >= 0 {
+        let original = edges[p].value; let expanded = expand_static_fallback(original, env, markup_depth + 1);
+        if expanded != original && !children_changed {
+            children_changed = true; var prior = n.list.head;
+            while prior != p { append(copy.list, edges[prior].value); prior = edges[prior].next; }
+        }
+        if children_changed { append(copy.list, expanded); }
+        p = edges[p].next;
+    }
+    if !children_changed { copy.list = n.list; }
+    fallback_expansion_node(n); if children_changed || attrs_changed { fallback_expansion_bytes(copy); } else { fallback_expansion_bytes(n); }
+    return if children_changed || attrs_changed { node(copy) } else { id };
 }
 recursive fn stream_fallback(id: i64, out: u8[>..]&, depth: i64 = 0) {
     if depth > 256 { fail("stream Loading fallback nesting limit exceeded"); }
@@ -1849,10 +2059,12 @@ recursive fn lower_loading(n: Node, env: const Env&, instance: i64, component_de
     if loading_boundaries.len >= 16 { fail("async-view supports at most sixteen Loading boundaries"); }
     if n.attrs.count != 1 || n.list.count != 1 { fail("Loading requires fallback={<p>Loading...</p>} and exactly one component child or direct Loading/Reveal/Errored boundary; on/reset props are not supported yet"); }
     let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") { fail("Loading currently accepts only fallback={static HTML}"); }
-    static_fallback(attr.a);
+    fallback_component_depth = 0; fallback_expansion_nodes = 0; fallback_expansion_literal_bytes = 0;
+    let fallback_props = Env {};
+    let fallback_root = expand_static_fallback(attr.a, fallback_props);
     let child = edges[n.list.head].value;
     if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { fail("Loading requires one component child or a direct Show/Loading/Reveal/Errored boundary"); }
-    let fallback_start = html_mark(); lower_element(attr.a, env, instance, component_depth, markup_depth + 1);
+    let fallback_start = html_mark(); lower_element(fallback_root, env, instance, component_depth, markup_depth + 1);
     let fallback = html_capture(fallback_start);
     let boundary = loading_boundaries.len;
     loading_boundaries.push(LoadingBoundary { first: instances.len, branch: current_branch, parent: current_loading, fallback: fallback, errored: current_error });

@@ -214,3 +214,15 @@ results encode as GSX1, browser tasks complete with the declared enum value,
 and Wasm accepts valid result decoding and rejects unknown admission. Changing
 enum membership changes the endpoint. This is a focused codec proof, not a
 live HTTP transport demonstration or general nested/collection codec support.
+
+## Flat-record request and result together
+
+The [record round-trip example](../../examples/server_records/RoundTrip.gsx)
+uses the existing v5 request codec and typed record result codec in one public
+endpoint. Its [shared declaration](../../examples/server_records/Functions.gsx)
+constructs an owned record, and its
+[server body](../../examples/server_records/Server.gsx) returns that same type.
+The focused proof covers request/result payload coexistence, malformed response
+rollback and actual optimized client retry/disposal. See the
+[qualification scope and unit-probe limit](server-record-round-trip.md).
+This is additional evidence for the existing flat-record contract.

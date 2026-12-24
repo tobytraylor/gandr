@@ -21,6 +21,12 @@ fn module_import_path_fail(owner: Text, import_pos: i64, message: const u8[:], r
     if owner.len > 0 && import_pos >= 0 { load_source(view(owner)); }
     module_fail("GANDR-M018", repair, message, if owner.len > 0 { import_pos } else { -1 });
 }
+fn module_identity_fail(owner: Text, import_pos: i64, code: const u8[:], repair: const u8[:], message: const u8[:]) {
+    // Scanning a child temporarily replaces the shared source. Restore the
+    // authored importer only on this failure path so the location is useful.
+    if owner.len > 0 && import_pos >= 0 { load_source(view(owner)); }
+    module_fail(code, repair, message, if owner.len > 0 { import_pos } else { -1 });
+}
 fn module_import_join(edge: ModuleImport) -> Text {
     let raw = view(edge.path);
     if raw.len > 0 && raw[0] == '/' {
@@ -261,27 +267,27 @@ fn module_package_root(path: Text) -> Text {
     if slash >= 0 { root = store(view(path)[..slash]); }
     return root;
 }
-fn module_register_import(alias: Text, path: Text) {
+fn module_register_import(alias: Text, path: Text, owner: Text = Text {}, import_pos: i64 = -1) {
     let package_root = module_package_root(path);
     for imported in imported_modules {
-        if same(imported.alias, alias) && !same(imported.path, package_root) { module_fail("GANDR-M020", "use one alias for each imported Goose package", "same Goose alias was used for different packages", -1); }
+        if same(imported.alias, alias) && !same(imported.path, package_root) { module_identity_fail(owner, import_pos, "GANDR-M020", "use one alias for each imported Goose package", "same Goose alias was used for different packages"); }
         if same(imported.path, package_root) {
-            if !same(imported.alias, alias) { module_fail("GANDR-M020", "use one alias for each imported Goose package", "same Goose package was imported with different aliases", -1); }
-            if imported.native_only { module_fail("GANDR-M022", "keep native resource adapters out of portable imports", "a native-only Goose package cannot also be imported as a portable package", -1); }
+            if !same(imported.alias, alias) { module_identity_fail(owner, import_pos, "GANDR-M020", "use one alias for each imported Goose package", "same Goose package was imported with different aliases"); }
+            if imported.native_only { module_identity_fail(owner, import_pos, "GANDR-M022", "keep native resource adapters out of portable imports", "a native-only Goose package cannot also be imported as a portable package"); }
             return;
         }
     }
     imported_modules.push(ImportedModule { alias: alias, path: package_root });
 }
-fn module_register_native_import(alias: Text, path: Text) {
+fn module_register_native_import(alias: Text, path: Text, owner: Text = Text {}, import_pos: i64 = -1) {
     let package_root = module_package_root(path);
     for imported, index in imported_modules {
         if same(imported.path, package_root) {
-            if !same(imported.alias, alias) { module_fail("GANDR-M020", "use one alias for each imported Goose package", "same Goose package was imported with different aliases", -1); }
-            if !imported.native_only { module_fail("GANDR-M022", "keep native resource adapters out of portable imports", "a portable Goose package cannot also be used as a native-only resource adapter", -1); }
+            if !same(imported.alias, alias) { module_identity_fail(owner, import_pos, "GANDR-M020", "use one alias for each imported Goose package", "same Goose package was imported with different aliases"); }
+            if !imported.native_only { module_identity_fail(owner, import_pos, "GANDR-M022", "keep native resource adapters out of portable imports", "a portable Goose package cannot also be used as a native-only resource adapter"); }
             return;
         }
-        if same(imported.alias, alias) && !same(imported.path, package_root) { module_fail("GANDR-M020", "use one alias for each imported Goose package", "same Goose alias was used for different packages", -1); }
+        if same(imported.alias, alias) && !same(imported.path, package_root) { module_identity_fail(owner, import_pos, "GANDR-M020", "use one alias for each imported Goose package", "same Goose alias was used for different packages"); }
     }
     imported_modules.push(ImportedModule { alias: alias, path: package_root, native_only: true });
 }
@@ -332,9 +338,9 @@ fn imported_source_advance(offset: i64, cursor: i64&, line: i64&, character: i64
 // Resource adapters are native-only, but their relative helper packages still
 // have to be declared in the generated native model. Walk only import headers;
 // never scan or execute adapter bodies as part of dependency discovery.
-recursive fn scan_native_header(path: Text, alias: Text, import_pos: i64 = -1) {
+recursive fn scan_native_header(path: Text, alias: Text, owner: Text = Text {}, import_pos: i64 = -1) {
     if module_index(module_active, path) >= 0 { module_fail("GANDR-M019", "remove the relative helper cycle", "cyclic native adapter helper import", import_pos); }
-    module_register_native_import(alias, path);
+    module_register_native_import(alias, path, owner, import_pos);
     if module_index(module_loaded, path) >= 0 { return; }
     module_active.push(path);
     let parent_source = store(source); let parent_filename = store(filename); let parent_position = position;
@@ -346,16 +352,16 @@ recursive fn scan_native_header(path: Text, alias: Text, import_pos: i64 = -1) {
         if !eat("from") { module_fail("GANDR-M007", "use ordinary relative imports in native adapters", "native adapter imports require `import name from \"./helper\";`", peek().pos); }
         let imported_path = token(); if imported_path.kind != 3 { module_fail("GANDR-M018", "use a quoted relative helper path", "native adapter helper imports require a quoted relative path", imported_path.pos); }
         take(";"); let child = module_ordinary_path(path, imported_path.value, child_alias, imported_path.pos);
-        scan_native_header(child, child_alias, imported_path.pos);
+        scan_native_header(child, child_alias, path, imported_path.pos);
     }
     var raw: u8[>..] = []; if !read_file(view(path), raw) { fail("cannot read native resource adapter"); }
     module_loaded.push(path); module_hashes.push(store(sha256::hex(raw)));
     source.clear(); source.append(view(parent_source)); filename.clear(); filename.append(view(parent_filename)); position = parent_position;
     module_active.resize(module_active.len - 1);
 }
-recursive fn scan_goose_module(path: Text, alias: Text, import_pos: i64 = -1) {
+recursive fn scan_goose_module(path: Text, alias: Text, owner: Text = Text {}, import_pos: i64 = -1) {
     if module_index(module_active, path) >= 0 { module_fail("GANDR-M019", "remove the relative helper cycle", "cyclic transitive Goose helper import", import_pos); }
-    module_register_import(alias, path);
+    module_register_import(alias, path, owner, import_pos);
     if module_index(module_loaded, path) >= 0 { return; }
     module_active.push(path);
     let parent_source = store(source); let parent_filename = store(filename); let parent_position = position;
@@ -378,7 +384,7 @@ recursive fn scan_goose_module(path: Text, alias: Text, import_pos: i64 = -1) {
             take(";");
             let child = module_ordinary_path(path, imported_path.value, imported, imported_path.pos);
             let saved_position = position;
-            scan_goose_module(child, imported, imported_path.pos);
+            scan_goose_module(child, imported, path, imported_path.pos);
             load_source(view(path)); position = saved_position; imported_module_alias = alias;
             continue;
         }
@@ -402,7 +408,7 @@ recursive fn scan_goose_module(path: Text, alias: Text, import_pos: i64 = -1) {
                     take("]"); typ = STRING_TYPE; cap = parsed as i32;
                 }
                 if typ < 0 { module_fail("GANDR-M009", "use i64, bool, a fieldless enum, a previously declared record, or bounded u8[..N] text fields", "imported records support only i64, bool, fieldless enums, previously declared records, and bounded u8[..N] text fields", field_type_pos); }
-                if imported_enum >= 0 && (async_view_mode || actions_mode || collection_mode) { module_fail("GANDR-M026", "keep imported enum record fields in standalone async or the default synchronous profile", "imported enum record fields are unsupported in async-view, actions and collections", field_type_pos); }
+                if imported_enum >= 0 && (actions_mode || collection_mode) { module_fail("GANDR-M026", "keep imported enum record fields in private async-view, standalone async or the default synchronous profile", "imported enum record fields are unsupported in actions and collections", field_type_pos); }
                 if nested >= 0 && (actions_mode || collection_mode) { module_fail("GANDR-M026", "flatten the imported record for this profile", "nested imported record arguments are unsupported in actions and collections", field_type_pos); }
                 if field_index >= 8 { module_fail("GANDR-M011", "keep imported records at or below eight fields", "imported records support at most eight fields", name_pos); }
                 text_caps[field_index] = cap; field_index++; append(fields, nodes.len); nodes.push(Node { kind: NAME, text: field, a: typ }); if eat(",") { continue; } }
@@ -508,8 +514,8 @@ recursive fn module_load(path: Text) {
                     module_import_path_fail(edge.owner, edge.path_pos, message, "point the import to an existing Goose helper file or a package containing the imported alias's .goose file");
                 }
                 if resource_alias_for(path, edge.alias) {
-                    scan_native_header(resolved, edge.alias);
-                } else { scan_goose_module(resolved, edge.alias); }
+                    scan_native_header(resolved, edge.alias, edge.owner, edge.path_pos);
+                } else { scan_goose_module(resolved, edge.alias, edge.owner, edge.path_pos); }
             } else { module_load(resolved); }
         }
         cursor++;

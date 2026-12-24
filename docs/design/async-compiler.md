@@ -119,7 +119,7 @@ The focused suite is part of the normal test workflow. It runs the same assertio
 
 Defined async functions take a **bounded signature-sized sequence of i64/bool/bounded-string or supported flat-record parameters and return an eventual i64/bool, bounded string or flat record**. The compiler derives frame argument storage from each admitted program's maximum signature; it does not impose a four-argument authoring rule. Pure helpers retain scalar results. External capability adapters remain i64-to-i64, and the standalone `--async` browser entry retains one i64 parameter; use ordinary wrapper functions for composition. Intermediate booleans, comparisons, short-circuit operations and scalar arithmetic are supported. Synchronous helpers use the same signature-derived storage, ordered local bindings and typed conditional returns. The December 10 [owned value extension](async-values.md) adds bounded string/flat-record results and intermediate values. String arguments are copied into the owned payload store before frame suspension and read back by the generated callee; see the source-backed [bounded string argument example](../../examples/async_string_args/Component.gsx). Arrays, closures, general mutation, arbitrary iterators, effects, async signals and markup are not lowered by the standalone function profile; bounded integer-count and half-open-range saved loops, including bounded nesting, are the exception described above. Portable ordinary Goose calls inside async functions use the [bounded imported-helper contract](async-module-imports.md). Division/remainder are rejected in this profile. Ordinary Goose runtime aborts and arithmetic/trap behavior are not converted to recoverable task failures.
 
-There are at most 16 function definitions, 16 live function frames, 64 value slots and 64 control-flow instructions per function, and 32 B003 task nodes per invocation. Compile-time call cycles are rejected with a deterministic named path (for example, `recursive/cyclic ... cycle: first -> second -> first`) and the diagnostic points at the participating source input; a reused-helper diamond remains valid. Exceeding the bounded call-graph depth is reported separately as a compiler capacity/depth limit, not as recursion. This is still not general B051 runtime wait-graph or deadlock-freedom coverage. Capacity exhaustion fails the owned invocation rather than deadlocking it. Service retains a bounded 64-pass work budget per scheduler turn. In standalone `--async` and matched non-RPC async-view owners, exhausting that budget enqueues one deduplicated `CONTINUE`; the matched browser clients and native adapters resume on later timer turns. While yielded, `service`, `advance`, and completion delivery may settle task outcomes and clocks but cannot execute another CPU step; only a live owner's drained `CONTINUE` clears the yielded guard. Counted loops use this same cooperative policy. Storage/task admission remains structured `CAPACITY`; actions and server/RPC profiles retain the old budget failure and reject `while` until their owner adapters match the protocol. This is not arbitrary synchronous-call preemption or a general fairness guarantee. The browser diagnostic adapter accepts i32 control inputs; the generated model's continuation cells use i64, including program-local handles for owned payloads. The demo HTTP input range is deliberately restricted.
+There are at most 16 function definitions, 16 live function frames, 64 value slots and 64 control-flow instructions per function, and 32 B003 task nodes per invocation. Compile-time call cycles are rejected with a deterministic named path (for example, `recursive/cyclic ... cycle: first -> second -> first`) and the diagnostic points at the participating source input; a reused-helper diamond remains valid. Exceeding the bounded call-graph depth is reported separately as a compiler capacity/depth limit, not as recursion. This is still not general B051 runtime wait-graph or deadlock-freedom coverage. Capacity exhaustion fails the owned invocation rather than deadlocking it. Service retains a bounded 64-pass work budget per scheduler turn. In standalone `--async` and matched async-view owners, exhausting that budget enqueues one deduplicated `CONTINUE`; matched browser clients and native adapters resume on later timer turns. Action/server owner adapters consume the same protocol with owner-specific continuation handling; focused native/Wasm, cancellation, deadline, stale-wake and sanitizer proofs pass. While yielded, `service`, `advance`, and completion delivery may settle task outcomes and clocks but cannot execute another CPU step; only a live owner's drained `CONTINUE` clears the yielded guard. Counted loops use this same cooperative policy. This is not arbitrary synchronous-call preemption or a general fairness guarantee. The browser diagnostic adapter accepts i32 control inputs; the generated model's continuation cells use i64, including program-local handles for owned payloads. The demo HTTP input range is deliberately restricted. The [action/server continuation source group](../../website/routes/learn/examples/server-continuations.gsx) covers the owner-specific adapters; no new wire or serialized-state format is introduced.
 
 `python3 tests/async_yield_guard.py` runs the same direct probe natively and in
 Wasm. It checks paused CPU values across repeated service/clock calls and a
@@ -326,3 +326,34 @@ not evidence that the lowering shape itself is broken, and no Goose defect is
 established. The separate initializer/snapshot/mutation proof passes, and explicitly awaited
 integer initialization is supported. Unawaited mutable initialization remains
 rejected. Accumulator, eager-start and rich-result regressions remain required.
+
+## Count/range expression parsing — December23
+
+Async `for` bounds now reuse the shared expression parser. The postfix parser
+leaves the two-dot range delimiter to the enclosing loop instead of treating it
+as a member read. This removes the separate range scanner and literal/name-only
+bound parser while retaining ordinary single-dot member expressions. Both
+endpoints must still lower to `i64`. A mutable scalar limit is copied to a private bound cell
+in its generated frame, so a body write to the original limit cannot change
+the remaining iteration count. Other bounds reuse their stable cached values
+without growing the frame. The public task and serialized-state
+contracts are unchanged.
+
+Direct endpoints evaluate left to right and retain their resolved values across
+body waits. Named immutable calls may have started before the loop and can
+resolve in either order. Existing loop readiness, iteration draining and
+cancellation own those values; this does not reevaluate bounds like a `while`
+condition. Reuse the current compiler and canonical task/frame runtime rather
+than a second iterator or scheduling library; the current Awesome Goose and
+Goose Index inventory offers no replacement for this compiler-specific lowering.
+See [the authored source](../../examples/async/AsyncLoopBounds.gsx) and
+[focused proof](../../tests/async_loop_bounds.py).
+
+Pinned Goose confirms one-time mutable bound evaluation: changing a count of
+three to zero inside its body still produces three iterations. The earlier
+Gandr lowering reused that mutable source slot and produced one. Count and
+range loop continuation now reads the private bound cell captured at entry;
+nested loop resets and cooperative suspension retain the existing frame rules.
+The reproducer and prior result are retained under
+`build/dec23-release/B004/goose-mutable-bound.log` and
+`build/dec23-release/B004/mutable-bound-probe.log`.

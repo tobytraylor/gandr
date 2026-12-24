@@ -41,10 +41,12 @@ fn emit_record_types(out: u8[>..]&) {
 fn emit_group_functions(out: u8[>..]&) {
     for group, g in keyed_groups {
         let list = type_name(group.source.typ);
+        if group.key_expr.len > 0 { format(out, "fn key_group", g, "(item: const ", view(type_name(group.typ)), "&) -> i64 { return ", view(group.key_expr), "; }\n"); }
         if group.key_type == STRING_TYPE {
             format(out, "fn keys_group", g, "(xs: const ", view(list), "&) -> bool {\n    if !valid_", view(list), "(xs) { return false; }\n    for i in xs.len { for j in i { if av::same(xs.items[i].", view(group.key), ", xs.items[j].", view(group.key), ") { return false; } } } return true;\n}\n");
         } else {
-            format(out, "fn keys_group", g, "(xs: const ", view(list), "&) -> bool {\n    if !valid_", view(list), "(xs) { return false; }\n    for i in xs.len { for j in i { if xs.items[i].", view(group.key), " == xs.items[j].", view(group.key), " { return false; } } } return true;\n}\n");
+            if group.key_expr.len > 0 { format(out, "fn keys_group", g, "(xs: const ", view(list), "&) -> bool {\n    if !valid_", view(list), "(xs) { return false; }\n    for i in xs.len { for j in i { if key_group", g, "(xs.items[i]) == key_group", g, "(xs.items[j]) { return false; } } } return true;\n}\n"); }
+            else { format(out, "fn keys_group", g, "(xs: const ", view(list), "&) -> bool {\n    if !valid_", view(list), "(xs) { return false; }\n    for i in xs.len { for j in i { if xs.items[i].", view(group.key), " == xs.items[j].", view(group.key), " { return false; } } } return true;\n}\n"); }
         }
         format(out, "fn valid_group", g, "(s: const State&) -> bool {\n    let xs = ", view(group.source.code), ";\n",
             "    if !keys_group", g, "(xs) || s.g", g, ".len != xs.len { return false; }\n    var seen: i64[8] = [0; 8];\n",
@@ -58,6 +60,7 @@ fn emit_group_functions(out: u8[>..]&) {
             "    for i in xs.len {\n");
         for item, slot in group.items {
             if group.key_type == STRING_TYPE { format(out, "        if s.g", g, ".active[", slot, "] == 1 && av::same(s.v", item, ".", view(group.key), ", xs.items[i].", view(group.key), ") { matched[i] = ", slot, "; retained[", slot, "] = 1; }\n"); }
+            else if group.key_expr.len > 0 { format(out, "        if s.g", g, ".active[", slot, "] == 1 && key_group", g, "(s.v", item, ") == key_group", g, "(xs.items[i]) { matched[i] = ", slot, "; retained[", slot, "] = 1; }\n"); }
             else { format(out, "        if s.g", g, ".active[", slot, "] == 1 && s.v", item, ".", view(group.key), " == xs.items[i].", view(group.key), " { matched[i] = ", slot, "; retained[", slot, "] = 1; }\n"); }
         }
         out.append("    }\n");
@@ -97,6 +100,7 @@ fn emit_keyed_model_api(out: u8[>..]&) {
     for group, g in keyed_groups {
         for item, i in group.items {
             if group.key_type == STRING_TYPE { format(out, "    if group == ", g, " && slot == ", i, " { assert(false); return 0; }\n"); }
+            else if group.key_expr.len > 0 { format(out, "    if group == ", g, " && slot == ", i, " { return key_group", g, "(s.v", item, "); }\n"); }
             else { format(out, "    if group == ", g, " && slot == ", i, " { return s.v", item, ".", view(group.key), "; }\n"); }
         }
     }

@@ -52,7 +52,7 @@ fn preload_async_modules(path: gs::Text) {
                 var message: u8[>..] = []; format(message, "cannot resolve async Goose module import: ", gs::view(edge.path));
                 gs::module_import_path_fail(edge.owner, edge.path_pos, message, "point the import to an existing Goose helper file or a package containing the imported alias's .goose file");
             }
-            gs::scan_goose_module(resolved, edge.alias);
+            gs::scan_goose_module(resolved, edge.alias, edge.owner, edge.path_pos);
         } else if gs::same(edge.owner, path) {
             gs::fail("GSX imports are not supported in async function inputs; use an ordinary Goose helper import");
         }
@@ -370,9 +370,16 @@ fn compile<T>(argv: T[:]) {
         let entry = async_compiler::lower(root, true);
         var support: u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
         let shared_records = gs::records.len; load_source(gs::view(main_file)); gs::parse();
+        if gs::effects_mode { gs::effects_support_namespace = support_name; }
         if gs::records.len != shared_records { gs::fail("declare async record types in --functions; component-local scalar values, not records/collections declarations are supported"); }
-        if gs::effects_mode { gs::fail("effect helpers and cleanup, including owned UTF-8 cleanup captures, are only supported in the default GSX profile; async-view/actions ownership is not implemented"); }
+        var helper_effect_source = gs::Node {};
+        if gs::effects_mode {
+            for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
+            if gs::actions_mode || server_path.len > 0 || gs::stream_output_mode { gs::error_node(gs::store("effect helpers and cleanup, including owned UTF-8 cleanup captures, require a private non-streaming async-view; actions and server functions are not supported"), helper_effect_source); }
+            if gs::effect_requires_owned_body() { gs::error_node(gs::store("effect cleanup locals and blocks, including owned UTF-8 cleanup captures, require the default synchronous profile"), helper_effect_source); }
+        }
         let async_props = gs::Env {}; gs::lower_component(root, async_props);
+        if gs::effects_mode && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }
         if gs::actions_mode {
             gs::validate_actions();
             for ins in gs::instructions { if ins.kind == gs::FLUSH { gs::fail("event flush scopes are not supported in the first --actions profile"); } }

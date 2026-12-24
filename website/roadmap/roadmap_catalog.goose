@@ -26,23 +26,23 @@ fn load() {
     add("framework", "Developer workflow", "B352", "Explain pending work on individual proposal pages with code examples.");
     add("core", "Application integration", "B306", "Add typed URL query parsing and updates.");
     add("core", "Application integration", "B307", "Support transitive ordinary Goose helper imports.");
-    add("core", "Async and reactivity", "B002", "Owner-scoped async publication and static callback flush work; dynamic ownership and broader action/RPC integration remain open.");
-    add("core", "Async and reactivity", "B004", "Async functions, nominal enum helpers, imported calls and bounded record mutation work; general control flow, dynamic ownership and recovery remain open.");
-    add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; dynamic lists, fallback escalation and broader reset controls remain open.");
-    add("core", "Async and reactivity", "B006", "Static async branches accept synchronous memo selectors; general dynamic reactive graphs and ownership remain open.");
-    add("core", "Async and reactivity", "B007", "Generalize dynamic ownership and component lifetimes.");
-    add("core", "Async and reactivity", "B008", "Support richer effect captures, asynchronous cleanup and dynamic lifetimes.");
+    add("core", "Async and reactivity", "B002", "Owner-scoped publication, static callback/scalar-RPC flush and ready/retained latest previews work; cancellation drains before job reuse. Dynamic ownership and broader action/RPC integration remain open.");
+    add("core", "Async and reactivity", "B004", "Async functions, nominal enum helpers, imported calls, bounded record mutation, loop bounds and owner-specific action/server continuation adapters work; general iterators, dynamic ownership, fairness and recovery remain open.");
+    add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; Loading accepts pure static fallback components with bounded literal scalar props. Dynamic lists, fallback escalation and broader reset controls remain open.");
+    add("core", "Async and reactivity", "B006", "Synchronous conditional masks survive unary and eager scalar operators; opaque helper calls stay conservative. Static async branches accept synchronous memo selectors; general dynamic graphs and ownership remain open.");
+    add("core", "Async and reactivity", "B007", "A bounded internal registry binds keyed child slots to canonical tasks with authority-first retirement, queue-drained reclaim and generation-safe reuse; an optional nested-parent extension is staged pending proof, while dynamic GSX membership, effects and output cleanup remain open.");
+    add("core", "Async and reactivity", "B008", "Private single-owner async views support scalar helper effects after DOM publication. Richer captures, asynchronous cleanup and dynamic effect lifetimes remain open.");
     add("core", "Async and reactivity", "B047", "Add stream transforms, richer payloads and automatic host/component wiring.");
     add("core", "Async and reactivity", "B051", "Diagnose runtime dependency cycles and verify bounded task admission.");
     add("core", "Async and reactivity", "B052", "Add richer typed failures, local recovery and per-item outcomes.");
     add("core", "Build tools and editor", "B308", "Add diagnostic source excerpts and offline repair guides.");
     add("core", "Compiler and editor", "B345", "Fix unsigned typing in generated conditional dependency masks.");
-    add("core", "Compiler and editor", "B084", "Imported-type, enum-member and parameter diagnostics have source locations and repair guides; broader recovery, linting and diagnostics remain open.");
+    add("core", "Compiler and editor", "B084", "Imported-type, enum-member, parameter and package-conflict diagnostics have source locations and repair guides; broader recovery, linting and diagnostics remain open.");
     add("core", "Compiler and editor", "B312", "Imported helper references and record constructor/field navigation and completion work; broader expressions, workspace indexing and rename remain open.");
-    add("core", "DOM, forms and actions", "B012", "Extend DOM/event coverage, form data and controls across ownership profiles.");
-    add("core", "DOM, forms and actions", "B014", "Add optimistic action updates, rollback and authoritative reconciliation.");
+    add("core", "DOM, forms and actions", "B012", "Controlled number inputs now preserve owned strings in default/private async views with native constraints; dynamic options, multi-select, form data and broader ownership remain open.");
+    add("core", "DOM, forms and actions", "B014", "Queued scalar action preparation and pending proposals are verified; concurrent reconciliation and read revalidation remain.");
     add("core", "Data and mutations", "B305", "Support enums in typed server calls.");
-    add("core", "Language safety and tooling", "B015", "Expand attributed Solid 2.0 adaptations and native/Wasm conformance coverage.");
+    add("core", "Language safety and tooling", "B015", "Four attributed adaptations have fresh native/Wasm state, text and class checks; broader profile and official-example coverage remains.");
     add("core", "Language safety and tooling", "B050", "Extend resource checking to borrowing, transfer and asynchronous cleanup.");
     // Checked entries stay in the typed catalog so completed-history generation
     // can verify their status against the canonical burndown without publishing
@@ -54,10 +54,10 @@ fn load() {
     add("performance", "Optimization", "B240", "Bulk HTML escaping and output assembly.");
     add("core", "Server runtime and I/O", "B026", "Mixed-load checks cover bounded progress and disconnect cleanup; adversarial fairness, tail latency and broader backpressure evidence remain open.");
     add("core", "Shared modules", "B099", "Imported scalar, enum, text and record helpers have checked bridges and private-code guards; general module, async/server and layout integration remain open.");
-    add("core", "Values, collections and composition", "B009", "Owned text, enums and nested records work in selected native/Wasm profiles; general collections, value types and variable-size resumed state remain open.");
-    add("core", "Values, collections and composition", "B010", "Bounded integer/UTF-8 keyed rows and enum row data retain state across reorder; nested, dynamic and async collections remain open.");
+    add("core", "Values, collections and composition", "B009", "Owned text, enums and nested records work in selected native/Wasm profiles; private static async-view foreign enum records have native/Wasm owner and bridge proof. General collections, value types, variable-size state, actions and RPC remain open.");
+    add("core", "Values, collections and composition", "B010", "Bounded integer/UTF-8 and computed integer keys retain row state across reorder, with collision rejection and enum row data; nested, dynamic and async collections remain open.");
     add("core", "Values, collections and composition", "B011", "Extend dynamic child composition, asynchronous callbacks and broader DOM refs.");
-    add("core", "Values, collections and composition", "B013", "Add general store projections and derived collection dependency tracking.");
+    add("core", "Values, collections and composition", "B013", "Bounded read-only selected-record projections are verified; general stores and precise derived collection dependencies remain.");
     add("framework", "Content and styling", "B092", "Finish colocated CSS, scoping and component styling contracts.");
     add("framework", "Content and styling", "B098", "Expand typed Markdown collections and content layouts.");
     add("framework", "Content and styling", "B100", "Extend working static export with dynamic parameter enumeration, regeneration and general host integration.");
@@ -81,7 +81,7 @@ fn load() {
     add("framework", "Routing and navigation", "B351", "Configure typed routes in code through the same canonical model as filesystem discovery.");
     add("framework", "Routing and navigation", "B348", "Generate typed route destinations and reject invalid internal links during builds and watch updates.");
     add("framework", "Routing and navigation", "B017", "Complete routing, navigation and typed route integration.");
-    add("framework", "Server functions and codecs", "B016", "Expand server-call codecs and request integration.");
+    add("framework", "Server functions and codecs", "B016", "Flat-record RPC requests and results round-trip with strict codecs; typed errors, authorization adapters and production transport remain.");
     add("framework", "Server runtime and I/O", "B023", "Complete production HTTP framing, connections and limits.");
     add("framework", "Server runtime and I/O", "B024", "Broaden outbound HTTP, TLS, pooling and timeouts.");
     add("extensions", "Authentication", "B168", "Expand login providers and account lifecycle support.");

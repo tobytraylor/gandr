@@ -49,9 +49,12 @@ fn App() {
 }
 ```
 
-These package-level checks may retain a null source location when no trusted
-authored span is available. Use the code and repair hint to inspect the import
-graph; do not infer that an arbitrary helper body is the error location.
+When trusted provenance is available, the diagnostic location points to the
+conflicting import path in the importer. For a transitive conflict, that is the
+import statement in the helper that introduced the second identity, not an
+arbitrary declaration inside the package. A null location remains possible
+when the import graph has no trusted authored span; use the code and repair hint
+to inspect the graph in that case.
 
 The correction does not add exports, package registries, browser capability
 access or a new resource ownership rule. Separate portable and resource

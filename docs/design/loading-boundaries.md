@@ -36,14 +36,57 @@ only when all fields owned by that boundary are gone; unrelated sibling failures
 Event dispatch, bindings and effects cannot target hidden content; the DOM range
 is placed before its first effect.
 
-The current slice accepts up to eight Loading boundaries, including nested scopes, each with
+The ordinary slice accepts up to eight Loading boundaries, including nested scopes, each with
 exactly one component or supported direct-boundary/Show child and static intrinsic HTML as fallback. Child-owned
 async values can feed static descendants. Async values read from outside the
-boundary, reactive/component/async fallbacks, For inside
+boundary, reactive/async fallbacks, For inside
 Loading, dynamic heads and `on`/reset controls are explicitly rejected. This
 conservative readiness scope includes all child fields, not only expressions
-currently read by the DOM. Bounds remain four async signals, 63 fields and 64
+currently read by the DOM. Without Reveal composition, bounds remain eight async signals and eight Loading boundaries;
+the existing Reveal composition raises those two boundary limits to sixteen. The other bounds remain 63 fields and 64
 reserved component instances per page. Each field belongs to its nearest Loading scope; nested fields do not hold the outer first reveal.
+
+### Pure static component fallbacks
+
+Normal async-view Loading also accepts a bounded pure component or fragment as
+its fallback:
+
+```gsx
+fn Pending() {
+    return <div role="status"><span>Please wait…</span><p>Loading details.</p></div>;
+}
+
+<Loading fallback={<Pending />}>
+    <Panel input={input} />
+</Loading>
+```
+
+The fallback component may declare only literal `i64`, `bool` or bounded
+`string` props; it must have no declarations, signals, effects, callbacks, refs,
+context or async work. A fallback invocation supplies those props with literals,
+or forwards a literal prop from its pure parent. Nested pure components and fragments are
+expanded into the existing intrinsic markup AST, so this form creates no owner,
+state field, binding, event, effect or resumable metadata. Intrinsic tags,
+attributes, escaping and HTML policy remain governed by ordinary lowering;
+string props may substitute text interpolations and string attributes. Composite,
+record, enum, helper-call, dynamic, defaulted, child and non-string attribute
+values remain rejected.
+Expansion is bounded to 4096 expanded nodes, 256 KiB of literal source-markup accounting and 32
+component levels; cycles, unsupported props/children, control components and
+impure definitions fail with source-located diagnostics. Existing intrinsic-only
+fallbacks retain their prior depth contract.
+
+Literal string props are capped at 256 UTF-8 bytes.
+
+The implementation reuses Gandr's existing AST, component declarations and
+intrinsic HTML escaping. The Awesome Goose and Goose Index catalogs were
+checked for a compatible static component-expansion/ownership adapter; no fit
+was established, so no dependency or alternate AST library was adopted.
+
+This applies only to normal async-view Loading. Stream-output Loading remains
+intrinsic-only, and Errored fallback components retain their typed
+`(error: FailureInfo, reset: fn())` contract. SSR/resumption remains
+completed-image-only: a fallback is not a pending-work handoff or streaming SSR.
 
 ## State and publication
 
@@ -72,8 +115,11 @@ a pending-work handoff. B020 remains separate.
 ## Review and verification
 
 Source: [Loading.gsx](../../examples/async/Loading.gsx).
+Pure fallback source: [StaticLoadingFallback.gsx](../../examples/async/StaticLoadingFallback.gsx).
 Build: `python3 scripts/build-loading.py`.
 Focused checks: `npm test -- --loading-only`.
+Pure fallback checks: [static_loading_fallback.py](../../tests/static_loading_fallback.py) and
+[static_loading_fallback.mjs](../../tests/static_loading_fallback.mjs).
 Publication checks: `node tests/loading_browser.mjs` against the preview on 5575.
 The full suite and broad integration sweeps remain deferred for user review.
 Native ASan/UBSan uses disabled LeakSanitizer, with no leak-free claim.

@@ -25,6 +25,12 @@ This is an event preview only: it does not start work, publish the view, or
 replace the ordinary owner refresh path. Dynamic children, arbitrary async
 flush scopes and general async expression suspension remain unsupported.
 
+The [native/Wasm proof](../../tests/async_latest.py) also executes the generated
+client through the browser bridge, using the native SSR image. It covers ready
+fast/retained slow previews, queued source increments, superseded requests,
+disposal and a second independent static child. Retired requests are cancelled
+before their job storage is reused.
+
 ## Examples
 See [flush](flush.md) for publication and the [reactivity guide](../learn/concepts/reactivity.md) for the scheduling model.
 The source-backed async example is

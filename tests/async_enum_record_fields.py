@@ -110,11 +110,11 @@ async fn loadProfile(id:i64)->enum_record_helpers::Profile {
     return enum_record_helpers::makeProfile(id);
 }
 ''')
-    foreign_gated = subprocess.run([
+    foreign_accepted = subprocess.run([
         str(ROOT / "scripts/gsxc"), str(foreign_component), "--async-view", "--functions", str(foreign_functions), "--support", str(SUPPORT),
         "--out", str(folder / "foreign-out"),
     ], cwd=ROOT, text=True, capture_output=True)
-    assert foreign_gated.returncode != 0 and "imported enum record fields are unsupported in async-view" in foreign_gated.stderr, foreign_gated.stdout + foreign_gated.stderr
+    assert foreign_accepted.returncode == 0, foreign_accepted.stdout + foreign_accepted.stderr
 
 report = ROOT / os.environ.get("GANDR_TEST_RESULTS_DIR", "build") / "async-enum-record-fields.json"
 report.parent.mkdir(parents=True, exist_ok=True)
@@ -122,8 +122,8 @@ report.write_text(json.dumps({
     "native": True, "wasmExecuted": True,
     "record": "Profile { mode:enum_modes::Mode, label:string, count:i64 }",
     "awaits": 2, "enumMutation": "cold -> warm", "unicode": "π 🪿",
-    "negativeChecks": ["nominal OtherMode mismatch", "foreign enum-record async-view gate", "invalid tag validation/decode/encode/host admission"],
-    "authoredAsyncView": "admitted by the profile gate; foreign imported enum records remain gated",
+    "negativeChecks": ["nominal OtherMode mismatch", "invalid tag validation/decode/encode/host admission"],
+    "privateAsyncViewCompile": "authored and imported enum-bearing records compile in private async-view; runtime owner proof is separate",
     "fullSuiteRun": False,
 }, indent=2) + "\n")
 print(run.stdout, end="")

@@ -21,6 +21,27 @@ and a failed allocation restores payload accounting and leaves the old handle
 visible. The source-backed mutation proof covers native and Wasm execution,
 immutable snapshots, nested paths and capacity failure.
 
+## Count and range bound expressions
+
+Standalone async count/range loops accept integer expressions at their bounds,
+including calls, arithmetic and record-member reads. A range is half-open: it
+includes the start and excludes the end. Nonpositive counts and ranges whose
+start is at least the end have no body iterations.
+
+Direct range endpoints evaluate in source order. If an endpoint is pending,
+the loop waits for it; each resolved bound stays in its existing frame slot
+through body suspension and is not requested again on each iteration. A write
+to the original mutable limit inside the body does not alter that loop's
+remaining range.
+Immutable async calls started before the loop can already be pending together.
+This differs from a `while` condition, which is reevaluated on every pass.
+
+See [AsyncLoopBounds.gsx](../../examples/async/AsyncLoopBounds.gsx),
+[the source viewer](/learn/examples/async-loop-bounds), and
+[the native/executed-Wasm proof](../../tests/async_loop_bounds.py).
+This is bounded scalar iteration with the existing task/frame runtime; it does
+not add a general iterator, recovery syntax or new continuation host adapters.
+
 ## Backend capability declarations
 
 An `async fn` has a body that Gandr lowers into resumable task steps. It does not
@@ -147,8 +168,9 @@ async fn App(id: i64) -> i64 {
 ```
 
 The checked example is code-only: `--async` native/Wasm tests exercise later
-turns and bounded counting. `--async-view` and action profiles reject this
-standalone loop shape; no async UI component or dynamic loop claim follows.
+turns and bounded counting. This standalone source is distinct from the
+owner-adapted async-view/action/server continuation examples; it makes no
+async UI component or dynamic loop claim.
 
 <!-- /gandr:example -->
 
@@ -238,9 +260,11 @@ scripts/gsxc examples/async/WhileView.gsx --async-view \
   --namespace async_signal_model --out build/async-view-while
 ```
 
-The example is code-only and remains bounded: actions and RPC/server-function
-profiles are gated, synchronous helpers are not preempted, and broader B004
-async ownership is still partial.
+The example is code-only and remains bounded: synchronous helpers are not
+preempted, and broader B004 async ownership is still partial. Action and
+RPC/server-function owners have a separate continuation adapter source group;
+that group is qualified independently and does not add general fairness or
+preemption.
 
 ## Async signal refresh
 
@@ -377,7 +401,8 @@ a general async UI boundary or foreign adapter.
 
 Foreign enum-record adapters remain admitted in standalone `--async` under the
 bounded mapping contract in the [foreign-enum-records design](/roadmap/design/foreign-enum-records.md).
-Their async-view, actions, collections and RPC combinations remain gated; that
+The private static async-view extension has focused native/Wasm owner and
+client-bridge qualification; actions, collections and RPC combinations remain gated. This
 foreign-adapter qualification is separate from the authored async-view proof.
 
 ### Scalar enum signals in async-view

@@ -14,8 +14,7 @@ server action fn savePreferences(name: string, plan: string, contact: string) ->
 The client calls the action only from a submit handler. Its typed result is
 assigned to ordinary signal state. `isPending(response)` is compiler-generated
 state for the in-flight request. A second submission while that action is busy
-is ignored in this first slice; replacement, optimistic updates, retries and
-rollback are later work.
+is ignored in this first slice.
 
 The example at `examples/actions/` uses an in-memory native backend to validate
 the request path. It checks the plan/contact domain values, copies the submitted
@@ -59,6 +58,30 @@ handler continuations, automatic retries, rich failure UI, shared authentication
 and durable database writes remain pending. This is not full Solid 2 action
 conformance. See [Solid's server mutation guide](https://docs.solidjs.com/building-apps/server-functions/mutations-and-responses/)
 and [migration guidance](https://docs.solidjs.com/migration/from-solid-1/).
+
+## B014 queued scalar preparation
+
+The qualified bounded action step permits ordinary local `i64`/`bool` signal
+assignments before one final server-action assignment in the same static submit
+handler. The prefix remains queued through the existing model write path; action
+arguments are captured from committed state before that prefix. The existing
+single busy lane, canonical B003 task/token validation, cancellation drain and
+confirmed-result settlement remain authoritative.
+
+Prefix handlers reject setters, refs, callbacks, `update`, `flush`, reset,
+calls/resources, `latest`, strings, records, lists and writes to any action
+result or pending field. The application owns its visible pending proposal: a
+failed result leaves newer draft and confirmed state intact, retry is explicit,
+and a successful result does not erase a newer queued draft. Busy duplicates,
+stale tokens and late completion after disposal are rejected.
+
+This is not an optimistic graph, automatic rollback, concurrent revision
+protocol, backend transaction rollback or read-revalidation API. Those remain a
+separate decision gate. Focused evidence is in
+`tests/optimistic_action_reconciliation.py` and `.mjs`, with prefix guard
+coverage in `tests/optimistic_action_prefix_rejection.py` and logs under
+`build/dec23-release/B014/`. The proof uses native and generated Wasm with a
+minimal bridge and makes no browser-engine claim.
 
 The conformance Wasm intentionally includes native backend fixture code to test
 native/Wasm behavior; it is not the delivery artifact. Only the separate

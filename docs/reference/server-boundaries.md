@@ -12,12 +12,12 @@ Use the existing async signal and boundary syntax across native and browser targ
 
 `--async-view --functions SHARED.gsx --server-functions SERVER.gsx --support NATIVE.goose`
 produces separate native and browser model/task/owner modules plus an RPC registry.
-Loading, the single static Errored scope and static Reveal policies compose in
-this profile. No additional authoring keyword, resource wrapper or manually
+The checked server examples combine Loading, an Errored fallback and static
+Reveal policies in this profile. No additional authoring keyword, resource wrapper or manually
 written fetch stub is required.
 
 Native SSR invokes server bodies in process. Browser signals use generated typed
-same-origin POST calls. Scalar-only profiles retain strict v4 framing. Profiles with public string
+same-origin POST calls. Scalar-only profiles retain strict v4 framing. Profiles with public string or flat-record
 parameters use the checked v5 framing described in [Text](text.md); endpoint schema includes server sources and the boundary integration
 marker. Existing boundary manifest formats remain distinct and matched across
 targets. A changed or incompatible state image rejects before activation.
@@ -51,11 +51,13 @@ image; this integration adds no streaming or pending socket/task transfer.
 
 ## Current limits and verification
 
-Existing static boundary/task limits apply: one Errored per page, no Show/For on
-error pages, and direct Reveal membership stays Loading/Reveal. The checked
+Existing static boundary/task limits apply, and direct Reveal membership stays
+Loading/Reveal. The server examples on this page qualify one static error scope;
+the separate private async-view profile has nested error and selected Show
+proofs. This server integration does not establish those combined profiles. The checked
 examples use scalar results and the dashboard adds owned string arguments; broader result types retain their own existing
 contracts and are not established by this integration. Rich/domain errors,
-request authentication/context, mutations and production HTTP remain open.
+production authentication/context adapters, mutations and production HTTP remain open.
 
 Source plans and verification receipts bind actual inputs, native/browser models,
 RPC registry, public Wasm and focused tests. The dashboard additionally checks
