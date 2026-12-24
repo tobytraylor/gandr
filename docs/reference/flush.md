@@ -32,8 +32,10 @@ RPC at this boundary: native SSR runs the generated server body, while the
 generated client sends a typed POST and retains the prior frame until the
 response is ready. See [`FlushComponent.gsx`](/learn/examples/server-function-flush)
 and `server_function_flush.py` (`tests/server_function_flush.py`). This
-proof uses mocked fetches with actual Wasm, not production HTTP transport or a
-real-browser run. The code-only teaching group is [server-function-flush](/learn/examples/server-function-flush).
+proof uses mocked fetches with actual Wasm. The additional
+`tests/server_function_flush_http.py` runs the same callback source through real
+loopback HTTP in Chromium and Firefox, including cancellation reaching the native
+backend. This controlled test host does not establish production deployment. The code-only teaching group is [server-function-flush](/learn/examples/server-function-flush).
 Action/onSettled bodies, collections, dynamic owners and
 general async-dependent [`latest`](latest.md) remain outside this qualified slice.
 

@@ -1,0 +1,107 @@
+// B002 test host: generated native SSR and RPC share the unchanged libuv transport.
+import std;
+import os;
+import __MODEL___rpc;
+import server_function_flush_http_page;
+import server_function_model_support;
+import async_tasks from "__TASKS__";
+namespace rpc = __MODEL___rpc;
+namespace page = server_function_flush_http_page;
+extern fn r_start(port: i32, capacity: i32, deadline: i64, workers: i32) -> i32;
+extern fn r_next() -> i32;
+extern fn r_id() -> i64;
+extern fn r_token() -> i32;
+extern fn r_status() -> i32;
+extern fn r_data(out: u8[>..]&);
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
+extern fn r_finish() -> i32;
+
+struct Backend { id: i64 = 0, key: i64 = 0 }
+var backends:  Backend[64];
+var started:   bool[16] = [false; 16];
+var cancelled: bool[16] = [false; 16];
+var released:  bool[16] = [false; 16];
+
+fn backend_id(id: i64) -> i64 {
+    for i in 64 { if backends[i].id == id { return i; } }
+    return -1;
+}
+fn backend_key(key: i64) -> i64 {
+    for i in 64 { if backends[i].id != 0 && backends[i].key == key { return i; } }
+    return -1;
+}
+fn keys(out: u8[>..]&, flags: const bool[16]&) {
+    out.append("["); var first = true;
+    for i in 16 { if flags[i] { if !first { out.append(","); } format(out, i); first = false; } }
+    out.append("]");
+}
+fn state(id: i64) {
+    var active: bool[16] = [false; 16];
+    for item in backends { if item.id != 0 { active[item.key] = true; } }
+    var out: u8[>..] = [];
+    out.append("{\"startedKeys\":"); keys(out, started);
+    out.append(",\"closedKeys\":"); keys(out, cancelled);
+    out.append(",\"activeKeys\":"); keys(out, active);
+    out.append(",\"releasedKeys\":"); keys(out, released);
+    out.append("}"); assert(r_reply_type(id, 200, 5, out));
+}
+fn backend(id: i64, path: const u8[:]) {
+    let key, valid = parse_int(path[22..]);
+    if !valid || key < 1 || key >= 16 { r_reply_type(id, 400, 0, "bad key"); return; }
+    started[key] = true;
+    if key == 1 { r_reply_type(id, 200, 0, "1"); return; }
+    for i in 64 {
+        if backends[i].id == 0 { backends[i] = Backend { id: id, key: key }; return; }
+    }
+    r_reply_type(id, 503, 0, "backend capacity");
+}
+fn release(id: i64, path: const u8[:]) {
+    let key, valid = parse_int(path[14..]);
+    let slot = if valid { backend_key(key) } else { -1 };
+    if slot < 0 { r_reply_type(id, 409, 0, "not active"); return; }
+    let request = backends[slot].id;
+    backends[slot] = Backend {};
+    released[key] = true;
+    var body: u8[>..] = []; format(body, key);
+    assert(r_reply_type(request, 200, 0, body));
+    assert(r_reply_type(id, 200, 0, "released"));
+}
+fn asset(id: i64, path: const u8[:]) -> bool {
+    if path == "/favicon.ico" { r_reply_type(id, 204, 0, ""); return true; }
+    if path == "/customer.css" { r_reply_type(id, 200, 4, ""); return true; }
+    for name in ["solid-bridge.js", "task-bridge.js", "stream-clock.js", "vendor/runtime.js", "vendor/memory.js", "vendor/float.js", "vendor/math.js"] {
+        var url: u8[>..] = []; format(url, "/", name);
+        if path == url {
+            var file:  u8[>..] = []; format(file, "__BROWSER__/", name);
+            var bytes: u8[>..] = []; assert(read_file(file, bytes));
+            assert(r_reply_type(id, 200, 2, bytes)); return true;
+        }
+    }
+    return false;
+}
+fn main() {
+    let arguments = args(); assert(arguments.len == 2);
+    let port, valid = parse_int(arguments[1]); assert(valid && port >= 5575 && port <= 5599);
+    page::load_assets(); assert(r_start(port as i32, 128, 15000, 16) == 0);
+    var data: u8[>..] = [];
+    loop {
+        let event = r_next(); if event == 0 { break; }
+        let id = r_id(); data.clear(); r_data(data);
+        if event == 1 {
+            if data == "/health" { r_reply_type(id, 200, 0, "ok"); }
+            else if data == "/test/state" { state(id); }
+            else if starts_with(data, "/test/release/") { release(id, data); }
+            else if starts_with(data, "/compiled-async/input/") { backend(id, data); }
+            else if !rpc::handle(id, port as i32, data) && !page::handle(id, port as i32, data) && !asset(id, data) {
+                r_reply_type(id, 404, 0, "not found");
+            }
+        } else if event == 2 {
+            if !rpc::complete(id, r_token(), r_status(), data) { page::complete(id, r_token(), r_status(), data); }
+        } else if event == 3 {
+            let slot = backend_id(id);
+            if slot >= 0 { cancelled[backends[slot].key] = true; backends[slot] = Backend {}; }
+            rpc::closed(id); page::closed(id);
+        }
+    }
+    assert(r_finish() == 0);
+}

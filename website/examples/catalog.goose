@@ -600,7 +600,7 @@ fn load() {
     add("server-function-flush", "ExampleServerFunctionFlush", "Flush across a server-function request", "Async and safety",
         "examples/server_functions/FlushComponent.gsx", "",
         "Publish local callback writes inline while generated scalar RPC replacements retain their prior coherent view.",
-        "Code-only static async-view source group. Native and generated-client Wasm checks cover direct events and void component callbacks, two inline DOM-before-effect publications, exact typed POST encoding, queued newer input, supersession and disposal. Fetch responses are controlled by the proof; this is not a production transport or real-browser HTTP test. Actions/onSettled, collections and dynamic ownership remain excluded.", "B002, B016", "", "examples/server_functions", "tests/server_function_flush.py");
+        "Code-only static async-view source group. Native and generated-client Wasm checks cover direct events and void component callbacks, two inline DOM-before-effect publications, exact typed POST encoding, queued newer input, supersession and disposal. Actual Chromium/Firefox checks over loopback HTTP verify cancellation reaching a controlled native backend; this is not a production deployment claim. Actions/onSettled, collections and dynamic ownership remain excluded.", "B002, B016", "", "examples/server_functions", "tests/server_function_flush.py");
     entries[entries.len - 1].file_count = 4;
     entries[entries.len - 1].files[0] = gs::store("FlushComponent.gsx");
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");

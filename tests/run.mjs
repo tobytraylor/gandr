@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 const args = process.argv.slice(2);
 const releaseCoreChecks={
   '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
+  '--server-function-flush-http-only':[['python3',['tests/server_function_flush_http.py']]],
   '--async-loop-bounds-only':[['python3',['tests/async_loop_bounds.py']]],
   '--server-continuations-only':[['python3',['tests/b004_continue_protocol.py']]],
   '--static-loading-fallback-only':[['python3',['tests/static_loading_fallback.py']]],

@@ -6,6 +6,23 @@ Statuses: unchecked = queued; **in progress** = active; checked = completed with
 
 The target remains full Solid 2.0 functionality/general API design in a signal-native Goose language, with Leptos guiding Wasm decisions. This backlog records discussed scope; it does not claim that all designs or exact APIs are settled. See the [compatibility ledger](solid-compatibility.md).
 
+## December24 release continuation
+
+**B002 — scalar RPC flush over real HTTP — qualified bounded evidence.** The
+existing `FlushComponent.gsx`, generated native SSR/RPC and browser Wasm pass
+through the unchanged libuv transport. Actual Chromium/Firefox verify SSR without
+refetch, synchronous DOM-before-effects, retained pending views, typed POST bodies
+and supersession/disposal cancellation reaching unreplied native backend requests.
+The original direct-event/callback native and mocked-fetch Wasm regression also
+passes. No authoring API, compiler profile or broader ownership change; B002
+remains partial. Proof: `python3 tests/server_function_flush_http.py`, registered
+as `npm test -- --server-function-flush-http-only`. Evidence stays in
+`build/server-function-flush-http`; no production deployment, full-site rebuild,
+SDK replacement or manual live-site rollout. Awesome Goose and Goose Index were
+rechecked: reuse the existing typed-task, generated RPC and libuv foundations;
+no dependency migration is selected. The synchronous libcurl-based goose-http
+API does not supply this existing owner-aware cancellation contract.
+
 ## December23 core release order
 
 **B002 — cancellation draining and generated-client latest qualified:** resumed

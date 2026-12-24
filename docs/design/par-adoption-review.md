@@ -447,3 +447,19 @@ output ownership or a universal pipeline engine. The scoped-authority and
 bounded-work direction remains useful; the broader deferred designs remain
 separate. Evidence is recorded in
 `build/dec23-release/B004-adapter/qualification.json`.
+
+
+## December24 — owner cancellation across real RPC transport
+
+The bounded B002 callback-flush example now executes through generated native
+SSR/RPC, the existing libuv transport and actual Chromium/Firefox clients. A
+superseded or disposed browser owner aborts its RPC; the native owner drains
+canonical cancellation and the held backend connection closes without a reply.
+Ready local publications still update DOM before effects, while pending RPC
+results retain a coherent view. Evidence: `tests/server_function_flush_http.py`
+and `build/server-function-flush-http/qualification.json`.
+
+This verifies the selected scoped-authority direction across a real loopback
+transport without another scheduler. It does not establish production
+deployment, dynamic ownership, universal channels or linear/session types;
+the deferred designs retain their existing gates.
