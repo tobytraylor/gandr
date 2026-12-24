@@ -1200,6 +1200,15 @@ fn load() {
         "Code-only default GSX proof. A read-only selected value follows valid index changes, list reordering and bounded nested-record replacement while owner drafts update the source list. Whole-list/index tracking stays conservative; mutable lenses, general reactive graphs, untrack and browser-engine behavior are outside this slice.", "B013", "", "examples/records", "tests/selected_record_projection.py");
     entries[entries.len - 1].file_count = 1;
     entries[entries.len - 1].files[0] = gs::store("SelectedRecordProjection.gsx");
+    add("action-text-prefix", "ExampleActionTextPrefix", "Owned text action proposals", "Forms and controls",
+        "examples/actions/StringProposal.gsx", "",
+        "Copy a bounded Unicode proposal before submitting committed arguments while newer draft edits remain independent.",
+        "Code-only static action group. Native and Chromium/Firefox O2 Wasm checks cover exact typed request bytes, queued text copies, busy rejection, failure/retry, 256-byte UTF-8 bounds and disposal. Existing scalar action results and single-busy settlement remain; no automatic rollback or concurrent reconciliation is added.", "B014", "", "examples/actions", "tests/action_text_prefix.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("StringProposal.gsx");
+    entries[entries.len - 1].files[1] = gs::store("StringProposalFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("StringProposalServer.gsx");
+    entries[entries.len - 1].files[3] = gs::store("StringProposalBackend.goose");
     add("pending-action-proposals", "ExamplePendingActionProposals", "Pending action proposals", "Forms and controls",
         "examples/actions/Optimistic.gsx", "",
         "Keep an editable draft separate from a pending proposal and the last server-confirmed result.",

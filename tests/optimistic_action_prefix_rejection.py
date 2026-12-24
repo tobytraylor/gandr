@@ -26,11 +26,11 @@ BASE = """fn App() {
 """
 
 
-def compile_source(name, source):
+def compile_source(name, source, functions=FUNCTIONS):
     path = OUT / (name + ".gsx")
     path.write_text(source)
     command = [str(ROOT / "scripts/gsxc"), str(path), "--actions", "--root", "App",
-               "--functions", str(FUNCTIONS), "--server-functions",
+               "--functions", str(functions), "--server-functions",
                str(ROOT / "examples/actions/OptimisticServer.gsx"), "--support",
                str(ROOT / "examples/actions/OptimisticBackend.goose"),
                "--namespace", "prefix_guard_model", "--diagnostics", "json",
@@ -51,6 +51,14 @@ control = BASE.replace("<p>{proposal}</p>",
     '<button onClick={() => proposal = latest(draft)}>Preview</button><p>{proposal}</p>')
 _, result = compile_source("valid", control)
 assert result.returncode == 0, result.stdout + result.stderr
+# Bounded string prefixes are a positive control. Restore the ordinary valid
+# output afterward so all rejection cases preserve the same artifact snapshot.
+text_control = BASE.replace("signal proposal = 0;", 'signal proposal = "";').replace(
+    "proposal = draft;", 'proposal = "proposed";')
+_, text_result = compile_source("text-control", text_control)
+assert text_result.returncode == 0, text_result.stdout + text_result.stderr
+_, result = compile_source("valid", control)
+assert result.returncode == 0, result.stdout + result.stderr
 # Include a nested prior artifact so preservation cannot silently skip directories.
 (GEN / "prior" / "nested").mkdir(parents=True, exist_ok=True)
 (GEN / "prior" / "nested" / "keep.bin").write_bytes(b"preserve\x00nested\xff")
@@ -58,8 +66,8 @@ before = snapshot()
 checks = []
 
 
-def reject(name, source, message):
-    path, result = compile_source(name, source)
+def reject(name, source, message, functions=FUNCTIONS):
+    path, result = compile_source(name, source, functions)
     assert result.returncode != 0, name
     diagnostics = json.loads(result.stdout)
     if isinstance(diagnostics, dict):
@@ -73,6 +81,7 @@ def reject(name, source, message):
     expected_column = len(source[:final_call].rsplit("\n", 1)[-1]) + 1
     assert location["column"] == expected_column, diagnostic
     assert snapshot() == before, name
+    assert path.read_text() == source, name
     checks.append({"name": name, "message": message, "line": expected_line})
 
 
@@ -80,9 +89,14 @@ reject("pending-call", BASE.replace("proposal = draft;", "proposal = draft + (is
        "server-action prefixes may not call helpers or resources")
 reject("preview", BASE.replace("proposal = draft;", "proposal = latest(draft);"),
        "server-action prefixes may not use latest()")
-reject("text", BASE.replace("signal proposal = 0;", 'signal proposal = "";')
-       .replace("proposal = draft;", 'proposal = "proposed";'),
-       "server-action prefixes may assign only i64 or bool signals")
+record_functions = OUT / "record-functions.gsx"
+record_functions.write_text("struct Profile { value: i64 }\n")
+record_source = (BASE.replace(
+    "signal later = 0;", "signal later = 0;\n    signal profile = Profile { value: 0 };"
+).replace("proposal = draft;", "profile = Profile { value: draft };"))
+reject("record", record_source,
+       "server-action prefixes may assign only i64, bool or bounded string signals",
+       record_functions)
 reject("result", BASE.replace("proposal = draft;", "confirmed = draft;"),
        "server-action prefixes may not write an action result or pending signal")
 reject("later-result", BASE.replace("proposal = draft;", "later = draft;")
@@ -92,6 +106,7 @@ reject("later-result", BASE.replace("proposal = draft;", "later = draft;")
 
 (OUT / "checks.json").write_text(json.dumps({
     "checks": checks, "count": len(checks), "outputNamesAndBytesPreserved": True,
-    "normalPendingAndPreviewControlsCompile": True, "fullSuiteRun": False,
+    "normalPendingAndPreviewControlsCompile": True, "boundedTextPrefixCompiles": True,
+    "fullSuiteRun": False,
 }, indent=2) + "\n")
 print(f"PASS {len(checks)} action-prefix guards with exact locations and recursive output preservation")

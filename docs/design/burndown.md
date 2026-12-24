@@ -3935,3 +3935,11 @@ now proves exact key capture and browser-owned required/min/max/step validity.
 Invalid submissions leave submitted state unchanged and issue no request; valid
 correction, coherent completion and disposal pass Chromium/Firefox. No API or
 compiler change. Evidence: `build/dec24-three-hour/B012/qualification.json`.
+
+December24 B014 bounded text preparation: owned UTF-8 signal assignments may
+precede one final scalar action. Committed typed arguments, independent proposal
+copies, newer pending/queued drafts, busy rejection, failure/retry, 256-byte
+bounds and disposal pass native and Chromium/Firefox O2 Wasm checks. Reuse the
+existing model/actions/B003 path; no ABI or broader concurrent settlement API.
+Evidence: `tests/action_text_prefix.py` and `build/dec24-three-hour/B014/`.
+The parent item remains partial.

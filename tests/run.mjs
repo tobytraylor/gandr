@@ -18,6 +18,7 @@ const releaseCoreChecks={
   '--async-view-string-effects-only':[['python3',['tests/async_view_string_effects.py']]],
   '--number-input-only':[['python3',['tests/number_input.py']],['node',['tests/number_input_browser.mjs']],['node',['tests/number_input_async_browser.mjs']]],
   '--ref-focus-reentry-only':[['python3',['tests/ref_focus_reentry.py']]],
+  '--action-text-prefix-only':[['python3',['tests/action_text_prefix.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
   '--optimistic-actions-only':[['python3',['tests/optimistic_action_reconciliation.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
   '--solid-example-catalog-only':[['python3',['tests/solid_example_catalog.py']]],
   '--foreign-enum-view-only':[['python3',['tests/async_foreign_enum_view.py']]],

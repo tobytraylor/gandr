@@ -61,7 +61,7 @@ to a writable source signal. The result type must match the signal's type.
 Arguments use committed values at dispatch. Rendering, signal invalidation and
 restoration do not start the action.
 
-The bounded scalar-prefix extension allows local integer and boolean signal
+The bounded scalar-prefix extension allows local integer, boolean and bounded owned UTF-8 signal
 assignments before that final call.
 Arguments are captured before the prefix runs, and prefix writes stay queued
 until the ordinary event flush. A busy action rejects the entire handler,
@@ -74,7 +74,9 @@ the proposal while pending and the confirmed result after settlement. This
 keeps later draft edits independent of a failed request. The prefix cannot call
 helpers, preview queued values, invoke callbacks or browser operations, or write
 any action result or pending signal. See the
-[scalar preparation contract](/roadmap/B014).
+[preparation contract](/roadmap/B014). The
+[owned-text proposal example](/learn/examples/action-text-prefix) also checks
+that later draft edits preserve the copied proposal and committed request text.
 
 The [actual form](../../examples/actions/Component.gsx) and
 [Learn player](../learn/building/server-actions.md) show the complete working source.

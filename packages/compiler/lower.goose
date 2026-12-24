@@ -236,7 +236,7 @@ fn validate_actions() {
             let instruction = instructions[edges[cursor].value];
             if instruction.kind == SERVER_ACTION_INSTRUCTION { break; }
             if instruction.kind != ACTION || instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), nodes[call.source]); }
-            if fields[instruction.field].value.typ != INT_TYPE && fields[instruction.field].value.typ != BOOL_TYPE { error_node(store("server-action prefixes may assign only i64 or bool signals"), nodes[call.source]); }
+            if fields[instruction.field].value.typ != INT_TYPE && fields[instruction.field].value.typ != BOOL_TYPE && fields[instruction.field].value.typ != OWNED_TEXT_TYPE { error_node(store("server-action prefixes may assign only i64, bool or bounded string signals"), nodes[call.source]); }
             for target in action_targets {
                 if target.field == instruction.field || target.pending == instruction.field { error_node(store("server-action prefixes may not write an action result or pending signal"), nodes[call.source]); }
             }
@@ -1075,7 +1075,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             while prefix_cursor >= 0 {
                 let prior_instruction = instructions[edges[prefix_cursor].value];
                 if prior_instruction.kind != ACTION || prior_instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), call); }
-                if fields[prior_instruction.field].value.typ != INT_TYPE && fields[prior_instruction.field].value.typ != BOOL_TYPE { error_node(store("server-action prefixes may assign only i64 or bool signals"), call); }
+                if fields[prior_instruction.field].value.typ != INT_TYPE && fields[prior_instruction.field].value.typ != BOOL_TYPE && fields[prior_instruction.field].value.typ != OWNED_TEXT_TYPE { error_node(store("server-action prefixes may assign only i64, bool or bounded string signals"), call); }
                 prefix_cursor = edges[prefix_cursor].next;
             }
             let call_index = action_calls.len; var call_meta = ActionCall { target: target_slot, function: function, argument_base: action_arguments.len, arity: call.list.count as i32, event: -1, source: action.a };

@@ -61,7 +61,7 @@ and [migration guidance](https://docs.solidjs.com/migration/from-solid-1/).
 
 ## B014 queued scalar preparation
 
-The qualified bounded action step permits ordinary local `i64`/`bool` signal
+The qualified bounded action step permits ordinary local `i64`, `bool` and bounded owned UTF-8 signal
 assignments before one final server-action assignment in the same static submit
 handler. The prefix remains queued through the existing model write path; action
 arguments are captured from committed state before that prefix. The existing
@@ -69,7 +69,7 @@ single busy lane, canonical B003 task/token validation, cancellation drain and
 confirmed-result settlement remain authoritative.
 
 Prefix handlers reject setters, refs, callbacks, `update`, `flush`, reset,
-calls/resources, `latest`, strings, records, lists and writes to any action
+calls/resources, `latest`, records, lists and writes to any action
 result or pending field. The application owns its visible pending proposal: a
 failed result leaves newer draft and confirmed state intact, retry is explicit,
 and a successful result does not erase a newer queued draft. Busy duplicates,
@@ -88,3 +88,22 @@ native/Wasm behavior; it is not the delivery artifact. Only the separate
 build/public/server-actions.wasm is served to the browser, with native helper
 imports/bodies excluded. Source-plan receipts cover generated programs and real
 HTTP/browser observations. Broader hardening remains B150.
+
+## Bounded text preparation — December24
+
+Text prefixes reuse the existing owned 256-byte UTF-8 state and write queue.
+Arguments copy committed text before the prefix runs; a proposal therefore keeps
+its own bytes when a later prefix or pending edit changes the draft. A failed
+request retains the proposal and newer draft; explicit retry captures the then
+committed values. Successful scalar settlement preserves newer queued text.
+
+The source-backed `StringProposal.gsx` group and
+`tests/action_text_prefix.py`/`.mjs` cover exact generated typed request bodies,
+busy rejection, failure/retry, the 256-byte multibyte boundary, invalid input and
+disposal in native code and Chromium/Firefox O2 Wasm. No result type, RPC schema,
+owner layout, implicit commit or concurrent reconciliation API changed.
+
+Both Goose directories were rechecked for this increment. No compatible action
+settlement adapter supplies the compiler-owned queue/ownership contract; reuse
+Gandr's current actions/model/B003 path and its existing goose-text-backed UTF-8
+validation. No additional package is adopted.

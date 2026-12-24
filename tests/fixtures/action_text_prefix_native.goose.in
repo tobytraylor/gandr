@@ -1,0 +1,76 @@
+import std;
+import os;
+import string_proposal_model;
+import string_proposal_model_owner;
+import string_proposal_model_support;
+import string_proposal_model_tasks;
+import string_proposal_model_browser_tasks;
+import async_tasks from "__TASKS__";
+import async_tasks.async_values;
+namespace model=string_proposal_model;
+namespace owner=string_proposal_model_owner;
+namespace backend=string_proposal_model_support;
+namespace tasks=string_proposal_model_tasks;
+namespace browser=string_proposal_model_browser_tasks;
+namespace q=async_tasks;
+namespace av=async_values;
+fn take_start(m:owner::Owner&)->q::Work {
+    let work,ok=owner::take_work(m); assert(ok && work.kind==q::START); return work;
+}
+fn drain(m:owner::Owner&) {
+    loop { let work,ok=owner::take_work(m); if !ok { break; } assert(work.kind!=q::START); }
+}
+fn save_rpc(path:const u8[:],label:const u8[:],count:i64) {
+    var payloads=av::Store{};
+    let text=av::put_text(payloads,label);
+    var remote=browser::begin_arguments(__FUNCTION__,[text,count],0,browser::DEFAULT_TIMEOUT_MS,payloads);
+    let work,ok=q::take_work(remote.scope); assert(ok && work.kind==q::START);
+    let packet=work.request.bytes[..work.request.size]; let newline=find(packet,"\n");
+    assert(newline>0 && starts_with(packet,"/_gsx/rpc/v5/"));
+    assert(write_file(path,packet[newline+1..])); browser::dispose(remote);
+}
+fn main() {
+    var m=owner::begin();
+    assert(model::valid(m.published));
+    assert(model::view(m.published.__DRAFT__)=="draft π" && m.published.__COUNTER__==1 && m.published.__CONFIRMED__==0 && backend::saved.used==0);
+    var image:model::State[1]=[m.published]; assert(write_file("__OUT__/initial.bin",to_bytes(image)));
+    var html:u8[>..]=[]; model::html(html,m.published); assert(write_file("__OUT__/initial.html",html));
+    save_rpc("__OUT__/requestInitial.bin","draft π",1);
+    let initial=to_bytes([m.published]);
+    assert(owner::stage(m,__SUBMIT__)!=0);
+    assert(to_bytes([m.published])==initial);
+    assert(model::view(m.writes.p__DRAFT_ID__)=="queued 🪿" && model::view(m.writes.p__PROPOSAL_ID__)=="draft π" && m.writes.p__COUNTER_ID__==2);
+    owner::flush(m); assert(model::valid(m.published));
+    let first=take_start(m); assert(first.request.key==1);
+    assert(owner::stage(m,__EDIT__)!=0); owner::flush(m);
+    assert(model::view(m.published.__DRAFT__)=="newer 🪿");
+    let busy=to_bytes([m]); assert(owner::stage(m,__SUBMIT__)==0); assert(to_bytes([m])==busy);
+    assert(owner::complete(m,first.ticket,503,"")); owner::flush(m); drain(m);
+    assert(model::view(m.published.__DRAFT__)=="newer 🪿" && model::view(m.published.__PROPOSAL__)=="draft π" && m.published.__CONFIRMED__==0 && backend::saved.used==0);
+    print("FAILURE RETAINS NEWER TEXT");
+    save_rpc("__OUT__/requestRetry.bin","newer 🪿",2);
+    assert(owner::stage(m,__SUBMIT__)!=0); owner::flush(m);
+    let retry=take_start(m); assert(retry.request.key==2);
+    assert(!owner::complete(m,first.ticket,200,"999"));
+    var boundary:u8[>..]=[]; for i in 64 { boundary.append("🪿"); } assert(boundary.len==256);
+    assert(owner::stage_text(m,__INPUT__,boundary)!=0);
+    assert(model::view(m.published.__DRAFT__)=="queued 🪿");
+    assert(owner::complete(m,retry.ticket,200,"2"));
+    var wire:u8[>..]=[]; assert(tasks::encode_result(wire,m.jobs[__TARGET__].program,__FUNCTION__)); assert(write_file("__OUT__/success.txt",wire));
+    owner::flush(m); drain(m); assert(model::valid(m.published));
+    assert(model::view(m.published.__DRAFT__)==boundary && model::view(m.published.__PROPOSAL__)=="newer 🪿" && m.published.__CONFIRMED__==20 && m.published.__COUNTER__==3);
+    assert(backend::saved.count==2 && backend::saved.result==20 && backend::saved.label[..backend::saved.used]=="newer 🪿");
+    print("RETRY COPIES COMMITTED TEXT; NEWER QUEUED TEXT SURVIVES");
+    let before=to_bytes([m]); var bad:u8[>..]=[255]; assert(owner::stage_text(m,__INPUT__,bad)==0); assert(to_bytes([m])==before);
+    boundary.push('x'); assert(owner::stage_text(m,__INPUT__,boundary)==0); assert(to_bytes([m])==before); boundary.pop();
+    print("INVALID UTF8 AND 257 BYTES PRESERVE OWNER");
+    save_rpc("__OUT__/requestBoundary.bin",boundary,3);
+    assert(owner::stage(m,__SUBMIT__)!=0); owner::flush(m);
+    assert(model::view(m.published.__PROPOSAL__)==boundary);
+    let third=take_start(m); assert(third.request.key==3); assert(owner::complete(m,third.ticket,200,"3")); owner::flush(m); drain(m);
+    assert(backend::saved.used==256 && backend::saved.label[..backend::saved.used]==boundary && m.published.__CONFIRMED__==30);
+    print("256 BYTE PROPOSAL COPIED WITHOUT ALIAS");
+    assert(owner::stage(m,__SUBMIT__)!=0); owner::flush(m); let late=take_start(m);
+    owner::dispose(m); assert(!owner::complete(m,late.ticket,200,"999")); assert(m.writes.mask==0);
+    print("DISPOSE REJECTS LATE COMPLETION");
+}

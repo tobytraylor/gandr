@@ -40,7 +40,7 @@ fn load() {
     add("core", "Compiler and editor", "B084", "Imported-type, enum-member, parameter and package-conflict diagnostics have source locations and repair guides; broader recovery, linting and diagnostics remain open.");
     add("core", "Compiler and editor", "B312", "Bounded component references include paired closing tags; imported helper references and record constructor/field navigation and completion work. Broader expressions, workspace indexing and rename remain open.");
     add("core", "DOM, forms and actions", "B012", "Controlled number inputs now preserve owned strings in default/private async views with native constraints; dynamic options, multi-select, form data and broader ownership remain open.");
-    add("core", "DOM, forms and actions", "B014", "Queued scalar action preparation and pending proposals are verified; concurrent reconciliation and read revalidation remain.");
+    add("core", "DOM, forms and actions", "B014", "Queued integer, boolean and bounded UTF-8 action preparation and pending proposals are verified; concurrent reconciliation and read revalidation remain.");
     add("core", "Data and mutations", "B305", "Support enums in typed server calls.");
     add("core", "Language safety and tooling", "B015", "Four attributed adaptations have fresh native/Wasm state, text and class checks; broader profile and official-example coverage remains.");
     add("core", "Language safety and tooling", "B050", "Extend resource checking to borrowing, transfer and asynchronous cleanup.");
