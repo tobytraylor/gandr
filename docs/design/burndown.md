@@ -3929,3 +3929,9 @@ callback refs remain outside scope. Evidence:
 `examples/reactivity/RefFocusReentry.gsx`, `tests/ref_focus_reentry.py`,
 `tests/ref_focus_reentry.mjs` and
 `build/dec24-three-hour/B011/ref-focus-reentry/`. This does not close B011.
+
+December24 B012 evidence extension: the existing private async-view number input
+now proves exact key capture and browser-owned required/min/max/step validity.
+Invalid submissions leave submitted state unchanged and issue no request; valid
+correction, coherent completion and disposal pass Chromium/Firefox. No API or
+compiler change. Evidence: `build/dec24-three-hour/B012/qualification.json`.

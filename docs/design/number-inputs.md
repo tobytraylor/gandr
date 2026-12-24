@@ -52,3 +52,14 @@ supplies this compiler-owned controlled-input/string-frame boundary. Reuse
 Gandr's existing UTF-8 event packet, SSR value binding and generic DOM property
 bridge; the browser supplies number sanitization and constraint validation.
 No package, numeric codec or JavaScript application model was added.
+
+## Final registered evidence — December 24
+
+The registered `--number-input-only` run rechecked the private async-view
+keyboard and native constraint behavior in Chromium and Firefox. It covers
+`event.key`, empty/signed/decimal string edits, required/range/step validity,
+captured string submission, coherent async completion and disposal. Evidence:
+`build/dec24-three-hour/B012-final-registered.log` and the retained browser
+receipts under `build/b012-number-input/`. This confirms the bounded number
+contract only; it does not add numeric coercion, domain validation or broader
+form ownership.
