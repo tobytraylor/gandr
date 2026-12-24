@@ -5,6 +5,8 @@ const releaseCoreChecks={
   '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
   '--server-function-flush-http-only':[['python3',['tests/server_function_flush_http.py']]],
   '--server-two-errored-only':[['python3',['tests/server_two_errored.py']]],
+  '--helper-call-locations-only':[['python3',['tests/imported_helper_call_locations.py']]],
+  '--event-assignment-locations-only':[['python3',['tests/event_assignment_locations.py']]],
   '--async-loop-bounds-only':[['python3',['tests/async_loop_bounds.py']]],
   '--server-continuations-only':[['python3',['tests/b004_continue_protocol.py']]],
   '--async-record-compound-only':[['python3',['tests/async_record_compound.py']]],

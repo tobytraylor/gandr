@@ -37,7 +37,7 @@ fn load() {
     add("core", "Async and reactivity", "B052", "Add richer typed failures, local recovery and per-item outcomes.");
     add("core", "Build tools and editor", "B308", "Add diagnostic source excerpts and offline repair guides.");
     add("core", "Compiler and editor", "B345", "Fix unsigned typing in generated conditional dependency masks.");
-    add("core", "Compiler and editor", "B084", "Imported-type, enum-member, parameter and package-conflict diagnostics have source locations and repair guides; broader recovery, linting and diagnostics remain open.");
+    add("core", "Compiler and editor", "B084", "Imported-type, enum-member, parameter, package-conflict and event-assignment diagnostics retain source locations and repair guides; broader recovery, linting and diagnostics remain open.");
     add("core", "Compiler and editor", "B312", "Bounded component references include paired closing tags; imported helper references and record constructor/field navigation and completion work. Broader expressions, workspace indexing and rename remain open.");
     add("core", "DOM, forms and actions", "B012", "Controlled number inputs now preserve owned strings in default/private async views with native constraints; dynamic options, multi-select, form data and broader ownership remain open.");
     add("core", "DOM, forms and actions", "B014", "Queued integer, boolean and bounded UTF-8 action preparation and pending proposals are verified; concurrent reconciliation and read revalidation remain.");

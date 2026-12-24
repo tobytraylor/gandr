@@ -210,6 +210,7 @@ fn flush_result_candidate(id: i64) -> bool {
     return id >= 0 && nodes[id].kind != CALL;
 }
 recursive fn parse_action() -> i64 {
+    let name_token = peek();
     let name = take_name();
     if eat(".") {
         let member = take_name();
@@ -305,7 +306,7 @@ recursive fn parse_action() -> i64 {
         return node(Node { kind: REFRESH, text: target });
     }
     if eat("(") {
-        if eat(")") { return node(Node { kind: ACTION, text: name, a: -1, flag: true }); }
+        if eat(")") { return node(Node { kind: ACTION, text: name, a: -1, flag: true, pos: name_token.pos }); }
         let mark = position;
         var param = Text {};
         if peek().kind == 1 {
@@ -313,7 +314,7 @@ recursive fn parse_action() -> i64 {
             if eat("=>") { param = candidate; } else { position = mark; }
         }
         let expression = parse_expression(); take(")");
-        return node(Node { kind: ACTION, text: name, aux: param, a: expression, flag: true });
+        return node(Node { kind: ACTION, text: name, aux: param, a: expression, flag: true, pos: name_token.pos });
     }
     let op = token();
     var expression: i64 = -1;
@@ -347,7 +348,7 @@ recursive fn parse_action() -> i64 {
             expression = node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else { "-" }), a: lhs, b: expression });
         }
     } else { fail("event actions must assign a signal or call an explicitly declared setter", op.pos); }
-    return node(Node { kind: ACTION, text: name, a: expression });
+    return node(Node { kind: ACTION, text: name, a: expression, pos: name_token.pos });
 }
 fn parse_handler(payload: bool = false) -> i64 {
     take("("); var parameter = Text {};

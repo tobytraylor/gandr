@@ -13,6 +13,11 @@ fn App() {
 }
 ```
 
+The compiler points `GANDR-R003` at the authored write target, including when
+the target is in an included component. The CLI reports the exact source file,
+Unicode-codepoint column and excerpt; rejected output is left unchanged. This
+does not make props or derived values writable.
+
 Correct:
 
 ```gsx {"id":"diagnostic-r003-correct","mode":"compile"}

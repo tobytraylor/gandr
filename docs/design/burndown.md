@@ -3952,3 +3952,12 @@ nested server error trees, rich error policy, auth or production transport.
 Evidence: `examples/server_boundaries/TwoErroredServer.gsx`,
 `tests/server_two_errored.py` and
 `build/dec24-three-hour/B016/two-errored/`.
+
+December24 B084 bounded source-location follow-up: event assignment diagnostics
+now retain the authored action token for read-only `GANDR-R003` writes, invalid
+setters and writable-signal type mismatches, including an included CRLF/non-BMP
+component. The focused check requires exact absolute file/line/Unicode-codepoint
+column/excerpt and preserves a prior valid output tree on rejection. Imported
+helper-call location coverage is checked separately. This remains diagnostic
+provenance work, not broader type recovery or multi-error analysis; the parent
+B084 item remains partial.

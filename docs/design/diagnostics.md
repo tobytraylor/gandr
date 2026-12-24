@@ -94,6 +94,14 @@ position, including the originating file and source snapshot for imported
 components. Their message, unclassified `code: null`, and no-help behavior
 are unchanged; only trustworthy `location`/`excerpt` fields are populated.
 
+Event assignment diagnostics now retain the authored action token as well. The
+read-only `GANDR-R003` path, invalid setter path and writable-signal type
+mismatch path report exact file, line, Unicode-codepoint column and excerpt,
+including actions in an included component with CRLF and non-BMP text before
+the handler. The focused check also verifies that a rejected compile preserves
+the preceding valid output tree. This is source provenance only; it does not
+widen assignment typing or add recovery.
+
 The contract is covered by `tests/diagnostics.py` and the focused B225 checks
 in `tests/diagnostic_hints.py`; generated fixtures and
 reports belong under `build/diagnostics` and are not authoring sources.

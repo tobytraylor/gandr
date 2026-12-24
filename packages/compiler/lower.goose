@@ -400,11 +400,11 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         let imported = imported_function_index(n.text);
         if imported >= 0 {
             if async_server_function_start >= 0 && imported >= async_server_function_start { fail("component expressions cannot reference private server helper imports"); }
-            let imported_fn = imported_functions[imported]; if n.list.count != imported_fn.arity { fail("imported helper argument count does not match its declaration"); }
+            let imported_fn = imported_functions[imported]; if n.list.count != imported_fn.arity { error_node(store("imported helper argument count does not match its declaration"), n); }
             var args = List {}; var deps: u64 = 0; var p = n.list.head; var index: i32 = 0;
             while p >= 0 {
-                let arg = lower_expression(edges[p].value, env, local_name, local); let expected = imported_parameter_type(imported_fn, index);
-                if arg.typ != expected && !(expected == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE) { fail("imported helper argument type does not match its declaration"); }
+                let arg_node = nodes[edges[p].value]; let arg = lower_expression(edges[p].value, env, local_name, local); let expected = imported_parameter_type(imported_fn, index);
+                if arg.typ != expected && !(expected == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE) { error_node(store("imported helper argument type does not match its declaration"), if arg_node.pos >= 0 { arg_node } else { n }); }
                 let argument_id = imported_call_arguments.len; imported_call_arguments.push(arg); append(args, argument_id); deps |= arg.deps; index++; p = edges[p].next;
             }
             var uses_adapter = imported_fn.result >= RECORD_BASE && imported_fn.result < LIST_BASE;
@@ -1045,10 +1045,10 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             cursor = edges[cursor].next; continue;
         }
         if !action.flag && (index < 0 || event_env.entries[index].kind != SIGNAL) {
-            hint_code("GANDR-R003", "assign only to a writable signal declared in this owner; props and derived signals are read-only"); error(cat(action.text, store(" is not a writable signal; props and memos are read-only")));
+            hint_code("GANDR-R003", "assign only to a writable signal declared in this owner; props and derived signals are read-only"); error_node(cat(action.text, store(" is not a writable signal; props and memos are read-only")), action);
         }
         if action.flag && (index < 0 || event_env.entries[index].kind != SETTER) {
-            error(cat(action.text, store(" is not a signal setter in this component")));
+            error_node(cat(action.text, store(" is not a signal setter in this component")), action);
         }
         let entry = event_env.entries[index];
         let local = Value { code: staged_read(entry.field, entry.value.typ), typ: entry.value.typ };
@@ -1096,7 +1096,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         in_event = false;
         let assignment = if entry.value.typ == OWNED_TEXT_TYPE { owned(value) } else { value };
         if assignment.typ != entry.value.typ {
-            error(cat(action.text, store(if entry.value.typ == INT_TYPE { " requires an " } else { " requires a " }), type_name(entry.value.typ), store(" value")));
+            error_node(cat(action.text, store(if entry.value.typ == INT_TYPE { " requires an " } else { " requires a " }), type_name(entry.value.typ), store(" value")), action);
         }
         let instruction = instructions.len;
         instructions.push(Instruction { field: entry.field, code: stored(assignment) }); append(list, instruction);
