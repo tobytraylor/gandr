@@ -39,7 +39,7 @@ def native_probe(folder, name, event_id):
 import os;
 import {name}_model;
 import {name}_model_owner;
-import async_tasks from "../../../../../packages/runtime/tasks";
+import async_tasks from "{ROOT / 'packages/runtime/tasks'}";
 namespace model={name}_model; namespace owner={name}_model_owner; namespace q=async_tasks;
 fn drain(m:owner::Owner&, out:q::Work[>..]&) {{ out.clear(); loop {{ let w,ok=owner::take_work(m); if !ok {{ break; }} out.push(w); }} }}
 fn main() {{
