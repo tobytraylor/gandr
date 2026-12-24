@@ -8,6 +8,21 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December24 release continuation
 
+
+**B004 — compound async record-field updates — qualified bounded increment.**
+The existing parsed `+=` statement now accepts integer leaves of mutable flat
+and nested record locals. Frame readiness, immutable snapshots and transactional
+copy-on-write preserve existing `=` behavior; noninteger compound leaves reject.
+Native/executed O2 Wasm and ASan/UBSan pass immediate/awaited updates, repeated
+loops, distinct immutable snapshots, cancellation/stale completion, exact typed
+guards and failed nested allocation preserving the mutable root, live objects
+and text bytes. Prior output trees survive rejected compiles. Existing record,
+whole-record and scalar mutation regressions pass. No new syntax, owner API,
+runtime package, wire/state format or overflow guarantee; B004 remains partial.
+Evidence: `tests/async_record_compound.py` and
+`build/dec24-three-hour/B004/qualification.json`. Source-view publication is
+batched with the next completed increments.
+
 **B002 — scalar RPC flush over real HTTP — qualified bounded evidence.** The
 existing `FlushComponent.gsx`, generated native SSR/RPC and browser Wasm pass
 through the unchanged libuv transport. Actual Chromium/Firefox verify SSR without

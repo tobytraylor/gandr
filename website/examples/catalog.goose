@@ -564,6 +564,13 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("async_records/MutableRecord.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/capabilities.goose");
+    add("async-record-compound", "ExampleAsyncRecordCompound", "Compound async record fields", "Async",
+        "examples/async_records/CompoundRecord.gsx", "",
+        "Accumulate awaited integer values into flat and nested record fields while immutable snapshots retain their prior values.",
+        "Code-only standalone async source group. Compound updates use the existing bounded copy-on-write payload store and explicit awaits; native and executed-Wasm proofs cover snapshots, cancellation and transactional capacity failure. This does not add dynamic field paths, mutable collections, general recovery or an overflow guarantee.", "B004, B009", "", "examples", "tests/async_record_compound.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("async_records/CompoundRecord.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async/capabilities.goose");
     add("async-many-arguments", "ExampleAsyncManyArguments", "Async functions with many arguments", "Async",
         "examples/async_imports/ManyArguments.gsx", "",
         "Pass eight ordinary integer arguments through a portable imported Goose helper after an awaited lookup.",

@@ -21,6 +21,25 @@ body. [`SavedLoop.js`](../../examples/async/SavedLoop.js) is a small JavaScript
 comparison using deferred Promises; it shows the same bounded sequencing but
 does not claim that JavaScript or Solid serializes unrelated work.
 
+### Compound integer record fields — December24
+
+Standalone async functions also accept `person.visits += next` and
+`person.child.count += await fetchNumber(id)` for integer leaves of mutable
+record locals. The right-hand side becomes ready before the current leaf is
+read and accumulated. The existing copy-on-write path rebuilds the affected
+record chain before replacing the mutable root; immutable record and text
+snapshots retain their previous values. Allocation failure preserves the old
+root and payload accounting. Async field right-hand sides require an explicit
+`await`, matching field `=` updates; the older scalar accumulator sequencing
+rule below remains unchanged.
+
+Boolean, string and record-valued compound leaves reject, along with immutable
+roots and dynamic paths. The payload store retains its existing finite bounds
+and ordinary Goose arithmetic behavior; this adds no overflow guarantee,
+collection mutation, generic recovery, owner API or serialized format.
+Source: `examples/async_records/CompoundRecord.gsx`; focused native/executed-Wasm
+proof: `tests/async_record_compound.py`. Focused native/executed-Wasm and ASan/UBSan validation pass.
+
 ### Bounded async loop accumulators
 
 An ordinary `var total = 0` may be updated with `total += value` while a saved

@@ -432,7 +432,6 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
             let target = env.values[binding];
             let replacement = gs::eq(n.aux, "=");
             if field_assignment {
-                if !replacement { bad("record field updates support = only", n.pos); }
                 if expressions[target].typ < gs::RECORD_BASE || expressions[target].typ >= gs::LIST_BASE { bad("record field updates require a declared record local", n.pos); }
                 let async_rhs = async_expression(value);
                 if async_rhs && !n.flag { bad("mutable record field async assignments require await", n.pos); }
@@ -444,11 +443,11 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                     let member_type = gs::nodes[member].a as i32; var field_index: i64 = 0; var field = gs::records[path_type - gs::RECORD_BASE].fields.head;
                     while field >= 0 && gs::edges[field].value != member { field_index++; field = gs::edges[field].next; }
                     mutation_members.push(field_index); path_count++;
-                    if end >= n.text.len { if expressions[value].typ != member_type { bad("record field assignment type mismatch", n.pos); } break; }
+                    if end >= n.text.len { if !replacement && member_type != gs::INT_TYPE { bad("record field += requires an i64 leaf", n.pos); } if expressions[value].typ != member_type { bad("record field assignment type mismatch", n.pos); } break; }
                     if member_type < gs::RECORD_BASE || member_type >= gs::LIST_BASE { bad("nested record paths require record-valued intermediate fields", n.pos); }
                     path_type = member_type; path_start = end + 1;
                 }
-                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: true });
+                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement });
                 p = gs::edges[p].next; continue;
             }
             if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) { bad("mutable assignment supports only i64, bool, bounded string or declared record locals", n.pos); }
@@ -1230,6 +1229,10 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
                     let tag = gs::cat(gs::store("__mut_"), gs::number(ins.aux), gs::store("_"), gs::number(ins.member_base));
                     format(out, "            { let payload_count_before=m.payloads.count; let payload_used_before=m.payloads.used; if !m.frames[slot].ready[", expressions[ins.aux].slot, "] || !eval_", ins.expression, "(m,slot) { if !f::running(m) { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; } return; } var ", gs::view(tag), "=m.frames[slot].values[", expressions[ins.expression].slot, "]; ");
                     for path_index in ins.member_count - 1 { let prefix_handle = if path_index == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(path_index - 1)) }; format(out, "let ", gs::view(tag), "_h", path_index, "=av::member(m.payloads,", gs::view(prefix_handle), ",", path_types[path_index], ",", mutation_members[ins.member_base + path_index], "); "); }
+                    if !ins.replace {
+                        let leaf_handle = if ins.member_count == 1 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(ins.member_count - 2)) };
+                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")+", gs::view(tag), "; ");
+                    }
                     var reverse = ins.member_count; while reverse > 0 { reverse--; let handle = if reverse == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(reverse - 1)) }; format(out, gs::view(tag), "=av::replace_member(m.payloads,", gs::view(handle), ",", path_types[reverse], ",", mutation_members[ins.member_base + reverse], ",", gs::view(tag), "); if ", gs::view(tag), "==0 { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); return; } "); }
                     format(out, "m.frames[slot].values[", expressions[ins.aux].slot, "]=", gs::view(tag), "; }\n"); path_types.clear();
                 } else {
