@@ -144,7 +144,7 @@ fn scan_dir(directory: const u8[:], prefix: const u8[:], depth: i64, layouts: gs
         let digest = sha256::hex(path);
         let title = gs::cat(gs::store("Gandr / "), gs::store(if path == "/" { "Home" } else { path[1..] }));
         pages.push(Route { path: gs::store(path), file: gs::store(file), module: gs::cat(gs::store("page_"), gs::store(digest)), title: title, layouts: layouts, stylesheets: stylesheets });
-        if pages.len > 512 { bad("route count exceeds first-slice limit 512", directory); }
+        if pages.len > 1024 { bad("route count exceeds first-slice limit 1024", directory); }
     }
 }
 fn write_changed(path: const u8[:], bytes: const u8[:]) {

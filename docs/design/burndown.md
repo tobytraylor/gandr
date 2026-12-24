@@ -3961,3 +3961,11 @@ column/excerpt and preserves a prior valid output tree on rejection. Imported
 helper-call location coverage is checked separately. This remains diagnostic
 provenance work, not broader type recovery or multi-error analysis; the parent
 B084 item remains partial.
+
+December24 B017 route-planner capacity increment: the filesystem discovery
+planner now bounds its dynamic route list at 1024 pages while retaining the
+directory-depth bound of 32. The focused planner-only proof accepts 512, 513
+and 1024 routes, rejects 1025 transactionally and emits no page Wasm or
+listener. The current 515-route website candidate remains pending integration;
+no 1024-page native/browser qualification, dynamic route syntax or navigation
+API is claimed. Evidence: `tests/route_capacity.py`.

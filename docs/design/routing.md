@@ -31,7 +31,7 @@ Rules:
 - URLs are case-sensitive. Static names use ASCII letters, digits, hyphens, underscores and dots; leading underscores are reserved. Hidden entries and non-GSX/non-Markdown files are ignored. Markdown requires a matched static template.
 - Colliding URLs fail the build, including collisions introduced by groups or `docs.gsx` plus `docs/index.gsx`.
 - Dynamic `[id]`, optional `[[id]]`, catch-all `[...path]` and reserved `_layout` names fail explicitly. A same-name GSX file/directory pair creates a layout branch. One-parameter Children layouts wrap GSX or Markdown descendants; two-parameter metadata templates require a Markdown leaf.
-- Limits: 512 pages and directory depth 32. Build-source directories are trusted project inputs; this is not a runtime file server.
+- Limits: 1024 pages in the first-slice route planner and directory depth 32. The 1024 bound applies to discovery/plan generation; it does not claim that 1024 pages have been compiled, linked or browser-qualified. Build-source directories are trusted project inputs; this is not a runtime file server.
 
 ## Build and runtime
 
