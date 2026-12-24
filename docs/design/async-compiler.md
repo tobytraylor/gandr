@@ -23,10 +23,10 @@ does not claim that JavaScript or Solid serializes unrelated work.
 
 ### Compound integer record fields — December24
 
-Standalone async functions also accept `person.visits += next` and
-`person.child.count += await fetchNumber(id)` for integer leaves of mutable
+Standalone async functions also accept `person.visits += next`,
+`person.visits -= next` and `person.child.count -= await fetchNumber(id)` for integer leaves of mutable
 record locals. The right-hand side becomes ready before the current leaf is
-read and accumulated. The existing copy-on-write path rebuilds the affected
+read and updated. The existing copy-on-write path rebuilds the affected
 record chain before replacing the mutable root; immutable record and text
 snapshots retain their previous values. Allocation failure preserves the old
 root and payload accounting. Async field right-hand sides require an explicit
@@ -38,11 +38,17 @@ roots and dynamic paths. The payload store retains its existing finite bounds
 and ordinary Goose arithmetic behavior; this adds no overflow guarantee,
 collection mutation, generic recovery, owner API or serialized format.
 Source: `examples/async_records/CompoundRecord.gsx`; focused native/executed-Wasm
-proof: `tests/async_record_compound.py`. Focused native/executed-Wasm and ASan/UBSan validation pass.
+proof: `tests/async_record_compound.py`. Its existing `+=` native/executed-Wasm
+and ASan/UBSan validation passes. The `-=` extension and awaited boolean/text
+replacement have a separate focused proof in `tests/async_mutable_updates.py`;
+native, executed O2 Wasm and ASan/UBSan qualification pass. Exact negative
+diagnostics preserve prior outputs, including CRLF/non-BMP source. The
+[source-backed viewer](/learn/examples/async-mutable-updates) is code-only.
 
 ### Bounded async loop accumulators
 
-An ordinary `var total = 0` may be updated with `total += value` while a saved
+An ordinary `var total = 0` may be updated with `total += value` or
+`total -= value` while a saved
 loop is running. The accumulator is an i64 frame cell, so it survives an
 `await` and is updated only after the RHS has become ready. It is not reset when
 the loop rotates its iteration-local expression and task slots. The
@@ -50,7 +56,7 @@ source-backed `accumulate` function in `SavedLoop.gsx` sums three deferred
 `fetchNumber` results; `tests/async_saved_loop.py` executes the same generated
 program natively and in Wasm.
 
-This is deliberately narrow: `+=` remains limited to i64 accumulators, while
+This is deliberately narrow: `+=` and `-=` remain limited to i64 accumulators, while
 ordinary `=` replacement additionally supports i64, bool and bounded string
 `var` locals. String values are handles into the append-only program-owned
 payload store: assigning a new string changes the cell without releasing the
@@ -69,8 +75,17 @@ profile. Cancellation still drains and retires owned work before the frame is
 discarded. The existing `+=` form intentionally retains its sequencing
 consumer behavior: it waits for the RHS when that RHS is an async expression,
 including a direct independent async call, and then accumulates the ready i64.
-The conservative explicit-`await` gate applies to the newer `=` replacement
-form; it does not change the accepted `+=` behavior.
+The conservative explicit-`await` gate applies to `=` replacement. Scalar `-=`
+uses the same readiness and mutable-read safety rules as `+=`; record-field
+compound updates require an explicit `await` for an async RHS. This does not
+introduce string/boolean compound operations or new overflow behavior.
+
+The December24 ecosystem review checked Awesome Goose and Goose Index before
+extending this lowering. Their listed `goose-task` candidate concerns
+caller-driven dependency scheduling; its source was unavailable in this pass,
+so compiler/license compatibility was not reverified and no dependency is
+selected. Reuse Gandr's existing compiler instructions, canonical B003 frames
+and `async_values::replace_member` rather than introducing another executor.
 
 ### Nominal fieldless enum local replacement
 

@@ -598,6 +598,13 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("async_records/CompoundRecord.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/capabilities.goose");
+    add("async-mutable-updates", "ExampleAsyncMutableUpdates", "Mutable async subtraction and fields", "Async",
+        "examples/async_records/MutableUpdates.gsx", "",
+        "Subtract awaited integer values from scalar and nested record locals while replacing nested bool and text fields across awaits.",
+        "Code-only standalone async source group with native and executed-Wasm proof. The bounded slice covers scalar and integer-leaf -=, immutable snapshots, explicit-await checks, finite copy-on-write capacity rollback and existing bool/text replacement. It does not add overflow guarantees, compound bool/text/record updates, dynamic paths, recovery or a new owner/ABI.", "B004", "", "examples", "tests/async_mutable_updates.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("async_records/MutableUpdates.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async/capabilities.goose");
     add("async-many-arguments", "ExampleAsyncManyArguments", "Async functions with many arguments", "Async",
         "examples/async_imports/ManyArguments.gsx", "",
         "Pass eight ordinary integer arguments through a portable imported Goose helper after an awaited lookup.",

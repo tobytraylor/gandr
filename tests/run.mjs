@@ -12,6 +12,7 @@ const releaseCoreChecks={
   '--async-loop-bounds-only':[['python3',['tests/async_loop_bounds.py']]],
   '--server-continuations-only':[['python3',['tests/b004_continue_protocol.py']]],
   '--async-record-compound-only':[['python3',['tests/async_record_compound.py']]],
+  '--async-mutable-updates-only':[['python3',['tests/async_mutable_updates.py']]],
   '--async-mutable-enum-only':[['python3',['tests/async_mutable_enum.py']]],
   '--static-loading-fallback-only':[['python3',['tests/static_loading_fallback.py']]],
   '--static-loading-props-only':[['python3',['tests/static_loading_props.py']]],

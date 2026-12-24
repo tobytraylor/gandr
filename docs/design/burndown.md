@@ -3977,3 +3977,14 @@ exercise malformed percent escapes, raw-byte versus typed UTF-8 validity,
 updates. The existing pinned `goose-url` implementation remains unchanged;
 browser URL/history synchronization and the broader B017 item remain open.
 Evidence: `tests/router_query_bounds.py` and [the codec contract](router-query.md).
+
+December24 B004 bounded follow-up qualified: extend existing integer compound async
+updates with `-=` for mutable scalar locals and integer record leaves. Reuse
+saved RHS readiness, exact types and copy-on-write rollback; retain current
+`+=` behavior. The same focused proof will exercise already-admitted nested
+boolean/text `=` replacement across waits and immutable snapshots. No string
+compound semantics, recovery API, owner/ABI change or overflow guarantee is
+added. Native/executed O2 Wasm, exact source-located rejection/output-preservation
+checks, seven neighboring regressions and ASan/UBSan pass. The source is
+`examples/async_records/MutableUpdates.gsx`; the focused check is
+`tests/async_mutable_updates.py`. B004 stays partial.

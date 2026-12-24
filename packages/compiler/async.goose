@@ -11,7 +11,7 @@ const JUMP: i32 = 105; const PRINT: i32 = 106; const ARG: i32 = 107; const LOCAL
 struct Function { name: gs::Text, parameter_base: i64 = 0, result_type: i32 = gs::INT_TYPE, arity: i64, public_arity: i64 = 0, context: bool = false, async: bool, external: bool, server: bool = false, server_only: bool = false, mutation: bool = false, body: gs::List, pos: i64, file: gs::Text, source: gs::Text,
     first: i64 = 0, count: i64 = 0, start: i64 = 0, end: i64 = 0, sync_body: gs::List = gs::List {} }
 struct Expr { kind: i32, text: gs::Text = gs::Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1, callee: i64 = -1, imported: i64 = -1, typ: i32 = gs::INT_TYPE, slot: i64 = 0, args: gs::List = gs::List {} }
-struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false }
+struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false, subtract: bool = false }
 struct Env { names: gs::Text[64] = [gs::Text {}; 64], values: i64[64] = [0; 64], mutable: bool[64] = [false; 64], count: i64 = 0 }
 var functions:        Function[>..] = []; var parameter_names: gs::Text[>..] = []; var parameter_types: i32[>..] = [];
 var expressions:      Expr[>..]     = []; var instructions: Instruction[>..] = [];
@@ -102,9 +102,10 @@ recursive fn parse_block(depth: i64 = 0) -> gs::List {
             n.kind = MUTATE; let root = gs::take_name(); n.text = root;
             while gs::eat(".") { n.text = gs::cat(n.text, gs::store("."), gs::take_name()); }
             if gs::eat("+=") { n.aux = gs::store("+="); }
+            else if gs::eat("-=") { n.aux = gs::store("-="); }
             else { gs::take("="); n.aux = gs::store("="); }
             n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";");
-        } else { gs::fail("async profile supports let/var, =, +=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
+        } else { gs::fail("async profile supports let/var, =, +=, -=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
         gs::append(result, gs::node(n));
         if result.count > 64 { gs::fail("async block exceeds 64 statements", gs::position); }
     }
@@ -436,7 +437,7 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
             if binding < 0 { bad("unknown mutable local", n.pos); }
             if !env.mutable[binding] { bad("only var locals may be reassigned", n.pos); }
             let target = env.values[binding];
-            let replacement = gs::eq(n.aux, "=");
+            let replacement = gs::eq(n.aux, "="); let subtract = gs::eq(n.aux, "-=");
             if field_assignment {
                 if expressions[target].typ < gs::RECORD_BASE || expressions[target].typ >= gs::LIST_BASE { bad("record field updates require a declared record local", n.pos); }
                 let async_rhs = async_expression(value);
@@ -449,20 +450,20 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                     let member_type = gs::nodes[member].a as i32; var field_index: i64 = 0; var field = gs::records[path_type - gs::RECORD_BASE].fields.head;
                     while field >= 0 && gs::edges[field].value != member { field_index++; field = gs::edges[field].next; }
                     mutation_members.push(field_index); path_count++;
-                    if end >= n.text.len { if !replacement && member_type != gs::INT_TYPE { bad("record field += requires an i64 leaf", n.pos); } if expressions[value].typ != member_type { bad("record field assignment type mismatch", n.pos); } break; }
+                    if end >= n.text.len { if !replacement && member_type != gs::INT_TYPE { bad(if subtract { "record field -= requires an i64 leaf" } else { "record field += requires an i64 leaf" }, n.pos); } if expressions[value].typ != member_type { bad("record field assignment type mismatch", n.pos); } break; }
                     if member_type < gs::RECORD_BASE || member_type >= gs::LIST_BASE { bad("nested record paths require record-valued intermediate fields", n.pos); }
                     path_type = member_type; path_start = end + 1;
                 }
-                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement });
+                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement, subtract: subtract });
                 p = gs::edges[p].next; continue;
             }
             if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) && expressions[target].typ < gs::ENUM_BASE { bad("mutable assignment supports only i64, bool, bounded string, fieldless enum or declared record locals", n.pos); }
-            if !replacement && expressions[target].typ != gs::INT_TYPE { bad("+= supports i64 accumulators only", n.pos); }
+            if !replacement && expressions[target].typ != gs::INT_TYPE { bad(if subtract { "-= supports i64 accumulators only" } else { "+= supports i64 accumulators only" }, n.pos); }
             if expressions[target].typ != expressions[value].typ { bad("mutable local assignment type mismatch", n.pos); }
             let async_rhs = async_expression(value);
             if replacement && async_rhs && !n.flag { bad("mutable local async assignments require await", n.pos); }
             if async_rhs && mutable_read_expression(value) && !n.flag { bad("unawaited async expressions cannot read mutable locals; snapshot the value first or use await", n.pos); }
-            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement });
+            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement, subtract: subtract });
         } else if n.kind == LOOP {
             if n.flag {
                 if expressions[value].typ != gs::BOOL_TYPE { bad("async while condition requires bool", gs::nodes[n.a].pos); }
@@ -1237,13 +1238,13 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
                     for path_index in ins.member_count - 1 { let prefix_handle = if path_index == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(path_index - 1)) }; format(out, "let ", gs::view(tag), "_h", path_index, "=av::member(m.payloads,", gs::view(prefix_handle), ",", path_types[path_index], ",", mutation_members[ins.member_base + path_index], "); "); }
                     if !ins.replace {
                         let leaf_handle = if ins.member_count == 1 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(ins.member_count - 2)) };
-                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")+", gs::view(tag), "; ");
+                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")", if ins.subtract { "-" } else { "+" }, gs::view(tag), "; ");
                     }
                     var reverse = ins.member_count; while reverse > 0 { reverse--; let handle = if reverse == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(reverse - 1)) }; format(out, gs::view(tag), "=av::replace_member(m.payloads,", gs::view(handle), ",", path_types[reverse], ",", mutation_members[ins.member_base + reverse], ",", gs::view(tag), "); if ", gs::view(tag), "==0 { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); return; } "); }
                     format(out, "m.frames[slot].values[", expressions[ins.aux].slot, "]=", gs::view(tag), "; }\n"); path_types.clear();
                 } else {
                     format(out, "            if !m.frames[slot].ready[", expressions[ins.aux].slot, "] || !eval_", ins.expression, "(m,slot) { return; }\n            m.frames[slot].values[", expressions[ins.aux].slot, "]");
-                    if ins.replace { out.append(" = "); } else { out.append(" += "); }
+                    if ins.replace { out.append(" = "); } else if ins.subtract { out.append(" -= "); } else { out.append(" += "); }
                     format(out, "m.frames[slot].values[", expressions[ins.expression].slot, "];\n");
                 }
                 format(out, "            m.frames[slot].ready[", expressions[ins.aux].slot, "]=true; m.frames[slot].enabled[", expressions[ins.aux].slot, "]=true;\n");

@@ -476,3 +476,15 @@ existing task owner and owned-text representation without channels, another
 scheduler or an asynchronous cleanup policy. General lifetime composition and
 dynamic owners retain their design gates. Evidence:
 `build/dec24-three-hour/B008/qualification.json`.
+
+## December24 — bounded mutable async updates
+
+Integer `-=` lowering reuses the existing saved-frame cells and canonical B003
+owner. Nested records still replace only the rebuilt copy-on-write root;
+immutable boolean/text snapshots survive awaited replacements. Native/O2 Wasm
+and ASan/UBSan checks cover scalar/record subtraction, cancellation, and separate
+record-object/text-arena exhaustion without changing live prior payloads. This
+adds no scheduler, escaping mutable reference, recovery handler or transfer API.
+The existing scoped-authority and deferred broader-lifetime decisions stand.
+Evidence: `tests/async_mutable_updates.py` and
+`build/dec24-followup/B004-mutable-updates/`.

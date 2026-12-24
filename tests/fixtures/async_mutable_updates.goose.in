@@ -1,0 +1,111 @@
+import std;
+import mutable_updates_model from "./mutable_updates_model";
+import async_tasks from "__TASKS__";
+import async_tasks.async_values;
+namespace q = async_tasks;
+namespace av = async_values;
+namespace model = mutable_updates_model;
+fn next(m: model::Program&, key: i64) -> q::Work {
+    let item, ok = q::take_work(m.scope);
+    assert(ok && item.kind == q::START && item.request.key == key);
+    let extra, more = q::take_work(m.scope); assert(!more);
+    return item;
+}
+fn finish(m: model::Program&, work: q::Work, value: i64) {
+    var body: u8[>..] = []; format(body, value);
+    assert(model::complete(m, work.ticket, 200, body));
+}
+fn unchanged_live_payloads(s: const av::Store&, old: const av::Store&) {
+    assert(s.count == old.count && s.used == old.used);
+    for i in old.count {
+        assert(s.objects[i].typ == old.objects[i].typ && s.objects[i].count == old.objects[i].count);
+        for j in old.objects[i].count { assert(s.objects[i].cells[j] == old.objects[i].cells[j]); }
+    }
+    for i in old.used { assert(s.bytes[i] == old.bytes[i]); }
+}
+fn child(m: const model::Program&, root: i64) -> i64 { return av::member(m.payloads, root, __PROFILE_TYPE__, 1); }
+fn label(m: const model::Program&, c: i64) -> av::Text { return av::get_text(m.payloads, av::member(m.payloads, c, __CHILD_TYPE__, 2)); }
+fn check_subtract() {
+    var m = model::begin_function(__APP_ID__, 2);
+    finish(m, next(m, 2), 10); finish(m, next(m, 3), 10);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 2029943);
+    print("SUBTRACT 2029943");
+}
+fn check_scalars() {
+    var m = model::begin_function(__SCALAR_ID__, 2); finish(m, next(m, 2), 10);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 17007090);
+    print("SCALAR 17007090");
+    var implicit = model::begin_function(__IMPLICIT_ID__, 2); finish(implicit, next(implicit, 2), 10);
+    assert(implicit.outcome.status == q::SUCCEEDED && implicit.outcome.value == 10);
+    print("SCALAR IMPLICIT 10");
+}
+fn check_loop() {
+    var m = model::begin_function(__LOOP_ID__, 2); finish(m, next(m, 2), 10); finish(m, next(m, 3), 20);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == -28);
+    print("LOOP -28");
+}
+fn check_bool() {
+    var m = model::begin_function(__BOOL_ID__, 2); let work = next(m, 3);
+    let old_root = m.frames[0].values[__BOOL_ROOT__]; let old_child = child(m, old_root);
+    assert(av::member(m.payloads, old_child, __CHILD_TYPE__, 1) == 1);
+    finish(m, work, -10);
+    let current_root = m.frames[0].values[__BOOL_ROOT__]; let current_child = child(m, current_root);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 1000000);
+    assert(current_root != old_root && current_child != old_child);
+    assert(av::member(m.payloads, old_child, __CHILD_TYPE__, 1) == 1);
+    assert(av::member(m.payloads, current_child, __CHILD_TYPE__, 1) == 0);
+    let old_text = label(m, old_child); let current_text = label(m, current_child);
+    assert(av::view(old_text) == "old π 🪿" && av::view(current_text) == "old π 🪿");
+    print("BOOL SNAPSHOT true false");
+}
+fn check_text() {
+    var m = model::begin_function(__TEXT_ID__, 2); let work = next(m, 3);
+    let old_root = m.frames[0].values[__TEXT_ROOT__]; let old_child = child(m, old_root);
+    let old_text = label(m, old_child); assert(av::view(old_text) == "old π 🪿");
+    finish(m, work, 10);
+    let current_root = m.frames[0].values[__TEXT_ROOT__]; let current_child = child(m, current_root);
+    let current_text = label(m, current_child); let retained = label(m, old_child);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 1112);
+    assert(current_root != old_root && current_child != old_child);
+    assert(av::view(current_text) == "awaited 🪿" && av::view(retained) == "old π 🪿" && av::view(old_text) == "old π 🪿");
+    print("TEXT SNAPSHOT old π 🪿 -> awaited 🪿");
+}
+fn check_immediate() {
+    var m = model::begin_function(__IMMEDIATE_ID__, 2); let work, ok = q::take_work(m.scope);
+    // A synchronous result may queue terminal scope cleanup, never I/O.
+    if ok { assert(work.kind == q::CANCEL_SCOPE); }
+    let extra, more = q::take_work(m.scope); assert(!more);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 20285);
+    print("IMMEDIATE 20285");
+}
+fn check_cancel() {
+    var m = model::begin_function(__APP_ID__, 2); let work = next(m, 2); model::dispose(m);
+    assert(m.outcome.status == q::CANCELLED);
+    let canceled, ok = q::take_work(m.scope); assert(ok && canceled.kind == q::CANCEL_SCOPE);
+    let extra, more = q::take_work(m.scope); assert(!more);
+    let before = m.payloads;
+    assert(!model::complete(m, work.ticket, 200, "10")); unchanged_live_payloads(m.payloads, before);
+    print("CANCEL STALE");
+}
+fn check_record_capacity() {
+    var m = model::begin_function(__APP_ID__, 2); finish(m, next(m, 2), 10); let work = next(m, 3);
+    let old_root = m.frames[0].values[__APP_ROOT__]; while m.payloads.count < 63 { assert(av::object(m.payloads, 99, [0]) > 0); }
+    let before = m.payloads; finish(m, work, 10);
+    assert(m.outcome.status == q::FAILED && m.outcome.error.kind == q::CAPACITY && m.frames[0].values[__APP_ROOT__] == old_root);
+    unchanged_live_payloads(m.payloads, before); print("RECORD ROLLBACK CAPACITY");
+}
+fn check_text_capacity() {
+    var m = model::begin_function(__TEXT_ID__, 2); let work = next(m, 3);
+    let old_root = m.frames[0].values[__TEXT_ROOT__]; let old_child = child(m, old_root);
+    var bytes: u8[256] = ['x'; 256];
+    while m.payloads.used < av::BYTES {
+        let remaining = av::BYTES - m.payloads.used;
+        let count = if remaining < 256 { remaining } else { 256 };
+        assert(av::put_text(m.payloads, bytes[..count]) > 0);
+    }
+    assert(m.payloads.count < 63); let before = m.payloads; finish(m, work, 10);
+    assert(m.outcome.status == q::FAILED && m.outcome.error.kind == q::CAPACITY && m.frames[0].values[__TEXT_ROOT__] == old_root);
+    unchanged_live_payloads(m.payloads, before); let retained = label(m, old_child); assert(av::view(retained) == "old π 🪿");
+    print("TEXT ROLLBACK CAPACITY");
+}
+fn main() { check_subtract(); check_scalars(); check_loop(); check_bool(); check_text(); check_immediate(); check_cancel(); check_record_capacity(); check_text_capacity(); }
