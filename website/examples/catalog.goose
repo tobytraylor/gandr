@@ -571,6 +571,14 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("IntegerLimits.gsx");
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    add("async-view-string-effects", "ExampleAsyncViewStringEffects", "String helper effects in async views", "Async",
+        "examples/async_effects/StringComponent.gsx", "",
+        "Apply bounded Unicode strings to synchronous helpers after a coherent DOM publication, retaining the prior view while work is pending.",
+        "Code-only private static owner example. Native SSR and Chromium/Firefox Wasm checks cover borrowed trigger/literal strings, DOM-before-helper snapshots, equal and empty text, UTF-8 validation, failure/retry and disposal. Cleanup captures, richer values, server/actions, streaming and dynamic owners remain unsupported.", "B008", "", "examples/async_effects", "tests/async_view_string_effects.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("StringComponent.gsx");
+    entries[entries.len - 1].files[1] = gs::store("StringFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("string_capabilities.goose");
     add("async-record-compound", "ExampleAsyncRecordCompound", "Compound async record fields", "Async",
         "examples/async_records/CompoundRecord.gsx", "",
         "Accumulate awaited integer values into flat and nested record fields while immutable snapshots retain their prior values.",

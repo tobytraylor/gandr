@@ -28,7 +28,10 @@ Effects run after a coherent state commit and DOM publication. Unchanged trigger
 ## Helpers in a private async view
 
 A private, single-owner `--async-view` component can call synchronous Goose
-helpers using `i64` or `bool` triggers and arguments. The same `--support` file
+helpers using `i64`, `bool` or bounded UTF-8 string triggers and arguments.
+String helper parameters use ordinary Goose `const u8[:]` slices, with generated
+temporaries valid for the duration of the call. Equal text suppresses another
+apply, including empty strings. The same `--support` file
 supplies async capabilities and effect helpers, with its explicit or derived
 support namespace. Native SSR does not call helper bodies; activation runs the
 initial effects against the restored view. Pending or failed work retains the
@@ -37,7 +40,8 @@ previous view; successful DOM publication precedes changed helper effects.
 This slice excludes helper locals/cleanup, additional component instances, UI or
 keyed boundaries, actions, server functions and streaming. Print-only effect
 profiles retain their existing support. See the
-[code-only source example](/learn/examples/async-view-effect-helpers) and
+[scalar source example](/learn/examples/async-view-effect-helpers),
+[string source example](/learn/examples/async-view-string-effects) and
 [qualified contract](/roadmap/B008).
 
 ## Ordinary helper calls and cleanup

@@ -9,6 +9,23 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 ## December24 release continuation
 
 
+**B008 — private async-view string helper effects — qualified bounded increment.**
+One static private owner supports bounded string triggers and synchronous
+borrowed-string helper arguments, retaining the scalar/helper path. Generated
+text temporaries live through each call and canonical owned-text comparison
+suppresses equal Unicode/empty strings. Native SSR is effect-inert; actual O2
+Wasm in Chromium/Firefox proves DOM-before-helper snapshots, retained pending
+and failed views, retry, 256-byte text and disposal/late suppression. Invalid
+length/UTF-8/tail images reject before effects/fetches. Existing scalar browser,
+owned-string and cleanup regressions pass. Runtime comparison forwards the
+existing owned-text routine; no text/wire/state layout or new authoring API.
+Cleanup captures, richer values, actions/server, streaming and dynamic ownership
+remain open; B008 stays partial. Evidence: `tests/async_view_string_effects.py`
+and `build/dec24-three-hour/B008/qualification.json`. Libraries were rechecked;
+reuse the canonical task/text/emitter foundation, no external package migration.
+Source-view publication is batched.
+
+
 **B005 — full signed integer literal boundary — qualified correction.** The
 unary-minus path now parses its complete signed literal before rejecting the
 positive magnitude, admitting `-9223372036854775808` in ordinary GSX,

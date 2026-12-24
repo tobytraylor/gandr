@@ -9,6 +9,7 @@ fn valid(t: const Text&) -> bool { owned_text::valid(t) }
 fn text(bytes: const u8[:]) -> Text { owned_text::text(bytes) }
 fn view(t: const Text&) -> const u8[:] { owned_text::view(t) }
 fn display(out: u8[>..]&, t: const Text&) { owned_text::display(out, t); }
+fn same(a: const Text&, b: const Text&) -> bool { owned_text::same(a, b) }
 struct Object { typ: i32 = 0, count: i64 = 0, cells: i64[8] = [0; 8] }
 struct Store { count: i64 = 0, used: i64 = 0, objects: Object[64] = [Object {}; 64], bytes: u8[8192] = [0; 8192] }
 fn object(s: Store&, typ: i32, cells: const i64[:]) -> i64 {

@@ -1199,8 +1199,8 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
         }
         if decl.kind == EFFECT {
             let trigger = lower_expression(decl.expression, env);
-            if async_view_mode && effects_mode && trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE { error_node(store("async-view effect helper triggers support only i64 or bool"), nodes[decl.expression]); }
-            if trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE && trigger.typ != OWNED_TEXT_TYPE && !(trigger.typ >= RECORD_BASE && trigger.typ < LIST_BASE) && trigger.typ < ENUM_BASE { fail("effect triggers require i64, bool, string, imported fieldless enum or a declared record"); }
+            if async_view_mode && effects_mode && trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE && trigger.typ != STRING_TYPE { error_node(store("async-view effect helper triggers support only i64, bool or bounded string"), nodes[decl.expression]); }
+            if trigger.typ != INT_TYPE && trigger.typ != BOOL_TYPE && !(async_view_mode && effects_mode && trigger.typ == STRING_TYPE) && trigger.typ != OWNED_TEXT_TYPE && !(trigger.typ >= RECORD_BASE && trigger.typ < LIST_BASE) && trigger.typ < ENUM_BASE { fail("effect triggers require i64, bool, string, imported fieldless enum or a declared record"); }
             in_effect_apply = true;
             var effect_env = env;
             var body: u8[>..] = []; let cleanup_start = effect_cleanup_calls.len; let cleanup_arg_start = effect_cleanup_arg_types.len; var cleanup_count: i64 = 0; var capture = Text {}; var capture_index: i64 = -1; var capture_type: i32 = INT_TYPE; var statement = decl.body.head;
@@ -1234,7 +1234,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                     while arg >= 0 {
                         if !first { arguments.append(", "); } first = false;
                         let value = lower_expression(edges[arg].value, effect_env, decl.name, Value { code: store("effect_value"), typ: trigger.typ });
-                        if async_view_mode && effects_mode && statement_node.kind != PRINT && value.typ != INT_TYPE && value.typ != BOOL_TYPE { error_node(store("async-view effect helpers support only i64 or bool arguments"), nodes[edges[arg].value]); }
+                        if async_view_mode && effects_mode && statement_node.kind != PRINT && value.typ != INT_TYPE && value.typ != BOOL_TYPE && value.typ != STRING_TYPE { error_node(store("async-view effect helpers support only i64, bool or bounded string arguments"), nodes[edges[arg].value]); }
                         if async_view_mode && value.typ >= RECORD_BASE && value.typ < ENUM_BASE { fail("effect print requires a scalar or string record field"); }
                         if statement_node.kind == PRINT {
                             let temporary = cat(store("effect_argument"), number(edges[arg].value));
@@ -1242,6 +1242,10 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                             if value.typ == OWNED_TEXT_TYPE || (async_view_mode && value.typ == STRING_TYPE) {
                                 format(arguments, "av::view(", view(temporary), ")");
                             } else { arguments.append(view(temporary)); }
+                        } else if async_view_mode && value.typ == STRING_TYPE {
+                            let temporary = cat(store("effect_argument"), number(edges[arg].value));
+                            format(body, "            let ", view(temporary), " = ", view(value.code), ";\n");
+                            format(arguments, "av::view(", view(temporary), ")");
                         } else if value.typ == OWNED_TEXT_TYPE { format(arguments, "av::view(", view(value.code), ")"); }
                         else { arguments.append(view(value.code)); }
                         arg = edges[arg].next;
@@ -1252,6 +1256,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 statement = edges[statement].next;
             }
             if capture.len > 0 { fail("effect cleanup local must be followed by cleanup"); }
+            if async_view_mode && effects_mode && trigger.typ == STRING_TYPE && cleanup_count > 0 { fail("async-view string effects do not support cleanup captures"); }
             effects.push(Effect { instance: instance, trigger: trigger, body: store(body), owner: current_owner, cleanup_start: cleanup_start, cleanup_count: cleanup_count, cleanup_arg_start: cleanup_arg_start });
             in_effect_apply = false;
             cursor = edges[cursor].next; continue;

@@ -661,7 +661,7 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
             emit_effect_record_compare(out, effect.trigger.typ, store("a"), store("b"));
             out.append("; }\n");
             format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": ", view(effect_type), " = ", view(effect_zero), ";\n");
-        } else if effect.trigger.typ == OWNED_TEXT_TYPE { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": av::Text = av::Text {};\n"); }
+        } else if effect.trigger.typ == OWNED_TEXT_TYPE || (async_view_mode && effect.trigger.typ == STRING_TYPE) { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": av::Text = av::Text {};\n"); }
         else if effect.trigger.typ >= ENUM_BASE { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": ", view(storage_type(effect.trigger.typ)), " = ", view(zero_value(effect.trigger.typ)), ";\n"); }
         else { format(out, "var effect_ready", i, " = false;\nvar effect_previous", i, ": i64 = 0;\n"); }
         var cleanup_arg_base: i64 = effect.cleanup_arg_start;
@@ -698,7 +698,7 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
             if effect.cleanup_count > 0 { format(out, "cleanup_effect", i, "(); "); }
             format(out, "effect_ready", i, " = false; effect_generation", i, " = s.g", effect.owner / 8, ".generation[", effect.owner % 8, "]; }\n");
         }
-        let text_trigger = trigger.typ == OWNED_TEXT_TYPE;
+        let text_trigger = trigger.typ == OWNED_TEXT_TYPE || (async_view_mode && trigger.typ == STRING_TYPE);
         let record_trigger = trigger.typ >= RECORD_BASE && trigger.typ < LIST_BASE;
         format(out, "    if !effect_ready", i, " || (dirty & ", trigger.deps, ") != 0 {\n", "        let effect_value = ", view(trigger.code), ";\n");
         if text_trigger {

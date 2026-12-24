@@ -463,3 +463,16 @@ This verifies the selected scoped-authority direction across a real loopback
 transport without another scheduler. It does not establish production
 deployment, dynamic ownership, universal channels or linear/session types;
 the deferred designs retain their existing gates.
+
+
+## December24 — bounded string effect publication
+
+Private static async views now retain owned UTF-8 values through synchronous
+helper application, with DOM publication before each apply and canonical
+live-byte equality suppression. Native SSR remains effect-inert; actual Wasm
+in Chromium/Firefox rejects corrupt owned images before effects and verifies
+pending retention, retries, empty/bounded text and disposal. This reuses the
+existing task owner and owned-text representation without channels, another
+scheduler or an asynchronous cleanup policy. General lifetime composition and
+dynamic owners retain their design gates. Evidence:
+`build/dec24-three-hour/B008/qualification.json`.

@@ -14,6 +14,7 @@ const releaseCoreChecks={
   '--untracked-conditional-memo-only':[['python3',['tests/untracked_conditional_memo.py']]],
   '--dynamic-task-children-only':[['python3',['tests/dynamic_task_children.py']]],
   '--async-view-effect-helpers-only':[['python3',['tests/async_view_effect_helpers.py']]],
+  '--async-view-string-effects-only':[['python3',['tests/async_view_string_effects.py']]],
   '--number-input-only':[['python3',['tests/number_input.py']],['node',['tests/number_input_browser.mjs']],['node',['tests/number_input_async_browser.mjs']]],
   '--optimistic-actions-only':[['python3',['tests/optimistic_action_reconciliation.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
   '--solid-example-catalog-only':[['python3',['tests/solid_example_catalog.py']]],

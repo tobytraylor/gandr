@@ -31,7 +31,7 @@ fn load() {
     add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; Loading accepts pure static fallback components with bounded literal scalar props. Dynamic lists, fallback escalation and broader reset controls remain open.");
     add("core", "Async and reactivity", "B006", "Synchronous conditional masks survive unary and eager scalar operators; untracked selectors and live prop/context reads now retain safe conservative dependencies. Static async branches accept synchronous memo selectors; general dynamic graphs and ownership remain open.");
     add("core", "Async and reactivity", "B007", "A bounded internal registry supports nested child tasks with authority-first subtree cancellation, join-pinned ancestor reclamation and generation-safe reuse across 32 reserved slots. Dynamic GSX membership, effects and output cleanup remain open.");
-    add("core", "Async and reactivity", "B008", "Private single-owner async views support scalar helper effects after DOM publication. Richer captures, asynchronous cleanup and dynamic effect lifetimes remain open.");
+    add("core", "Async and reactivity", "B008", "Private single-owner async views support scalar and bounded UTF-8 helper effects after DOM publication. Richer captures, asynchronous cleanup and dynamic effect lifetimes remain open.");
     add("core", "Async and reactivity", "B047", "Add stream transforms, richer payloads and automatic host/component wiring.");
     add("core", "Async and reactivity", "B051", "Diagnose runtime dependency cycles and verify bounded task admission.");
     add("core", "Async and reactivity", "B052", "Add richer typed failures, local recovery and per-item outcomes.");

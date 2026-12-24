@@ -66,25 +66,35 @@ if os.environ.get("B008_SKIP_BROWSER") != "1":
 snapshot = {str(p.relative_to(OUT)): p.read_bytes() for p in OUT.rglob("*") if p.is_file()}
 NEGATIVE = OUT.parent / f"async-view-effect-helpers-negative-{time.time_ns()}"
 NEGATIVE.mkdir(parents=True)
+# Strings are admitted by the bounded extension. Keep the unsupported-type
+# controls meaningful with a declared record value rather than a string literal.
+negative_functions = NEGATIVE / "record-functions.gsx"
+negative_functions.write_text(FUNCTIONS.read_text() + "\nstruct UnsupportedEffect { value:i64 }\nasync fn loadUnsupported(id:i64)->UnsupportedEffect { return UnsupportedEffect { value:id }; }\n")
+record_base = SOURCE.read_text().replace("signal result = load(input);", "signal result = load(input);\n    signal unsupported = loadUnsupported(input);")
+record_control = NEGATIVE / "record-control.gsx"
+record_control.write_text(record_base)
+run([str(ROOT / "scripts/gsxc"), str(record_control), "--async-view", "--functions", str(negative_functions),
+     "--support", str(SUPPORT), "--support-namespace", "async_effects_support",
+     "--namespace", NAMESPACE, "--out", str(NEGATIVE / "record-control")])
 bad_cases = {
-    "bad-helper-argument": SOURCE.read_text().replace("observe_value(current);", 'observe_value("bad");'),
-    "bad-helper-first-argument": SOURCE.read_text().replace("observe_value(current);", 'observe_pair("bad", true);'),
-    "bad-trigger": SOURCE.read_text().replace("signal isEven = result % 2 == 0;", 'signal label = "bad";\n    signal isEven = result % 2 == 0;').replace("effect(isEven)", "effect(label)"),
+    "bad-helper-argument": record_base.replace("observe_value(current);", "observe_value(unsupported);"),
+    "bad-helper-first-argument": record_base.replace("observe_value(current);", "observe_pair(unsupported, true);"),
+    "bad-trigger": record_base.replace("effect(isEven)", "effect(unsupported)"),
     "bad-cleanup-local": SOURCE.read_text().replace("effect(result) { current => observe_value(current); }", 'effect(result) { current => let local = acquire(current); cleanup(local) { handle => release_handle(handle); } }'),
     "bad-extra-child": SOURCE.read_text().replace("fn App() {", 'fn Extra() { return <p>extra</p>; }\n\nfn App() {').replace("<main>", "<main><Extra />", 1),
 }
 negative = []
 expected = {
-    "bad-helper-argument": "async-view effect helpers support only i64 or bool arguments",
-    "bad-helper-first-argument": "async-view effect helpers support only i64 or bool arguments",
-    "bad-trigger": "async-view effect helper triggers support only i64 or bool",
+    "bad-helper-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
+    "bad-helper-first-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
+    "bad-trigger": "async-view effect helper triggers support only i64, bool or bounded string",
     "bad-cleanup-local": "effect cleanup locals and blocks, including owned UTF-8 cleanup captures, require the default synchronous profile",
     "bad-extra-child": "async-view effect helpers require one private static owner without UI or keyed boundaries",
 }
 for name, text in bad_cases.items():
     bad = NEGATIVE / f"{name}.gsx"
     bad.write_text(text)
-    result = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad), "--async-view", "--functions", str(FUNCTIONS),
+    result = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad), "--async-view", "--functions", str(negative_functions),
                              "--support", str(SUPPORT), "--support-namespace", "async_effects_support",
                              "--namespace", NAMESPACE, "--diagnostics", "json", "--out", str(OUT)], cwd=ROOT, text=True,
                             capture_output=True)
