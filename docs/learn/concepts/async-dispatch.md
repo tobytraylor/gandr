@@ -1040,8 +1040,8 @@ export fn read_latest(index:i32) -> i64 {
     assert(index>=0 && index<63); let projected=model::project(image[0],state.writes);
     assert((projected.ready & ((1 as u64)<<index))!=0); return model::read(projected,index);
 }
-export fn snapshot_size() -> i64 { to_bytes(image).len }
-export fn dispose() { if !state.closed { owner::dispose(state); drain(); image[0].active=0; if resumed { host_remove(); } } }// Renderer/lifecycle interop only. Static GSX has no dynamic mounting syntax yet.
+export fn snapshot_size() -> i64 { to_bytes(image).len }export fn dispose() { if !state.closed { owner::dispose(state); drain(); image[0].active=0; if resumed { host_remove(); } } }
+// Renderer/lifecycle interop only. Static GSX has no dynamic mounting syntax yet.
 export fn component_generation(index:i32) -> i64 { event_generation(index) }
 export fn dispose_child(index:i32,generation:i64) -> bool {
     var handle=owner::child(state,index); if handle.generation!=generation { return false; }
