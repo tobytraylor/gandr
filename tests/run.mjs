@@ -9,6 +9,7 @@ const releaseCoreChecks={
   '--async-record-compound-only':[['python3',['tests/async_record_compound.py']]],
   '--static-loading-fallback-only':[['python3',['tests/static_loading_fallback.py']]],
   '--static-loading-props-only':[['python3',['tests/static_loading_props.py']]],
+  '--signed-i64-literals-only':[['python3',['tests/signed_i64_literals.py']]],
   '--wrapped-conditional-memo-only':[['python3',['tests/wrapped_conditional_memo.py']]],
   '--untracked-conditional-memo-only':[['python3',['tests/untracked_conditional_memo.py']]],
   '--dynamic-task-children-only':[['python3',['tests/dynamic_task_children.py']]],

@@ -564,6 +564,13 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("async_records/MutableRecord.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/capabilities.goose");
+    add("signed-integer-literals", "ExampleSignedIntegerLiterals", "Signed integer literal boundaries", "Language",
+        "examples/literals/IntegerLimits.gsx", "",
+        "Use the complete signed 64-bit integer range in ordinary GSX, async functions and literal Loading fallback props.",
+        "Code-only source group. Native and executed-Wasm checks cover the minimum, maximum, zero, actual fallback HTML, unchanged ordinary negative emission and rejected values preserving prior outputs. This does not add numeric coercion, floating-point values or an overflow guarantee for arithmetic.", "B004, B005", "", "examples/literals", "tests/signed_i64_literals.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("IntegerLimits.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
     add("async-record-compound", "ExampleAsyncRecordCompound", "Compound async record fields", "Async",
         "examples/async_records/CompoundRecord.gsx", "",
         "Accumulate awaited integer values into flat and nested record fields while immutable snapshots retain their prior values.",

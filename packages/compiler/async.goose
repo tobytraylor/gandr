@@ -391,6 +391,12 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
         }
         if !functions[current].async && functions[e.callee].async { bad("synchronous helpers cannot start or consume async operations", n.pos); }
     } else if n.kind == gs::UNARY {
+        if gs::eq(n.text, "-") && n.a >= 0 && gs::nodes[n.a].kind == gs::NUM {
+            let signed_text = gs::cat(gs::store("-"), gs::nodes[n.a].text);
+            let signed, signed_ok = parse_int(gs::view(signed_text));
+            if !signed_ok { bad("async integer literal exceeds i64 range", n.pos); }
+            if signed == (-9223372036854775807 - 1) { e.kind = gs::NUM; e.text = gs::number(signed); e.typ = gs::INT_TYPE; return add(e); }
+        }
         e.a = expression(n.a, env, depth + 1); e.typ = if gs::eq(n.text, "!") { gs::BOOL_TYPE } else { gs::INT_TYPE };
         if expressions[e.a].typ != e.typ { bad("async unary operand type mismatch", n.pos); }
     } else if n.kind == gs::BINARY {

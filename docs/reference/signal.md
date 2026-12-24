@@ -73,3 +73,11 @@ and its [actual source](../../examples/branch_dependencies/Independent.gsx).
 
 ## Limits and related entries
 Current profiles have fixed ownership and value bounds. There is no general dynamic store/field graph or complete Solid 2.0 conformance. See [untrack](untrack.md), [reactivity](../learn/concepts/reactivity.md) and [async signals](../../examples/async/Signals.gsx).
+
+
+## Signed integer literals
+
+Integer literals include the full `i64` range, from `-9223372036854775808` through
+`9223372036854775807`. Values outside that range are rejected. The same bounds
+apply in async functions and literal Loading fallback props. See the
+[signed integer example](/learn/examples/signed-integer-literals).

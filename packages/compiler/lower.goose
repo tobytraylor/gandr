@@ -584,6 +584,12 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         return Value { code: field_read(entry.field, entry.value.typ), typ: entry.value.typ, deps: deps, unfiltered_deps: deps, root: entry.field };
     }
     if n.kind == UNARY {
+        if eq(n.text, "-") && n.a >= 0 && nodes[n.a].kind == NUM {
+            let signed_text = cat(store("-"), nodes[n.a].text);
+            let signed, signed_ok = parse_int(view(signed_text));
+            if !signed_ok { error_node(store("integer literal exceeds i64 range"), n); }
+            if signed == (-9223372036854775807 - 1) { return Value { code: number(signed) }; }
+        }
         let a = lower_expression(n.a, env, local_name, local);
         let expected = if eq(n.text, "!") { BOOL_TYPE } else { INT_TYPE };
         if a.typ != expected { error(cat(n.text, store(" requires "), type_name(expected))); }
@@ -1808,9 +1814,10 @@ fn fallback_literal_integer(id: i64, source_node: const Node&) -> Text {
         return number(value);
     }
     if n.kind == UNARY && eq(n.text, "-") && nodes[n.a].kind == NUM {
-        let value, ok = parse_int(view(nodes[n.a].text)); if !ok || value < 0 { error_node(store("Loading fallback integer prop exceeds the i64 range"), source_node); }
+        let signed_text = cat(store("-"), nodes[n.a].text);
+        let value, ok = parse_int(view(signed_text)); if !ok { error_node(store("Loading fallback integer prop exceeds the i64 range"), source_node); }
         if value == 0 { return number(0); }
-        return cat(store("-"), number(value));
+        return number(value);
     }
     error_node(store("Loading fallback props require literal i64, bool or string values"), source_node); return Text {};
 }

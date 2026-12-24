@@ -9,6 +9,21 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 ## December24 release continuation
 
 
+**B005 — full signed integer literal boundary — qualified correction.** The
+unary-minus path now parses its complete signed literal before rejecting the
+positive magnitude, admitting `-9223372036854775808` in ordinary GSX,
+standalone async functions and literal Loading fallback props. Existing ordinary
+negative expression emission remains unchanged. Native and executed O2 Wasm
+prove all three paths, maximum/zero arithmetic and the actual pending fallback;
+below-minimum, above-maximum and oversized inputs preserve existing valid output.
+Negative source locations improve where signed parsing owns the failure;
+existing positive-overflow fallback locations remain honest. Reuse pinned Goose
+`parse_int`, whose implementation already checks signed overflow; no new parser,
+integer type, API, ABI or library migration. Evidence:
+`tests/signed_i64_literals.py` and `build/dec24-three-hour/B005/qualification.json`.
+B005 remains partial; source-view publication is batched.
+
+
 **B004 — compound async record-field updates — qualified bounded increment.**
 The existing parsed `+=` statement now accepts integer leaves of mutable flat
 and nested record locals. Frame readiness, immutable snapshots and transactional

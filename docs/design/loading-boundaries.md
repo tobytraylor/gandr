@@ -192,3 +192,16 @@ The original format-13 / ownership-9 composition milestone used one Errored
 per page. Current bounded profiles additionally support nested error scopes,
 typed server-function failures and direct Show children. Runtime-sized For
 membership, fallback escalation and streaming remain unsupported.
+
+
+### Signed integer literal boundary — December24
+
+Pure fallback integer props accept the full signed `i64` range. The compiler
+parses the complete negative literal with pinned Goose `parse_int` rather than
+first requiring its positive magnitude to fit, so `-9223372036854775808` is valid.
+The corresponding ordinary GSX and standalone async paths use the same signed
+validation without changing existing ordinary negative emission. Native and
+executed-Wasm probes render the actual minimum in a pending Loading fallback;
+invalid boundaries preserve prior generated outputs. This adds no state or
+owner metadata and does not permit dynamic fallback props. Evidence:
+`tests/signed_i64_literals.py`.
