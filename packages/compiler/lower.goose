@@ -610,7 +610,15 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         }
         let complete = (a.deps == 0 || a.leaf_complete) && (b.deps == 0 || b.leaf_complete);
         var active = Text {};
-        if !logical && (a.active_deps.len > 0 || b.active_deps.len > 0) {
+        if logical && !async_view_mode && !expression_has_call_or_resource(id, env, true) {
+            var mask: u8[>..] = [];
+            if eq(n.text, "&&") {
+                format(mask, "((", view(dependency_mask(a)), ") | (if ", view(a.code), " { ", view(dependency_mask(b)), " } else { 0 }))");
+            } else {
+                format(mask, "((", view(dependency_mask(a)), ") | (if ", view(a.code), " { 0 } else { ", view(dependency_mask(b)), " }))");
+            }
+            active = store(mask);
+        } else if !logical && (a.active_deps.len > 0 || b.active_deps.len > 0) {
             active = cat(store("(("), dependency_mask(a), store(") | ("), dependency_mask(b), store("))"));
         }
         return Value { code: cat(store("(("), a.code, store(") "), n.text, store(" ("), b.code, store("))")),
@@ -1219,6 +1227,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                     while arg >= 0 {
                         if first { first = false; arg = edges[arg].next; continue; }
                         let argument = lower_expression(edges[arg].value, effect_env, decl.name, Value { code: store("effect_value"), typ: trigger.typ });
+                        if async_view_mode && effects_mode && argument.typ != INT_TYPE && argument.typ != BOOL_TYPE { error_node(store("async-view cleanup captures support only i64 or bool"), nodes[edges[arg].value]); }
                         if argument.typ != INT_TYPE && argument.typ != BOOL_TYPE && argument.typ != OWNED_TEXT_TYPE { fail("cleanup captured arguments support only i64, bool or bounded owned string"); }
                         if cleanup_args.len > 0 { cleanup_args.append(", "); }
                         let argument_slot = effect_cleanup_arg_types.len;
@@ -1256,7 +1265,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 statement = edges[statement].next;
             }
             if capture.len > 0 { fail("effect cleanup local must be followed by cleanup"); }
-            if async_view_mode && effects_mode && trigger.typ == STRING_TYPE && cleanup_count > 0 { fail("async-view string effects do not support cleanup captures"); }
+            if async_view_mode && effects_mode && trigger.typ == STRING_TYPE && cleanup_count > 0 { error_node(store("async-view string effects do not support cleanup captures"), nodes[decl.expression]); }
             effects.push(Effect { instance: instance, trigger: trigger, body: store(body), owner: current_owner, cleanup_start: cleanup_start, cleanup_count: cleanup_count, cleanup_arg_start: cleanup_arg_start });
             in_effect_apply = false;
             cursor = edges[cursor].next; continue;
@@ -1812,6 +1821,19 @@ fn fallback_expansion_bytes(n: const Node&) {
         if fallback_expansion_literal_bytes > 262144 { error_node(store("Loading fallback component expansion exceeds 256 KiB of literal markup"), n); }
     }
 }
+recursive fn fallback_projection_scan(id: i64, name: Text, visits: i64&, all_interpolations: bool, depth: i64 = 0) -> i64 {
+    if depth > 256 { error_node(store("Loading fallback Children nesting limit exceeded"), nodes[id]); }
+    visits++;
+    if visits > 4096 { error_node(store("Loading fallback Children analysis exceeds 4096 nodes"), nodes[id]); }
+    let n = nodes[id]; var total: i64 = 0;
+    if n.kind == INTERPOLATION && (all_interpolations || (nodes[n.a].kind == NAME && same(nodes[n.a].text, name))) { total++; }
+    var p = n.list.head; while p >= 0 { total += fallback_projection_scan(edges[p].value, name, visits, all_interpolations, depth + 1); p = edges[p].next; }
+    p = n.attrs.head; while p >= 0 { total += fallback_projection_scan(edges[p].value, name, visits, all_interpolations, depth + 1); p = edges[p].next; }
+    if n.kind == ATTR && n.a >= 0 { total += fallback_projection_scan(n.a, name, visits, all_interpolations, depth + 1); }
+    return total;
+}
+fn fallback_children_uses(id: i64, name: Text) -> i64 { var visits: i64 = 0; return fallback_projection_scan(id, name, visits, false); }
+fn fallback_interpolation_count(id: i64) -> i64 { var visits: i64 = 0; return fallback_projection_scan(id, Text {}, visits, true); }
 fn fallback_literal_integer(id: i64, source_node: const Node&) -> Text {
     let n = nodes[id];
     if n.kind == NUM {
@@ -1862,6 +1884,15 @@ recursive fn expand_static_fallback(id: i64, env: const Env&, markup_depth: i64 
         error_node(store("Loading fallback components may contain only static intrinsic markup"), n);
     }
     if n.kind == INTERPOLATION {
+        if nodes[n.a].kind == NAME {
+            let child_found = lookup(env, nodes[n.a].text);
+            if child_found >= 0 && env.entries[child_found].value.typ == CHILDREN_TYPE {
+                let child_root = env.entries[child_found].value.root;
+                if child_root < 0 || child_root >= nodes.len { error_node(store("Loading fallback Children projection is invalid"), n); }
+                var empty_env = Env {};
+                return expand_static_fallback(child_root, empty_env, markup_depth + 1);
+            }
+        }
         if fallback_component_depth == 0 { error_node(store("Loading fallback currently requires static intrinsic HTML or pure components"), n); }
         if nodes[n.a].kind != NAME { error_node(store("Loading fallback interpolation must reference a declared literal prop"), n); }
         let expression_node = nodes[n.a]; let anchor = if expression_node.pos >= 0 { expression_node } else { n }; let value = fallback_literal_value(n.a, env, anchor);
@@ -1870,18 +1901,41 @@ recursive fn expand_static_fallback(id: i64, env: const Env&, markup_depth: i64 
     }
     if n.kind == ELEMENT && component_index(n.text) >= 0 {
         let index = component_index(n.text); let definition = components[index];
-        if n.list.count != 0 { error_node(store("Loading fallback components do not accept children"), n); }
         if definition.declarations.count != 0 || definition.callbacks.count != 0 || definition.context.count != 0 { error_node(store("Loading fallback components must be pure static components with no declarations, callbacks or context"), nodes[definition.tree]); }
         var child_env = Env {};
         if definition.props.count > child_env.entries.len || n.attrs.count > child_env.entries.len { error_node(store("Loading fallback literal prop limit exceeded"), n); }
         var duplicate_check = n.attrs.head;
         while duplicate_check >= 0 { let first_attr = edges[duplicate_check].value; var later = edges[duplicate_check].next; while later >= 0 { let later_attr = edges[later].value; if same(nodes[first_attr].text, nodes[later_attr].text) { error_node(cat(store("duplicate Loading fallback prop "), nodes[later_attr].text), n); } later = edges[later].next; } duplicate_check = edges[duplicate_check].next; }
+        var has_children_decl = false; var declaration_scan = definition.props.head;
+        while declaration_scan >= 0 { if nodes[edges[declaration_scan].value].a == CHILDREN_TYPE { has_children_decl = true; } declaration_scan = edges[declaration_scan].next; }
+        if n.list.count > 0 && !has_children_decl { error_node(store("Loading fallback nested markup requires a Children parameter named children"), n); }
         var prop_cursor = definition.props.head;
         while prop_cursor >= 0 {
             let prop = nodes[edges[prop_cursor].value]; var supplied = -1; var attr_cursor = n.attrs.head;
-            if prop.b >= 0 { error_node(store("Loading fallback props do not support default values"), n); }
-            if prop.a != INT_TYPE && prop.a != BOOL_TYPE && prop.a != STRING_TYPE { error_node(store("Loading fallback props support only i64, bool and string declarations"), n); }
+            if prop.a == CHILDREN_TYPE && !eq(prop.text, "children") { error_node(store("Loading fallback Children parameters must be named children"), n); }
+            if prop.a != CHILDREN_TYPE && prop.b >= 0 { error_node(store("Loading fallback props do not support default values"), n); }
+            if prop.a != CHILDREN_TYPE && prop.a != INT_TYPE && prop.a != BOOL_TYPE && prop.a != STRING_TYPE { error_node(store("Loading fallback props support only i64, bool, string or Children declarations"), n); }
             while attr_cursor >= 0 { let attr = nodes[edges[attr_cursor].value]; if same(attr.text, prop.text) { supplied = edges[attr_cursor].value; break; } attr_cursor = edges[attr_cursor].next; }
+            if prop.a == CHILDREN_TYPE {
+                if prop.b >= 0 { let default_node = nodes[prop.b]; if default_node.kind != FRAGMENT || default_node.list.count != 0 { error_node(store("Loading fallback Children defaults must be an empty fragment <></>"), n); } }
+                if supplied >= 0 && n.list.count > 0 { error_node(store("Loading fallback Children content supplied both as nested markup and a prop"), n); }
+                var child_root = -1;
+                if supplied >= 0 {
+                    let supplied_node = nodes[nodes[supplied].a];
+                    if supplied_node.kind != ELEMENT && supplied_node.kind != FRAGMENT { error_node(store("Loading fallback Children props require static GSX markup"), supplied_node); }
+                    if supplied_node.kind == FRAGMENT { child_root = nodes[supplied].a; }
+                    else { var supplied_list = List {}; append(supplied_list, nodes[supplied].a); child_root = node(Node { kind: FRAGMENT, text: store("Fragment"), list: supplied_list, pos: supplied_node.pos }); }
+                } else if n.list.count > 0 {
+                    child_root = node(Node { kind: FRAGMENT, text: store("Fragment"), list: n.list, pos: n.pos });
+                } else if prop.b >= 0 {
+                    child_root = prop.b;
+                } else { error_node(store("Loading fallback component requires nested Children content or a markup-valued Children prop"), n); }
+                if fallback_interpolation_count(child_root) > 0 { error_node(store("Loading fallback Children content must be static markup; forwarding expressions are not supported"), n); }
+                let children_uses = fallback_children_uses(definition.tree, prop.text);
+                if children_uses > 1 || ((supplied >= 0 || n.list.count > 0 || prop.b < 0) && children_uses != 1) { error_node(store("Loading fallback Children must be placed exactly once"), n); }
+                bind(child_env, Binding { name: prop.text, kind: PROP, value: Value { typ: CHILDREN_TYPE, root: child_root } });
+                prop_cursor = edges[prop_cursor].next; continue;
+            }
             if supplied < 0 { error_node(cat(store("Loading fallback component is missing literal prop "), prop.text), n); }
             let attr = nodes[supplied]; let value_node = nodes[attr.a]; let anchor = if value_node.pos >= 0 { value_node } else { n }; let value = fallback_literal_value(attr.a, env, anchor); if value.typ != prop.a { error_node(cat(store("Loading fallback prop type does not match "), prop.text), anchor); }
             bind(child_env, Binding { name: prop.text, kind: PROP, value: value }); prop_cursor = edges[prop_cursor].next;

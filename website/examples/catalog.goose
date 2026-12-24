@@ -444,11 +444,19 @@ fn load() {
     add("static-loading-props", "ExampleStaticLoadingProps", "Literal props in Loading fallbacks", "Async",
         "examples/async/StaticLoadingProps.gsx", "",
         "Expand a pure Loading fallback with literal scalar props and nested prop forwarding.",
-        "Code-only B005 source group. Pure fallback components accept literal i64, bool and bounded string props; string values substitute text and static attributes without runtime instances, fields or bindings. Browser/native proof is qualified separately; dynamic/composite values, helper calls, records, enums, defaults, children, stream output and Errored fallback changes remain unsupported. String props are capped at 256 UTF-8 bytes.", "B005", "", "examples", "tests/static_loading_props.py");
+        "Code-only B005 source group. Pure fallback components accept literal i64, bool and bounded string props; string values substitute text and static attributes without runtime instances, fields or bindings. Browser/native proof is qualified separately; dynamic/composite values, helper calls, records, enums, scalar defaults, forwarding Children expressions, stream output and Errored fallback changes remain unsupported; static Children composition has a separate source group. String props are capped at 256 UTF-8 bytes.", "B005", "", "examples", "tests/static_loading_props.py");
     entries[entries.len - 1].file_count = 3;
     entries[entries.len - 1].files[0] = gs::store("async/StaticLoadingProps.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/Parallel.gsx");
     entries[entries.len - 1].files[2] = gs::store("async/signal-capabilities.goose");
+    add("static-loading-children", "ExampleStaticLoadingChildren", "Static Children in Loading fallbacks", "Async",
+        "examples/async/StaticLoadingChildren.gsx", "",
+        "Project static child markup through a pure Loading fallback while preserving literal props and ordinary component reuse.",
+        "Code-only bounded B005 group. Native/O2 Wasm and Chromium/Firefox prove inline metadata/HTML/state parity, explicit Children and empty defaults. Projection requires static markup and one required placement; caller interpolation/forwarding, dynamic behavior, controls, nonempty defaults, stream-output components and Errored escalation remain excluded.", "B005", "", "examples/async", "tests/static_loading_children.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("StaticLoadingChildren.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Parallel.gsx");
+    entries[entries.len - 1].files[2] = gs::store("signal-capabilities.goose");
     add("async-view-flush", "ExampleAsyncViewFlush", "Async-view owner flush boundaries", "Async",
         "examples/async/FlushView.gsx", "",
         "Publish ready async-view work synchronously from an existing event flush boundary while retaining pending frames.",
@@ -591,6 +599,14 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("StringComponent.gsx");
     entries[entries.len - 1].files[1] = gs::store("StringFunctions.gsx");
     entries[entries.len - 1].files[2] = gs::store("string_capabilities.goose");
+    add("async-view-cleanup", "ExampleAsyncViewCleanup", "Synchronous cleanup in async views", "Async",
+        "examples/async_effects/CleanupComponent.gsx", "",
+        "Retain scalar-handle registrations through pending and failed refreshes, then release them before replacement or disposal.",
+        "Code-only one-private-static-owner proof. Native SSR is inert; Chromium/Firefox execute O2 Wasm for reverse two-handle cleanup, captured scalar snapshots, equal suppression, failure/retry, invalid-image rejection and exactly-once disposal. String-trigger/text cleanup, asynchronous release, UI/dynamic owners, actions/server and streaming remain excluded.", "B008", "", "examples/async_effects", "tests/async_view_cleanup.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("CleanupComponent.gsx");
+    entries[entries.len - 1].files[1] = gs::store("CleanupFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("cleanup_capabilities.goose");
     add("async-record-compound", "ExampleAsyncRecordCompound", "Compound async record fields", "Async",
         "examples/async_records/CompoundRecord.gsx", "",
         "Accumulate awaited integer values into flat and nested record fields while immutable snapshots retain their prior values.",
@@ -776,6 +792,13 @@ fn load() {
         "Code-only default synchronous proof. Active masks are disabled for untracked and live prop/context expressions so delayed mask reevaluation cannot select a stale branch; pure source/memo conditionals retain bounded masks. Native/Wasm lifecycle checks cover direct, forwarded, context and opaque-helper paths; this is not a general dynamic reactive graph or browser-runtime claim.", "B006", "", "examples/reactivity", "tests/untracked_conditional_memo.py");
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("UntrackedConditionalMemo.gsx");
+    entries[entries.len - 1].files[1] = gs::store("conditional_helpers/conditional_helpers.goose");
+    add("logical-conditional-memo", "ExampleLogicalConditionalMemo", "Short-circuit memo dependencies", "Reactivity",
+        "examples/reactivity/LogicalConditionalMemo.gsx", "",
+        "Keep boolean RHS dependencies inactive until the left operand needs them, including nested logical and guarded expressions.",
+        "Code-only synchronous fixed-owner proof. Native and executed O2 Wasm check exact values/evaluations, checked SSR text, queued publication, disposal and conservative untrack/prop/context/helper guards. Reuses existing masks without a dynamic graph, async-view change or measured performance claim.", "B006", "", "examples/reactivity", "tests/logical_conditional_memo.py");
+    entries[entries.len - 1].file_count = 2;
+    entries[entries.len - 1].files[0] = gs::store("LogicalConditionalMemo.gsx");
     entries[entries.len - 1].files[1] = gs::store("conditional_helpers/conditional_helpers.goose");
     add("string-store", "ExampleStringStore", "Strings in record stores", "Reactivity",
         "examples/reactivity/StringStore.gsx", "/string-store",

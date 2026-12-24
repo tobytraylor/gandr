@@ -61,18 +61,22 @@ fn Pending() {
 </Loading>
 ```
 
-The fallback component may declare only literal `i64`, `bool` or bounded
+The fallback component may declare literal `i64`, `bool` or bounded
 `string` props; it must have no declarations, signals, effects, callbacks, refs,
 context or async work. A fallback invocation supplies those props with literals,
-or forwards a literal prop from its pure parent. Nested pure components and fragments are
-expanded into the existing intrinsic markup AST, so this form creates no owner,
+or forwards a literal prop from its pure parent. A pure fallback may also declare
+`children: Children` and project one static nested-markup tree (or an explicit
+markup-valued `children` prop); an empty `<></>` default remains optional. Nested
+pure components and fragments are expanded into the existing intrinsic markup AST, so this form creates no owner,
 state field, binding, event, effect or resumable metadata. Intrinsic tags,
 attributes, escaping and HTML policy remain governed by ordinary lowering;
-string props may substitute text interpolations and string attributes. Composite,
-record, enum, helper-call, dynamic, defaulted, child and non-string attribute
-values remain rejected.
+string props may substitute text interpolations and string attributes. Children
+projection is static-only: caller interpolations/forwarding expressions, duplicate
+nested-plus-attribute placement, unused required Children, callbacks, controls,
+record/enum/helper-call/dynamic values and nonempty defaults remain rejected.
 Expansion is bounded to 4096 expanded nodes, 256 KiB of literal source-markup accounting and 32
-component levels; cycles, unsupported props/children, control components and
+component levels. Children prevalidation also visits at most 4096 AST nodes with
+a 256-level markup bound; cycles, unsupported props/children, control components and
 impure definitions fail with source-located diagnostics. Existing intrinsic-only
 fallbacks retain their prior depth contract.
 
@@ -205,3 +209,10 @@ executed-Wasm probes render the actual minimum in a pending Loading fallback;
 invalid boundaries preserve prior generated outputs. This adds no state or
 owner metadata and does not permit dynamic fallback props. Evidence:
 `tests/signed_i64_literals.py`.
+
+Static projection evidence: [source viewer](/learn/examples/static-loading-children),
+`tests/static_loading_children.py` and its Chromium/Firefox companion. Initial
+and ready frames are validated; pending snapshots compare rendering/state bytes
+and are not used as resumable images. Both Goose directories were rechecked;
+no compiler projection package was found, so reuse the existing AST/COW lowerer
+and bounds. No external source, license or compatibility claim is inferred.

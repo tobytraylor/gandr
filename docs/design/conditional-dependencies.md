@@ -24,8 +24,11 @@ purposes.
 The lowering is recursive for conditional expressions. A conditional nested
 directly inside another conditional contributes its selected mask. Unary
 expressions and eager arithmetic/comparison operators preserve and combine
-active masks for safe scalar operands. Logical operators, member/index
-expressions and opaque helper/resource calls retain their conservative union.
+active masks for safe scalar operands. Logical operators use short-circuit
+masks in the bounded synchronous scalar path: the left dependency is always
+included and the RHS dependency is selected only when the left value takes that
+path. Member/index expressions and opaque helper/resource calls retain their
+conservative union.
 The mask-specific guard also retains the conservative union for any expression
 containing `untrack(...)` or a live `prop`/`context` read. Active masks run later
 while settling, outside the original expression evaluation; reevaluating an
@@ -37,6 +40,14 @@ operation a second time. Existing supported markup/conditional cases remain
 accepted.
 Async-view lowering also retains its existing conservative dependency behavior;
 this increment is for synchronous scalar memos only.
+
+The focused [logical mask proof](../../tests/logical_conditional_memo.py) and its
+executed Wasm companion qualify this bounded behavior. The existing mask-safety
+predicate must pass, so calls/resources, `untrack(...)`, and live prop/context
+values stay on the conservative path. The proof covers nested RHS expressions,
+division-by-zero avoidance, opaque helper calls, SSR state/HTML, queued
+publication and disposal. This does not claim general graph tracking or a
+performance result.
 
 Generated active masks are explicitly `u64` at their boundary with the dirty
 bitmap. This matters for nested conditionals whose values are owned strings:

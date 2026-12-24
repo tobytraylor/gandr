@@ -22,16 +22,20 @@ intrinsic markup. Fallback components may declare literal `i64`, `bool` or
 bounded `string` props; they cannot declare signals, effects,
 callbacks, refs, context or async work; nested pure components are expanded at
 compile time and create no owner, state field, binding, event, effect or
-resumable metadata. There is exactly one child: a component or a direct Show,
+resumable metadata. A fallback component may additionally declare `children:
+Children` for one static nested-markup projection (or an explicit markup-valued
+`children` prop); empty `<></>` defaults may remain unused. Caller interpolations
+and forwarding expressions are rejected. There is exactly one child: a component or a direct Show,
 Loading, Reveal or Errored boundary. The async-view compiler
 selects the Loading profile automatically; no new compiler flag is needed.
 
 Pure component expansion is bounded to 4096 expanded nodes, 256 KiB of literal
 source-markup accounting and 32 component levels. This accounting bounds the
 source text represented by the expansion; it is not an exact escaped-HTML byte
-limit. Cycles, dynamic/composite/helper/record/enum/defaulted values, children,
+limit. Cycles, dynamic/composite/helper/record/enum/scalar-default values,
 control components and impure definitions are rejected with source-located
-diagnostics. String props may substitute text interpolations and string
+diagnostics. Duplicate Children placement, unused required Children, callbacks,
+controls and nonempty Children defaults are also rejected. String props may substitute text interpolations and string
 attributes; ordinary intrinsic HTML validation, escaping and attribute policy
 remain unchanged.
 

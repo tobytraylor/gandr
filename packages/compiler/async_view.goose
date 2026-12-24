@@ -389,8 +389,12 @@ export fn read_latest(index:i32) -> i64 {
     assert((projected.ready & ((1 as u64)<<index))!=0); return model::read(projected,index);
 }
 export fn snapshot_size() -> i64 { to_bytes(image).len }
-export fn dispose() { if !state.closed { owner::dispose(state); drain(); image[0].active=0; if resumed { host_remove(); } } }
 """);
+    if gs::effects_mode {
+        out.append("export fn dispose() { if !state.closed { let was_resumed=resumed; owner::dispose(state); if was_resumed { dispose_effects(); } drain(); image[0].active=0; if was_resumed { host_remove(); } } }\n");
+    } else {
+        out.append("export fn dispose() { if !state.closed { owner::dispose(state); drain(); image[0].active=0; if resumed { host_remove(); } } }\n");
+    }
     if gs::instances.len > 1 {
         out.append("""
 // Renderer/lifecycle interop only. Static GSX has no dynamic mounting syntax yet.

@@ -37,9 +37,12 @@ support namespace. Native SSR does not call helper bodies; activation runs the
 initial effects against the restored view. Pending or failed work retains the
 previous view; successful DOM publication precedes changed helper effects.
 
-This slice excludes helper locals/cleanup, additional component instances, UI or
-keyed boundaries, actions, server functions and streaming. Print-only effect
-profiles retain their existing support. See the
+The private static async-view slice now also admits the existing scalar cleanup
+form for `i64`/`bool` handles and captured scalar arguments. Cleanup is
+registration-time, reverse-ordered, exactly-once, and runs only after the owner
+is closed on disposal. String-trigger cleanup and text cleanup arguments remain
+unsupported. Additional component instances, UI or keyed boundaries, actions,
+server functions, streaming and asynchronous cleanup remain excluded. See the
 [scalar source example](/learn/examples/async-view-effect-helpers),
 [string source example](/learn/examples/async-view-string-effects) and
 [qualified contract](/roadmap/B008).

@@ -23,5 +23,5 @@ with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
         result = subprocess.run([str(ROOT / "scripts/gsxc"), str(source), *flags, "--namespace", f"text_cleanup_reject_{index}", "--out", str(out / f"out-{index}")], cwd=ROOT, text=True, capture_output=True)
         message = result.stdout + result.stderr
         assert result.returncode != 0, f"{label} unexpectedly accepted text cleanup"
-        assert "including owned UTF-8 cleanup captures" in message, (label, message)
+        assert ("async-view cleanup captures support only i64 or bool" if label.startswith("async-view") else "including owned UTF-8 cleanup captures") in message, (label, message)
 print("B008 text cleanup profile gates reject collections, async-view and actions")

@@ -97,7 +97,7 @@ expected = {
     "bad-helper-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
     "bad-helper-first-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
     "bad-trigger": "async-view effect helper triggers support only i64, bool or bounded string",
-    "bad-cleanup-local": "effect cleanup locals and blocks, including owned UTF-8 cleanup captures, require the default synchronous profile",
+    "bad-cleanup-local": "async-view string effects do not support cleanup captures",
     "bad-extra-child": "async-view effect helpers require one private static owner without UI or keyed boundaries",
 }
 for name, text in bad_cases.items():

@@ -8,6 +8,26 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December24 release continuation
 
+**B005/B006/B008 — bounded release follow-up.** Pure Loading fallback components
+can project static `Children` markup or an explicit markup-valued prop, with
+empty optional defaults and exactly-one required placement. Expansion creates
+no runtime owner/state/binding metadata; caller interpolation/forwarding,
+controls and impure behavior still reject. Native/O2 Wasm and both browsers
+check inline metadata/HTML/state parity and source-located transactional guards.
+Safe synchronous `&&`/`||` memos now retain the left dependency and select RHS
+masks lazily; ten exact native/O2 Wasm observations cover nested expressions,
+protected division, conservative untrack/prop/context/helper paths, queued
+publication and disposal. Private one-static-owner async views also reuse
+synchronous scalar-handle cleanup: pending/failure retention, equal suppression,
+reverse replacement and exactly-once closed-owner disposal pass in O2 Wasm in
+Chromium/Firefox. String-trigger/text cleanup and asynchronous release remain
+excluded. Evidence: `tests/static_loading_children.py`,
+`tests/logical_conditional_memo.py`, `tests/async_view_cleanup.py` and their
+companions; `build/dec24-batch/`. Each parent item remains partial. Reuse existing
+AST/COW/mask/effect/task machinery after both Goose directory reviews; no new
+API, ABI, runtime graph, dependency migration or performance claim.
+
+
 
 **B008 — private async-view string helper effects — qualified bounded increment.**
 One static private owner supports bounded string triggers and synchronous

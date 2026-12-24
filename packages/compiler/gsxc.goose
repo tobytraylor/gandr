@@ -376,7 +376,6 @@ fn compile<T>(argv: T[:]) {
         if gs::effects_mode {
             for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
             if gs::actions_mode || server_path.len > 0 || gs::stream_output_mode { gs::error_node(gs::store("effect helpers and cleanup, including owned UTF-8 cleanup captures, require a private non-streaming async-view; actions and server functions are not supported"), helper_effect_source); }
-            if gs::effect_requires_owned_body() { gs::error_node(gs::store("effect cleanup locals and blocks, including owned UTF-8 cleanup captures, require the default synchronous profile"), helper_effect_source); }
         }
         let async_props = gs::Env {}; gs::lower_component(root, async_props);
         if gs::effects_mode && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }

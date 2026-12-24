@@ -80,7 +80,7 @@ bad_cases = {
     "bad-helper-argument": record_base.replace("observe_value(current);", "observe_value(unsupported);"),
     "bad-helper-first-argument": record_base.replace("observe_value(current);", "observe_pair(unsupported, true);"),
     "bad-trigger": record_base.replace("effect(isEven)", "effect(unsupported)"),
-    "bad-cleanup-local": SOURCE.read_text().replace("effect(result) { current => observe_value(current); }", 'effect(result) { current => let local = acquire(current); cleanup(local) { handle => release_handle(handle); } }'),
+    "bad-cleanup-local": SOURCE.read_text().replace("effect(result) { current => observe_value(current); }", 'effect(result) { current => let local = acquire(current); cleanup(local) { handle => release_handle(handle, "bad"); } }'),
     "bad-extra-child": SOURCE.read_text().replace("fn App() {", 'fn Extra() { return <p>extra</p>; }\n\nfn App() {').replace("<main>", "<main><Extra />", 1),
 }
 negative = []
@@ -88,7 +88,7 @@ expected = {
     "bad-helper-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
     "bad-helper-first-argument": "async-view effect helpers support only i64, bool or bounded string arguments",
     "bad-trigger": "async-view effect helper triggers support only i64, bool or bounded string",
-    "bad-cleanup-local": "effect cleanup locals and blocks, including owned UTF-8 cleanup captures, require the default synchronous profile",
+    "bad-cleanup-local": "async-view cleanup captures support only i64 or bool",
     "bad-extra-child": "async-view effect helpers require one private static owner without UI or keyed boundaries",
 }
 for name, text in bad_cases.items():

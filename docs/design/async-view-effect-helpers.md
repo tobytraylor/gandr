@@ -14,11 +14,13 @@ namespace, for both the capability adapter and effect calls. Generated native
 model and browser client imports agree on that namespace. Goose checks the
 generated calls against the actual support functions.
 
-This increment requires one static owner. Cleanup locals/blocks, additional
+This increment requires one static owner. Cleanup locals/blocks are admitted
+only for `i64`/`bool` scalar handles and captured scalar arguments. Existing
+per-effect cleanup slots run in reverse registration order; the owner closes
+before disposal cleanup starts, making repeated or reentrant disposal a no-op.
+String-trigger cleanup and text cleanup arguments remain rejected. Additional
 component instances, children slots, UI or keyed boundaries, actions, server
-functions and streaming composition remain rejected. Existing print-only
-effects keep their previously supported profile combinations. Ordinary
-synchronous cleanup and its owned captures are unchanged.
+functions, streaming and asynchronous cleanup remain rejected.
 
 ## Publication and lifetime
 
@@ -31,8 +33,8 @@ Pending refresh retains the previous coherent frame and does not call a
 helper for a tentative result. After successful publication, DOM writes precede
 helper calls. Equal committed trigger values suppress repeated applies. A
 failed attempt retains the prior view, and disposal prevents later task
-completions from calling helpers. This is synchronous apply behaviour, not an
-asynchronous cleanup or resource replacement protocol.
+completions from calling helpers. This is synchronous apply and cleanup behavior; it adds no asynchronous
+release or general resource replacement protocol.
 
 ## Reuse and qualification
 
@@ -53,6 +55,23 @@ disposal, and source-located rejection with byte-identical output preservation.
 Both explicit and derived support namespaces compile. Existing synchronous
 cleanup and async callback/print-effect regressions pass. Qualification is under
 `build/dec23-release/B008/`; no full-suite or general B008 completion is claimed.
+
+## December24 bounded scalar cleanup extension
+
+The private static owner now admits the existing synchronous cleanup syntax for
+`i64`/`bool` handles and captured scalar arguments. Registrations remain outside
+resumable `State`, release in reverse order, and run exactly once. Pending
+refreshes and failed attempts retain prior registrations; successful retry
+replaces them once. Disposal closes the owner before cleanup, drains late work,
+and suppresses later events/completions.
+
+Focused evidence is in `tests/async_view_cleanup.py` and
+`tests/async_view_cleanup.mjs`, with qualification under
+`build/async-view-cleanup/qualification.json`. Native SSR is model-valid and
+effect-inert; the generated O2 client passed Chromium and Firefox checks for
+malformed images, resume registration, pending/equal/failure/retry behavior,
+reverse cleanup ordering, and disposal. No new cleanup API, wire/state layout,
+or asynchronous cleanup policy is introduced.
 
 The current [Solid 2 migration guide](https://docs.solidjs.com/migration/from-solid-1/#split-effects-into-compute-and-effect-phases)
 was rechecked for the tracked compute/untracked apply boundary. Gandr keeps
@@ -79,6 +98,7 @@ Evidence: `tests/async_view_string_effects.py` and
 `build/dec24-three-hour/B008/qualification.json`.
 
 This increment still requires a private static single owner with synchronous
-helper applies. Cleanup captures, records, UI/dynamic ownership, actions, server
-functions and streaming remain excluded. Browser fetches are controlled by the
-proof; this is not production HTTP or complete effect/lifetime conformance.
+helper applies. String-trigger cleanup, text cleanup arguments, records,
+UI/dynamic ownership, actions, server functions, streaming and asynchronous
+cleanup remain excluded. Browser fetches are controlled by the proof; this is
+not production HTTP or complete effect/lifetime conformance.

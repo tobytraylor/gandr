@@ -121,7 +121,6 @@ def main():
         "missing": source.replace(' active={true}', ''),
         "unknown": source.replace(' active={true}', ' active={true} extra={1}'),
         "duplicate": source.replace(' active={true}', ' active={true} text="again"'),
-        "default": source + '\nfn DefaultPending(text: string, children: Children = <></>) { return <p>{text}{children}</p>; }\n',
         "string-257": source.replace('text="Please & hold…"', 'text="' + overflow_text + '"'),
         "string-257-unused": source.replace(
             'fn Pending(text: string, count: i64, active: bool)',
@@ -156,10 +155,16 @@ def main():
                                       "--out", boundary], cwd=ROOT, text=True, capture_output=True)
     (boundary / "diagnostic.log").write_text(boundary_result.stdout + boundary_result.stderr)
     assert boundary_result.returncode == 0, boundary_result.stdout + boundary_result.stderr
+    # Empty Children defaults are supported by static fallback projection.
+    # Keep the former rejection as a positive control in its own output tree.
+    default_source = source.replace('<Pending text="Please & hold…" count={-3} active={true} />', '<DefaultPending text="Please & hold…" children={<></>} />') + '\nfn DefaultPending(text: string, children: Children = <></>) { return <p>{text}{children}</p>; }\n'
+    default_control = OUT / "default-children-control"; default_control.mkdir(exist_ok=True)
+    (default_control / "App.gsx").write_text(default_source)
+    run([ROOT / "scripts/gsxc", default_control / "App.gsx", "--async-view", "--functions", FUNCTIONS,
+         "--support", component / "capabilities.goose", "--support-namespace", "component_support",
+         "--namespace", "default_children_model", "--out", default_control])
     for label, bad in negatives.items():
         folder = OUT / "negative" / label; folder.mkdir(parents=True, exist_ok=True); path = folder / "App.gsx"; path.write_text(bad)
-        if label == "default":
-            path.write_text(bad.replace('<Pending text="Please & hold…" count={-3} active={true} />', '<DefaultPending text="Please & hold…" children={<></>} />'))
         functions_path = FUNCTIONS
         if label == "record":
             functions_path = folder / "record-functions.gsx"
@@ -187,9 +192,8 @@ def main():
             "wrong-type": "Loading fallback prop type does not match count",
             "missing": "Loading fallback component is missing literal prop active",
             "unknown": "unknown Loading fallback prop extra",
-            "default": "Loading fallback props do not support default values",
-            "children": "Loading fallback components do not accept children",
-            "record": "Loading fallback props support only i64, bool and string declarations",
+            "children": "Loading fallback nested markup requires a Children parameter named children",
+            "record": "Loading fallback props support only i64, bool, string or Children declarations",
             "enum": "component parameters require i64, bool, string, Children, FailureInfo or a declared scalar record",
             "string-257": "Loading fallback string props are limited to 256 UTF-8 bytes",
             "string-257-unused": "Loading fallback string props are limited to 256 UTF-8 bytes",

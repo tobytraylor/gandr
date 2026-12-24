@@ -115,7 +115,7 @@ def main():
     assert "&amp; hold" in pending_html and "&amp;amp;" not in pending_html
     snapshot = {p.name: p.read_bytes() for p in hidden.iterdir() if p.is_file()}
     # These cases are intentionally independent: a pure fallback cannot gain
-    # reactive ownership, receive props/children, or recurse during expansion.
+    # reactive ownership, receive undeclared props/children, or recurse during expansion.
     # Keep their source and diagnostics in the proof directory for review.
     negatives = {
         "signal": source.replace('<Pending />', '<BadSignal />') +

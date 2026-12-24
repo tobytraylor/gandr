@@ -23,3 +23,8 @@ This is code-only rather than a standalone live preview. Proof:
 `python3 tests/effect_text_cleanup.py` exercises native SSR, generated client
 Wasm resume, Unicode replacement, ambient-label suppression, equal-trigger
 suppression and exactly once replacement/disposal cleanup.
+
+The owned-text cleanup argument remains a synchronous-profile capability. The
+private async-view cleanup extension admits only scalar `i64`/`bool` handles
+and captures; it deliberately rejects string-trigger cleanup and text cleanup
+arguments.

@@ -53,7 +53,11 @@ expected_values = [[-10,12,1,-12,1,10], [-10,12,1,-12,1,10], [-10,12,1,-12,1,10]
                    [-21,24,1,-24,0,21], [-22,25,1,-25,0,22], [-13,16,1,-16,1,13]]
 # The RHS divides by zero initially and must remain unevaluated while the OR
 # is short-circuited. The unrelated event makes it safe before switching.
-for counts, guarded in zip(expected_counts, [0,0,1,1,1,2,2,2,3], strict=True):
+# Safe logical masks now skip inactive RHS dependencies, including an entire
+# nested conditional. Gate transitions still reevaluate each logical memo.
+for counts, logical in zip(expected_counts, [0,0,0,1,2,3,3,3,4], strict=True):
+    counts[4] = logical
+for counts, guarded in zip(expected_counts, [0,0,0,0,0,1,1,1,2], strict=True):
     counts.append(guarded)
 for values in expected_values:
     values.append(1)
