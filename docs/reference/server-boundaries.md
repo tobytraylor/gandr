@@ -52,9 +52,11 @@ image; this integration adds no streaming or pending socket/task transfer.
 ## Current limits and verification
 
 Existing static boundary/task limits apply, and direct Reveal membership stays
-Loading/Reveal. The server examples on this page qualify one static error scope;
-the separate private async-view profile has nested error and selected Show
-proofs. This server integration does not establish those combined profiles. The checked
+Loading/Reveal. The server examples on this page now qualify two independent
+static Loading/Errored scopes: one scope can fail or recover while the sibling
+retains its completed result. Nested server error trees, broader error policy
+and the separate private async-view profile remain distinct gates; this server
+integration does not establish those combined profiles. The checked
 examples use scalar results and the dashboard adds owned string arguments; broader result types retain their own existing
 contracts and are not established by this integration. Rich/domain errors,
 production authentication/context adapters, mutations and production HTTP remain open.

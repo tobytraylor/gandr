@@ -3943,3 +3943,12 @@ bounds and disposal pass native and Chromium/Firefox O2 Wasm checks. Reuse the
 existing model/actions/B003 path; no ABI or broader concurrent settlement API.
 Evidence: `tests/action_text_prefix.py` and `build/dec24-three-hour/B014/`.
 The parent item remains partial.
+
+December24 B016 bounded evidence: two independent static server
+`Loading`/`Errored` panels now have manifest-derived native/O2 and
+Chromium/Firefox proof for isolated failure, simultaneous failure, sibling
+retention and independent recovery. This does not close B016 or establish
+nested server error trees, rich error policy, auth or production transport.
+Evidence: `examples/server_boundaries/TwoErroredServer.gsx`,
+`tests/server_two_errored.py` and
+`build/dec24-three-hour/B016/two-errored/`.

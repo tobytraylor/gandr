@@ -10,7 +10,13 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--profile',choices=b.PROFILES,default='loading');p.add_argument('--entry',type=Path);p.add_argument('--out',type=Path);p.add_argument('--order',default='1');p.add_argument('--slot',default='0');a=p.parse_args();profile=a.profile;folder=a.out or ROOT/('build/apps/dashboard' if profile=='dashboard' else 'build/server-'+profile);m=b.build(profile,entry=a.entry,out=a.out,public=(folder/'app.wasm') if a.out else None);_,namespace,slug=b.PROFILES[profile];reports=[]
  if profile in ['loading','dashboard']:code=(ROOT/'tests/fixtures/server-boundaries'/(profile+'.goose')).read_text().replace('__ANSWER__',ANSWER)
  else:
-  code=(ROOT/'tests/fixtures/boundaries'/('loading-error.goose' if profile=='errored' else 'reveal-error.goose')).read_text();start=code.index('fn answer(');end=code.index('\n',start);code=code[:start]+ANSWER+code[end:];code,v3_replacements=re.subn(r'm\.published\.v3\s*==\s*14','m.published.v3 == 82',code,count=1);assert v3_replacements==1,'server boundary fixture must contain exactly one v3 retry assertion';code=code.replace('__ORDER__',a.order).replace('__SLOT__',a.slot)
+  code=(ROOT/'tests/fixtures/boundaries'/('loading-error.goose' if profile=='errored' else 'reveal-error.goose')).read_text();start=code.index('fn answer(');end=code.index('\n',start);code=code[:start]+ANSWER+code[end:]
+  # Only the Loading/Errored fixture asserts loadPair(3)'s local result14.
+  # The server adapter adds17 to each backend result, making that value82.
+  if profile=='errored':
+   code,v3_replacements=re.subn(r'm\.published\.v3\s*==\s*14','m.published.v3 == 82',code,count=1)
+   assert v3_replacements==1,'server boundary fixture must contain exactly one v3 retry assertion'
+  code=code.replace('__ORDER__',a.order).replace('__SLOT__',a.slot)
  registry=json.loads((folder/'server-functions.json').read_text());lookup=next((f['url'] for f in registry['functions'] if f['name']=='metricByName'),'')
  code,model_namespace_replacements=re.subn(r'namespace\s+model\s*=', 'import async_tasks.async_values;\nnamespace av=async_values;\nnamespace model =', code, count=1)
  assert model_namespace_replacements==1,'server boundary fixture must expose exactly one model namespace'

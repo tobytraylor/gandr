@@ -1,6 +1,6 @@
 # Server-function boundary integration — B133–B136
 
-Loading, the single static Errored scope and static Reveal now use the same
+Loading, static Errored scopes and static Reveal now use the same
 compiler-generated task/owner machinery with typed server functions. Existing
 native SSR invokes server bodies in process; the browser's generated functions
 invoke same-origin POST references. Shared async composition still fans out
@@ -78,3 +78,18 @@ pass against the standalone sample host and generated RPC with the shared C
 transport and Goose code instrumented by ASan/UBSan. LeakSanitizer is disabled;
 this supplies no leak-free or production-readiness claim. See
 build/server-boundary-asan/checks.json and the current immutable review packet.
+
+## Two independent server error scopes — December24
+
+Two sibling Loading/Errored panels now have focused native and actual
+Chromium/Firefox O2 Wasm evidence. Each can progress, fail, reset and recover
+without clearing the sibling's completed view or independent failure. Native
+completed success, both-failed and partially recovered snapshots resume without
+refetch or DOM writes. Disposal aborts both held requests and suppresses late
+responses. The source is `examples/server_boundaries/TwoErroredServer.gsx`;
+`tests/server_two_errored.py` runs the native checkpoints and browser oracle.
+
+This new two-scope proof uses controlled typed fetch responses, not an additional
+live HTTP qualification. Existing single-scope HTTP evidence remains separate.
+Nested server error trees, richer error policy and production transport are
+not established by the two-sibling fixture.

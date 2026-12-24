@@ -114,9 +114,11 @@ The source-less native-owner case also waits for actual controlled I/O, publishe
 
 ## B133–B136 boundary and complete-app integration — December 13
 
-Loading, the static Errored scope and Reveal now use these same generated
+Loading, static Errored scopes and Reveal now use these same generated
 native/browser functions and v4 RPC registry/codecs. Native SSR calls in process;
-browser updates dispatch independent RPCs eagerly. Coarse transport/backend
+browser updates dispatch independent RPCs eagerly. December24 two-panel evidence
+also verifies one failure/recovery does not replace the sibling's completed
+result. Coarse transport/backend
 failure projects safe fallback output; generation-checked retry retains it and
 browser abort cancels real native HTTP work. Completed safe-error and success
 images resume without refetch. See [the bounded contract](server-boundaries.md),

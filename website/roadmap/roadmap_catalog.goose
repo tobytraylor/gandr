@@ -81,7 +81,7 @@ fn load() {
     add("framework", "Routing and navigation", "B351", "Configure typed routes in code through the same canonical model as filesystem discovery.");
     add("framework", "Routing and navigation", "B348", "Generate typed route destinations and reject invalid internal links during builds and watch updates.");
     add("framework", "Routing and navigation", "B017", "Complete routing, navigation and typed route integration.");
-    add("framework", "Server functions and codecs", "B016", "Flat-record RPC requests and results round-trip with strict codecs; typed errors, authorization adapters and production transport remain.");
+    add("framework", "Server functions and codecs", "B016", "Flat-record RPC requests/results and two independent server Errored scopes are qualified bounded slices; typed errors, authorization adapters, nested error trees and production transport remain.");
     add("framework", "Server runtime and I/O", "B023", "Complete production HTTP framing, connections and limits.");
     add("framework", "Server runtime and I/O", "B024", "Broaden outbound HTTP, TLS, pooling and timeouts.");
     add("extensions", "Authentication", "B168", "Expand login providers and account lifecycle support.");

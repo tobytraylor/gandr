@@ -1370,6 +1370,15 @@ fn load() {
         "examples/server_boundaries/ErroredServer.gsx", "/server-errored",
         "A native backend or browser RPC failure selects the safe Errored fallback; explicit scoped retry retains output and source repair recovers.",
         "One static error scope. Failed retries renew reset authority; unrelated panels retain their DOM. No rich/domain error codec, nested errors, Show/For error pages, auth or streaming.", "B134, B052, B016", "", "", "tests/server_boundaries_browser.mjs", "build/example-verification/server-errored.json", "server-errored", "wasm-browser");
+    add("server-two-errored", "ExampleServerTwoErrored", "Independent server-function failures", "Async and streams",
+        "examples/server_boundaries/TwoErroredServer.gsx", "",
+        "Keep two sibling server panels independent while either panel fails, retries or recovers.",
+        "Code-only bounded two-scope proof. Manifest-derived native/O2 and Chromium/Firefox checks cover isolated and simultaneous failures, sibling retention and recovery. Nested server error trees, rich errors, auth and production transport remain unsupported.", "B016", "", "examples/server_boundaries", "tests/server_two_errored.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("TwoErroredServer.gsx");
+    entries[entries.len - 1].files[1] = gs::store("TwoErroredFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("TwoErroredFunctionsServer.gsx");
+    entries[entries.len - 1].files[3] = gs::store("two_errored_capabilities.goose");
     add("server-reveal", "ExampleServerReveal", "Reveal over server functions", "Async and streams",
         "examples/server_boundaries/RevealServer.gsx", "/server-reveal",
         "Eager server calls and handled failure output use the same Reveal ordering and ownership as local async functions.",
