@@ -151,7 +151,6 @@ async fn nestedLoopReturn(id: i64) -> i64 {
     }
     return -1;
 }
-
 ```
 
 **`examples/async/SavedLoop.js`**

@@ -38,7 +38,7 @@ This slice excludes helper locals/cleanup, additional component instances, UI or
 keyed boundaries, actions, server functions and streaming. Print-only effect
 profiles retain their existing support. See the
 [code-only source example](/learn/examples/async-view-effect-helpers) and
-[qualified contract](../design/async-view-effect-helpers.md).
+[qualified contract](/roadmap/B008).
 
 ## Ordinary helper calls and cleanup
 

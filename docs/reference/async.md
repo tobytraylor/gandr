@@ -36,9 +36,9 @@ remaining range.
 Immutable async calls started before the loop can already be pending together.
 This differs from a `while` condition, which is reevaluated on every pass.
 
-See [AsyncLoopBounds.gsx](../../examples/async/AsyncLoopBounds.gsx),
+See [AsyncLoopBounds.gsx](/learn/examples/async-loop-bounds),
 [the source viewer](/learn/examples/async-loop-bounds), and
-[the native/executed-Wasm proof](../../tests/async_loop_bounds.py).
+the native/executed-Wasm proof (`tests/async_loop_bounds.py`).
 This is bounded scalar iteration with the existing task/frame runtime; it does
 not add a general iterator, recovery syntax or new continuation host adapters.
 

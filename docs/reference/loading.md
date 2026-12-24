@@ -99,12 +99,12 @@ Nested Loading uses format 8, `async-view-loading-v2`, ownership 4 and explicit
 parent/ancestor metadata. Existing non-Loading formats 5/6 remain separate.
 
 See the [live example](../../examples/async/Loading.gsx) and
-[pure static fallback example](../../examples/async/StaticLoadingFallback.gsx),
-[literal-prop fallback example](../../examples/async/StaticLoadingProps.gsx),
-[native/Wasm fallback proof](../../tests/static_loading_fallback.py) and
-[browser/Wasm companion](../../tests/static_loading_fallback.mjs), and
-[literal-prop proof](../../tests/static_loading_props.py) with its
-[browser companion](../../tests/static_loading_props.mjs), and
+[pure static fallback example](/learn/examples/static-loading-fallback),
+[literal-prop fallback example](/learn/examples/static-loading-props),
+native/Wasm fallback proof (`tests/static_loading_fallback.py`) and
+browser/Wasm companion (`tests/static_loading_fallback.mjs`), and
+literal-prop proof (`tests/static_loading_props.py`) with its
+browser companion (`tests/static_loading_props.mjs`), and
 [Learn guide](../learn/concepts/loading.md). The first-readiness and retained-refresh
 behavior follows the guidance of
 [Solid's Loading reference](https://docs.solidjs.com/reference/solid-js/components-jsx/loading/);

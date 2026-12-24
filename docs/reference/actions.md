@@ -68,13 +68,13 @@ until the ordinary event flush. A busy action rejects the entire handler,
 including the prefix. Existing handlers containing only the action assignment
 retain their generated behavior.
 
-The [pending-proposal source](../../examples/actions/Optimistic.gsx) keeps an
+The [pending-proposal source](/learn/examples/pending-action-proposals) keeps an
 editable draft, a captured proposal and a confirmed result separately. It uses
 the proposal while pending and the confirmed result after settlement. This
 keeps later draft edits independent of a failed request. The prefix cannot call
 helpers, preview queued values, invoke callbacks or browser operations, or write
 any action result or pending signal. See the
-[scalar preparation contract](../design/server-actions.md#b014-queued-scalar-preparation).
+[scalar preparation contract](/roadmap/B014).
 
 The [actual form](../../examples/actions/Component.gsx) and
 [Learn player](../learn/building/server-actions.md) show the complete working source.
