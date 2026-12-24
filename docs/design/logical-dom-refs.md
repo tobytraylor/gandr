@@ -30,3 +30,18 @@ hash the closure in the Wasm cache key. Native hosts serve the fixed binding
 assets beside /_pages Wasm, and export includes them for interactive pages.
 Removal of the last ref route retires those generated JS assets. No-ref clients
 do not import them. Source-backed docs: [DOM refs](../reference/refs.md).
+
+## Focus reentry boundary
+
+When a browser `focusin` or `focusout` is synchronously raised during a
+generated `HTMLElement.focus()` binding call, the bridge defers that occurrence
+until the outer Wasm export has returned. Deferred focus events use a bounded
+FIFO of 64 occurrences, preserve order without coalescing, and recheck the
+node, event attribute, owner/component generations and live root before
+dispatch. Disposal, root removal, stale attributes and queue overflow discard
+work; `metrics.deferredFocusEvents` and `metrics.droppedFocusEvents` expose the
+bounded accounting. Ordinary focus events outside a binding call remain
+immediate. This does not admit mixed ref/write handlers, typed focus payloads,
+or a new binding ABI. The source-backed proof is
+`examples/reactivity/RefFocusReentry.gsx` with native/Wasm and Chromium/Firefox
+checks.

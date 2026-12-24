@@ -252,6 +252,10 @@ fn load() {
         "examples/reactivity/LogicalRef.gsx", "/demos/logical-refs",
         "Focus a separate input through a typed logical slot owned by the component instance.",
         "Static synchronous HTMLElement refs use matched generated WebIDL bindings and scoped handles, without serialized DOM references. One focus operation per zero-payload handler; sixteen slots per page. Keyed/async refs, ref props/callbacks and other methods are unsupported.", "B011", "", "", "tests/logical_refs.py");
+    add("ref-focus-reentry", "ExampleRefFocusReentry", "Deferred ref focus reentry", "Composition",
+        "examples/reactivity/RefFocusReentry.gsx", "",
+        "Keep focusin and focusout ordering coherent when a generated ref focus call synchronously raises DOM events.",
+        "Code-only bounded ref proof. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. Mixed ref/write handlers, keyed/async refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
     add("callback-flush", "ExampleCallbackFlush", "Flush inside owner callbacks", "Reactivity",
         "examples/components/CallbackFlush.gsx", "/demos/callback-flush",
         "Publish writes from a child-invoked owner callback, capturing a projected number and a committed Unicode text snapshot before each drain.",
@@ -549,6 +553,14 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("MutableText.gsx");
     entries[entries.len - 1].files[1] = gs::store("MutableText.js");
     entries[entries.len - 1].files[2] = gs::store("capabilities.goose");
+    add("async-mutable-enum", "ExampleAsyncMutableEnum", "Mutable async enum locals", "Async and safety",
+        "examples/async_records/MutableEnum.gsx", "",
+        "Replace a nominal fieldless enum local before and after an awaited lookup while preserving its ordinal type.",
+        "Code-only standalone async source group. Native and executed-Wasm checks cover immediate, loop, warm/cold awaited, invalid-ordinal and stale-completion paths. Replacement is nominal and bounded; enum += remains unsupported and this does not widen existing enum-record, RPC/action, collection or dynamic-ownership contracts.", "B009", "", "examples", "tests/async_mutable_enum.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_records/MutableEnum.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_records/enum_modes.goose");
+    entries[entries.len - 1].files[2] = gs::store("async/capabilities.goose");
     add("async-mutable-record", "ExampleAsyncMutableRecord", "Owned async record replacements", "Async",
         "examples/async/MutableRecord.gsx", "",
         "Replace a declared record after an awaited lookup while an immutable snapshot retains its previous fields and owned Unicode text.",

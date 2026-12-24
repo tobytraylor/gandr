@@ -72,6 +72,18 @@ including a direct independent async call, and then accumulates the ready i64.
 The conservative explicit-`await` gate applies to the newer `=` replacement
 form; it does not change the accepted `+=` behavior.
 
+### Nominal fieldless enum local replacement
+
+Standalone async functions may replace a mutable local whose declared type is a
+nominal fieldless enum with another member of that same enum. The value remains
+an ordinal cell internally, but assignment checks exact nominal identity and
+validity before suspension or publication. Enum compound updates (`+=`) remain
+integer-only, and immutable locals, mismatched scalar/enum types and invalid
+ordinals retain their existing diagnostics. The focused proof is
+`tests/async_mutable_enum.py` with `examples/async_records/MutableEnum.gsx`;
+enum records, RPC/action codecs, collections and dynamic ownership remain
+outside this bounded increment.
+
 The source-backed `MutableAssignment.gsx` example replaces an i64 value across
 two awaits and updates a bool guard. Its JavaScript counterpart uses deferred
 Promises for the same teaching comparison; it is not a consumer runtime

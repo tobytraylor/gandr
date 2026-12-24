@@ -61,7 +61,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
     tasks=usesTasks ? (await import('./task-bridge.js')).createTaskHost(mem,{fetch:fetcher,onResult:text=>{const output=dom.querySelector('#solid-task-status');if(output)output.textContent=text;}})
       : {imports:{},run:action=>action(),dispose(){},pending:()=>0,trace:[],clock:null};
   } catch(error) { replay?.fail(); throw error; }
-  const metrics = { copies: 0, textWrites: [], attributeWrites: [], classWrites: [], propertyWrites: [], rowWrites: [], branchWrites: [], refFailures: [], scheduledFlushes: 0, microtaskFlushes: 0, rejectedInputs: 0 };
+  const metrics = { copies: 0, textWrites: [], attributeWrites: [], classWrites: [], propertyWrites: [], rowWrites: [], branchWrites: [], refFailures: [], scheduledFlushes: 0, microtaskFlushes: 0, rejectedInputs: 0, deferredFocusEvents: 0, droppedFocusEvents: 0 };
   const captureOutput = previewOutput(dom);
   const runtime = createGooseImports(mem, {
     writeStdout: b => { writeStdout(b); captureOutput?.('stdout', b); },
@@ -252,9 +252,10 @@ export async function createSolid(source, image, { document: dom = globalThis.do
         queued = false; metrics.microtaskFlushes++; tasks.run(()=>api.flush());
       });
     },
-    host_remove() { closed = true; epoch++; queued = false; listeners?.abort(); tasks.dispose(); viewRoot?.remove(); },
+    host_remove() { closed = true; epoch++; queued = false; deferredFocusEvents.length=0; listeners?.abort(); tasks.dispose(); viewRoot?.remove(); },
   } };
   let result,accepted,bindingHost=null;
+  let bindingCallDepth=0, deferredFocusEvents=[], deferredFocusDrainQueued=false;
   try {
     const needsBindings=WebAssembly.Module.imports(module).some(item=>item.module==='env'&&item.name.startsWith('host_bind_'));
     if(needsBindings){
@@ -265,6 +266,14 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       if(!bindingUrl) throw Error('Generated ref client requires its matching bindings.js asset');
       const bindingModule=await import(bindingUrl);
       bindingHost=bindingModule.createBindings({memory:()=>state.memory,instance:()=>result?.instance,global:dom.defaultView??globalThis,roots:{appRoot:scope}});
+      const hostBindCall=bindingHost.env.host_bind_call;
+      // DOM focus events can fire inside this Wasm import. Defer their generated
+      // handlers until the outer export has returned; preserve binding-host guards.
+      if(typeof hostBindCall==='function') bindingHost.env.host_bind_call=(...args)=>{
+        bindingCallDepth++;
+        try { return hostBindCall(...args); }
+        finally { bindingCallDepth--; }
+      };
       Object.assign(imports.env,bindingHost.env);
     }
     result = { instance: new WebAssembly.Instance(module, imports) };
@@ -277,7 +286,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
   } catch(error) { replay?.fail(); bindingHost?.dispose(); tasks.dispose(); throw error; }
   if (!accepted) replay?.fail();
   return { accepted, exports: api, metrics, memory: state.memory, tasks,
-    dispose() { replay?.fail(); if (tasks.clock) tasks.dispose(); else api.dispose(); bindingHost?.dispose(); },
+    dispose() { replay?.fail(); deferredFocusEvents.length=0; if (tasks.clock) tasks.dispose(); else api.dispose(); bindingHost?.dispose(); },
     bind() {
       if (!accepted || listeners) return;
       listeners = new AbortController();
@@ -297,6 +306,43 @@ export async function createSolid(source, image, { document: dom = globalThis.do
         }
       };
       const dispatchClick = node => dispatchEventById(node, Number(node.dataset.gsClick));
+      const focusSnapshot = (node, attribute) => ({
+        node, attribute, id: node.dataset[attribute],
+        gsOwner: node.dataset.gsOwner ?? null,
+        gsGeneration: node.dataset.gsGeneration ?? null,
+        gsComponent: node.dataset.gsComponent ?? null,
+        gsComponentGeneration: node.dataset.gsComponentGeneration ?? null,
+      });
+      const focusSnapshotValid = item => {
+        const node=item.node;
+        return !closed && listeners && !listeners.signal.aborted && root.contains(node) &&
+          node.dataset[item.attribute]===item.id &&
+          node.dataset.gsOwner===(item.gsOwner ?? undefined) &&
+          node.dataset.gsGeneration===(item.gsGeneration ?? undefined) &&
+          node.dataset.gsComponent===(item.gsComponent ?? undefined) &&
+          node.dataset.gsComponentGeneration===(item.gsComponentGeneration ?? undefined);
+      };
+      const drainDeferredFocus = () => {
+        deferredFocusDrainQueued=false;
+        // Process one bounded batch; newly raised events get their own turn.
+        const count=deferredFocusEvents.length;
+        for(let i=0;i<count;i++){
+          const item=deferredFocusEvents.shift();
+          if(item && focusSnapshotValid(item)) dispatchEventById(item.node,Number(item.id));
+        }
+        if(deferredFocusEvents.length && !deferredFocusDrainQueued){
+          deferredFocusDrainQueued=true;queueMicrotask(drainDeferredFocus);
+        }
+      };
+      const dispatchFocusEvent = (node, attribute) => {
+        if(bindingCallDepth>0){
+          if(deferredFocusEvents.length>=64){metrics.droppedFocusEvents++;return;}
+          deferredFocusEvents.push(focusSnapshot(node,attribute));metrics.deferredFocusEvents++;
+          if(!deferredFocusDrainQueued){deferredFocusDrainQueued=true;queueMicrotask(drainDeferredFocus);}
+          return;
+        }
+        dispatchEventById(node,Number(node.dataset[attribute]));
+      };
       root.addEventListener('click', event => {
         const node = event.target?.closest?.('[data-gs-click]');
         if (!node || !root.contains(node)) return;
@@ -305,12 +351,12 @@ export async function createSolid(source, image, { document: dom = globalThis.do
       const dispatchFocus = event => {
         const node = event.target?.closest?.('[data-gs-focus]');
         if (!node || !root.contains(node)) return;
-        dispatchEventById(node, Number(node.dataset.gsFocus));
+        dispatchFocusEvent(node,'gsFocus');
       };
       const dispatchBlur = event => {
         const node = event.target?.closest?.('[data-gs-blur]');
         if (!node || !root.contains(node)) return;
-        dispatchEventById(node, Number(node.dataset.gsBlur));
+        dispatchFocusEvent(node,'gsBlur');
       };
       root.addEventListener('focusin', dispatchFocus, { signal: listeners.signal });
       root.addEventListener('focusout', dispatchBlur, { signal: listeners.signal });

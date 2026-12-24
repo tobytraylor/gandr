@@ -456,7 +456,7 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                 instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement });
                 p = gs::edges[p].next; continue;
             }
-            if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) { bad("mutable assignment supports only i64, bool, bounded string or declared record locals", n.pos); }
+            if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) && expressions[target].typ < gs::ENUM_BASE { bad("mutable assignment supports only i64, bool, bounded string, fieldless enum or declared record locals", n.pos); }
             if !replacement && expressions[target].typ != gs::INT_TYPE { bad("+= supports i64 accumulators only", n.pos); }
             if expressions[target].typ != expressions[value].typ { bad("mutable local assignment type mismatch", n.pos); }
             let async_rhs = async_expression(value);

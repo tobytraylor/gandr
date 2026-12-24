@@ -54,9 +54,9 @@ fn load() {
     add("performance", "Optimization", "B240", "Bulk HTML escaping and output assembly.");
     add("core", "Server runtime and I/O", "B026", "Mixed-load checks cover bounded progress and disconnect cleanup; adversarial fairness, tail latency and broader backpressure evidence remain open.");
     add("core", "Shared modules", "B099", "Imported scalar, enum, text and record helpers have checked bridges and private-code guards; general module, async/server and layout integration remain open.");
-    add("core", "Values, collections and composition", "B009", "Owned text, enums and nested records work in selected native/Wasm profiles; private static async-view foreign enum records have native/Wasm owner and bridge proof. General collections, value types, variable-size state, actions and RPC remain open.");
+    add("core", "Values, collections and composition", "B009", "Owned text, enums and nested records work in selected native/Wasm profiles; nominal async enum locals support replacement, and private static async-view foreign enum records have native/Wasm owner and bridge proof. General collections, value types, variable-size state, actions and RPC remain open.");
     add("core", "Values, collections and composition", "B010", "Bounded integer/UTF-8 and computed integer keys retain row state across reorder, with collision rejection and enum row data; nested, dynamic and async collections remain open.");
-    add("core", "Values, collections and composition", "B011", "Extend dynamic child composition, asynchronous callbacks and broader DOM refs.");
+    add("core", "Values, collections and composition", "B011", "Static HTMLElement refs now defer synchronous focusin/focusout reentry through a bounded FIFO with stale-generation and disposal guards; dynamic child composition, asynchronous callbacks, mixed ref/write handlers and broader DOM refs remain open.");
     add("core", "Values, collections and composition", "B013", "Bounded read-only selected-record projections are verified; general stores and precise derived collection dependencies remain.");
     add("framework", "Content and styling", "B092", "Finish colocated CSS, scoping and component styling contracts.");
     add("framework", "Content and styling", "B098", "Expand typed Markdown collections and content layouts.");

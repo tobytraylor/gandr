@@ -3908,3 +3908,24 @@ benchmark-headings-browser.log.
 - [ ] **B353 — Cloudflare isolate footprint: Gandr server Wasm versus SolidStart JavaScript — queued, 0.4 Benchmarks and Optimization.** Added December20 at the project request. Compare production-deployable server artifacts for a minimal app and a matched ToDo workload on the same Cloudflare Workers target. Measure all backend JS, Wasm, runtime/glue, chunks and embedded data required to initialize and serve the workload; distinguish uploaded bytes, eagerly loaded versus deferred modules, compiled/shared code and per-instance startup memory rather than equating file size with resident memory. Keep browser assets, SSG-only delivery and compressed transfer sizes separate. Pin Solid/SolidStart and adapters, Gandr/Goose versions, compatibility settings, build flags, dependencies and artifact hashes; validate equivalent HTML/behavior before comparing. Reuse the existing ToDo/browser persistence foundation and label unsupported backend deployment; do not implement its deferred persistent backend merely to obtain a size result. Put harnesses/source applications and bulky artifacts in a separate sibling benchmark/research project; retain only compact validated results and provenance in Gandr. Review existing harnesses and both Goose library directories before adding measurement tooling. [Proposal and report shape](../roadmap/B353.md); [benchmark plan](full-stack-benchmarks.md). Recording does not start comparative runs or authorize a Cloudflare deployment.
 
 - [x] **B354 — Benchmark improvement history and upcoming work — implemented, source qualified.** `/benchmarks` and `/optimizations` now share two improvement sections: what has been done, preserving saved measurements/provenance, and what is planned, generated from canonical pending roadmap statuses and typed benchmark visibility metadata. Pending entries link to individual proposal pages, with release milestones, proposals and later research labeled separately; the obsolete manual pending list is removed. Only the3 changed GSX pages were compiled and rendered; headings, unique IDs, backlog links and byte-identical historical components pass (`build/dec22-core-session/B354/verification.json`). No benchmark runs, clean/full website build, SDK replacement or live-preview restart. Source is ready for the next incremental preview publication batch. This explicit concurrent website request does not start queued benchmark investigations.
+
+December24 B009 bounded increment: standalone async `var` locals may be
+replaced with members of their exact declared fieldless enum across immediate
+statements, loops and an awaited lookup. Native and executed-Wasm proof covers
+warm/cold outcomes, ordinal validation, nominal/type/immutability/compound-
+update diagnostics and stale completion rejection. This does not widen the
+existing enum-record, RPC/action, collection or dynamic-ownership contracts.
+Evidence: `build/dec24-three-hour/B009/enum-locals-proof/` and
+`tests/async_mutable_enum.py`.
+
+B011 bounded increment, December24: focusin/focusout raised during a generated
+`HTMLElement.focus()` binding call are deferred in a finite FIFO of 64
+occurrences until the outer Wasm export returns. The bridge preserves order,
+rechecks node/attribute/owner-generation validity, drops stale or disposed work
+and exposes deferred/dropped metrics; ordinary focus remains immediate. Two-ref
+native/O2 and Chromium/Firefox proof covers queued ordering and disposal.
+Mixed ref/write handlers, typed focus payloads, keyed/async refs, ref props and
+callback refs remain outside scope. Evidence:
+`examples/reactivity/RefFocusReentry.gsx`, `tests/ref_focus_reentry.py`,
+`tests/ref_focus_reentry.mjs` and
+`build/dec24-three-hour/B011/ref-focus-reentry/`. This does not close B011.

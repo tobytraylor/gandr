@@ -49,6 +49,12 @@ client-bridge proof is qualified. Actions, collections and RPC codecs remain gat
 No new wire/state format or runtime-global enum storage is introduced, and the
 authored-cell and foreign-adapter qualifications must not be conflated.
 
+Standalone async mutable locals also support replacement by a member of their
+declared nominal fieldless enum. This is a replacement-only extension; it does
+not change the existing enum-record, RPC/action and collection
+boundaries. `tests/async_mutable_enum.py` verifies ordinal validation,
+native/Wasm parity and stale-completion rejection.
+
 The same private static async-view profile now qualifies scalar enum signals:
 awaited and immediately completed enum results validate their ordinal before
 publication and convert through the existing nominal member table. The
