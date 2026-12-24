@@ -56,6 +56,13 @@ an empty string stores an empty value; the wrapper has no public delete helper.
 Serialization adds neither a `?`, a pathname nor a fragment. Callers must check
 parse validity and setter success.
 
+Structural parsing permits at most 1024 nonempty pairs and 65,536 query bytes.
+Typed text reads additionally require valid UTF-8 within 256 bytes; structural
+parse validity alone does not validate text. Serialization has its own
+65,536-byte encoded limit and returns empty bytes on overflow. Failed setters
+leave the existing ordered pairs unchanged. See the [typed query guide](../learn/building/url-query.md)
+for the distinction between raw bytes and typed text.
+
 The codec does not read browser location, navigate, update history or bind GSX
 signals. There is no public application push/replace, scroll/state, leave-guard,
 reactive path-parameter or router cache API. See the

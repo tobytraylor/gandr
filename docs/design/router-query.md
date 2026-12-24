@@ -19,7 +19,22 @@ reported explicitly so a route can reject ambiguous input. `set` replaces the
 first matching key and removes later duplicates; unrelated keys retain their
 order. Values are bounded to 256 bytes and text reads/writes require valid
 UTF-8. Serialization uses form rules: spaces become `+`, and other bytes use
-uppercase percent escapes. A malformed query invalidates the complete parse.
+uppercase percent escapes. Malformed percent escapes invalidate the complete
+parse, including any preceding pairs. Parsing accepts at most 1024 nonempty
+pairs and 65,536 input bytes, excluding the optional leading `?`.
+
+`Params.valid` describes structural parsing. The underlying byte codec accepts
+arbitrary decoded bytes, so `x=%FF` is structurally valid while
+`text_value(params, "x")` returns `Invalid`. Typed text access requires valid
+UTF-8 within the 256-byte value bound. Empty `&` segments do not consume pair
+slots.
+
+Serialization has a separate 65,536-byte encoded-output bound. Percent
+expansion can exceed it even when the original raw input fits. `serialize`
+returns empty bytes on that failure; empty output alone does not establish
+that the input had no pairs. A rejected setter preserves the previous ordered
+keys, values and duplicates. A successful setter still replaces the first
+matching pair and removes later matches.
 
 The implementation was checked against the community ecosystem before this
 slice was written. [Awesome Goose](https://github.com/carabistouflette/awesome-goose)
@@ -41,3 +56,12 @@ integration and signal synchronization remain a later B017 increment. The
 Learn guide now separates codec mutation, URL composition and history/state
 reconciliation; setting empty text stores an empty value rather than deleting
 a key.
+
+The boundary regression is `python3 tests/router_query_bounds.py`, also included
+in `npm test -- --query-codecs-only`. It executes the same fixture natively and
+as optimized Wasm, checking malformed escapes, typed UTF-8 validity, exact
+pair/input/text limits and failed-update preservation. This is codec evidence;
+it adds no browser location, history or signal adapter. The December24 reuse
+review checked Awesome Goose, Goose Index and the pinned Apache-2.0 source/API:
+retain the existing `goose-url` dependency and typed wrapper, with no migration
+or additional parser.

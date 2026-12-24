@@ -3966,6 +3966,14 @@ December24 B017 route-planner capacity increment: the filesystem discovery
 planner now bounds its dynamic route list at 1024 pages while retaining the
 directory-depth bound of 32. The focused planner-only proof accepts 512, 513
 and 1024 routes, rejects 1025 transactionally and emits no page Wasm or
-listener. The current 515-route website candidate remains pending integration;
-no 1024-page native/browser qualification, dynamic route syntax or navigation
-API is claimed. Evidence: `tests/route_capacity.py`.
+listener. The local 515-route website separately passed native compilation and
+all-route HTTP checks, with selected Chromium/Firefox interaction checks; no
+1024-page native/browser qualification, dynamic route syntax or navigation API
+is claimed. Evidence: `tests/route_capacity.py`.
+
+December24 B017/B306 query-codec boundary evidence: native and optimized Wasm
+exercise malformed percent escapes, raw-byte versus typed UTF-8 validity,
+1024-pair/65,536-byte parse limits, 256-byte text and transactional failed
+updates. The existing pinned `goose-url` implementation remains unchanged;
+browser URL/history synchronization and the broader B017 item remain open.
+Evidence: `tests/router_query_bounds.py` and [the codec contract](router-query.md).
