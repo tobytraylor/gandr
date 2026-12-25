@@ -216,7 +216,7 @@ recursive fn parse_action() -> i64 {
         let member = take_name();
         if !eq(member, "focus") { fail("the only supported ref operation is focus()", position); }
         take("("); take(")");
-        return node(Node { kind: ACTION, text: store("__gs_ref_focus"), aux: name, a: -1, flag: true });
+        return node(Node { kind: ACTION, text: store("__gs_ref_focus"), aux: name, a: -1, flag: true, pos: name_token.pos });
     }
     if async_view_mode && eq(name, "reset") && at("(") {
         take("("); take(")");

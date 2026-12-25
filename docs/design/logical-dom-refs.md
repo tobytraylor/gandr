@@ -41,11 +41,27 @@ node, event attribute, owner/component generations and live root before
 dispatch. Disposal, root removal, stale attributes and queue overflow discard
 work; `metrics.deferredFocusEvents` and `metrics.droppedFocusEvents` expose the
 bounded accounting. Ordinary focus events outside a binding call remain
-immediate. This does not admit mixed ref/write handlers, typed focus payloads,
-or a new binding ABI. The source-backed proof is
+immediate. The bounded mixed-handler extension is specified below; typed focus payloads
+and a new binding ABI remain excluded. The source-backed proof is
 `examples/reactivity/RefFocusReentry.gsx` with native/Wasm and Chromium/Firefox
 checks.
 
 The two-ref teaching source also has an ordinary source-backed site preview at
 `/demos/ref-focus-reentry`, linked from its Learn example. It uses the same
 generic bridge and generated binding assets as other static ref routes.
+
+## Qualified mixed focus/write boundary
+
+A bounded default-synchronous extension is qualified: one `focus()`
+operation must be the first event operation, followed only by scalar `i64` or
+`bool` signal assignments. The browser export owns the focus preflight;
+native `model::stage`/`apply` remains a focus-inert scalar projection and does
+not claim DOM failure semantics. Text, record, collection, callback, `flush`,
+`latest`, async-view, keyed and multiple-focus handlers remain rejected. The
+generated client calls `ref_focus()` before `model::stage`, so a failed focus
+leaves writes untouched; deferred focus events remain queued by the existing
+bridge until the outer export returns. Native/O2 and Chromium/Firefox proof
+covers success, failure, queued writes and disposal in
+`tests/ref_focus_writes.py` and `tests/ref_focus_writes.mjs`.
+
+The actions profile now rejects ref attachments with a source-located diagnostic: its generated client does not activate ref slots. No actions ref support is implied. The [source-backed mixed focus example](/learn/examples/ref-focus-writes) has a live static preview. The Awesome Goose and Goose Index reviews found no compatible GSX ref-ordering adapter; this slice reuses Gandr's existing binding preflight, model queue and focus-event FIFO without a new runtime ABI.

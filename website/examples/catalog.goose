@@ -255,7 +255,11 @@ fn load() {
     add("ref-focus-reentry", "ExampleRefFocusReentry", "Deferred ref focus reentry", "Composition",
         "examples/reactivity/RefFocusReentry.gsx", "/demos/ref-focus-reentry",
         "Keep focusin and focusout ordering coherent when a generated ref focus call synchronously raises DOM events.",
-        "Default static live preview. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. Mixed ref/write handlers, keyed/async refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
+        "Default static live preview. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. For one leading focus followed by scalar writes see the focus-and-writes example. Keyed/async/action refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
+    add("ref-focus-writes", "ExampleRefFocusWrites", "Ref focus with scalar writes", "Composition",
+        "examples/reactivity/RefFocusWrites.gsx", "/demos/ref-focus-writes",
+        "Focus a typed input before applying a bounded scalar update in one synchronous event handler.",
+        "Default synchronous live preview. One first-position focus() may be followed by i64/bool assignments; browser focus failure leaves writes untouched and deferred focus reentry remains ordered through the existing FIFO. Native/O2 and Chromium/Firefox checks cover success, failure, queued writes and disposal. Text/record/callback/flush/latest, keyed and async combinations remain unsupported.", "B011", "", "", "tests/ref_focus_writes.py");
     add("callback-flush", "ExampleCallbackFlush", "Flush inside owner callbacks", "Reactivity",
         "examples/components/CallbackFlush.gsx", "/demos/callback-flush",
         "Publish writes from a child-invoked owner callback, capturing a projected number and a committed Unicode text snapshot before each drain.",
@@ -523,6 +527,14 @@ fn load() {
     entries[entries.len - 1].file_count = 3;
     entries[entries.len - 1].files[0] = gs::store("async_imports/NestedArguments.gsx");
     entries[entries.len - 1].files[1] = gs::store("async_imports/nested_helpers.goose");
+    entries[entries.len - 1].files[2] = gs::store("async/capabilities.goose");
+    add("async-mutable-enum-record", "ExampleAsyncMutableEnumRecord", "Mutable enum leaves in async records", "Async and safety",
+        "examples/async_records/MutableEnumRecord.gsx", "",
+        "Replace nominal enum leaves in flat and nested owned records through immediate, awaited and looped async work.",
+        "Code-only bounded evidence group. Native and O2 Wasm execution agree on flat/nested snapshots, nominal rejection, invalid ordinal handling, cancellation and nested copy-on-write capacity rollback. The scalar async manifest has no function/type table; this proof cross-checks generated dispatch IDs and enum dependency identity. Text fields, collections, RPC and variable-size state remain outside the contract.", "B009", "", "examples", "tests/async_mutable_enum_record.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("async_records/MutableEnumRecord.gsx");
+    entries[entries.len - 1].files[1] = gs::store("async_records/enum_modes.goose");
     entries[entries.len - 1].files[2] = gs::store("async/capabilities.goose");
     add("nested-imported-results", "ExampleNestedImportedResults", "Owned nested results from Goose helpers", "Modules",
         "examples/async_imports/NestedResults.gsx", "",

@@ -114,3 +114,19 @@ bytes participate in compiler/bootstrap and consumer/page cache invalidation.
 Native/Wasm and installed Unicode interactions are recorded under
 `build/community-adoption`; generated owned-text and async-record checks retain
 native/Wasm agreement.
+
+## Mutable nominal enum record evidence
+
+`MutableEnumRecord.gsx` exercises the existing standalone owned-record path with
+nominal enum leaves in flat and nested records. Immediate, awaited and loop
+replacement retain whole-record and subrecord snapshots. The native/O2 Wasm
+proof in `tests/async_mutable_enum_record.py` rejects a wrong nominal assignment
+without changing prior generated output, rejects an invalid ordinal through
+the generated entry, and rejects stale completion after disposal. Its capacity
+case permits the inner child copy then exhausts the outer replacement; the
+live frame root, all prior object cells and payload counters remain unchanged.
+No compiler/type/codec admission is added by this evidence slice.
+
+Awesome Goose and Goose Index supplied no compatible typed frame/COW adapter
+for this boundary. Retain Gandr's canonical `async_values::replace_member` and
+existing generated rollback path; no new package or migration is adopted.

@@ -8,6 +8,23 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December24 release continuation
 
+**B009/B011 — qualified bounded release follow-up.** Existing nominal enum
+record-leaf replacement now has native/O2 Wasm evidence for flat/nested awaited
+and loop writes, retained snapshots, invalid ordinal/nominal rejection, stale
+completion and partial nested COW capacity rollback. Static default-profile ref
+handlers admit one leading checked focus followed by pure i64/bool signal writes.
+Real Chromium/Firefox focus events defer until the outer export returns and join
+one microtask publication; focus failure preserves an existing queued write,
+and disposal cancels deferred events and unpublished writes. Unsupported action
+refs now reject at their source attachment rather than generating inert clients.
+Evidence: `tests/async_mutable_enum_record.py`, `tests/ref_focus_writes.py` and
+companions; `build/dec25-release/`. Both parent items remain partial. Broader
+values/codecs, Show/keyed/async/action refs, callback/helper/text/record mixed
+operations and dynamic ownership remain gated. Reuse the existing payload COW,
+binding preflight, model queue and focus FIFO after the Goose directory reviews;
+no new runtime ABI, dependency migration or performance claim.
+
+
 **B005/B006/B008 — bounded release follow-up.** Pure Loading fallback components
 can project static `Children` markup or an explicit markup-valued prop, with
 empty optional defaults and exactly-one required placement. Expansion creates
@@ -3949,6 +3966,15 @@ callback refs remain outside scope. Evidence:
 `examples/reactivity/RefFocusReentry.gsx`, `tests/ref_focus_reentry.py`,
 `tests/ref_focus_reentry.mjs` and
 `build/dec24-three-hour/B011/ref-focus-reentry/`. This does not close B011.
+
+December24 B011 bounded mixed-handler increment: the default synchronous profile
+now permits one first-position `ref.focus()` followed by scalar `i64`/`bool`
+assignments. Browser focus preflight preserves failure atomicity for staged
+writes; deferred focus reentry, queued publication and disposal remain covered
+by the existing bridge. Text/record/callback/flush/latest, keyed and async
+combinations remain excluded. Evidence: `examples/reactivity/RefFocusWrites.gsx`,
+`tests/ref_focus_writes.py`, `tests/ref_focus_writes.mjs` and the Chromium/Firefox
+browser-check receipt. This does not close B011.
 
 December24 B012 evidence extension: the existing private async-view number input
 now proves exact key capture and browser-owned required/min/max/step validity.

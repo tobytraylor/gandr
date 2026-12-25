@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import path from 'node:path';
+import {chromium,firefox} from 'playwright';
+import {ports} from './ports.mjs';
+const root=new URL('../',import.meta.url);
+const out=path.resolve(process.env.GANDR_REF_FOCUS_WRITES_OUT||'build/ref-focus-writes');
+const image=readFileSync(path.join(out,'initial.bin')).toString('base64');
+const html=readFileSync(path.join(out,'initial.html'),'utf8');
+const manifest=JSON.parse(readFileSync(path.join(out,'manifest.json')));
+const fields=Object.fromEntries(manifest.fields.map(f=>[f.name,f.id]));
+const unique=(events,label)=>{assert.equal(events.length,1,label);return events[0].id;};
+const outer=unique(manifest.events.filter(e=>e.instructions.length>1&&e.instructions[0].code===''),'mixed focus event');
+const focus=unique(manifest.events.filter(e=>e.instructions.some(i=>i.field===`v${fields.focusEvents}`)),'focus event');
+const normal=unique(manifest.events.filter(e=>e.instructions.length===1&&e.instructions[0].field===`v${fields.count}`),'ordinary queued event');
+const bindings=Object.fromEntries(Object.entries(fields).map(([name,id])=>{const found=manifest.bindings.filter(b=>b.kind==='text'&&b.deps===2**id);assert.equal(found.length,1,name);return [name,found[0].id];}));
+assert.equal(manifest.events.find(e=>e.id===outer).instructions[0].id,manifest.browserRefs[0].slot);
+const origin=`http://127.0.0.1:${ports.site}`;
+const report=[];
+for(const [engine,type] of [['chromium',chromium],['firefox',firefox]]){
+ const browser=await type.launch({headless:true});
+ try{
+  const page=await browser.newPage();const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.route(origin+'/**',async route=>{
+   const pathname=new URL(route.request().url()).pathname;
+   if(pathname==='/')return route.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><script type="module">
+    import {createSolid} from '/packages/browser/solid-bridge.js';
+    const Original=WebAssembly.Instance;window.trace=[];window.inFocus=0;
+    WebAssembly.Instance=function(module,imports){const instance=new Original(module,imports);const methods=new Map();return {exports:new Proxy({}, {get(_,name){const value=instance.exports[name];if(typeof value!=='function')return value;if(!methods.has(name))methods.set(name,(...args)=>{if(name==='event'||name==='flush')trace.push({kind:name,id:Number(args[0]??-1),inFocus});return value(...args);});return methods.get(name);}})};};
+    const module=await WebAssembly.compile(await(await fetch('/client.wasm')).arrayBuffer());
+    const image=Uint8Array.from(atob(${JSON.stringify(image)}),c=>c.charCodeAt(0));
+    window.makeApp=async()=>{window.app?.dispose();document.querySelector('#solid-view')?.remove();const node=document.createElement('div');node.id='solid-view';node.innerHTML=${JSON.stringify(html)};document.body.prepend(node);window.app=await createSolid(module,image,{bindingUrl:'/bindings.js'});app.bind();trace.length=0;window.input=node.querySelector('input');window.button=node.querySelector('[data-gs-click="${outer}"]');return app.accepted;};
+    window.snapshot=()=>({values:Object.fromEntries(Object.entries(${JSON.stringify(fields)}).map(([k,v])=>[k,Number(app.exports.read(v))])),latest:Object.fromEntries(Object.entries(${JSON.stringify(fields)}).map(([k,v])=>[k,Number(app.exports.read_latest(v))])),pending:Number(app.exports.pending()),texts:[...document.querySelectorAll('[data-gs-text]')].map(n=>n.textContent),writes:app.metrics.textWrites.slice(),scheduled:app.metrics.scheduledFlushes,flushes:app.metrics.microtaskFlushes});
+    window.wrapFocus=()=>{const original=input.focus;input.focus=function(...args){inFocus++;trace.push({kind:'focus-enter'});try{return original.apply(this,args);}finally{trace.push({kind:'focus-exit'});inFocus--;}};};
+    await makeApp();window.ready=true;
+   </script>`});
+   if(pathname==='/favicon.ico')return route.fulfill({status:204,body:''});
+   assert(pathname==='/client.wasm'||['/bindings.js','/browser-host.js'].includes(pathname)||pathname.startsWith('/packages/browser/'),pathname);
+   const file=pathname==='/client.wasm'?path.join(out,'client.wasm'):['/bindings.js','/browser-host.js'].includes(pathname)?path.join(out,pathname.slice(1)):new URL('.'+pathname,root);
+   return route.fulfill({contentType:pathname.endsWith('.wasm')?'application/wasm':'text/javascript',body:readFileSync(file)});
+  });
+  await page.goto(origin+'/');await page.waitForFunction(()=>window.ready);
+  assert.equal(await page.evaluate(()=>app.accepted),true);
+  const initial={count:0,focused:0,blurred:0,focusEvents:0};
+  const success=await page.evaluate(async()=>{wrapFocus();button.click();trace.push({kind:'outer-return'});const before=snapshot(),synchronous=trace.slice();await Promise.resolve();await Promise.resolve();return {before,synchronous,after:snapshot(),trace:trace.slice(),active:document.activeElement===input,deferred:app.metrics.deferredFocusEvents};});
+  assert.deepEqual(success.before.values,initial);
+  assert.deepEqual(success.before.latest,{count:1,focused:1,blurred:0,focusEvents:0});
+  assert.notEqual(success.before.pending,0);assert.equal(success.before.writes.length,0);
+  assert.deepEqual(success.synchronous.filter(x=>x.kind==='event').map(x=>x.id),[outer]);
+  assert.deepEqual(success.after.values,{count:11,focused:1,blurred:0,focusEvents:1});
+  assert.equal(success.after.pending,0);assert.equal(success.after.scheduled,1);assert.equal(success.after.flushes,1);assert.equal(success.active,true);assert.equal(success.deferred,1);
+  assert.deepEqual(success.trace.filter(x=>x.kind==='event').map(x=>x.id),[outer,focus]);
+  assert(success.trace.filter(x=>x.kind==='event').every(x=>x.inFocus===0));
+  const index=kind=>success.trace.findIndex(x=>x.kind===kind);
+  assert(index('focus-enter')<index('focus-exit'));assert(index('focus-exit')<index('outer-return'));
+  const deferredIndex=success.trace.findIndex(x=>x.kind==='event'&&x.id===focus);
+  assert(index('outer-return')<deferredIndex);assert(deferredIndex<index('flush'));
+  assert.deepEqual(success.after.writes.slice().sort((a,b)=>a.id-b.id),[{id:bindings.count,text:'11'},{id:bindings.focused,text:'true'},{id:bindings.focusEvents,text:'1'}].sort((a,b)=>a.id-b.id));
+  const failed=await page.evaluate(async({normal,outer})=>{await makeApp();app.exports.event(normal);const before=snapshot();const old=input.focus;input.focus=()=>{throw new Error('controlled focus failure');};const result=app.exports.event(outer);input.focus=old;const diagnostic=Number(app.exports.ref_diagnostic()),after=snapshot();await Promise.resolve();await Promise.resolve();return {before,after,result:Number(result),diagnostic,settled:snapshot(),trace:trace.slice(),deferred:app.metrics.deferredFocusEvents};},{normal,outer});
+  assert.equal(failed.result,0);assert.notEqual(failed.diagnostic,0);assert.deepEqual(failed.after,failed.before);
+  assert.equal(failed.before.latest.count,2);assert.equal(failed.before.values.count,0);
+  assert.deepEqual(failed.settled.values,{...initial,count:2});assert.equal(failed.settled.scheduled,1);assert.equal(failed.settled.flushes,1);assert.equal(failed.deferred,0);
+  assert.deepEqual(failed.settled.writes,[{id:bindings.count,text:'2'}]);
+  const disposed=await page.evaluate(async outer=>{await makeApp();wrapFocus();button.click();const queued=snapshot();app.dispose();await Promise.resolve();await Promise.resolve();const after=snapshot(),traceAfter=trace.slice();const event=app.exports.event(outer),flush=app.exports.flush();app.dispose();return {queued,after,late:snapshot(),event:Number(event),flush:Number(flush),traceAfter,trace:trace.slice(),connected:input.isConnected};},outer);
+  assert.equal(disposed.queued.latest.count,1);assert.equal(disposed.queued.values.count,0);
+  assert.deepEqual(disposed.after.values,initial);assert.equal(disposed.after.pending,0);assert.equal(disposed.after.writes.length,0);assert.equal(disposed.after.flushes,0);
+  assert.deepEqual(disposed.late,disposed.after);assert.equal(disposed.event,0);assert.equal(disposed.flush,0);assert.equal(disposed.connected,false);
+  assert.deepEqual(disposed.traceAfter.filter(x=>x.kind==='event').map(x=>x.id),[outer]);
+  assert.equal(disposed.trace.filter(x=>x.kind==='focus-enter').length,1);
+  assert.deepEqual(errors,[]);
+  report.push({engine,status:'passed',checks:['native SSR resume without writes','actual focus defers focus handler until outer return','one coherent microtask publication of count11','no Wasm event reentry','failed focus preserves existing pending writes','dispose cancels deferred focus and queued publication','late event and flush suppressed']});
+ }finally{await browser.close();}
+}
+writeFileSync(path.join(out,'browser-checks.json'),JSON.stringify(report,null,2)+'\n');
+console.log('PASS mixed ref focus Chromium/Firefox: real focus, coherent queued writes, checked failure and disposal');

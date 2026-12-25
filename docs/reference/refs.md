@@ -31,8 +31,16 @@ fn App() {
 
 The current type is `HTMLElement` and the current operation is `focus()`.
 This is an event action, not an expression returning a GSX value. Its handler
-must contain only that operation, and the event must not require a value
-payload. Ordinary click handlers work; input-change payload handlers reject.
+must begin with that operation; it may then assign or compound-update scalar
+`i64`/`bool` signals in a fully static default page. The event must not require a
+value payload. Ordinary click handlers work; input-change payload handlers reject.
+
+Focus runs before model staging. If it fails, the existing staged queue remains
+unchanged. Focusin/focusout events raised by the binding wait until the outer
+export returns; their writes join the same scheduled microtask publication.
+See the [focus and scalar writes example](/learn/examples/ref-focus-writes).
+Helper/callback calls, text/record writes, [`flush()`](flush.md), [`latest()`](latest.md), multiple focus
+operations and Show/keyed composition remain excluded.
 
 Each declaration attaches exactly once. A page supports at most sixteen slots;
 two instances of the same component receive distinct slots. The compiler
@@ -55,6 +63,6 @@ This first slice does not provide a recoverable GSX outcome value for focus.
 ## Limits
 
 Refs currently use the static synchronous profile. Keyed/dynamic nodes, async
-owners, SVG targets, ref props/callbacks and other DOM methods are unsupported.
+owners, action profiles, SVG targets, ref props/callbacks and other DOM methods are unsupported.
 Use [component callbacks](callbacks.md) for application operations and
 [context](context.md) for values or operations required from an ancestor.

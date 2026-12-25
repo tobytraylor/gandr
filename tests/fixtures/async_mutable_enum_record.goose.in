@@ -1,0 +1,74 @@
+import std;
+import enum_modes from "__ENUM_PACKAGE__";
+import mutable_enum_record_model;
+import async_tasks from "__TASKS__";
+import async_tasks.async_values;
+namespace model=mutable_enum_record_model;
+namespace q=async_tasks;
+namespace av=async_values;
+
+fn gather(m:model::Program&,out:q::Work[>..]&) {
+    out.clear();
+    loop { let work,ok=q::take_work(m.scope); if !ok { break; } out.push(work); }
+}
+fn finish(m:model::Program&,work:q::Work,value:i64) {
+    if work.kind==q::CANCEL_SCOPE { assert(m.outcome.status!=q::PENDING); return; }
+    assert(work.kind==q::START);
+    var body:u8[>..]=[]; format(body,value);
+    assert(model::complete(m,work.ticket,200,body));
+}
+fn run(function:i32,input:i64,expected:i64) {
+    var m=model::begin_function(function,input);
+    var work:q::Work[>..]=[];
+    for turn in 32 {
+        gather(m,work); if work.len==0 { break; }
+        for item in work { finish(m,item,input); }
+    }
+    assert(m.outcome.status==q::SUCCEEDED&&m.outcome.value==expected);
+}
+fn capacity(function:i32,nested:bool) {
+    var m=model::begin_function(function,1);
+    var work:q::Work[>..]=[]; gather(m,work);
+    assert(work.len==1&&work[0].kind==q::START);
+    var slot:i64=-1;
+    for frame,i in m.frames { if frame.active&&frame.function==function { assert(slot<0);slot=i; } }
+    assert(slot>=0);
+    let root=m.frames[slot].values[__ROOT_SLOT__];
+    assert(av::valid_record_handle(m.payloads,root,__PROFILE_TYPE__,3));
+    let child=av::member(m.payloads,root,__PROFILE_TYPE__,1);
+    assert(av::valid_record_handle(m.payloads,child,__CHILD_TYPE__,2));
+    if nested { assert(av::member(m.payloads,child,__CHILD_TYPE__,0)==1); }
+    let limit=if nested { av::OBJECTS-1 } else { av::OBJECTS };
+    while m.payloads.count<limit { assert(av::object(m.payloads,1,[0])>0); }
+    let count=m.payloads.count; let used=m.payloads.used;
+    let objects=m.payloads.objects;
+    finish(m,work[0],0);
+    assert(m.outcome.status==q::FAILED&&m.outcome.error.kind==q::CAPACITY&&m.outcome.value==0);
+    assert(m.frames[slot].values[__ROOT_SLOT__]==root);
+    assert(m.payloads.count==count&&m.payloads.used==used);
+    for i in count {
+        assert(m.payloads.objects[i].typ==objects[i].typ&&m.payloads.objects[i].count==objects[i].count);
+        for cell in 8 { assert(m.payloads.objects[i].cells[cell]==objects[i].cells[cell]); }
+    }
+    assert(av::member(m.payloads,root,__PROFILE_TYPE__,1)==child);
+    if nested {
+        // The inner COW allocation succeeded, but the outer allocation failed.
+        // Its new cold child remains outside the rolled-back live object count.
+        assert(m.payloads.objects[count].typ==__CHILD_TYPE__&&m.payloads.objects[count].cells[0]==0);
+        assert(av::member(m.payloads,child,__CHILD_TYPE__,0)==1);
+    }
+}
+fn main() {
+    run(__FLAT__,1,111); run(__NESTED__,1,212); run(__LOOP__,1,300);
+    run(__APP__,1,623); run(__APP__,0,300);
+    var invalid=model::begin_arguments(__ECHO__,[99]);
+    assert(invalid.outcome.status==q::FAILED&&invalid.outcome.error.kind==q::INVALID);
+    capacity(__FLAT__,false); print("PASS capacity rollback");
+    capacity(__NESTED__,true); print("PASS nested capacity rollback");
+    var m=model::begin_function(__APP__,1);var work:q::Work[>..]=[];gather(m,work);
+    assert(work.len==1);let stale=work[0].ticket;model::dispose(m);
+    let count=m.payloads.count;let used=m.payloads.used;
+    assert(!model::complete(m,stale,200,"1"));
+    assert(m.payloads.count==count&&m.payloads.used==used&&m.outcome.status!=q::SUCCEEDED);
+    print("PASS mutable enum record leaves");
+}

@@ -839,6 +839,8 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         bind(event_env, Binding { name: parameter, kind: PROP, value: Value { code: store("__gs_event"), typ: EVENT_TYPE } });
     }
     var list = List {}; var cursor = nodes[handler].list.head;
+    var first_focus_node = Node {};
+    var focus_source_seen = false;
     while cursor >= 0 {
         let action = nodes[edges[cursor].value];
         if current_error_fallback {
@@ -848,6 +850,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         }
         if action.kind == ACTION && action.flag && eq(action.text, "__gs_ref_focus") {
             if payload != 0 { fail("ref focus handlers require a zero-payload event"); }
+            if !focus_source_seen { first_focus_node = action; focus_source_seen = true; }
             let ref_binding = lookup(event_env, action.aux);
             if ref_binding < 0 || event_env.entries[ref_binding].value.typ != REF_TYPE { fail("focus() requires a declared HTMLElement ref slot"); }
             let ref_slot, ref_slot_ok = parse_int(view(event_env.entries[ref_binding].value.code));
@@ -1110,13 +1113,31 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         instructions.push(Instruction { field: entry.field, code: stored(assignment) }); append(list, instruction);
         cursor = edges[cursor].next;
     }
-    // Ref calls are browser operations, while the remaining event instructions
-    // are model mutations.  Keep their ordering unambiguous until the event
-    // ABI grows an ordered browser-operation packet: this first slice accepts
-    // exactly one ref focus operation and rejects mixed handlers.
+    // The browser export preflights one leading focus before pure model staging.
+    // Native model::stage remains a projection and never performs DOM work.
     var ref_count: i64 = 0; var ref_cursor = list.head;
     while ref_cursor >= 0 { if instructions[edges[ref_cursor].value].kind == REF_FOCUS_INSTRUCTION { ref_count++; } ref_cursor = edges[ref_cursor].next; }
-    if ref_count > 0 && (ref_count != 1 || list.count != 1) { fail("ref focus handlers cannot combine with other event operations"); }
+    if ref_count > 0 && list.count > 1 {
+        if async_view_mode || collection_mode || current_owner >= 0 || actions_mode || stream_output_mode {
+            error_node(store("mixed ref focus handlers require the static default profile"), first_focus_node);
+        }
+        if ref_count != 1 { error_node(store("mixed ref focus handlers require exactly one focus() operation"), first_focus_node); }
+        if instructions[edges[list.head].value].kind != REF_FOCUS_INSTRUCTION { error_node(store("ref focus handlers require focus() to be the first event operation"), first_focus_node); }
+        if previews.len > event_preview_start { error_node(store("mixed ref focus handlers may not use latest()"), first_focus_node); }
+        var raw_cursor = edges[nodes[handler].list.head].next;
+        while raw_cursor >= 0 {
+            let raw = nodes[edges[raw_cursor].value];
+            if raw.kind != ACTION || raw.flag { error_node(store("mixed ref focus handlers may contain only scalar signal assignments after focus()"), first_focus_node); }
+            if raw.a >= 0 && (nodes[raw.a].kind == FLUSH_SCOPE || expression_has_call_or_resource(raw.a, event_env)) { error_node(store("mixed ref focus handlers may not call helpers, resources or flush scopes"), first_focus_node); }
+            raw_cursor = edges[raw_cursor].next;
+        }
+        var mixed_cursor = edges[list.head].next;
+        while mixed_cursor >= 0 {
+            let mixed = instructions[edges[mixed_cursor].value];
+            if mixed.kind != ACTION || mixed.field < 0 || (fields[mixed.field].value.typ != INT_TYPE && fields[mixed.field].value.typ != BOOL_TYPE) { error_node(store("ref focus handlers may only be followed by scalar i64 or bool assignments"), first_focus_node); }
+            mixed_cursor = edges[mixed_cursor].next;
+        }
+    }
     event_payload = prior_payload; let id = events.len; events.push(Event { instance: instance, instructions: list, owner: current_owner, payload: payload, preview_start: event_preview_start, preview_count: previews.len - event_preview_start });
     var action_cursor = action_start; while action_cursor < action_calls.len { action_calls[action_cursor].event = id; action_cursor++; }
     return id;
@@ -1335,6 +1356,19 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     let previous_instance = current_instance; current_instance = instance;
     let previous_lexical_instance = lexical_instance; lexical_instance = instance;
     lower_element(component.tree, env, instance, depth + 1, 0);
+    // Composition checks run after discovery so source order cannot admit
+    // mixed ref handlers before a later dynamic group is encountered.
+    if depth == 0 && (keyed_groups.len > 0 || conditional_branches.len > 0) {
+        for event in events {
+            if event.instructions.count > 1 {
+                var step = event.instructions.head;
+                while step >= 0 {
+                    if instructions[edges[step].value].kind == REF_FOCUS_INSTRUCTION { error_node(store("mixed ref focus handlers do not support Show or keyed groups"), nodes[component.tree]); }
+                    step = edges[step].next;
+                }
+            }
+        }
+    }
     var ref_check = ref_start;
     while ref_check < ref_slots.len { if ref_slots[ref_check].node < 0 { fail("declared ref must be attached exactly once"); } ref_check++; }
     for i in props.count { let value = props.entries[i].value; if value.typ == CHILDREN_TYPE && !child_slots[value.children].attached && !child_slots[value.children].optional { fail("required Children must be placed exactly once; insert {children} or forward it through nested markup"); } }
@@ -1498,6 +1532,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             if val.kind != NAME { fail("ref requires a named HTMLElement slot"); }
             let ref_binding = lookup(env, val.text);
             if ref_binding < 0 || env.entries[ref_binding].value.typ != REF_TYPE { fail("ref must name a declared HTMLElement slot"); }
+            if actions_mode { error_node(store("refs are not supported in the actions profile"), val); }
             if current_owner >= 0 || collection_mode || async_view_mode { fail("refs are supported only in the static default profile"); }
             let slot, slot_ok = parse_int(view(env.entries[ref_binding].value.code));
             if !slot_ok || slot < 0 || slot >= ref_slots.len { fail("ref must name a declared HTMLElement slot"); }
