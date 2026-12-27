@@ -5287,3 +5287,16 @@ The existing O2 row trace covers a deep 15-site tree and callback-time capacity
 rejection, while retaining resource cleanup/disposal checks. Nested callbacks
 remain unowned, with cleanup restricted to component setup. Compiled row async
 Programs, pending Loading views, wider captures and full B002 remain open.
+
+
+**B002 compiled async rows — qualified bounded integration, December27:**
+client collections can own one generated async i64 Program per keyed row, called
+with the stable key. Loading keeps unready text empty; ready zero publishes.
+The existing task host supplies continuation, cancellation and clock handling.
+The focused O2/Chromium trace checks independent completion, retained DOM/order,
+prop replacement without refetch, removal/reinsertion, stale entry rejection,
+disposal and unhandled failure reporting/cancellation. No new scheduler or
+resource syntax is introduced. Reactive refresh, async-row lifecycle/Errored,
+streams, stores/async mutation transactions and full B002 remain open.
+Evidence: `tests/async_collection_rows.py`; contract:
+[async-collection-rows.md](async-collection-rows.md).

@@ -81,8 +81,15 @@ calls register distinct callbacks. Lifecycle bodies may register nested hooks;
 settled children share the prewrite snapshot and flush children publish after
 that continuation. Callback capacity is reserved before body writes. Named
 functions are void and zero-argument, with no
-escaping function values or recursion. Root collection setup, async row work
-and nested lists remain unsupported.
+escaping function values or recursion. Root collection setup and nested lists remain unsupported.
+
+A separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
+shape admits one async i64 result per row, called with the direct integer key.
+Use Loading with intrinsic fallback/content elements; pending results are not
+zeros. Retained keys retain requests, while removed generations cancel them.
+This shape allows at most 32 rows, without other row locals/effects/lifecycle,
+reactive argument refresh or SSR. Unhandled failure closes the collection owner.
+See [async collection rows](../design/async-collection-rows.md).
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

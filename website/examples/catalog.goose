@@ -735,6 +735,14 @@ fn load() {
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("RowState.gsx");
     entries[entries.len - 1].files[1] = gs::store("row-state-effects.goose");
+    add("async-collection-rows", "ExampleAsyncCollectionRows", "Async results in keyed rows", "Async and safety",
+        "examples/async_rows/Rows.gsx", "",
+        "Keep one async result per row generation while keys retain their requests through reorder.",
+        "Code-only private client-collection profile. One direct integer-key argument and i64 result per row, at most 32 live rows. Generated O2 Wasm in Chromium checks Loading visibility, valid zero, out-of-order completion, retained DOM and requests, prop replacement, stale removal/reinsertion, cancellation, disposal and unhandled failure reporting. Without Errored, failure closes the containing owner. Reactive refresh, row lifecycle/effect composition, native collection rendering and SSR/resumption remain open.", "B002, B004, B010", "", "examples/async_rows", "tests/async_collection_rows.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("Rows.gsx");
+    entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("capabilities.goose");
     add("collection-flush-scopes", "ExampleCollectionFlushScopes", "Flush staged collection updates", "Async and safety",
         "examples/reactivity/CollectionFlushScopes.gsx", "",
         "Drain staged drafts and capture scalar results before publication using the canonical flush block.",

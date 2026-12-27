@@ -45,6 +45,7 @@ const releaseCoreChecks={
   '--keyed-membership-only':[['python3',['tests/keyed_membership.py']]],
   '--collection-flush-scopes-only':[['python3',['tests/collection_flush_scopes.py']]],
   '--row-state-only':[['python3',['tests/row_state.py']]],
+  '--async-collection-rows-only':[['python3',['tests/async_collection_rows.py']]],
   '--output-lifetimes-only':[['python3',['tests/output_lifetimes.py']]],
   '--dynamic-task-children-only':[['python3',['tests/dynamic_task_children.py']]],
   '--async-view-effect-helpers-only':[['python3',['tests/async_view_effect_helpers.py']]],

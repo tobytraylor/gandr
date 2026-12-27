@@ -4,11 +4,13 @@ namespace gs;
 import std;
 import common;
 import lower;
+import collection_async;
+import async;
 
 struct CollectionEvent { handler: i64, env: Env, row: bool, node: i64 = -1, actions: List = List {} }
 struct CollectionEventHook { event: i64, edge: i64, hook: i64 }
 struct CollectionCallback { name: Text, body: List, param_type: i32, result_type: i32, pos: i64 = -1 }
-struct CollectionBinding { expression: i64, env: Env, row: bool, node: i64, attribute: Text, path: Text, tag: Text }
+struct CollectionBinding { expression: i64, env: Env, row: bool, node: i64, attribute: Text, path: Text, tag: Text, async_kind: i32 = 0 }
 var collection_events:          CollectionEvent[>..]     = [];
 var collection_event_hooks:     CollectionEventHook[>..] = [];
 var collection_callbacks:       CollectionCallback[>..]  = [];
@@ -28,8 +30,20 @@ var collection_input_slot: i64  = -1;
 
 // Negative Binding.field values identify template-local fields. Root source
 // declaration ids remain nonnegative and are never used as local mask bits.
-struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool }
-var collection_locals: CollectionLocal[>..] = [];
+struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool, async: bool = false }
+var collection_locals:              CollectionLocal[>..] = [];
+var collection_async_function:      i64                  = -1;
+var collection_async_local:         i64                  = -1;
+var collection_async_name:          Text                 = Text {};
+var collection_async_loading_depth: i64                  = 0;
+
+fn collection_async_next_path(path: Text) -> Text {
+    var raw: u8[>..] = []; raw.append(view(path)); var last: i64 = -1;
+    for c, i in raw { if c == '/' { last = i; } }
+    let start = last + 1; let value, ok = parse_int(raw[start..]); if !ok { return cat(path, store("/1")); }
+    var prefix: u8[>..] = []; if last >= 0 { prefix.append(raw[..start]); }
+    format(prefix, value + 1); return store(prefix);
+}
 struct CollectionRowCleanup { fields: Text, setup: Text, call: Text }
 struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64 }
 struct CollectionRowSetupCleanup { fields: Text, call: Text }
@@ -242,8 +256,10 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
     var at = child.declarations.head;
     while at >= 0 {
         let d = declarations[edges[at].value];
+        if collection_async_mode && d.kind == CALLBACK { error_node(store("async collection rows reject callbacks, effects and lifecycle hooks"), nodes[child.tree]); }
         if d.kind == CALLBACK { if !row { error_node(store("local row callbacks are only supported inside a For row component"), origin); } at = edges[at].next; continue; }
         if d.kind == ON_SETTLED {
+            if collection_async_mode { error_node(store("async collection rows reject callbacks, effects and lifecycle hooks"), nodes[child.tree]); }
             var site = nodes[child.tree]; if d.name_pos >= 0 { site.pos = d.name_pos; }
             if !row { error_node(store("collection onSettled is only supported inside a For row component"), site); }
             if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
@@ -255,6 +271,7 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
         }
         if d.kind == ON_FLUSH { error_node(store("collection onFlush is only supported as a row event handler"), nodes[child.tree]); at = edges[at].next; continue; }
         if d.kind == EFFECT {
+            if collection_async_mode { error_node(store("async collection rows reject callbacks, effects and lifecycle hooks"), nodes[child.tree]); }
             if !row { error_node(store("collection row effects are only supported inside a For row component"), origin); at = edges[at].next; continue; }
             if nodes[d.expression].kind != NAME { error_node(store("row effects require a direct local scalar trigger"), nodes[d.expression]); at = edges[at].next; continue; }
             let trigger_type = collection_type(d.expression, env);
@@ -312,6 +329,23 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
         }
         if !row || d.kind != INFERRED { error_node(store("collection row components currently support scalar signals without callbacks, effects or context"), origin); at = edges[at].next; continue; }
         let n = nodes[d.expression];
+        if collection_async_mode && n.kind == CALL {
+            if collection_async_local >= 0 { error_node(store("async collection rows support one async result signal only"), n); }
+            collection_async_function = async_compiler::find(n.text);
+            if collection_async_function < 0 { error_node(cat(store("unknown async row function "), n.text), n); }
+            let f = async_compiler::functions[collection_async_function];
+            if !f.async || f.external || f.public_arity != 1 || f.result_type != INT_TYPE || async_compiler::parameter_type(f, 0) != INT_TYPE { error_node(store("async collection row functions must be async fn(i64) -> i64"), n); }
+            if n.list.count != 1 { error_node(store("async collection row calls require one direct integer key argument"), n); }
+            let arg = nodes[edges[n.list.head].value];
+            if arg.kind != MEMBER || nodes[arg.a].kind != NAME { error_node(store("async row arguments must be a direct integer field of the keyed item"), arg); }
+            let prop = lookup(env, nodes[arg.a].text);
+            if prop < 0 || env.entries[prop].kind != PROP || !same(arg.text, collection_key) || collection_type(edges[n.list.head].value, env) != INT_TYPE { error_node(store("async row arguments must read the keyed i64 field"), arg); }
+            collection_async_local = collection_locals.len; collection_async_name = d.name;
+            collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: INT_TYPE, derived: true, deps: 0, props: true, async: true });
+            bind(env, Binding { name: d.name, kind: MEMO, field: -collection_async_local - 1, value: Value { typ: INT_TYPE } });
+            at = edges[at].next; continue;
+        }
+        if collection_async_mode { error_node(store("async collection rows support one async result signal only"), n); }
         if lookup(env, d.name) >= 0 { error_node(store("row-local declaration shadows an existing prop or signal"), n); }
         if collection_locals.len >= 63 { error_node(store("at most 63 row-local fields are supported per template"), n); }
         let deps, props = collection_local_deps(d.expression, env); let typ = collection_type(d.expression, env);
@@ -330,12 +364,12 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     for f, i in collection_locals { if !f.derived { format(out, "v", i, ":", if f.typ == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",\n"); } }
     out.append("}\nvar __gsx_row_local_states:__GsxRowLocalState[>..]=[];\nvar __gsx_row_local_previous:__GsxRowLocalState[>..]=[];\nvar __gsx_row_local_writes:__GsxRowLocalWrites[>..]=[];\nfn __gsx_sync_row_locals() {\n__gsx_row_local_states.resize(plan.slots.len,__GsxRowLocalState{}); __gsx_row_local_previous.resize(plan.slots.len,__GsxRowLocalState{}); __gsx_row_local_writes.resize(plan.slots.len,__GsxRowLocalWrites{});\nfor slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_local_states[slot]=__GsxRowLocalState{}; __gsx_row_local_writes[slot]=__GsxRowLocalWrites{}; } }\n}\nfn __gsx_pending_row_locals()->bool {\nfor w,i in __gsx_row_local_writes { if w.mask!=0 && plan.slots[i].active && w.generation==plan.slots[i].generation {return true;} } return false;\n}\n");
     format(out, "fn __gsx_init_row_locals(slot:i64,generation:i64,row:const ", view(record), "&) {\n__gsx_row_local_states[slot]=__GsxRowLocalState{generation:generation}; __gsx_row_local_writes[slot]=__GsxRowLocalWrites{generation:generation};\n");
-    for f, i in collection_locals { format(out, "__gsx_row_local_states[slot].v", i, "=", view(collection_expr(f.expression, f.env)), ";\n"); }
+    for f, i in collection_locals { if !f.async { format(out, "__gsx_row_local_states[slot].v", i, "=", view(collection_expr(f.expression, f.env)), ";\n"); } }
     out.append("}\nfn __gsx_commit_row_locals(slot:i64,generation:i64)->u64 {\nif __gsx_row_local_writes[slot].generation!=generation {__gsx_row_local_writes[slot]=__GsxRowLocalWrites{generation:generation};return 0;}\nvar dirty:u64=0;\n");
     for f, i in collection_locals { if !f.derived { format(out, "if (__gsx_row_local_writes[slot].mask&", (1 as u64) << i, ")!=0 && __gsx_row_local_states[slot].v", i, "!=__gsx_row_local_writes[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=__gsx_row_local_writes[slot].v", i, ";dirty|=", (1 as u64) << i, ";}\n"); } }
     out.append("__gsx_row_local_writes[slot].mask=0; return dirty;\n}\n");
     format(out, "fn __gsx_settle_row_locals(slot:i64,row:const ", view(record), "&,input_dirty:u64,props_changed:bool) {\nvar dirty=input_dirty;\n");
-    for f, i in collection_locals { if f.derived { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } }
+    for f, i in collection_locals { if f.derived && !f.async { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } }
     out.append("}\n");
     if collection_row_setup_cleanups.len > 0 {
         out.append("struct __GsxRowSetupState { generation:i64=0,\n");
@@ -415,7 +449,7 @@ fn collection_extend_locals(out: u8[>..]&, record: Text, items: Text) {
     if collection_row_hooks.len > 0 { helpers.append("__gsx_row_hook_generations[slot]=plan.slots[slot].generation; __gsx_row_hook_counts[slot]=0;"); }
     for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } }
     helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
-    for f, i in collection_locals { format(helpers, "if __gsx_row_local_previous[slot].v", i, "!=__gsx_row_local_states[slot].v", i, " {changed=true;}\n"); }
+    for f, i in collection_locals { if !f.async { format(helpers, "if __gsx_row_local_previous[slot].v", i, "!=__gsx_row_local_states[slot].v", i, " {changed=true;}\n"); } }
     helpers.append("}\n}\nreturn changed;\n}\n"); out.append(helpers);
     collection_replace(out, "row = cells[slot]; }", "if slot>=__gsx_row_local_states.len || __gsx_row_local_states[slot].generation!=generation {return;} row = cells[slot]; }");
     var needle:      u8[>..] = []; format(needle, "    var ", view(items), " .= collection_buffer(committed_buffer);");
@@ -440,6 +474,7 @@ recursive fn collection_expr(id: i64, env: const Env&, previous: bool = false) -
         if collection_is_local(binding) {
             if n.kind == READ { hint_code("GANDR-R001", "use the bare row-local signal name"); error_node(cat(n.text, store(" is a value, not a callable getter")), n); }
             let id = -binding.field - 1; let current = cat(store(if previous { "__gsx_previous_local.v" } else { "__gsx_row_local_states[slot].v" }), number(id));
+            if collection_async_mode && id == collection_async_local { return store(if previous { "__gsx_async_rows[slot].previous_result" } else { "__gsx_async_rows[slot].result" }); }
             if n.kind == STAGED && binding.kind == SIGNAL && !previous { return cat(store("(if __gsx_row_local_writes[slot].generation==generation && (__gsx_row_local_writes[slot].mask&"), number(((1 as u64) << id) as i64), store(")!=0 {__gsx_row_local_writes[slot].v"), number(id), store("}else{"), current, store("})")); }
             return current;
         }
@@ -506,9 +541,20 @@ recursive fn collection_delta(id: i64, env: const Env&, row_fields: bool) -> Tex
     return store("true");
 }
 fn collection_constant(id: i64) -> bool { let k = nodes[id].kind; return k == NUM || k == BOOL || k == STRING; }
+recursive fn collection_async_uses(id: i64, env: const Env) -> bool {
+    let n = nodes[id];
+    if n.kind == NAME || n.kind == READ || n.kind == STAGED { let at = lookup(env, n.text); return at >= 0 && collection_is_local(env.entries[at]) && env.entries[at].field == -collection_async_local - 1; }
+    if n.kind == UNARY || n.kind == TYPED || n.kind == UNTRACK { return collection_async_uses(n.a, env); }
+    if n.kind == BINARY { return collection_async_uses(n.a, env) || collection_async_uses(n.b, env); }
+    if n.kind == CONDITIONAL { return collection_async_uses(n.a, env) || collection_async_uses(n.b, env) || collection_async_uses(n.c, env); }
+    if n.kind == MEMBER || n.kind == INDEX { return collection_async_uses(n.a, env) || (n.b >= 0 && collection_async_uses(n.b, env)); }
+    if n.kind == CALL { error_node(store("async collection result expressions support only scalar arithmetic, not helper calls"), n); }
+    return false;
+}
 // Narrow only equality-to-key expressions whose other outputs are constants.
 // Other expressions retain the general dependency scan, including helper calls.
 fn collection_key_source(binding: const CollectionBinding&) -> Text {
+    if collection_async_mode && binding.async_kind > 0 { return Text {}; }
     let n = nodes[binding.expression]; var test = binding.expression;
     if n.kind == CONDITIONAL {
         if !collection_constant(n.b) || !collection_constant(n.c) { return Text {}; }
@@ -528,17 +574,30 @@ fn collection_key_source(binding: const CollectionBinding&) -> Text {
     return Text {};
 }
 fn collection_update(out: u8[>..]&, binding: const CollectionBinding&, index: i64) {
-    let next = collection_expr(binding.expression, binding.env); let previous = collection_expr(binding.expression, binding.env, true);
-    format(out, "            if ", view(collection_delta(binding.expression, binding.env, true)), " {\n            if ", view(next), " != ", view(previous), " {\n                out.clear(); gx_collection::raw_value(out,", view(next), ");\n");
+    let next = if collection_async_mode && binding.async_kind == 1 { store("__gsx_async_rows[slot].ready") } else if collection_async_mode && binding.async_kind == 2 { store("!__gsx_async_rows[slot].ready") } else { collection_expr(binding.expression, binding.env) };
+    let previous = if collection_async_mode && binding.async_kind == 1 { store("__gsx_async_rows[slot].previous_ready") } else if collection_async_mode && binding.async_kind == 2 { store("!__gsx_async_rows[slot].previous_ready") } else { collection_expr(binding.expression, binding.env, true) };
+    let delta = if collection_async_mode && (binding.async_kind == 1 || binding.async_kind == 2) { store("(__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready)") } else if collection_async_mode && binding.async_kind == 3 { cat(store("(__gsx_async_rows[slot].ready && (__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready || "), collection_delta(binding.expression, binding.env, true), store("))")) } else { collection_delta(binding.expression, binding.env, true) };
+    format(out, "            if ", view(delta), " {\n            if ", if collection_async_mode && binding.async_kind == 3 { "__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready || " } else { "" }, view(next), " != ", view(previous), " {\n                out.clear(); gx_collection::raw_value(out,", view(next), ");\n");
     format(out, "                gx_collection::host_collection_binding(slot as i32,", index, " as i32,out); if disposed { return; }\n");
     out.append("            }\n            }\n");
 }
-recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: bool, depth: i64 = 0, row_root: bool = true, path: Text = Text {}) {
+recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: bool, depth: i64 = 0, row_root: bool = true, path: Text = Text {}, hidden: Text = Text {}) {
     if depth > 32 { fail("collection component expansion exceeds 32 levels"); }
     let n = nodes[id];
     if n.kind == FRAGMENT { fail("fragments are not supported in the experimental client collection profile"); }
     if n.kind == TEXT { collection_literal(out, html_escape(n.text)); return; }
-    if n.kind == INTERPOLATION { if row { return; } format(out, "    gx_collection::append_value(out, ", view(collection_expr(n.a, env)), ");\n"); return; }
+    if n.kind == INTERPOLATION { if row { if collection_async_mode && collection_async_uses(n.a, env) && collection_async_loading_depth == 0 { error_node(store("async collection result reads must stay inside Loading content"), n); } return; } format(out, "    gx_collection::append_value(out, ", view(collection_expr(n.a, env)), ");\n"); return; }
+    if collection_async_mode && eq(n.text, "Loading") {
+        if !row || n.attrs.count != 1 || n.list.count != 1 { error_node(store("async collection Loading requires one fallback attribute and one content child"), n); }
+        let fallback_attr = nodes[edges[n.attrs.head].value]; if !same(fallback_attr.text, store("fallback")) { error_node(store("async collection Loading requires a fallback attribute"), fallback_attr); }
+        let fallback = fallback_attr.a; let content = edges[n.list.head].value;
+        if nodes[fallback].kind != ELEMENT || nodes[content].kind != ELEMENT || !allowed_tag(nodes[fallback].text) || !allowed_tag(nodes[content].text) { error_node(store("async collection Loading fallback and content must be intrinsic elements"), n); }
+        var hidden_attr = nodes[fallback].attrs.head; while hidden_attr >= 0 { let attr = nodes[edges[hidden_attr].value]; if same(attr.text, store("hidden")) { error_node(store("async collection Loading owns the hidden attribute"), attr); } hidden_attr = edges[hidden_attr].next; }
+        hidden_attr = nodes[content].attrs.head; while hidden_attr >= 0 { let attr = nodes[edges[hidden_attr].value]; if same(attr.text, store("hidden")) { error_node(store("async collection Loading owns the hidden attribute"), attr); } hidden_attr = edges[hidden_attr].next; }
+        collection_markup(out, fallback, env, row, depth + 1, false, path, store("__gsx_async_rows[slot].ready"));
+        collection_async_loading_depth++; collection_markup(out, content, env, row, depth + 1, false, collection_async_next_path(path), store("!__gsx_async_rows[slot].ready")); collection_async_loading_depth--;
+        return;
+    }
     if eq(n.text, "For") {
         if row || collection_for >= 0 { fail("client collection profile currently supports one non-nested For"); }
         collection_for = id;
@@ -590,20 +649,27 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
     let node_id = collection_node; collection_node++;
     if row { collection_literal(out, cat(store("<"), n.text)); }
     else { collection_literal(out, cat(store("<"), n.text, store(" data-gx-node=\""), number(node_id), store("\""))); }
+    if row && hidden.len > 0 {
+        collection_literal(out, store(" hidden=\"\""));
+        collection_bindings.push(CollectionBinding { expression: -1, env: env, row: true, node: node_id, attribute: store("hidden"), path: path, tag: n.text, async_kind: if starts_with(view(hidden), "!") { 2 } else { 1 } });
+    }
     // A direct text binding keeps the required DOM (no wrapper spans in tables).
     var child = n.list.head; var dynamic: i64 = -1;
     while child >= 0 { let value = nodes[edges[child].value]; if value.kind == INTERPOLATION { dynamic = value.a; } child = edges[child].next; }
     if dynamic >= 0 {
         if n.list.count != 1 { fail("client collection text bindings currently require one expression as their element's content"); }
-        collection_bindings.push(CollectionBinding { expression: dynamic, env: env, row: row, node: node_id, attribute: Text {}, path: path, tag: n.text });
+        if collection_async_mode && collection_async_uses(dynamic, env) && collection_async_loading_depth == 0 { error_node(store("async collection result reads must stay inside Loading content"), nodes[dynamic]); }
+        collection_bindings.push(CollectionBinding { expression: dynamic, env: env, row: row, node: node_id, attribute: Text {}, path: path, tag: n.text, async_kind: if collection_async_mode && collection_async_uses(dynamic, env) { 3 } else { 0 } });
     }
     var p = n.attrs.head;
     while p >= 0 {
         let attr = nodes[edges[p].value]; let value = nodes[attr.a];
         if eq(attr.text, "onClick") || eq(attr.text, "onInput") {
+            if collection_async_mode && row { error_node(store("async collection rows reject row event handlers"), attr); }
             let event = collection_events.len; collection_events.push(CollectionEvent { handler: attr.a, env: env, row: row, node: node_id });
             collection_literal(out, cat(store(if eq(attr.text, "onInput") { " data-gx-input=\"" } else { " data-gx-click=\"" }), number(event), store("\"")));
         } else {
+            if collection_async_mode && row && collection_async_uses(attr.a, env) { error_node(store("async collection results support Loading text content, not attributes"), value); }
             if !allowed_attr(attr.text) { error(cat(store("unsupported attribute "), attr.text)); }
             if eq(attr.text, "href") && (value.kind != STRING || !safe_href(value.text)) { fail("href requires a safe static URL"); }
             if eq(attr.text, "disabled") {
@@ -628,13 +694,14 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
         let child_id = edges[p].value;
         let child_path = cat(path, if path.len > 0 { store("/") } else { Text {} }, number(element_index));
         collection_markup(out, child_id, env, row, depth + 1, false, child_path);
-        if nodes[child_id].kind == ELEMENT { element_index++; }
+        if nodes[child_id].kind == ELEMENT { element_index += if collection_async_mode && eq(nodes[child_id].text, "Loading") { 2 } else { 1 }; }
         p = edges[p].next;
     }
     if !eq(n.text, "input") { collection_literal(out, cat(store("</"), n.text, store(">"))); }
 }
 
 fn emit_collections(root: Text, support: Text) -> Text {
+    collection_async_function = -1; collection_async_local = -1; collection_async_name = Text {}; collection_async_loading_depth = 0;
     let index = component_index(root);
     if index < 0 || components[index].props.count > 0 { fail("client collection root must be a parameterless component"); }
     let component = components[index];
@@ -647,6 +714,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
         var scalar_typ: i32 = INT_TYPE;
         if expression.kind == TYPED && !eq(expression.text, "i64") && !eq(expression.text, "bool") {
             if collection_decl >= 0 { fail("one client collection source is currently supported"); }
+            if collection_async_mode && nodes[expression.a].kind == CALL { error_node(store("async collection rows require an empty literal initial collection"), expression); }
             let annotation = view(expression.text); collection_record = record_index(store(annotation[..annotation.len - 5]));
             if collection_record < 0 || (nodes[expression.a].kind != ARRAY && nodes[expression.a].kind != CALL) || (nodes[expression.a].kind == ARRAY && nodes[expression.a].list.count != 0) { fail("client collection source must start with an empty typed array or a synchronous loader call"); }
             collection_decl = id; scalar_typ = LIST_BASE + collection_record;
@@ -662,6 +730,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
     let items = declarations[collection_decl].name; let record = records[collection_record].name;
     var header: u8[>..] = [];
     header.append("// Generated by the Goose GSX compiler (experimental client collections).\nimport std;\nimport collections_runtime;\nextern fn host_input_value(slot:i64,node:i64,out:u8[:]) -> i64;\nextern fn host_input_value_id(id: const u8[:],out:u8[:]) -> i64;\nvar collection_input_slot:i64=-1; var collection_input_node:i64=-1;\nfn input_text(slot:i64,node:i64) -> gx_collection::String { var bytes:u8[256]=[0;256]; let len=host_input_value(slot,node,bytes); if len<0 || len>bytes.len { return gx_collection::String{}; } return gx_collection::text(bytes[..len]); }\nfn input_text_id(id: const u8[:]) -> gx_collection::String { var bytes:u8[256]=[0;256]; let len=host_input_value_id(id,bytes); if len<0 || len>bytes.len { return gx_collection::String{}; } return gx_collection::text(bytes[..len]); }\nfn inputValue() -> gx_collection::String { return input_text(collection_input_slot,collection_input_node); }\nfn inputValue(id: const u8[:]) -> gx_collection::String { return input_text_id(id); }\n");
+    if collection_async_mode { var imports: u8[>..] = []; format(imports, "import ", view(async_program_namespace), ";\nimport async_tasks from ", view(quoted(async_compiler::runtime_path)), ";\nnamespace tasks=", view(async_program_namespace), "; namespace q=async_tasks;\nextern fn host_input_value("); collection_replace(header, "extern fn host_input_value(", imports); }
     for r in records {
         format(header, "struct ", view(r.name), " {\n"); var q = r.fields.head;
         while q >= 0 { let f = nodes[edges[q].value]; format(header, "    ", view(f.text), ": ", if f.a == STRING_TYPE { "gx_collection::String = gx_collection::String {}" } else if f.a == BOOL_TYPE { "bool = false" } else { "i64 = 0" }, ",\n"); q = edges[q].next; }
@@ -739,10 +808,14 @@ fn emit_collections(root: Text, support: Text) -> Text {
         if !first_binding { descriptors.push(','); } first_binding = false;
         format(descriptors, "[", binding.node, ",", view(quoted(binding.path)), ",", view(quoted(binding.attribute)), ",", view(quoted(binding.tag)), ",", binding.row, "]");
         if !binding.row { continue; }
-        format(header, "    gx_collection::packet_value(out,", view(collection_expr(binding.expression, binding.env)), ");\n");
+        if collection_async_mode && binding.async_kind == 1 { header.append("    gx_collection::packet_value(out,__gsx_async_rows[slot].ready);\n"); }
+        else if collection_async_mode && binding.async_kind == 2 { header.append("    gx_collection::packet_value(out,!__gsx_async_rows[slot].ready);\n"); }
+        else if collection_async_mode && binding.async_kind == 3 { format(header, "    { var __gsx_async_text:u8[>..]=[]; if __gsx_async_rows[slot].ready { format(__gsx_async_text,", view(collection_expr(binding.expression, binding.env)), "); } gx_collection::packet_value(out,__gsx_async_text); }\n"); }
+        else { format(header, "    gx_collection::packet_value(out,", view(collection_expr(binding.expression, binding.env)), ");\n"); }
     }
     descriptors.push(']'); header.append("}\n");
-    format(header, "fn valid_items(xs: const ", view(record), "[:]) -> bool { var keys: i64[>..] = []; for &item in xs { keys.push(item.", view(collection_key), "); } return gx_collection::valid_keys(plan,keys); }\n");
+    if collection_async_mode { format(header, "fn valid_items(xs: const ", view(record), "[:]) -> bool { var keys: i64[>..] = []; for &item in xs { keys.push(item.", view(collection_key), "); } if keys.len > 32 { return false; } return gx_collection::valid_keys(plan,keys); }\n"); }
+    else { format(header, "fn valid_items(xs: const ", view(record), "[:]) -> bool { var keys: i64[>..] = []; for &item in xs { keys.push(item.", view(collection_key), "); } return gx_collection::valid_keys(plan,keys); }\n"); }
     format(header, "export fn event(id: i32, slot: i32, generation: i64) {\n    if disposed { return; }\n    var row = ", view(record), " {};\n    if slot >= 0 { if slot >= plan.slots.len || !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n");
     for event, i in collection_events {
         format(header, "    if id == ", i, " && ", if event.row { "slot >= 0" } else { "slot < 0" }, " {\n");
@@ -819,6 +892,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
     var scalar_scan = store("false");
     for binding in collection_bindings {
         if binding.row {
+            if collection_async_mode && binding.async_kind > 0 { scan = store("true"); continue; }
             let delta = collection_delta(binding.expression, binding.env, false);
             // Combined data/scalar commits must also refresh clean rows whose
             // scalar inputs changed. Opaque expressions conservatively scan.
@@ -878,6 +952,22 @@ fn emit_collections(root: Text, support: Text) -> Text {
     if collection_row_hooks.len > 0 {
         collection_replace(header, "export fn flush() {", "fn __gsx_publish_collection() {");
         header.append("var __gsx_collection_draining=false;\nexport fn flush() { if disposed || __gsx_collection_draining { return; } __gsx_collection_draining=true; loop { __gsx_publish_collection(); if disposed { break; } if __gsx_run_one_row_flush() { continue; } if __gsx_run_row_settled() { continue; } break; } __gsx_collection_draining=false; }\n");
+    }
+    if collection_async_mode {
+        if collection_async_function < 0 || collection_async_local < 0 { fail("async collection row requires one async result signal"); }
+        header.append(view(collection_async::runtime(collection_async_function, record, collection_key)));
+        if collection_locals.len > 0 {
+            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n");
+            var local_needle:  u8[>..] = []; format(local_needle, "    let __gsx_local_updates=__gsx_publish_row_local_state(collection_buffer(committed_buffer));\n"); async_publish.append(local_needle); collection_replace(header, local_needle, async_publish, true);
+        } else {
+            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n    ");
+            var items_needle:  u8[>..] = []; format(items_needle, "    var ", view(items), " .= collection_buffer(committed_buffer);"); async_publish.append(items_needle); collection_replace(header, items_needle, async_publish, true);
+        }
+        collection_replace(header, "var full_refresh = structure_changed || ", "var full_refresh = structure_changed || __gsx_async_updates || ", true);
+        collection_replace(header, "gx_collection::reconcile(plan,keys);", "__gsx_async_retire(keys); gx_collection::reconcile(plan,keys);", true);
+        collection_replace(header, "export fn dispose() { disposed = true; }", "export fn dispose() { disposed = true; __gsx_async_dispose(); }", true);
+        collection_replace(header, "export fn flush() {", "fn __gsx_publish_collection() {", true);
+        header.append("var __gsx_async_draining=false;\nexport fn flush(){if disposed||__gsx_async_draining{return;}__gsx_async_draining=true;__gsx_publish_collection();__gsx_async_draining=false;}\n");
     }
     return store(header);
 }

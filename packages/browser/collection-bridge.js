@@ -6,12 +6,35 @@ import { createMemoryAccess } from './vendor/memory.js';
 export async function createCollection(source, root = globalThis.document?.getElementById('main'), options = {}) {
   const state = { memory: null, memory64: false, reserve: null };
   const mem = createMemoryAccess(state);
+  const fetcher = options.fetch || globalThis.fetch;
+  const module = source instanceof WebAssembly.Module ? source
+    : await WebAssembly.compileStreaming(await fetcher(source));
+  const abort = new AbortController();
+  let tasks;
   const rows = new Map();
   const nodes = new Map();
   let api, end, queued = false, disposed = false;
   const decoder = new TextDecoder();
   let rowTemplate, bindings, compiledBindings;
   let creationGeneration = 0n, collectionOnlyParent = false;
+  function taskFailure(value) {
+    if (disposed) return;
+    disposed = true; queued = false; abort.abort(); tasks?.dispose();
+    const error = value instanceof Error ? value : new Error(String(value));
+    if (options.onError) options.onError(error);
+    else console.error(error);
+  }
+  function taskResult(text) {
+    let packet;
+    try { packet = JSON.parse(text); }
+    catch { taskFailure(new Error('Invalid collection task result')); return; }
+    if (packet?.type === 'collection-row-error' && packet.unhandled === true) {
+      taskFailure(new Error(`Async collection row ${packet.slot} failed (${packet.kind}:${packet.code})`));
+    } else options.onResult?.(text);
+  }
+  if (WebAssembly.Module.imports(module).some(item => item.module === 'env' && item.name.startsWith('task_host_'))) {
+    tasks = (await import('./task-bridge.js')).createTaskHost(mem, { fetch: fetcher, onResult: taskResult });
+  }
   function releaseRows() {
     const rootTargets = nodes.get(-1);
     rows.clear(); nodes.clear(); nodes.set(-1, rootTargets);
@@ -22,7 +45,7 @@ export async function createCollection(source, root = globalThis.document?.getEl
   }
   function apply(node, name, value) {
     if (!name) node.textContent = value;
-    else if (name === 'disabled') node.toggleAttribute(name, value === 'true');
+    else if (name === 'disabled' || name === 'hidden') node.toggleAttribute(name, value === 'true');
     else if (name === 'value' && 'value' in node) { if (node.value !== value) node.value = value; }
     else node.setAttribute(name, value);
   }
@@ -205,9 +228,12 @@ export async function createCollection(source, root = globalThis.document?.getEl
     host_schedule_flush() {
       if (queued || disposed) return;
       queued = true;
-      queueMicrotask(() => { queued = false; if (!disposed) api.flush(); });
+      queueMicrotask(() => { queued = false; if (!disposed) {
+        if (tasks) tasks.run(() => api.flush()); else api.flush();
+      } });
     },
   } };
+  if (tasks) Object.assign(imports.env, tasks.imports);
   if (options.capabilities) {
     const extra = options.capabilities({ mem, root,
       resolveNode: (slot,node) => nodes.get(slot)?.get(node),
@@ -219,28 +245,35 @@ export async function createCollection(source, root = globalThis.document?.getEl
       imports.env[name] = capability;
     }
   }
-  const result = source instanceof WebAssembly.Module
-    ? { instance: new WebAssembly.Instance(source, imports) }
-    : await WebAssembly.instantiateStreaming(await fetch(source), imports);
-  api = result.instance.exports;
-  state.memory = api.memory; state.reserve = api['goose.reserve'];
-  api._start();
-  const abort = new AbortController();
+  try {
+    api = new WebAssembly.Instance(module, imports).exports;
+    state.memory = api.memory; state.reserve = api['goose.reserve'];
+    api._start();
+    if (tasks && !disposed) tasks.attach(api, { ...options.clockOptions, onError: taskFailure });
+  } catch (error) {
+    abort.abort();
+    try { if (tasks?.clock) tasks.dispose(); else api?.dispose?.(); } catch {}
+    throw error;
+  }
   root.addEventListener('click', event => {
     const action = event.target.closest('[data-gx-click]');
     if (!action || !root.contains(action)) return;
     const owner = action.closest('[data-gx-slot]');
-    api.event(Number(action.dataset.gxClick), owner ? Number(owner.dataset.gxSlot) : -1,
-      owner ? BigInt(owner.dataset.gxGeneration) : 0n);
+    const id = Number(action.dataset.gxClick), slot = owner ? Number(owner.dataset.gxSlot) : -1;
+    const generation = owner ? BigInt(owner.dataset.gxGeneration) : 0n;
+    if (tasks) tasks.run(() => api.event(id,slot,generation)); else api.event(id,slot,generation);
   }, { signal: abort.signal });
   root.addEventListener('input', event => {
     const action = event.target.closest?.('[data-gx-input]');
     if (!action || !root.contains(action)) return;
     const owner = action.closest('[data-gx-slot]');
-    api.event(Number(action.dataset.gxInput), owner ? Number(owner.dataset.gxSlot) : -1,
-      owner ? BigInt(owner.dataset.gxGeneration) : 0n);
+    const id = Number(action.dataset.gxInput), slot = owner ? Number(owner.dataset.gxSlot) : -1;
+    const generation = owner ? BigInt(owner.dataset.gxGeneration) : 0n;
+    if (tasks) tasks.run(() => api.event(id,slot,generation)); else api.event(id,slot,generation);
   }, { signal: abort.signal });
-  return { exports: api, memory: state.memory,
-    dispose() { disposed = true; abort.abort(); api.dispose(); rows.clear(); nodes.clear(); root.replaceChildren(); },
+  return { exports: api, memory: state.memory, trace: tasks?.trace || [], pending: tasks ? tasks.pending : () => 0,
+    dispose() { disposed = true; queued = false; abort.abort();
+      if (tasks?.clock) tasks.dispose(); else api.dispose();
+      rows.clear(); nodes.clear(); root.replaceChildren(); },
   };
 }

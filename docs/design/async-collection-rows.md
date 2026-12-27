@@ -1,0 +1,75 @@
+# Async collection rows
+
+Status: qualified bounded client integration under B002, December27.
+The synchronous row lifecycle increments remain separately checked; combining
+them with async results is not yet supported.
+
+The first integration uses existing syntax:
+
+```gsx
+fn Row(user: User) {
+    signal result = load(user.id);
+    return <li>
+        <Loading fallback={<span>Loading…</span>}>
+            <span>{result}</span>
+        </Loading>
+    </li>;
+}
+```
+
+Compile through `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
+with an explicit support namespace where needed. Ordinary synchronous collections
+keep their current support-file behavior. This private async form uses the
+ordinary async capability module and canonical generated task/frame packages.
+It does not combine the collections and async-view publishers.
+
+The first admitted shape is one i64 async result per row, called with its direct
+integer key field. A retained key therefore retains its request and result through
+reorder and unrelated prop replacement. Other row-local signals, row callbacks,
+effects, nested lists, server functions and reactive argument refresh are not
+part of this first integration. Root collection controls remain synchronous.
+Admission is bounded to 32 live rows; unsupported shapes must reject at source.
+
+Each live generation owns a generated Program with its own canonical task scope.
+Completion routing checks that scope owner, row slot/generation and dispatched
+task token. Publication copies a validated result into row state during the
+ordinary collection flush. Completion itself schedules publication; it does not
+consume newer staged collection edits inline. Retirement closes authority before
+draining CANCEL work, and storage is reused only after the canonical work queue
+has drained. CONTINUE uses the existing task host and checks the Program owner.
+
+An unready result is not a zero. Async-dependent text stays empty until ready,
+and must appear inside its Loading content, including reads forwarded through
+pure child props. Async-dependent attributes are rejected in this shape. The first Loading shape has one
+intrinsic fallback element and one intrinsic content element, inside the row's
+existing root element. Compiler-owned hidden bindings toggle those elements;
+they add no structural wrapper or independent JavaScript application state.
+Completion with a valid zero must still replace the empty pending text.
+
+Without an Errored boundary, unhandled task failure closes the containing
+collection owner and reports the typed failure to the host without publishing an
+invalid result. The task result notification is a JSON collection-row-error
+packet with unhandled=true, owner, slot, generation, kind and code; normal task
+status notifications do not close the host. Scoped Errored/retry integration
+remains subsequent B002 work. No cancellation is rendered as a failure.
+
+The collection bridge composes the existing task host only for modules importing
+its capabilities. Synchronous clients keep their existing task-free path. The
+bridge must implement boolean hidden semantics, cancellation, clock attachment
+and same-checkpoint collection publication with matching Wasm/assets.
+
+The focused `tests/async_collection_rows.py` / `.mjs` generated O2/Chromium
+trace checks two pending rows, independent out-of-order completion, Loading
+visibility, a valid zero, retained reorder, removal/reinsertion generation
+rejection, continuation and disposal, plus unhandled failure reporting and
+sibling cancellation. Negative compiles check unsupported arguments, attributes
+and escaped Loading reads, with preserved prior output. This is a client-only
+profile; native frame/runtime evidence does not establish native
+collection rendering, SSR, resumption or production HTTP support.
+
+Both Goose library directories were consulted during the ownership review.
+The existing Gandr task, frame, collection and browser host modules remain the
+reuse choice; transport libraries and task-DAG schedulers do not provide this
+reactive ownership/publication contract. Full B002 remains open beyond this
+integration, including coherent refresh, independent lanes, wider lifecycle,
+stream ownership, store/draft work and async mutation transactions.

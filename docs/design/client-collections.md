@@ -224,20 +224,20 @@ Separate upstream keyed and CPU trace checks are retained in [benchmark runs](..
 
 Performance investigation and before/after evidence: [collection-performance.md](collection-performance.md). Diagnostic host profiling is separate from the upstream measurements.
 
-## Next async-row integration (design, not implemented)
+## Async rows with stable-key arguments
 
-The synchronous collection emitter and async-view owner are separate pipelines.
-Compiled async rows need a generated Program per live generation, task-host
-composition in the collection bridge, and completion routing through both the
-row generation and Program scope owner. Retiring Programs must drain canonical
-CANCEL/CONTINUE work before their storage can be reused. Existing typed task and
-frame machinery is the reuse target; a second request task is not required just
-to wrap the Program's root task.
+`--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose` now
+connects one private async `fn(i64) -> i64` result to each keyed row generation.
+Its argument is the direct integer key field; retained keys keep their request
+and result. The first shape supports 32 live rows and intrinsic Loading
+fallback/content elements. Pending text stays empty, including when the eventual
+valid result is zero. Removal/disposal drains cancellation before reuse and
+rejects late completions. Without an Errored boundary, unhandled failure closes
+the containing collection owner and reports to the host.
 
-First-pending rendering also needs actual Loading fallback/content metadata and
-matching DOM behavior. Current static clone packets and the bridge's boolean
-attribute handling do not provide that contract; an unready result must never
-appear as a fabricated zero. The first proposed compiler integration uses one
-async result with a stable-key argument per row, then extends coherent refresh
-and independent lanes. Native frame evidence must remain distinct from the
-client-only collection renderer. This is remaining B002 work.
+This uses the existing generated task Programs, task bridge and collection
+publisher. It does not combine async results with row effects/lifecycle, provide
+reactive argument refresh, nested lists, native rendering or SSR/resumption.
+See [the contract](async-collection-rows.md),
+[the actual source](../../examples/async_rows/Rows.gsx) and
+`tests/async_collection_rows.py` for the focused O2/Chromium trace.

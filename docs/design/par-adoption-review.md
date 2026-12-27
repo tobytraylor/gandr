@@ -501,3 +501,11 @@ rather than adopting another scheduler or memory arena. Runtime-sized keyed
 membership and compiler-owned lifecycle remain the next integration boundary;
 no dynamic GSX or streaming-SSR completion follows from this runtime change.
 Evidence: `tests/output_lifetimes.py`.
+
+
+December27 — compiled async keyed rows now reuse generation-owned task Programs
+and the existing collection publisher. Each retained key keeps its pending work;
+retirement cancels before storage reuse and late completions cannot reach a
+replacement. The focused client O2/Chromium trace checks this boundary. No new
+channel/scheduler library is adopted. Coherent refresh, streams and richer row
+ownership remain deferred B002 work rather than inferred from this integration.

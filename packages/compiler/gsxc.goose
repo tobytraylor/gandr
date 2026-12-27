@@ -289,6 +289,40 @@ fn main() {
     if startup.len == 3 && startup[1] == "--serve-fd" { let fd, ok = parse_int(startup[2]); if !ok || fd < 3 { gs::fail("invalid compiler service descriptor"); } compiler_service::run(fd); return; }
     compile(startup);
 }
+fn compile_async_collection(main_file: gs::Text, functions_path: gs::Text, support_path: gs::Text, support_name: gs::Text, module_name: gs::Text, root: gs::Text, output: const u8[:]) {
+    var project_root: u8[>..] = [];
+    if !env("GANDR_PROJECT_ROOT", project_root) { gs::fail("async collections require scripts/gsxc to locate the runtime"); }
+    project_root.append("/packages/runtime/tasks"); async_compiler::runtime_path = gs::store(project_root);
+    gs::collection_async_mode = true;
+    // This flag selects the existing function-frame continuation policy, not
+    // the static async-view model/owner publisher.
+    gs::async_view_mode = true;
+    gs::async_program_namespace = gs::cat(module_name, gs::store("_tasks"));
+    if gs::same(support_name, gs::async_program_namespace) { gs::fail("support namespace collides with generated task module"); }
+    async_compiler::support_namespace = support_name;
+    preload_async_modules(functions_path); async_compiler::parse();
+    let functions_source = gs::store(gs::source);
+    let entry = async_compiler::lower(root, true);
+    var support: u8[>..] = [];
+    if !read_file(gs::view(support_path), support) { gs::fail("cannot read async collection capability module"); }
+    load_source(gs::view(main_file)); gs::parse();
+    gs::module_emit_root = gs::store(output);
+    // Helpers remain in the ordinary async support module. They are never
+    // pasted a second time into the collection's compilation unit.
+    let client = gs::emit_collections(root, gs::Text {});
+    let tasks = async_compiler::emit_model(gs::async_program_namespace, entry);
+    var inputs: u8[>..] = []; format(inputs, "async-collection-rows-v1\n", gs::view(functions_source), "\n", support, "\n", gs::source, "\n", gs::view(root));
+    for path, index in gs::module_loaded { format(inputs, "\n", gs::view(path), ":", gs::view(gs::module_hashes[index])); }
+    var manifest: u8[>..] = [];
+    format(manifest, "{\"format\":4,\"profile\":\"client-collections\",\"domProtocol\":\"cached-template-v3\",\"resumption\":false,\"asyncRows\":true,\"sourceHash\":\"", sha256::hex(inputs), "\"}\n");
+    // Source/type rejection must preserve an existing output tree.
+    ensure_directory(output); var name: u8[>..] = [];
+    format(name, gs::view(gs::async_program_namespace), ".goose"); write_output(output, name, tasks); name.clear();
+    format(name, gs::view(support_name), ".goose"); write_output(output, name, support);
+    write_output(output, "client.goose", gs::view(client)); write_output(output, "manifest.json", manifest);
+    if gs::diagnostics_mode == 0 { print(gs::view(main_file), ": generated owned async collection rows → ", output); }
+}
+
 fn compile<T>(argv: T[:]) {
     gs::diagnostics_mode = 0;
     configure_diagnostics(argv);
@@ -302,7 +336,7 @@ fn compile<T>(argv: T[:]) {
     var i: i64 = 1;
     while i < argv.len {
         if argv[i] == "--help" || argv[i] == "-h" {
-            print("Usage: gsxc --guide [TOPIC|list] [--json]\n       gsxc --lsp [--include FILE] [--root NAME] [async profile arguments]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
+            print("Usage: gsxc --guide [TOPIC|list] [--json]\n       gsxc --lsp [--include FILE] [--root NAME] [async profile arguments]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections [--functions FUNCTIONS.gsx] --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
         }
         if argv[i] == "--async-timeout-ms" {
             if timeout_seen { gs::fail("--async-timeout-ms may be specified only once"); }
@@ -355,10 +389,23 @@ fn compile<T>(argv: T[:]) {
     }
     if gs::stream_output_mode && !gs::async_view_mode { gs::fail("--stream-output requires --async-view"); }
     if gs::stream_output_mode && gs::actions_mode { gs::fail("--stream-output cannot combine with --actions"); }
-    if timeout_seen && !gs::async_mode && !gs::async_view_mode && !gs::actions_mode { gs::fail("--async-timeout-ms requires an async profile"); }
+    let async_collection = gs::collection_mode && functions_path.len > 0;
+    if timeout_seen && !gs::async_mode && !gs::async_view_mode && !gs::actions_mode && !async_collection { gs::fail("--async-timeout-ms requires an async profile"); }
     let main_file = gs::store(gs::filename);
     let markdown = ends_with(gs::view(main_file), ".md");
     if layouts.len > 0 && (gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode) { gs::fail("--layout requires the default GSX or Markdown route profile"); }
+    if async_collection {
+        if gs::async_mode || gs::async_view_mode || gs::actions_mode || server_path.len > 0 || async_compiler::native_host || gs::stream_output_mode || includes.len > 0 || markdown { gs::fail("async collections use --collections --functions --support without other profiles, server functions or includes"); }
+        if support_path.len == 0 { gs::fail("async collections require --support CAPABILITIES.goose"); }
+        if !named_support { support_name = gs::cat(module_name, gs::store("_support")); }
+        if support_name.len == 0 { gs::fail("support namespace must be an identifier"); }
+        for c, j in gs::view(support_name) { if (j == 0 && !gs::name_start(c)) || !gs::name_char(c) { gs::fail("support namespace must be an identifier"); } }
+        for reserved in ["client", "async_tasks", "async_frames", "async_values", "collections_runtime"] {
+            if gs::eq(support_name, reserved) || gs::eq(module_name, reserved) { gs::fail("async collection namespace collides with runtime files"); }
+        }
+        if gs::same(support_name, module_name) { gs::fail("support namespace collides with generated namespace"); }
+        compile_async_collection(main_file, functions_path, support_path, support_name, module_name, root, output); return;
+    }
     if gs::async_mode || gs::async_view_mode || gs::actions_mode {
         if gs::eq(module_name, "gsx_async_functions") || gs::eq(module_name, "client") || gs::eq(module_name, "async_tasks") || gs::eq(module_name, "async_frames") || gs::eq(module_name, "async_support") { gs::fail("async namespace collides with generated/runtime files"); }
         if (gs::async_mode && gs::async_view_mode) || (gs::actions_mode && (gs::async_mode || gs::async_view_mode)) { gs::fail("choose one of --async, --async-view or --actions"); }

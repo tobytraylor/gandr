@@ -258,7 +258,8 @@ const RECORD:    i32 = 22; const ARRAY: i32 = 23; const MEMBER: i32 = 24; const 
 const CLASS_MAP: i32 = 27;
 const ITEM:      i32 = 7;
 // Experimental client collection profile; the bounded resumable backend remains separate.
-var collection_mode: bool = false;
+var collection_mode:       bool = false;
+var collection_async_mode: bool = false;
 // Opt-in B234 output lowering. Metadata is captured during the authored GSX
 // traversal; it is never reconstructed from html_code.
 var stream_output_mode: bool = false;
