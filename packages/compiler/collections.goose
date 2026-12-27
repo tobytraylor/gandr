@@ -26,8 +26,10 @@ struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, dep
 var collection_locals: CollectionLocal[>..] = [];
 struct CollectionRowCleanup { fields: Text, setup: Text, call: Text }
 struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64 }
+struct CollectionRowSettled { body: Text }
 var collection_row_effects:  CollectionRowEffect[>..]  = [];
 var collection_row_cleanups: CollectionRowCleanup[>..] = [];
+var collection_row_settled:  CollectionRowSettled[>..] = [];
 fn collection_effect_has_cleanup(decl: const Decl) -> bool {
     var at = decl.body.head;
     while at >= 0 { let kind = nodes[edges[at].value].kind; if kind == EFFECT_LET || kind == EFFECT_CLEANUP { return true; } at = edges[at].next; }
@@ -79,6 +81,25 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
     var at = child.declarations.head;
     while at >= 0 {
         let d = declarations[edges[at].value];
+        if d.kind == ON_SETTLED {
+            var site = nodes[child.tree]; if d.name_pos >= 0 { site.pos = d.name_pos; }
+            if !row { error_node(store("collection onSettled is only supported inside a For row component"), site); }
+            if collection_row_settled.len >= 16 { error_node(store("at most 16 onSettled sites are supported per row template"), site); }
+            var body: u8[>..] = []; var action = d.body.head;
+            while action >= 0 {
+                let statement = nodes[edges[action].value]; let at_node = if statement.pos >= 0 { statement } else { site };
+                if statement.kind == FLUSH || statement.kind == FLUSH_SCOPE || (statement.kind == ACTION && statement.a >= 0 && nodes[statement.a].kind == FLUSH_SCOPE) { error_node(store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), at_node); }
+                if statement.kind != ACTION || statement.flag || statement.a < 0 { error_node(store("row onSettled bodies support only scalar local assignments"), at_node); }
+                let target = lookup(env, statement.text);
+                if target < 0 || !collection_is_writable_local(env.entries[target]) { error_node(store("row onSettled may only update a writable row-local signal"), at_node); }
+                let binding = env.entries[target]; let typ = collection_type(statement.a, env);
+                if typ != binding.value.typ { expected_type_error("row onSettled assignment type does not match its local signal", statement.text, binding.value.typ, typ, at_node); }
+                let ignored_deps, ignored_props = collection_local_deps(statement.a, env);
+                collection_assign(body, binding, statement.text, collection_expr(statement.a, env));
+                action = edges[action].next;
+            }
+            collection_row_settled.push(CollectionRowSettled { body: store(body) }); at = edges[at].next; continue;
+        }
         if d.kind == EFFECT {
             if !row { error_node(store("collection row effects are only supported inside a For row component"), origin); at = edges[at].next; continue; }
             if nodes[d.expression].kind != NAME { error_node(store("row effects require a direct local scalar trigger"), nodes[d.expression]); at = edges[at].next; continue; }
@@ -148,7 +169,7 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
     }
 }
 fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
-    if collection_locals.len == 0 { return; }
+    if collection_locals.len == 0 && collection_row_settled.len == 0 { return; }
     out.append("struct __GsxRowLocalState { generation:i64=0,\n");
     for f, i in collection_locals { format(out, "v", i, ":", if f.typ == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",\n"); }
     out.append("}\nstruct __GsxRowLocalWrites { generation:i64=0, mask:u64=0,\n");
@@ -189,6 +210,12 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
             out.append("} }\n");
         } else { out.append("} }\n"); }
     }
+    if collection_row_settled.len > 0 {
+        out.append("struct __GsxRowSettledState { generation:i64=0, pending:u64=0 }\nvar __gsx_row_settled:__GsxRowSettledState[>..]=[];\nfn __gsx_sync_row_settled() { __gsx_row_settled.resize(plan.slots.len,__GsxRowSettledState{}); for slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_settled[slot]=__GsxRowSettledState{}; } } }\nfn __gsx_cancel_row_settled() { for &state in __gsx_row_settled { state.pending=0; } }\n");
+        format(out, "fn __gsx_run_row_settled()->bool { if disposed { return false; } var ran=false; for slot,position in plan.order { if disposed { return ran; } let generation=plan.slots[slot].generation; if !plan.slots[slot].active || slot>=__gsx_row_settled.len || __gsx_row_settled[slot].generation!=generation { continue; } let pending=__gsx_row_settled[slot].pending; __gsx_row_settled[slot].pending=0; let row:const ", view(record), "& = cells[slot];\n");
+        for hook, i in collection_row_settled { format(out, "if (pending&", (1 as u64) << i, ")!=0 { if disposed { return ran; } if plan.slots[slot].active && plan.slots[slot].generation==generation { ran=true; ", view(hook.body), " } }\n"); }
+        out.append("} return ran; }\n");
+    }
 }
 fn collection_write_local(out: u8[>..]&, b: const Binding&, value: Text) {
     let id = -b.field - 1;
@@ -208,9 +235,13 @@ fn collection_replace(out: u8[>..]&, needle: const u8[:], replacement: const u8[
     if required { assert(count > 0); } out.clear(); out.append(next);
 }
 fn collection_extend_locals(out: u8[>..]&, record: Text, items: Text) {
-    if collection_locals.len == 0 { return; }
+    if collection_locals.len == 0 && collection_row_settled.len == 0 { return; }
     var helpers: u8[>..] = [];
-    format(helpers, "fn __gsx_publish_row_local_state(items:const ", view(record), "[:])->bool {\n__gsx_sync_row_locals();var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n__gsx_init_row_locals(slot,plan.slots[slot].generation,row);__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
+    format(helpers, "fn __gsx_publish_row_local_state(items:const ", view(record), "[:])->bool {\n__gsx_sync_row_locals();");
+    if collection_row_settled.len > 0 { helpers.append("__gsx_sync_row_settled();"); }
+    format(helpers, "var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n__gsx_init_row_locals(slot,plan.slots[slot].generation,row);");
+    if collection_row_settled.len > 0 { format(helpers, "__gsx_row_settled[slot]=__GsxRowSettledState{generation:plan.slots[slot].generation,pending:", ((1 as u64) << collection_row_settled.len) - 1, "};"); }
+    helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
     for f, i in collection_locals { format(helpers, "if __gsx_row_local_previous[slot].v", i, "!=__gsx_row_local_states[slot].v", i, " {changed=true;}\n"); }
     helpers.append("}\n}\nreturn changed;\n}\n"); out.append(helpers);
     collection_replace(out, "row = cells[slot]; }", "if slot>=__gsx_row_local_states.len || __gsx_row_local_states[slot].generation!=generation {return;} row = cells[slot]; }");
@@ -625,6 +656,16 @@ fn emit_collections(root: Text, support: Text) -> Text {
     if nodes[seed_expr].kind == CALL || collection_effect.len > 0 { header.append("    flush();\n"); }
     header.append("}\n");
     collection_extend_locals(header, record, items);
-    if collection_row_cleanups.len > 0 { collection_replace(header, "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys);", "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { __gsx_cleanup_removed(keys); if disposed { return; } gx_collection::reconcile(plan,keys);"); collection_replace(header, "export fn dispose() { disposed = true; }", "export fn dispose() { if disposed { return; } disposed = true; __gsx_dispose_row_effects(); }"); }
+    if collection_row_cleanups.len > 0 { collection_replace(header, "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys);", "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { __gsx_cleanup_removed(keys); if disposed { return; } gx_collection::reconcile(plan,keys);"); }
+    if collection_row_cleanups.len > 0 || collection_row_settled.len > 0 {
+        var disposal: u8[>..] = []; disposal.append("export fn dispose() { if disposed { return; } disposed = true; ");
+        if collection_row_settled.len > 0 { disposal.append("__gsx_cancel_row_settled(); "); }
+        if collection_row_cleanups.len > 0 { disposal.append("__gsx_dispose_row_effects(); "); }
+        disposal.append("}"); collection_replace(header, "export fn dispose() { disposed = true; }", disposal);
+    }
+    if collection_row_settled.len > 0 {
+        collection_replace(header, "export fn flush() {", "fn __gsx_publish_collection() {");
+        header.append("var __gsx_collection_draining=false;\nexport fn flush() { if disposed || __gsx_collection_draining { return; } __gsx_collection_draining=true; loop { __gsx_publish_collection(); if disposed { break; } if !__gsx_run_row_settled() { break; } } __gsx_collection_draining=false; }\n");
+    }
     return store(header);
 }

@@ -23,7 +23,7 @@ Compile with `scripts/gsxc App.gsx --collections --support helpers.goose --out O
 - One typed record collection source, initialized by an empty array or an ordinary synchronous helper, and one non-nested keyed `For`. Initial helper results undergo the same capacity/key validation as updates. Records contain `i64`, `bool` and bounded stored UTF-8 `string` fields. Scalar owner signals have literal integer/boolean seeds. Render expressions support bare reads, fields, collection `.len`, synchronous helper calls, arithmetic/comparisons and conditionals. Child components receive an explicit typed item prop or named row-local scalar props; they cannot implicitly capture parent signals.
 - One reusable row template, regardless of row count. Runtime arrays admit actual rows up to 20,000; items do not consume the default backend's 63 page-field bits. Integer keys include zero/negative values and must be unique. Bounded hash tables provide matching/duplicate checks; a longest increasing subsequence minimizes DOM moves during reorder. A swap moves two rows and retains their identities.
 - `update(rows) { draft => ... }` copies the latest queued collection, or committed collection if none is pending. Synchronous helpers mutate that draft. Three owned buffers rotate through committed/staged/scratch roles; final key/capacity validation precedes staging, avoiding a second accepted-draft copy and a commit copy. Invalid drafts are discarded, prior valid queued work is preserved, remaining event statements stop and diagnostic code `1` is exposed. This is an internal prototype diagnostic, **not typed recovery**. Valid updates clear the diagnostic.
-- Scalar writes stage separately. Ordinary reads see committed values; compound assignment targets use queued values. A browser microtask commits collection/scalars before publishing bindings. Statement `flush()` and trailing `flush() { ... }` scopes explicitly publish. Nested scopes drain at their own closing boundary. A scalar `target = flush() { ... expression }` copies its final i64/bool result before publication, then queues the receiving assignment afterward; ordinary reads use the committed snapshot. Disposal and a removed row generation stop the event tail. `latest`, held async frames, lifecycle hooks and active raw-draft borrow reentrancy remain outside this profile. The shared write/draft semantics are unchanged; these scopes surround staged updates rather than suspending a borrowed draft. Focused proof: `tests/collection_flush_scopes.py` (executed O2 Wasm, client-only).
+- Scalar writes stage separately. Ordinary reads see committed values; compound assignment targets use queued values. A browser microtask commits collection/scalars before publishing bindings. Statement `flush()` and trailing `flush() { ... }` scopes explicitly publish. Nested scopes drain at their own closing boundary. A scalar `target = flush() { ... expression }` copies its final i64/bool result before publication, then queues the receiving assignment afterward; ordinary reads use the committed snapshot. Disposal and a removed row generation stop the event tail. `latest`, held async frames, event lifecycle registrations and active raw-draft borrow reentrancy remain outside this profile. Row component setup is described below. The shared write/draft semantics are unchanged; these scopes surround staged updates rather than suspending a borrowed draft. Focused proof: `tests/collection_flush_scopes.py` (executed O2 Wasm, client-only).
 - Retained items compare against previous committed values; only changed text/attributes reach the host. Root signals can affect row expressions, such as selection. The compiler guards bindings with conservative dependencies; eligible scalar/key equality bindings target old/new matching rows directly. General expressions retain scans, and collection edits still scan keys/records. Unchanged key sequences skip structural reconciliation. [Refresh/copy contract](collection-refresh.md). Consecutive fresh items are serialized in document order into typed packets of at most 128 rows, each cloned from one cached static DOM template and inserted through one generic host call; runs stop at retained rows. The compiler emits element-child binding paths, so row targets require no marker queries. Keys, generations and draft/staged semantics are preserved. Retained rows still use the LIS move plan. Inserts clone the static row shape and apply decoded dynamic values using DOM APIs; removal releases the row-owned binding map; reorder preserves uncontrolled input/DOM state. Increasing generations reject stale events after slot reuse.
 - Dynamic text uses direct element text content, without wrapper spans in table DOM. Static HTML text/attributes are escaped at compilation; dynamic values on fresh and retained rows use DOM text/attribute APIs. UTF-8 is decoded at the host boundary. Strings are fixed pointer-free values with a 256-byte bound; `gx_collection::text` / `concat` check capacity. Overflow is a fatal Goose assertion, not a recoverable update error. This is not a growable/general string implementation or zero-copy JavaScript strings.
 
@@ -109,7 +109,35 @@ reorder and unchanged values preserve the existing effect state. Removal and
 disposal suppress later runs. The same focused test checks exact effect values,
 complete row binding snapshots, cleanup ordering, copied values, balanced handles
 and reentrant disposal. The source helper is a synchronous trace adapter, not a
-browser subscription implementation. Zero-effect generated code is unchanged.
+browser subscription implementation. Existing controls without row lifecycle
+sites retain identical generated code.
+
+Component-level `onSettled` is available for these synchronous row children:
+
+```gsx
+signal setupRuns = 0;
+signal seen = -1;
+onSettled() {
+    setupRuns += 1;
+    seen = setupRuns;
+}
+```
+
+Setup runs once per fresh generation after DOM and ordinary effects. All ready
+setup callbacks read the committed snapshot and stage scalar writes; a
+nonrecursive continuation publishes them before `flush()` returns. Here the
+final values are `setupRuns == 1` and `seen == 0`. Retained keys do not rerun
+setup, reinsertion starts fresh, and disposal clears pending callbacks. There
+are at most 16 static sites per template, stored dynamically per row rather than
+limiting the collection to 16 rows. Empty setup bodies also compile without
+requiring local signal fields.
+
+Bodies assign only writable row-local i64/bool signals. Helpers, resources,
+borrowed captures, returned cleanup, nested lifecycle registration, updates and
+explicit flush are rejected. Root collection setup and event `onFlush`/`onSettled`
+registration remain open. This is not async-row readiness. `tests/row_state.py`
+checks setup ordering, snapshot reads, retained/fresh generations and cancellation
+during acquisition, using the same executed O2 trace.
 
 Draft bodies support simple synchronous Goose statements/helper calls through limited lexical capture. Nested update, `flush`, suspension and nonlocal return inside a draft are rejected. General capture/alias analysis, helper-hidden mutation restrictions, rollback of external side effects, typed recovery and agreed `return … from` behavior remain unimplemented. Support files are ordinary Goose and must respect owner-controlled mutation; this profile does not prove arbitrary helpers pure or prevent access to generated globals. Prefer helpers receiving only the supplied draft. These prototype escape hatches are not a final language contract.
 

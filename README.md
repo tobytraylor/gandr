@@ -146,7 +146,8 @@ Synchronous components support zero-argument, scalar, bounded-text, bounded flat
 The experimental client-collection profile also supports keyed row-local i64/bool
 sources, readonly memos and explicit scalar props through static children.
 Generation-owned scalar effects publish after DOM bindings and release helper
-handles on rerun, removal and disposal. The [source-backed row example](examples/reactivity/RowState.gsx)
+handles on rerun, removal and disposal. Component-level row `onSettled` setup
+runs once per generation and commits its scalar continuation before drain return. The [source-backed row example](examples/reactivity/RowState.gsx)
 has an executed O2 Wasm trace. Collection SSR, async row frames and general dynamic
 lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
 

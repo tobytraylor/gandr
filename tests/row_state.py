@@ -25,5 +25,8 @@ assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert di
 cleanup_bad=OUT/'string-cleanup.gsx'; cleanup_bad.write_text(SOURCE.read_text().replace('unsubscribe(handle, value)', 'unsubscribe(handle, "bad")'))
 rejected=subprocess.run([str(GSXC),str(cleanup_bad),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
 assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='row cleanup arguments support only i64 or bool'; assert diagnostic['location']['file']==str(cleanup_bad); assert tree(GEN)==before
+settled_bad=OUT/'flush-on-settled.gsx'; settled_bad.write_text(SOURCE.read_text().replace('seen = setupRuns;', 'flush();'))
+rejected=subprocess.run([str(GSXC),str(settled_bad),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
+assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='flush() is not allowed inside row onSettled setup; its writes join the current flush continuation'; assert diagnostic['location']['file']==str(settled_bad); assert tree(GEN)==before
 subprocess.run(['node',str(ROOT/'tests/row_state.mjs')],cwd=ROOT,env={**ENV,'GANDR_ROW_STATE_OUT':str(OUT)},check=True)
 print('PASS runtime-collection row-state source/manifest, rejection preservation and O2 trace')

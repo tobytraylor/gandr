@@ -26,6 +26,12 @@ components. The same row trace verifies downstream memo/effect updates and
 cleanup retention; attempts to write either the child memo or forwarded prop
 reject with source locations and preserve previous generated output.
 
+Component-level row `onSettled` setup is now qualified in that same trace:
+effects precede setup, reads stay committed while writes stage, the continuation
+publishes before drain return, and retained/fresh generations and disposal obey
+their lifetime. The 16-site bound is per template, with dynamic row storage.
+Event registrations, setup-returned cleanup and async settlement remain open.
+
 **B002 static lifecycle scheduling — qualified foundation:** implementation and
 focused proof use separate Git worktrees. One-shot `onFlush`/`onSettled`
 callbacks preserve ordering, held async lanes, settled prewrite reads, disposal

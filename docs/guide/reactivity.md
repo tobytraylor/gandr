@@ -35,8 +35,9 @@ effects, without waiting for held requests. `onSettled() { ready = true; }` wait
 for settlement; its reads use the settled snapshot and its writes join the
 continuation. Component-level `onSettled` is client setup; SSR does not run it.
 Use existing writable scalar/bounded-string signals. Dynamic/UI boundaries,
-collections, borrowed captures, helper calls, cleanup and nested flush scopes
-are not yet supported in these callback bodies. `flush()` is forbidden inside
+collection event registrations, borrowed captures, helper calls, cleanup and
+nested flush scopes are not yet supported in these callback bodies. Collection
+row setup has the separate synchronous slice below. `flush()` is forbidden inside
 `onSettled`. Queues allow 16 registrations and reject overflow atomically.
 
 The source-backed effect example is inserted by the guide generator:
@@ -61,7 +62,12 @@ supported. Row effects may instead use scalar helper handles with the existing
 unsubscribe(handle, value); }` form. Scalar cleanup arguments are copied at setup;
 cleanup runs before rerun, removal and disposal. Handles default to i64; annotate
 bool handles explicitly. Cleanup cannot suspend or capture borrowed/text values.
-Async row work and nested lists remain unsupported.
+Component-level `onSettled() { ready = true; }` is also available in synchronous
+row children. It runs once per fresh generation after DOM/effects; scalar writes
+publish as one continuation before `flush()` returns, with committed RHS reads.
+Retained keys do not rerun setup, and disposal cancels it. There are at most 16
+static setup sites per template, without a 16-row limit. Event registrations,
+root collection setup, async row work and nested lists remain unsupported.
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

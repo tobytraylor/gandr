@@ -18,10 +18,18 @@ fn Forward(value: i64) { return
 }
 fn Counter(user: User) {
     signal count = untrack(user.start);
+    signal setupRuns = 0;
+    signal seen = -1;
+    onSettled() {
+        setupRuns += 1;
+        seen = setupRuns;
+    }
     return
     <li title={user.id}>
         <span>{count}</span>
         <Forward value={count} />
+        <small>{setupRuns}</small>
+        <em>{seen}</em>
         <button id="inc" onClick={() => count++}>Increment</button>
     </li>
     ;
