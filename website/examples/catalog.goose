@@ -728,6 +728,12 @@ fn load() {
         "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, fresh generations and disposal. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
     entries[entries.len - 1].file_count = 1;
     entries[entries.len - 1].files[0] = gs::store("KeyedMembership.goose");
+    add("row-state", "ExampleRowState", "Local state in runtime-sized rows", "Reactivity",
+        "examples/reactivity/RowState.gsx", "",
+        "Seed independent counters and derive local values in keyed collection children.",
+        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals use the existing generation and host protocol. Row effects, async tasks, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("RowState.gsx");
     add("collection-flush-scopes", "ExampleCollectionFlushScopes", "Flush staged collection updates", "Async and safety",
         "examples/reactivity/CollectionFlushScopes.gsx", "",
         "Drain staged drafts and capture scalar results before publication using the canonical flush block.",

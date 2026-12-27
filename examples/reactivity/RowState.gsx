@@ -1,0 +1,71 @@
+// B002 collection row state: each runtime row owns a counter seeded once.
+struct User { id: i64, start: i64 }
+fn userKey(user: User) -> i64 { return user.id; }
+fn Counter(user: User) {
+    signal count = untrack(user.start);
+    signal doubled = count * 2;
+    return
+    <li title={user.id}>
+        <span>{count}</span>
+        <span>{doubled}</span>
+        <button id="inc" onClick={() => count++}>Increment</button>
+    </li>
+    ;
+}
+fn App() {
+    signal users: User[>..] = [];
+    return
+    <main>
+        <button
+            id="add"
+            onClick={
+                () => update(users) {
+                    draft => {
+                        draft.push(User { id: 1, start: 10 });
+                        draft.push(User { id: 2, start: 20 });
+                    }
+                }
+            }
+        >Add rows</button>
+        <button
+            id="reverse"
+            onClick={
+                () => update(users) {
+                    draft => {
+                        let first = draft[0];
+                        draft[0] = draft[1];
+                        draft[1] = first;
+                    }
+                }
+            }
+        >Reverse</button>
+        <button
+            id="refresh"
+            onClick={
+                () => update(users) {
+                    draft => {
+                        draft[0] = User { id: draft[0].id, start: 100 };
+                    }
+                }
+            }
+        >Refresh prop</button>
+        <button
+            id="remove"
+            onClick={() => update(users) { draft => remove_at(draft, 0); }}
+        >Remove first</button>
+        <button
+            id="reinsert"
+            onClick={
+                () => update(users) {
+                    draft => draft.push(User { id: 2, start: 100 });
+                }
+            }
+        >Reinsert</button>
+        <For each={users} keyed={userKey}>
+            {user =>
+                <Counter user={user} />
+            }
+        </For>
+    </main>
+    ;
+}

@@ -48,6 +48,12 @@ scopes. The final expression reads committed values before the drain; its
 receiving assignment queues afterward. `latest`, held async work and drains
 across a still-borrowed raw draft are not supported there.
 
+Runtime-sized collection rows support local i64/bool signals in static child
+components. Use `signal count = untrack(user.start)` for an independent seed and
+`signal doubled = count * 2` for a read-only memo. Keys retain local state across
+reorder and prop replacement; reinsertion starts a fresh generation. Local
+effects, async work and nested lists remain unsupported in this profile.
+
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When
 the compiler reports a reactive scheduling code, follow the diagnostic card

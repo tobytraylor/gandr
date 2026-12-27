@@ -8,6 +8,14 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December26 — example trial cleanup
 
+**December27 B002 runtime-sized row state — qualified increment:** collection
+child components now own scalar sources and readonly memos. Committed/queued
+reads, keyed retention, prop replacement, fresh-generation reinsertion and
+disposal are exercised by `tests/row_state.py` with actual O2 Wasm and decoded
+host packets. Unsupported derived writes reject without replacing existing
+output. Existing zero-local generated code is unchanged. Row effects/lifecycle,
+async frames and the remaining full B002 contract are still open.
+
 **B002 static lifecycle scheduling — qualified foundation:** implementation and
 focused proof use separate Git worktrees. One-shot `onFlush`/`onSettled`
 callbacks preserve ordering, held async lanes, settled prewrite reads, disposal

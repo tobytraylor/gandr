@@ -49,7 +49,31 @@ The [removal contract and experiment](collection-removal.md) describe the new ge
 
 ## Deliberate limits
 
-This is **client-only rendering**: no native HTML renderer, snapshot/resumption, SSR handoff, row-local signals/effects/tasks, nested lists or arbitrary dynamic mounting. The default backend remains available for its bounded resumable/local-state demonstrations; this profile does not replace that evidence or remove its bounds.
+This is **client-only rendering**: no native HTML renderer, snapshot/resumption, SSR handoff, row effects/tasks, nested lists or arbitrary dynamic mounting. The default backend remains available for its bounded resumable/local-state demonstrations; this profile does not replace that evidence or remove its bounds.
+
+## Row-local signals — B002
+
+Static row components may declare i64/bool signals. `signal count = untrack(user.start)`
+seeds an independent writable value once per row generation; `signal doubled = count * 2`
+is a read-only memo. Pure scalar operators and direct scalar record-prop reads are
+supported. Tracked prop reads refresh a memo when the retained record changes;
+an untracked seed keeps its local value. Helpers, async calls, effects and context
+remain rejected in these declarations.
+
+Queued source writes commit after collection reconciliation and before memo/DOM
+publication. Compound targets read the queued value while explicit RHS reads stay
+committed. Each static component call site has distinct local fields, with at most
+63 fields per row template. Keyed reorder and same-key prop replacement retain
+local state; removal clears it and reinsertion seeds a fresh generation. Stale
+row events cannot write into a replacement. The existing slot/generation and
+cached-template host protocol are reused without a new browser ABI.
+
+The source-backed [RowState.gsx](../../examples/reactivity/RowState.gsx) and
+`tests/row_state.py` exercise the actual O2 Wasm client with a packet-decoding
+host. This is client-only evidence, without native SSR or a browser-engine claim.
+The zero-local generated client remains byte-identical to the prior emitter.
+Awesome Goose and Goose Index supplied no compatible reactive ownership adapter;
+this increment extends the existing collection Plan and staged-write machinery.
 
 Draft bodies support simple synchronous Goose statements/helper calls through limited lexical capture. Nested update, `flush`, suspension and nonlocal return inside a draft are rejected. General capture/alias analysis, helper-hidden mutation restrictions, rollback of external side effects, typed recovery and agreed `return … from` behavior remain unimplemented. Support files are ordinary Goose and must respect owner-controlled mutation; this profile does not prove arbitrary helpers pure or prevent access to generated globals. Prefer helpers receiving only the supplied draft. These prototype escape hatches are not a final language contract.
 

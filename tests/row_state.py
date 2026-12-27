@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Prepare one bounded runtime-collection row-state O2 client trace."""
+from pathlib import Path
+import hashlib, json, os, subprocess
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(os.environ.get('GANDR_ROW_STATE_OUT',ROOT/'build/row-state')); GSXC=Path(os.environ.get('GANDR_GSXC',ROOT/'scripts/gsxc'))
+ENV={**os.environ,'GANDR_PROJECT_ROOT':str(ROOT),'GANDR_REPO_ROOT':str(ROOT)}; OUT.mkdir(parents=True,exist_ok=True); GEN=OUT/'generated'
+SOURCE=ROOT/'examples/reactivity/RowState.gsx'
+subprocess.run([str(GSXC),str(SOURCE),'--collections','--namespace','row_state_model','--out',str(GEN)],cwd=ROOT,env=ENV,check=True)
+manifest=json.loads((GEN/'manifest.json').read_text()); assert manifest.get('profile')=='client-collections'
+(GEN/'collections_runtime.goose').write_bytes((ROOT/'packages/runtime/collections/collections_runtime.goose').read_bytes())
+(OUT/'plan.json').write_text(json.dumps({'profile':manifest['profile'],'format':manifest.get('format'),'domProtocol':manifest.get('domProtocol'),'manifest':manifest},indent=2)+'\n')
+tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'; subprocess.run([str(tool/'bin/goosew'),str(GEN/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'app.wasm')],cwd=ROOT,env=ENV,check=True)
+def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+before=tree(GEN); bad=OUT/'readonly-derived.gsx'; bad.write_text(SOURCE.read_text().replace('count++', 'doubled = 9'))
+rejected=subprocess.run([str(GSXC),str(bad),'--collections','--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
+assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='collection assignments require a writable source signal; props and derived signals are read-only'; assert diagnostic['location']['file']==str(bad); assert diagnostic['location']['line']==bad.read_text().split('doubled = 9')[0].count('\n')+1; assert tree(GEN)==before
+subprocess.run(['node',str(ROOT/'tests/row_state.mjs')],cwd=ROOT,env={**ENV,'GANDR_ROW_STATE_OUT':str(OUT)},check=True)
+print('PASS runtime-collection row-state source/manifest, rejection preservation and O2 trace')
