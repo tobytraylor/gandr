@@ -45,7 +45,7 @@ This slice supports six fixed tags (`main`, `section`, `h1`, `p`, `footer`, `div
 
 `emit` returns `OK`, `BLOCKED`, `INVALID` or `CAPACITY`. A blocked emission changes neither the FIFO nor the producer's position; the step must retain its node inputs and retry after wakeup. The demo follows that contract. `take` frees credit and wakes parked producers. No callback/microtask is allocated per node.
 
-`finish` ends only that producer's initial sequence. It leaves queued output available and children alive. It refuses completion while the region still holds its own I/O permits. `cancel`/`fail` terminalize a subtree, clear queued output, release its permits and prevent late emission. The application adapter cancels corresponding B003 tasks; the demo performs that cleanup before draining host cancellation commands. A region runtime is not itself a transport and cannot cancel an unknown socket without its adapter.
+`finish` ends only that producer's initial sequence. It leaves queued output available and children alive. `accepts(runtime, handle)` checks lifetime authority for parentage (LIVE or DONE); `live` checks a producer that may still emit. New children may therefore be created under a finished parent, while cancelled/failed parents reject them. It refuses completion while the region still holds its own I/O permits. `cancel`/`fail` terminalize a subtree, clear queued output, release its permits and prevent late emission. The application adapter cancels corresponding B003 tasks; the demo performs that cleanup before draining host cancellation commands. A region runtime is not itself a transport and cannot cancel an unknown socket without its adapter.
 
 ### Explicit reclamation
 

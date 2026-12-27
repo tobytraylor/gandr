@@ -42,6 +42,8 @@ const releaseCoreChecks={
   '--wrapped-conditional-memo-only':[['python3',['tests/wrapped_conditional_memo.py']]],
   '--untracked-conditional-memo-only':[['python3',['tests/untracked_conditional_memo.py']]],
   '--logical-conditional-memo-only':[['python3',['tests/logical_conditional_memo.py']]],
+  '--keyed-membership-only':[['python3',['tests/keyed_membership.py']]],
+  '--collection-flush-scopes-only':[['python3',['tests/collection_flush_scopes.py']]],
   '--output-lifetimes-only':[['python3',['tests/output_lifetimes.py']]],
   '--dynamic-task-children-only':[['python3',['tests/dynamic_task_children.py']]],
   '--async-view-effect-helpers-only':[['python3',['tests/async_view_effect_helpers.py']]],

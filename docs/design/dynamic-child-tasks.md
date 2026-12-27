@@ -120,3 +120,44 @@ GSX syntax, `For` behavior, output API, effect cleanup, scheduler, or value ABI.
 This internal API is not an additional GSX authoring model. General nested
 membership, dynamic DOM output, shared-task consumer ownership, subscriptions,
 effect/resource cleanup and pending SSR handoff remain B007/B010/B011 work.
+
+
+## Atomic keyed membership foundation — December27
+
+`packages/runtime/output/keyed_membership.goose` connects the registry to
+generation-qualified output and canonical typed tasks. This internal module
+is a compiler integration seam, not new GSX syntax. `empty(seed)` plus one-shot
+`init(membership, seed, capacity)` reserves a parent and 1–31 possible rows; the
+output runtime's 32-slot bound includes that parent.
+
+`commit(membership, revision, keys, requests)` validates integer keys and
+caller-supplied requests aligned with them. Retained keys keep component,
+output and task identities through reorder. This seam tracks one initial
+`Task<T>` per row; supplied requests initialize inserted keys, while retained
+keys do not restart a task merely because their request entry changes.
+Compiler-owned reactive refresh and multi-task child frames remain separate.
+Removed rows revoke authority and
+queue cancellation. New rows must fit alongside retiring rows: retirement
+does not make a slot immediately reusable. A failed draft leaves the entire
+published scope, typed store, registry, output and membership unchanged.
+
+The transaction prepares in persistent private scratch, with no host dispatch
+or callbacks, then installs once on success. This avoids large by-value
+activation-stack copies in Wasm. The scratch state is not an independent
+executor, result store or published snapshot; it must never be serviced by a
+host. One mutable event-loop owner consumes only the live canonical work queue.
+
+`reap` is separate and conservative: cancellation commands must be processed,
+output ranges detached and renderer readers released. All retired outputs and
+task pins must be reclaimable before any paired slots are released. `dispose`
+revokes the container and leaves canonical scope cancellation drainable. Old
+component/output generations and task tickets cannot affect a replacement.
+Initial output EOF preserves parent lifetime authority.
+
+The real source trace is [KeyedMembership.goose](../../examples/ownership/KeyedMembership.goose),
+run by `tests/keyed_membership.py` in native and executed O2 Wasm. It includes
+partial candidate admission rollback, paired generation renewal and disposal.
+This does not yet connect runtime-sized GSX rows, dynamic effects/subscriptions,
+child async-function frames or SSR images. Those remain full B002 dependencies.
+Both Goose library directories were consulted; existing Gandr task/output
+primitives remain the reuse choice, with no second scheduler or package added.

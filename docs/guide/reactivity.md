@@ -43,6 +43,11 @@ The source-backed effect example is inserted by the guide generator:
 
 <!-- example: doc-effects -->
 
+Client collection events also support `flush() { ... }` and i64/bool returned
+scopes. The final expression reads committed values before the drain; its
+receiving assignment queues afterward. `latest`, held async work and drains
+across a still-borrowed raw draft are not supported there.
+
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When
 the compiler reports a reactive scheduling code, follow the diagnostic card

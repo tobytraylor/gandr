@@ -722,6 +722,18 @@ fn load() {
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
     entries[entries.len - 1].files[2] = gs::store("Server.gsx");
     entries[entries.len - 1].files[3] = gs::store("capabilities.goose");
+    add("keyed-membership", "ExampleKeyedMembership", "Atomic keyed task and output membership", "Async and safety",
+        "examples/ownership/KeyedMembership.goose", "",
+        "Retain keyed identities and publish new task/output membership only after complete admission.",
+        "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, fresh generations and disposal. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("KeyedMembership.goose");
+    add("collection-flush-scopes", "ExampleCollectionFlushScopes", "Flush staged collection updates", "Async and safety",
+        "examples/reactivity/CollectionFlushScopes.gsx", "",
+        "Drain staged drafts and capture scalar results before publication using the canonical flush block.",
+        "Code-only experimental client-collection profile. Executed O2 Wasm checks nested scopes, committed bool/i64 result snapshots, queued receiving writes, earlier valid draft retention after duplicate rejection, row-generation tail abort and disposal. No native/SSR, latest, held async work or active raw-draft borrow reentrancy is claimed.", "B002, B010, B013", "", "examples/reactivity", "tests/collection_flush_scopes.py");
+    entries[entries.len - 1].file_count = 1;
+    entries[entries.len - 1].files[0] = gs::store("CollectionFlushScopes.gsx");
     add("lifecycle-callbacks", "ExampleLifecycleCallbacks", "Callbacks after flush and settlement", "Async and safety",
         "examples/async/LifecycleFlushCallbacks.gsx", "",
         "Run ordered one-shot callbacks after publication or after the owner settles.",

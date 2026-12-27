@@ -5190,3 +5190,21 @@ replacements reject old handles and permits. The shared conformance fixture
 passes 35 native/O2 Wasm checks through `tests/output_lifetimes.py`. This removes
 an append-only output constraint; atomic keyed membership, dynamic lifecycle
 and the remaining B002 scheduling/store work are still in progress.
+
+
+**B002 atomic keyed membership — qualified runtime foundation, December27:**
+private persistent scratch commits keyed component/output/typed-task membership
+once, preserving retained identities and rolling back partial admission on
+failure. Retirees cannot reuse paired slots until cancellation and output
+teardown drain. Native and executed O2 Wasm agree via `tests/keyed_membership.py`.
+Parent initial EOF keeps lifetime authority; cancellation revokes it. Runtime-
+sized GSX integration, dynamic lifecycle and async frames remain open.
+
+**B002 client collection flush scopes — qualified increment, December27:**
+void/nested and scalar return-valued trailing scopes reuse committed reads and
+staged drafts. Results copy before the drain and queue afterward. Executed O2
+Wasm verifies exact publications, bool/i64 capture, retained valid drafts after
+duplicate rejection, removed-row tails and disposal. Obsolete parser-profile
+rejections were removed from the older flush tests. Evidence:
+`tests/collection_flush_scopes.py`. Raw borrowed-draft reentrancy, latest and
+async/dynamic lifecycle integration remain open; B002 is still in progress.

@@ -38,8 +38,6 @@ with tempfile.TemporaryDirectory(prefix="gandr-flush-value-reject-") as d:
         rejected = subprocess.run([str(ROOT / "scripts/gsxc"), str(source), "--out", str(Path(d) / "out"), *options], cwd=ROOT, capture_output=True, text=True)
         assert rejected.returncode == 1 and fragment in rejected.stderr, rejected.stderr
     reject("fn App() { signal count = 0; signal seen = 0; return (<button onClick={() => { seen = flush() { count = 1; }; }}>Go</button>); }\n", "final expression")
-    reject("fn App() { signal count = 0; signal seen = 0; return (<button onClick={() => { seen = flush() { count = 1; latest(count); }; }}>Go</button>); }\n", "synchronous profile", "--collections", "--support", str(ROOT / "packages/runtime/collections/collections_runtime.goose"))
     reject("struct Pair { left: i64 } fn App() { signal pair = Pair { left: 0 }; signal seen = 0; return (<button onClick={() => { pair = flush() { seen }; }}>Go</button>); }\n", "scalar or owned UTF-8")
 
     reject("fn App() { signal seen = 0; return <button onClick={() => { seen = flush() { true }; }}>Go</button>; }\n", "result type does not match")
-    reject("fn App() { signal count = 0; signal seen = 0; return <button onClick={() => { seen = flush() { count }; }}>Go</button>; }\n", "synchronous profile", "--actions", "--functions", str(ROOT / "examples/actions/Functions.gsx"), "--server-functions", str(ROOT / "examples/actions/Server.gsx"), "--support", str(ROOT / "examples/actions/Backend.goose"))

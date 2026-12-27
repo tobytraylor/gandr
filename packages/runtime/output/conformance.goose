@@ -28,6 +28,10 @@ fn identity() {
     assert(r::emit(s, a, r::child(b)) == r::INVALID);
     assert(r::emit(s, b, r::child(a)) == r::INVALID);
     checked("child attachment is single-use and rejects invalid parentage and cycles");
+    var eof = r::runtime(); let finished = r::create(eof); assert(r::finish(eof, finished));
+    let late_child = r::create(eof, finished); assert(r::accepts(eof, finished) && r::live(eof, late_child));
+    r::cancel(eof, finished); assert(r::create(eof, finished).slot < 0);
+    checked("finished output keeps parent authority for children until cancellation");
     var other = r::runtime(); var wrong = r::frames(other, Counter {});
     assert(r::output(s, wrong, r::OutputHandle {}, 1, init).slot < 0 && s.count == 2);
     assert(r::emit(other, a, r::text("foreign")) == r::INVALID);

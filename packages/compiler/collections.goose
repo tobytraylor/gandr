@@ -118,7 +118,7 @@ fn collection_key_source(binding: const CollectionBinding&) -> Text {
 fn collection_update(out: u8[>..]&, binding: const CollectionBinding&, index: i64) {
     let next = collection_expr(binding.expression, binding.env); let previous = collection_expr(binding.expression, binding.env, true);
     format(out, "            if ", view(collection_delta(binding.expression, binding.env, true)), " {\n            if ", view(next), " != ", view(previous), " {\n                out.clear(); gx_collection::raw_value(out,", view(next), ");\n");
-    format(out, "                gx_collection::host_collection_binding(slot as i32,", index, " as i32,out);\n");
+    format(out, "                gx_collection::host_collection_binding(slot as i32,", index, " as i32,out); if disposed { return; }\n");
     out.append("            }\n            }\n");
 }
 recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: bool, depth: i64 = 0, row_root: bool = true, path: Text = Text {}) {
@@ -231,17 +231,19 @@ fn emit_collections(root: Text, support: Text) -> Text {
         if decl.kind == EFFECT { p = edges[p].next; continue; }
         if decl.kind != INFERRED { fail("client collection root currently supports source signal declarations only"); }
         let expression = nodes[decl.expression];
+        var scalar_typ: i32 = INT_TYPE;
         if expression.kind == TYPED && !eq(expression.text, "i64") && !eq(expression.text, "bool") {
             if collection_decl >= 0 { fail("one client collection source is currently supported"); }
             let annotation = view(expression.text); collection_record = record_index(store(annotation[..annotation.len - 5]));
             if collection_record < 0 || (nodes[expression.a].kind != ARRAY && nodes[expression.a].kind != CALL) || (nodes[expression.a].kind == ARRAY && nodes[expression.a].list.count != 0) { fail("client collection source must start with an empty typed array or a synchronous loader call"); }
-            collection_decl = id;
+            collection_decl = id; scalar_typ = LIST_BASE + collection_record;
         } else {
             let value = if expression.kind == TYPED { nodes[expression.a] } else { expression };
             if value.kind != NUM && value.kind != BOOL { fail("client collection scalar sources must have literal integer/bool seeds; derived values are not implemented in this profile"); }
+            scalar_typ = if value.kind == BOOL { BOOL_TYPE } else { INT_TYPE };
             append(collection_sources, id);
         }
-        bind(env, Binding { name: decl.name, kind: SIGNAL, field: id, value: Value { code: decl.name } }); p = edges[p].next;
+        bind(env, Binding { name: decl.name, kind: SIGNAL, field: id, value: Value { code: decl.name, typ: scalar_typ } }); p = edges[p].next;
     }
     if collection_decl < 0 { fail("client collection profile requires signal items: Record[>..] = []"); }
     let items = declarations[collection_decl].name; let record = records[collection_record].name;
@@ -320,7 +322,32 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 // Bind the source-level row parameter in the synchronous draft block.
                 for binding in event.env.entries[..event.env.count] { if binding.kind == PROP { format(header, "            let ", view(binding.name), " = row;\n"); } }
                 format(header, view(nodes[action.a].text), "\n            if valid_items(", view(action.aux), ") { let prior_buffer = staged_buffer; staged_buffer = scratch_buffer; scratch_buffer = prior_buffer; pending_items = true; diagnostic_code = 0; } else { diagnostic_code = 1; gx_collection::host_schedule_flush(); return; }\n        }\n");
-            } else if action.kind == FLUSH { header.append("        flush();\n        if slot >= 0 { if !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n"); }
+            } else if action.kind == FLUSH { header.append("        flush();\n        if disposed { return; }\n        if slot >= 0 { if !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n"); }
+            else if action.kind == ACTION && !action.flag && action.a >= 0 && nodes[action.a].kind == FLUSH_SCOPE {
+                let scope = nodes[action.a]; let target = lookup(event.env, action.text);
+                if target < 0 || event.env.entries[target].kind != SIGNAL || event.env.entries[target].field == collection_decl {
+                    error_node(store("collection flush result target must be a writable scalar signal"), action);
+                    q = edges[q].next; continue;
+                }
+                let typ = event.env.entries[target].value.typ;
+                if typ != INT_TYPE && typ != BOOL_TYPE {
+                    error_node(store("collection flush result targets require i64 or bool signals"), action);
+                    q = edges[q].next; continue;
+                }
+                if scope.a < 0 { error_node(store("collection flush result requires a final expression"), scope); q = edges[q].next; continue; }
+                // Collection declaration ids are not serialized field slots.
+                // Type-check as values, without constructing signal dependency masks.
+                var type_env = event.env;
+                for &binding in type_env.entries[..type_env.count] { if binding.kind == SIGNAL { binding.kind = PROP; } }
+                let inferred = lower_expression(scope.a, type_env);
+                if inferred.typ != typ {
+                    error_node(store("collection flush result expression type does not match its target signal"), nodes[scope.a]);
+                    q = edges[q].next; continue;
+                }
+                let result = collection_expr(scope.a, event.env);
+                let result_type = if typ == BOOL_TYPE { "bool" } else { "i64" };
+                format(header, "        { let __gsx_collection_flush_result_", q, ": ", result_type, " = ", view(result), ";\n            flush();\n            if disposed { return; }\n            if slot >= 0 { if !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n            next_", view(action.text), " = __gsx_collection_flush_result_", q, "; pending_", view(action.text), " = true; }\n");
+            }
             else {
                 let entry = lookup(event.env, action.text);
                 if entry < 0 || event.env.entries[entry].kind != SIGNAL || event.env.entries[entry].field == collection_decl || action.flag { fail("collection events assign scalar owner signals or use update(collection)"); }
@@ -350,13 +377,13 @@ fn emit_collections(root: Text, support: Text) -> Text {
     if collection_effect.len > 0 {
         format(header, "    if pending_items {\n        let incoming: const ", view(record), "[:] = collection_buffer(staged_buffer)[..]; let prior: const ", view(record), "[:] = collection_buffer(committed_buffer)[..];\n        semantic_items_changed = incoming.len != prior.len;\n        if !semantic_items_changed { for i in incoming.len { if !same_row(incoming[i],prior[i]) { semantic_items_changed = true; break; } } }\n    }\n");
     }
-    format(header, "    if pending_items {\n        let prior_buffer = committed_buffer; committed_buffer = staged_buffer; staged_buffer = prior_buffer;\n        collection_buffer(staged_buffer).clear(); pending_items = false;\n        var keys: i64[>..] = []; for &row in collection_buffer(committed_buffer) { keys.push(row.", view(collection_key), "); }\n        structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys); } cells.resize(plan.slots.len, ", view(record), " {});\n    }\n    var ", view(items), " .= collection_buffer(committed_buffer);\n    var out: u8[>..] = []; var before: i32 = -1;\n    let item_count = ", view(items), ".len;\n    var full_refresh = structure_changed || ", view(scalar_scan), ";\n    if items_changed && !full_refresh { for slot,position in plan.order { if !same_row(", view(items), "[position],cells[slot]) { dirty_positions.push(position); if dirty_positions.len>=32 && dirty_positions.len*8>=plan.order.len { full_refresh=true; dirty_positions.clear(); break; } } } }\n    if ", view(scan), " {\n    var index = if full_refresh { plan.order.len } else { dirty_positions.len };\n    while index > 0 {\n        index--; let position = if full_refresh { index } else { dirty_positions[index] }; let slot = plan.order[position];\n        if plan.slots[slot].fresh {\n            var first = index;\n            while first > 0 && index-first+1 < gx_collection::INSERT_BATCH_SIZE && plan.slots[plan.order[first-1]].fresh { first--; }\n            out.clear(); gx_collection::packet_number(out,index-first+1,4);\n            for offset in index-first+1 {\n                let position = first+offset; let fresh_slot = plan.order[position];\n                let fresh_row: const ", view(record), "& = ", view(items), "[position];\n                row_values(out,fresh_row,fresh_slot,plan.slots[fresh_slot].generation);\n                cells[fresh_slot] = fresh_row; plan.slots[fresh_slot].fresh = false; plan.slots[fresh_slot].keep = true;\n            }\n            gx_collection::host_collection_clone(before,out);\n            before = plan.order[first] as i32; index = first;\n        } else {\n            let row: const ", view(record), "& = ", view(items), "[position]; let old_row: const ", view(record), "& = cells[slot];\n");
+    format(header, "    if pending_items {\n        let prior_buffer = committed_buffer; committed_buffer = staged_buffer; staged_buffer = prior_buffer;\n        collection_buffer(staged_buffer).clear(); pending_items = false;\n        var keys: i64[>..] = []; for &row in collection_buffer(committed_buffer) { keys.push(row.", view(collection_key), "); }\n        structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys); if disposed { return; } } cells.resize(plan.slots.len, ", view(record), " {});\n    }\n    var ", view(items), " .= collection_buffer(committed_buffer);\n    var out: u8[>..] = []; var before: i32 = -1;\n    let item_count = ", view(items), ".len;\n    var full_refresh = structure_changed || ", view(scalar_scan), ";\n    if items_changed && !full_refresh { for slot,position in plan.order { if !same_row(", view(items), "[position],cells[slot]) { dirty_positions.push(position); if dirty_positions.len>=32 && dirty_positions.len*8>=plan.order.len { full_refresh=true; dirty_positions.clear(); break; } } } }\n    if ", view(scan), " {\n    var index = if full_refresh { plan.order.len } else { dirty_positions.len };\n    while index > 0 {\n        index--; let position = if full_refresh { index } else { dirty_positions[index] }; let slot = plan.order[position];\n        if plan.slots[slot].fresh {\n            var first = index;\n            while first > 0 && index-first+1 < gx_collection::INSERT_BATCH_SIZE && plan.slots[plan.order[first-1]].fresh { first--; }\n            out.clear(); gx_collection::packet_number(out,index-first+1,4);\n            for offset in index-first+1 {\n                let position = first+offset; let fresh_slot = plan.order[position];\n                let fresh_row: const ", view(record), "& = ", view(items), "[position];\n                row_values(out,fresh_row,fresh_slot,plan.slots[fresh_slot].generation);\n                cells[fresh_slot] = fresh_row; plan.slots[fresh_slot].fresh = false; plan.slots[fresh_slot].keep = true;\n            }\n            gx_collection::host_collection_clone(before,out); if disposed { return; }\n            before = plan.order[first] as i32; index = first;\n        } else {\n            let row: const ", view(record), "& = ", view(items), "[position]; let old_row: const ", view(record), "& = cells[slot];\n");
     for binding, i in collection_bindings {
         if binding.row { collection_update(header, binding, i); }
     }
     // Fixed records copy via bulk memory operations. A second whole-record
     // equality walk costs more here than copying an unchanged slot snapshot.
-    header.append("            if !plan.slots[slot].keep { gx_collection::host_collection_place(slot as i32,plan.slots[slot].generation,before); }\n            if items_changed { cells[slot] = row; } plan.slots[slot].keep = true; before = slot as i32;\n        }\n    }\n    } else {\n");
+    header.append("            if !plan.slots[slot].keep { gx_collection::host_collection_place(slot as i32,plan.slots[slot].generation,before); if disposed { return; } }\n            if items_changed { cells[slot] = row; } plan.slots[slot].keep = true; before = slot as i32;\n        }\n    }\n    } else {\n");
     for binding, i in collection_bindings {
         if !binding.row { continue; }
         let scalar = collection_key_source(binding); if scalar.len == 0 { continue; }
@@ -369,7 +396,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
         if binding.row { continue; }
         let next = collection_expr(binding.expression, binding.env); let previous = collection_expr(binding.expression, binding.env, true);
         format(header, "    if ", view(next), " != ", view(previous), " { out.clear(); gx_collection::raw_value(out,", view(next), "); ");
-        format(header, "gx_collection::host_collection_binding(-1,", i, " as i32,out); }\n");
+        format(header, "gx_collection::host_collection_binding(-1,", i, " as i32,out); if disposed { return; } }\n");
     }
     if collection_effect.len > 0 { format(header, "    if semantic_items_changed || !collection_effect_initialized { run_collection_effect(); collection_effect_initialized = true; }\n"); }
     header.append("}\nexport fn diagnostic() -> i32 { return diagnostic_code; }\nexport fn row_count() -> i64 { return plan.order.len; }\nexport fn dispose() { disposed = true; }\nfn main() { ");

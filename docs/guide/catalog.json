@@ -24,10 +24,12 @@
     {
       "id": "reactivity",
       "title": "Use signals and effects",
-      "summary": "Use canonical signals, derived values, committed reads, queued writes, untrack, latest, flush, and effect boundaries.",
+      "summary": "Use canonical signals, committed reads, queued writes, latest, flush scopes, effects and static lifecycle callbacks.",
       "profiles": [
         "default",
-        "async-view"
+        "async-view",
+        "actions",
+        "collections"
       ],
       "file": "docs/guide/reactivity.md",
       "maxBytes": 8192

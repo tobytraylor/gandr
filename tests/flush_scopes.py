@@ -44,10 +44,8 @@ fn main() {{
     subprocess.run([str(wasm / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(wasm / "stdlib-web"), "-O2", "-o", str(out / "app.wasm")], cwd=ROOT, check=True)
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="gandr-flush-scopes-compile-") as d:
-        compile_case(SOURCE, Path(d))
-    # Ordinary flush() remains part of the collection profile even though
-    # trailing-block scopes are deliberately unsupported there.
+    # Retain the original statement-flush control; collection_flush_scopes.py
+    # owns the new trailing-block and returned-result behavior.
     with tempfile.TemporaryDirectory(prefix="gandr-collection-flush-") as d:
         subprocess.run([
             str(GSXC), str(ROOT / "packages/runtime/collections/Checks.gsx"),
@@ -56,7 +54,6 @@ def main():
         ], cwd=ROOT, check=True)
     compile_case(SOURCE, ROOT / "build/flush-scopes")
     rejected('fn App() { signal count = 0; return (<button onClick={() => { flush(() => { count = 1; }); }}>Go</button>); }', "trailing block form")
-    rejected('fn App() { signal count = 0; return (<button onClick={() => { flush() { count = 1; } }}>Go</button>); }', "flush scopes are not supported", "--collections", "--support", str(ROOT / "packages/runtime/collections/collections_runtime.goose"))
     print("flush scope native/Wasm build checks passed")
 
 if __name__ == "__main__":

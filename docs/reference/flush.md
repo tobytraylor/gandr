@@ -307,8 +307,19 @@ fn App() {
 ```
 <!-- /gandr:example -->
 
+## Collection event scopes
+
+The client-only `--collections` profile accepts the same trailing-block spelling.
+Nested scopes publish their staged updates at block return. Returned i64/bool
+expressions are copied from committed reads before the drain; the receiving
+assignment is queued afterward. A removed row or disposed view stops the
+remaining handler. Invalid duplicate-key drafts retain earlier accepted staged
+updates. See [CollectionFlushScopes.gsx](../../examples/reactivity/CollectionFlushScopes.gsx)
+and [the collection contract](../design/client-collections.md). This does not
+add `latest`, async suspension or drains across an active raw draft borrow.
+
 ## Limits
-The async-view event-flush slice is bounded; collection authoring is not covered. A
+The async-view and client-collection event-scope slices are bounded. A
 flush cannot force pending I/O to finish. Returning scopes currently target only scalar or owned text signals in direct
 synchronous event handlers or supported void callback bodies, including bounded
 keyed callbacks. Record/list targets, broader returning projection callbacks and

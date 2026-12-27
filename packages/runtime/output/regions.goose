@@ -76,6 +76,10 @@ fn valid(s: const Runtime&, h: OutputHandle) -> bool {
         s.entries[h.slot].state != NONE && s.entries[h.slot].generation == h.generation
 }
 fn live(s: const Runtime&, h: OutputHandle) -> bool { s.active && valid(s, h) && s.entries[h.slot].state == LIVE }
+fn accepts(s: const Runtime&, h: OutputHandle) -> bool {
+    if !s.active || !valid(s, h) { return false; }
+    return s.entries[h.slot].state == LIVE || s.entries[h.slot].state == DONE;
+}
 fn status(s: const Runtime&, h: OutputHandle) -> i32 { if valid(s, h) { s.entries[h.slot].state } else { NONE } }
 fn claim_reader(s: Runtime&, h: OutputHandle) -> bool {
     if !s.active || !valid(s, h) || s.entries[h.slot].reader { return false; }
@@ -86,7 +90,7 @@ fn release_reader(s: Runtime&, h: OutputHandle) -> bool {
     s.entries[h.slot].reader = false; return true;
 }
 fn create(s: Runtime&, parent: OutputHandle = OutputHandle {}) -> OutputHandle {
-    if !s.active || (!same(parent, OutputHandle {}) && !live(s, parent)) { return OutputHandle {}; }
+    if !s.active || (!same(parent, OutputHandle {}) && !accepts(s, parent)) { return OutputHandle {}; }
     var slot: i32 = -1;
     for i in s.config.regions { if i >= s.count || s.entries[i].state == NONE { slot = i; break; } }
     if slot < 0 || slot >= s.config.regions { return OutputHandle {}; }
