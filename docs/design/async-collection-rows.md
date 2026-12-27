@@ -187,9 +187,8 @@ nested error/fallback owners.
 
 An untracked async seed such as `signal seed = untrack(result)` remains rejected:
 it has neither an immediately available first value nor a tracked derivation.
-Named row callbacks, event lifecycle registrations in the async profile, wider
-owned captures and asynchronous cleanup remain open. Synchronous row support
-is unchanged.
+Wider owned captures and asynchronous cleanup remain open. Synchronous row
+support is unchanged.
 
 The focused fixture is `tests/async_collection_rows.py` / `.mjs`; the neighboring
 synchronous row-state trace checks the reused publisher. Both Goose directories
@@ -198,3 +197,33 @@ compiler-owned reactive publication. The existing row-local state, effect
 emitter, scalar cleanup and generation-qualified lifecycle queues remain the
 reuse choice. Solid onSettled guidance informs one-shot setup, settled prewrite
 reads and continuation writes. Full B002 remains partial.
+
+## Event lifecycle and named row callbacks
+
+Named void zero-argument row functions may group independent scalar writes,
+`refresh(result)`, plain `flush()` and lifecycle registrations. Expansion reuses
+the existing cycle/depth/action-budget checks. Immediate event writes and
+`onFlush` bodies may not read an async result; use `onSettled` for a ready read.
+Returned flush scopes and row collection-draft updates remain rejected in this
+async profile.
+
+`onFlush` runs as a separate update after current publication, including during
+first-pending work. `onSettled` waits for its row's pending work; data-reading
+callbacks require a successful published result. Initial successful-content
+setup reserves its queue entry at mount and waits for success. Settled entries
+retain registration order within each row; a blocked row does not prevent a
+ready sibling from settling. Callback writes publish in the same flush's
+continuation with committed prewrite reads.
+
+Each generation permits 16 pending registrations, including held setup. Event
+preflight reserves the whole registration count before source writes; overflow
+rejects that event without consuming earlier valid work. Removal/reinsertion
+drops old-generation callbacks and disposal clears waiting callbacks. These
+rules reuse the existing FIFO queues, row generations and async publisher. They
+do not establish broader lexical error-owner settlement or a general dynamic
+reactive graph.
+
+The focused existing Chromium trace covers early flush work, delayed settled
+reads, sibling progress, capacity rejection/recovery and stale held callbacks
+across reinsertion. The source guard rejects async reads in onFlush with a
+source location and preserved generated output.

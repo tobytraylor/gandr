@@ -90,8 +90,13 @@ Use Loading with intrinsic fallback/content elements; pending results are not
 zeros. Retained keys retain requests, while removed generations cancel them.
 A direct row event may call `refresh(result)`: the previous ready value stays
 visible until the replacement settles, and superseded requests are cancelled.
-This shape allows at most 32 rows, without other row locals/effects/lifecycle,
-shared mutation transactions or SSR. A row may wrap the async-declaring component
+This shape allows at most 32 rows. Scalar locals, async-derived memos and
+synchronous scalar helper cleanup are supported; dependent effects wait for
+ready data. Named void zero-argument row handlers may use plain flush and
+onFlush/onSettled registrations. onFlush bodies use independent scalar reads;
+onSettled waits for ready results. Held setup reserves queue capacity, and
+removed generations lose their callbacks. Shared mutation transactions, returned
+row flush scopes, row draft updates and SSR remain unsupported. A row may wrap the async-declaring component
 in `Errored fallback={Failure}`; its pure intrinsic Failure component takes
 `error: FailureInfo, reset: fn()`, renders direct error members and calls only
 `reset()` from click handlers. Retry retains the fallback; stale attempts and

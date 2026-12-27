@@ -5364,3 +5364,14 @@ example generation retains exact authored source fidelity. Event lifecycle,
 wider captures/streams, transaction lanes, broader latest and mutation/store
 work remain in the [B002 closure checklist](../roadmap/B002.md#current-closure-checklist--december27).
 The parent remains partial.
+
+
+**B002 async row event lifecycle — bounded composition, December27:**
+named zero-argument row handlers, independent onFlush updates and readiness-gated
+onSettled reads now share the async publisher. Held callbacks reserve capacity
+and retain row order while ready sibling rows progress. The focused generated
+O2/Chromium trace covers capacity rejection before writes, later recovery and
+stale callbacks across reinsertion. A refresh token now also retains its source
+position for relocated handler diagnostics. This advances the composition
+subtask; wider ownership/streams, transaction lanes, latest and mutation/store
+work remain in B002.

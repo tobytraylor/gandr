@@ -14,7 +14,7 @@ syntax will be lowered automatically.
 | Server actions | `--actions SOURCE.gsx --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose --out build/out` | One final action call, committed argument capture, bounded scalar/text prefixes, and busy/token/cancellation authority. |
 | Keyed rendering | default keyed syntax | Bounded scalar record collections and specialized row slots. |
 | Dynamic collections | opt in to the documented experimental collections profile | Preserve its cached-template, row-count, and resumption limits; it is not the default backend. |
-| Async collection rows | `--collections SOURCE.gsx --functions FUNCTIONS.gsx --support CAPABILITIES.goose [--support-namespace NAME] --out build/out` | One i64 result per keyed row with one direct i64 member argument, at most 32 rows, coherent per-row replacement, Loading, refresh and one lexical Errored/retry boundary per row. No async row effects/lifecycle composition or SSR. |
+| Async collection rows | `--collections SOURCE.gsx --functions FUNCTIONS.gsx --support CAPABILITIES.goose [--support-namespace NAME] --out build/out` | One i64 result per keyed row with one direct i64 member argument, at most 32 rows, coherent per-row replacement, Loading, refresh and one lexical Errored/retry boundary per row. Scalar locals/memos/effects/cleanup and named row event lifecycle compose with pending work. No shared mutation transactions or SSR. |
 
 Do not combine profiles by guessing. Read the profile's design card and use
 the exact inputs shown above. `gandr check` validates the current project, but

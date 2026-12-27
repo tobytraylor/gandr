@@ -20,7 +20,14 @@ fn Panel(user: RowUser) {
     signal weighted = result + local;
     signal setupRuns = 0;
     signal setupSeen = -1;
+    signal afterFlush = -1;
+    signal afterSettled = -1;
     onSettled() { setupRuns += 1; setupSeen = result; }
+    fn lifecycle() {
+        local += 1;
+        onFlush() { afterFlush = local; }
+        onSettled() { afterSettled = result; }
+    }
     effect(doubled) { value => print(value); }
     effect(weighted) {
         value =>
@@ -33,6 +40,8 @@ fn Panel(user: RowUser) {
         <span class="request-input">{user.input}</span>
         <small class="setup">{setupRuns}</small>
         <small class="setup-seen">{setupSeen}</small>
+        <small class="after-flush">{afterFlush}</small>
+        <small class="after-settled">{afterSettled}</small>
         <span class="local">{local}</span>
         <span class="doubled">{doubled}</span>
         <Loading fallback={
@@ -42,6 +51,7 @@ fn Panel(user: RowUser) {
         </Loading>
         <button class="refresh" onClick={() => refresh(result)}>Refresh</button>
         <button class="local-inc" onClick={() => local++}>Increment local</button>
+        <button class="lifecycle" onClick={() => lifecycle()}>Lifecycle</button>
     </section>
     ;
 }

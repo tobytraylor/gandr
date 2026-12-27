@@ -354,7 +354,7 @@ recursive fn parse_action() -> i64 {
     }
     if eq(name, "refresh") {
         take("("); let target = take_name(); take(")");
-        return node(Node { kind: REFRESH, text: target });
+        return node(Node { kind: REFRESH, text: target, pos: name_token.pos });
     }
     if eat("(") {
         if eat(")") { return node(Node { kind: ACTION, text: name, a: -1, flag: true, pos: name_token.pos }); }

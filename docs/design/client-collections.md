@@ -244,9 +244,10 @@ This uses the existing generated task Programs, task bridge and collection
 publisher. Scalar locals/memos, async-derived effects and synchronous scalar
 helper cleanup now compose with async rows. Dependent memos wait for a valid
 result, and component setup waits for the first successful row publication.
-Event lifecycle composition and wider owned captures remain open in this
-profile. It does not provide shared mutation transactions, nested lists, native
-rendering or SSR/resumption.
+Named void row callbacks and event onFlush/onSettled also compose with pending
+work, with generation-checked queues and readiness-gated settled reads. Wider
+owned captures remain open. This profile does not provide shared mutation
+transactions, nested lists, native rendering or SSR/resumption.
 See [the contract](async-collection-rows.md),
 [the actual source](../../examples/async_rows/Rows.gsx) and
 `tests/async_collection_rows.py` for the focused O2/Chromium trace.

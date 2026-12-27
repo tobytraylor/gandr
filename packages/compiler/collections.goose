@@ -90,7 +90,7 @@ struct CollectionRowSetupCleanup { fields: Text, call: Text }
 // Row lifecycle hooks are lowered once per static template site. Queue entries
 // retain only compiled ids plus row slot/generation, never borrowed row/event
 // values; owned setup captures live in generation-qualified cleanup storage.
-struct CollectionRowHook { body: Text, kind: i32, initial: bool, required: i64 = 0 }
+struct CollectionRowHook { body: Text, kind: i32, initial: bool, required: i64 = 0, reads_async: bool = false }
 struct CollectionNestedHook { parent: i64, edge: i64, hook: i64 }
 var collection_row_effects:        CollectionRowEffect[>..]       = [];
 var collection_row_cleanups:       CollectionRowCleanup[>..]      = [];
@@ -219,6 +219,7 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
             error_node(store("row lifecycle callbacks may only update a writable row-local signal"), at_node);
         }
         let binding = env.entries[target]; let typ = collection_type(statement.a, env);
+        if collection_async_mode && collection_async_uses(statement.a, env) && hook_id >= 0 { collection_row_hooks[hook_id].reads_async = true; if collection_row_hooks[hook_id].kind == ON_FLUSH { error_node(store("async row onFlush bodies may not read the async result"), at_node); } }
         if typ != binding.value.typ { expected_type_error("row lifecycle assignment type does not match its local signal", statement.text, binding.value.typ, typ, at_node); }
         let ignored_deps, ignored_props = collection_local_deps(statement.a, env);
         collection_assign(out, binding, statement.text, collection_expr(statement.a, env));
@@ -296,7 +297,6 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
     var at = child.declarations.head;
     while at >= 0 {
         let d = declarations[edges[at].value];
-        if collection_async_mode && d.kind == CALLBACK { error_node(store("async collection rows reject callbacks, effects and lifecycle hooks"), nodes[child.tree]); }
         if d.kind == CALLBACK { if !row { error_node(store("local row callbacks are only supported inside a For row component"), origin); } at = edges[at].next; continue; }
         if d.kind == ON_SETTLED {
             var site = nodes[child.tree]; if d.name_pos >= 0 { site.pos = d.name_pos; }
@@ -459,11 +459,35 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
         format(out, "fn __gsx_run_one_row_flush()->bool { if disposed { return false; } while __gsx_row_flush_head<__gsx_row_flush_queue.len { let entry=__gsx_row_flush_queue[__gsx_row_flush_head]; __gsx_row_flush_head++; if entry.slot>=0 && entry.slot<plan.slots.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } if entry.slot<0 || entry.slot>=plan.slots.len || !plan.slots[entry.slot].active || plan.slots[entry.slot].generation!=entry.generation { continue; } let slot=entry.slot; let generation=entry.generation; let row:const ", view(record), "& = cells[slot];\n");
         for hook, i in collection_row_hooks { if hook.kind == ON_FLUSH { format(out, "if entry.id==", i, " { "); if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); } format(out, view(hook.body), " }\n"); } }
         out.append("return true; } __gsx_row_flush_queue.clear(); __gsx_row_flush_head=0; return false; }\n");
-        format(out, "fn __gsx_run_row_settled()->bool { if disposed || __gsx_row_settled_head>=__gsx_row_settled_queue.len { if __gsx_row_settled_head>=__gsx_row_settled_queue.len { __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; } return false; } var ran=false; while __gsx_row_settled_head<__gsx_row_settled_queue.len { if disposed { return ran; } let entry=__gsx_row_settled_queue[__gsx_row_settled_head]; __gsx_row_settled_head++; if entry.slot>=0 && entry.slot<plan.slots.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } if entry.slot<0 || entry.slot>=plan.slots.len || !plan.slots[entry.slot].active || plan.slots[entry.slot].generation!=entry.generation { continue; } let slot=entry.slot; let generation=entry.generation; let row:const ", view(record), "& = cells[slot];\n");
-        for hook, i in collection_row_hooks { if hook.kind == ON_SETTLED { format(out, "if entry.id==", i, " { "); if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); } format(out, view(hook.body), " }\n"); } }
-        out.append("ran=true; } __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; return ran; }\n");
+        if collection_async_mode { collection_emit_async_settled(out, record); } else {
+            format(out, "fn __gsx_run_row_settled()->bool { if disposed || __gsx_row_settled_head>=__gsx_row_settled_queue.len { if __gsx_row_settled_head>=__gsx_row_settled_queue.len { __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; } return false; } var ran=false; while __gsx_row_settled_head<__gsx_row_settled_queue.len { if disposed { return ran; } let entry=__gsx_row_settled_queue[__gsx_row_settled_head]; __gsx_row_settled_head++; if entry.slot>=0 && entry.slot<plan.slots.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } if entry.slot<0 || entry.slot>=plan.slots.len || !plan.slots[entry.slot].active || plan.slots[entry.slot].generation!=entry.generation { continue; } let slot=entry.slot; let generation=entry.generation; let row:const ", view(record), "& = cells[slot];\n");
+            for hook, i in collection_row_hooks { if hook.kind == ON_SETTLED { format(out, "if entry.id==", i, " { "); if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); } format(out, view(hook.body), " }\n"); } }
+            out.append("ran=true; } __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; return ran; }\n");
+        }
     }
 }
+// Held settled entries keep their reservations and row order while unrelated
+// ready rows progress. Initial setup belongs to successful row content.
+fn collection_emit_async_settled(out: u8[>..]&, record: Text) {
+    out.append("fn __gsx_run_row_settled()->bool { if disposed { return false; } var ran=false; var blocked:u64=0; var retained:__GsxRowHookEntry[>..]=[];\nwhile __gsx_row_settled_head<__gsx_row_settled_queue.len { if disposed { return ran; } let entry=__gsx_row_settled_queue[__gsx_row_settled_head]; __gsx_row_settled_head++;\nlet live=entry.slot>=0 && entry.slot<plan.slots.len && plan.slots[entry.slot].active && plan.slots[entry.slot].generation==entry.generation;\nif !live { if entry.slot>=0 && entry.slot<__gsx_row_hook_counts.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } continue; }\nvar eligible=false;\n");
+    for hook, i in collection_row_hooks {
+        if hook.kind != ON_SETTLED { continue; }
+        format(out, "if entry.id==", i, " { eligible=__gsx_async_rows[entry.slot].generation==entry.generation && !__gsx_async_rows[entry.slot].refresh_requested && ");
+        if hook.initial || hook.reads_async { out.append("__gsx_async_rows[entry.slot].phase==2 && __gsx_async_rows[entry.slot].ready"); if collection_error_handled { out.append(" && !__gsx_async_rows[entry.slot].error_visible"); } }
+        else { out.append("(__gsx_async_rows[entry.slot].phase==2 || __gsx_async_rows[entry.slot].phase==4)"); }
+        out.append("; }\n");
+    }
+    out.append("let bit=(1 as u64)<<entry.slot; if (blocked&bit)!=0 || !eligible { blocked|=bit; retained.push(entry); continue; }\nif __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; }\nlet slot=entry.slot;let generation=entry.generation;\n");
+    format(out, "let row:const ", view(record), "& = cells[slot];\n");
+    for hook, i in collection_row_hooks {
+        if hook.kind != ON_SETTLED { continue; }
+        format(out, "if entry.id==", i, " { ");
+        if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); }
+        format(out, view(hook.body), " }\n");
+    }
+    out.append("ran=true; } __gsx_row_settled_queue.clear(); __gsx_row_settled_queue.append(retained); __gsx_row_settled_head=0; return ran; }\n");
+}
+
 fn collection_write_local(out: u8[>..]&, b: const Binding&, value: Text) {
     let id = -b.field - 1;
     format(out, "        if __gsx_row_local_writes[slot].generation!=generation {__gsx_row_local_writes[slot]=__GsxRowLocalWrites{generation:generation};}\n        __gsx_row_local_writes[slot].v", id, "=", view(value), "; __gsx_row_local_writes[slot].mask|=", (1 as u64) << id, ";\n");
@@ -490,11 +514,9 @@ fn collection_extend_locals(out: u8[>..]&, record: Text, items: Text) {
     format(helpers, "var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n");
     if collection_row_setup_cleanups.len > 0 { helpers.append("__gsx_cleanup_row_setup(slot); __gsx_row_setup[slot]=__GsxRowSetupState{generation:plan.slots[slot].generation};"); }
     helpers.append("__gsx_init_row_locals(slot,plan.slots[slot].generation,row);");
-    if collection_row_hooks.len > 0 { helpers.append(if collection_async_mode { "__gsx_row_hook_generations[slot]=0; __gsx_row_hook_counts[slot]=0;" } else { "__gsx_row_hook_generations[slot]=plan.slots[slot].generation; __gsx_row_hook_counts[slot]=0;" }); }
-    let ready_guard = if collection_async_mode && collection_error_handled { store("__gsx_async_rows[slot].phase==2 && !__gsx_async_rows[slot].refresh_requested && !__gsx_async_rows[slot].error_visible") } else if collection_async_mode { store("__gsx_async_rows[slot].phase==2 && !__gsx_async_rows[slot].refresh_requested") } else { Text {} };
-    for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { if collection_async_mode { format(helpers, "if ", view(ready_guard), " { __gsx_row_hook_generations[slot]=plan.slots[slot].generation; if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; } }"); } else { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } } }
+    if collection_row_hooks.len > 0 { helpers.append("__gsx_row_hook_generations[slot]=plan.slots[slot].generation; __gsx_row_hook_counts[slot]=0;"); }
+    for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } }
     helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n");
-    if collection_async_mode && collection_row_hooks.len > 0 { format(helpers, "if ", view(ready_guard), " && __gsx_row_hook_generations[slot]!=plan.slots[slot].generation { __gsx_row_hook_generations[slot]=plan.slots[slot].generation; "); for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } } helpers.append("}\n"); }
     helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
     for f, i in collection_locals { if !f.async { format(helpers, "if __gsx_row_local_previous[slot].v", i, "!=__gsx_row_local_states[slot].v", i, " {changed=true;}\n"); } }
     helpers.append("}\n}\nreturn changed;\n}\n"); out.append(helpers);
@@ -763,19 +785,8 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
                 collection_bindings.push(CollectionBinding { expression: -1, env: env, row: true, node: node_id, attribute: store("data-gx-error-generation"), path: path, tag: n.text, async_kind: 9 });
                 collection_literal(out, cat(store(" data-gx-click=\""), number(event), store("\" data-gx-error-generation=\"\""))); p = edges[p].next; continue;
             }
+            if collection_async_mode && row && value.kind != HANDLER { error_node(store("async collection row handlers require an event handler"), attr); }
             if collection_error_fallback && eq(attr.text, "onClick") { error_node(store("Errored fallback onClick may only call reset()"), attr); }
-            if collection_async_mode && row {
-                if value.kind != HANDLER || value.list.count == 0 { error_node(store("async collection row handlers support only refresh(result)"), attr); }
-                var action_edge = value.list.head;
-                while action_edge >= 0 {
-                    let action = nodes[edges[action_edge].value]; let target = lookup(env, action.text);
-                    let scalar_write = action.kind == ACTION && !action.flag && action.a >= 0 && target >= 0 && collection_is_local(env.entries[target]) && collection_is_writable_local(env.entries[target]) && !collection_async_uses(action.a, env);
-                    if (action.kind == REFRESH && (target < 0 || !collection_is_local(env.entries[target]) || env.entries[target].field != -collection_async_local - 1)) || (action.kind != REFRESH && !scalar_write) {
-                        error_node(store("async row handlers require refresh(result) or independent scalar local assignments"), attr);
-                    }
-                    action_edge = edges[action_edge].next;
-                }
-            }
             let event = collection_events.len; collection_events.push(CollectionEvent { handler: attr.a, env: env, row: row, node: node_id });
             collection_literal(out, cat(store(if eq(attr.text, "onInput") { " data-gx-input=\"" } else { " data-gx-click=\"" }), number(event), store("\"")));
         } else {
@@ -902,6 +913,17 @@ fn emit_collections(root: Text, support: Text) -> Text {
         var expanded = nodes[event.handler].list;
         if collection_actions_have_callback(expanded, event.env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, nodes[event.handler].list, event.env); }
         collection_events[event_index].actions = expanded;
+        if collection_async_mode && event.row {
+            var validate_edge = expanded.head;
+            while validate_edge >= 0 {
+                let candidate = nodes[edges[validate_edge].value]; let target = lookup(event.env, candidate.text);
+                let scalar_write = candidate.kind == ACTION && !candidate.flag && candidate.a >= 0 && target >= 0 && collection_is_local(event.env.entries[target]) && collection_is_writable_local(event.env.entries[target]) && !collection_async_uses(candidate.a, event.env);
+                if candidate.kind == UPDATE || (candidate.kind == ACTION && candidate.a >= 0 && nodes[candidate.a].kind == FLUSH_SCOPE) { error_node(store("async row handlers reject collection updates and return-valued flush scopes"), candidate); }
+                else if candidate.kind == REFRESH { if target < 0 || !collection_is_local(event.env.entries[target]) || event.env.entries[target].field != -collection_async_local - 1 { error_node(store("async row handlers require refresh(result) or an independent scalar assignment"), candidate); } }
+                else if candidate.kind != FLUSH && !scalar_write && candidate.kind != ON_FLUSH && candidate.kind != ON_SETTLED { error_node(store("async row handlers require refresh(result), flush(), lifecycle hooks or an independent scalar assignment"), candidate); }
+                validate_edge = edges[validate_edge].next;
+            }
+        }
         var edge = expanded.head;
         while edge >= 0 {
             let action = nodes[edges[edge].value];
@@ -913,6 +935,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: action.kind, initial: false });
                 let body = collection_hook_body(action.list, event.env, site, if action.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") }, false, hook);
                 collection_row_hooks[hook].body = body;
+                if collection_async_mode && action.kind == ON_FLUSH && collection_row_hooks[hook].reads_async { error_node(store("async row onFlush bodies may not read the async result"), site); }
                 collection_event_hooks.push(CollectionEventHook { event: event_index, edge: edge, hook: hook });
             }
             edge = edges[edge].next;
