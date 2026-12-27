@@ -241,8 +241,11 @@ Without it, unhandled failure closes the containing collection owner and reports
 to the host. Nested row errors and fallback escalation remain open.
 
 This uses the existing generated task Programs, task bridge and collection
-publisher. It does not combine async results with row effects/lifecycle, provide
-shared mutation transactions, nested lists, native rendering or SSR/resumption.
+publisher. Independent scalar locals/memos and print effects now compose with
+async rows, and component setup waits for the first successful row publication.
+Async-dependent effects, helper cleanup and event lifecycle composition remain
+open in this profile. It does not provide shared mutation transactions, nested
+lists, native rendering or SSR/resumption.
 See [the contract](async-collection-rows.md),
 [the actual source](../../examples/async_rows/Rows.gsx) and
 `tests/async_collection_rows.py` for the focused O2/Chromium trace.

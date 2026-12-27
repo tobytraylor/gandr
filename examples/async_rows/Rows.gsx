@@ -15,16 +15,25 @@ fn Failure(error: FailureInfo, reset: fn()) {
 
 fn Panel(user: RowUser) {
     signal result = load(user.input);
+    signal local = 0;
+    signal doubled = local * 2;
+    signal setupRuns = 0;
+    onSettled() { setupRuns += 1; }
+    effect(doubled) { value => print(value); }
     return
     <section>
         <span>{user.label}</span>
         <span class="request-input">{user.input}</span>
+        <small class="setup">{setupRuns}</small>
+        <span class="local">{local}</span>
+        <span class="doubled">{doubled}</span>
         <Loading fallback={
             <span class="loading">Loading...</span>
         }>
             <span class="result">{result}</span>
         </Loading>
         <button class="refresh" onClick={() => refresh(result)}>Refresh</button>
+        <button class="local-inc" onClick={() => local++}>Increment local</button>
     </section>
     ;
 }
