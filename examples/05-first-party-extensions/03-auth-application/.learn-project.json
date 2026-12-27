@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:auth-application",
+  "title": "Authenticated application",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "catalog:auth-application"
+  ],
+  "project": "examples/05-first-party-extensions/03-auth-application",
+  "preview": "/auth-app",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/auth_app/AuthApp.gsx",
+      "sha256": "0c09f35b37c067419a300b7a87d4c2b663da008e8b1d913d5e7c94407bb881c9",
+      "bytes": 2539,
+      "workingPath": "src/tree/examples/auth_app/AuthApp.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "auth-application",
+  "verificationSuite": "extensions/auth/tests/http_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9c4ad29335a33a6e18a7ab91b847b6b45ab6301b6278f59a20f87657e205c983",
+      "bytes": 703
+    },
+    {
+      "path": "src/tree/examples/auth_app/AuthApp.gsx",
+      "sha256": "0c09f35b37c067419a300b7a87d4c2b663da008e8b1d913d5e7c94407bb881c9",
+      "bytes": 2539
+    }
+  ]
+}

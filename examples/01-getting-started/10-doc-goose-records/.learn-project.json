@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-goose-records",
+  "title": "Goose Records",
+  "lessonUrls": [
+    "/learn/goose"
+  ],
+  "identities": [
+    "snippet:doc-goose-records"
+  ],
+  "project": "examples/01-getting-started/10-doc-goose-records",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/GooseRecords.goose",
+      "sha256": "7a3d7194e33e4f0ab9d4578ac5b7963325df72729913f3bb00c870b8c4c7d2a3",
+      "bytes": 297,
+      "workingPath": "src/tree/website/snippets/GooseRecords.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "native-goose",
+  "commands": [
+    "./run.sh"
+  ],
+  "localVerification": "native-exact-stdout-passed",
+  "expectedStdout": "Gandr is published\n",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "83905f2df901d66a193a758714fba80764d65365ff1152e3fa4c9d5fd45bd4b2",
+      "bytes": 570
+    },
+    {
+      "path": "run.sh",
+      "sha256": "1417d428431efee69133a92bc396a906d5d8a437c96409bee0fb55c28f933cd9",
+      "bytes": 596
+    },
+    {
+      "path": "src/tree/website/snippets/GooseRecords.goose",
+      "sha256": "7a3d7194e33e4f0ab9d4578ac5b7963325df72729913f3bb00c870b8c4c7d2a3",
+      "bytes": 297
+    }
+  ]
+}

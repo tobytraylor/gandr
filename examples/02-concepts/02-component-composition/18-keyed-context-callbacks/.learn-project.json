@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:keyed-context-callbacks",
+  "title": "Inherited operations in keyed rows",
+  "lessonUrls": [
+    "/learn/concepts/context"
+  ],
+  "identities": [
+    "catalog:keyed-context-callbacks"
+  ],
+  "project": "examples/02-concepts/02-component-composition/18-keyed-context-callbacks",
+  "preview": "/demos/keyed-context-callbacks",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/KeyedContextCallbacks.gsx",
+      "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938",
+      "bytes": 1885,
+      "workingPath": "src/tree/examples/reactivity/KeyedContextCallbacks.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "keyed-context-callbacks",
+  "verificationSuite": "tests/keyed_context_callbacks.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9d938b2b879765aa18fcb05614ce410e12c4987e94bd5bcc5fa3cdcc6cabf68d",
+      "bytes": 647
+    },
+    {
+      "path": "build.goose",
+      "sha256": "c4773ff930946da3ce2ed4e76283940d9a2e247ce25b654025a09a0ee03c2420",
+      "bytes": 341
+    },
+    {
+      "path": "src/tree/examples/reactivity/KeyedContextCallbacks.gsx",
+      "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938",
+      "bytes": 1885
+    }
+  ]
+}

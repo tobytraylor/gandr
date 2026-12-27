@@ -10,7 +10,7 @@ Stage a validated record or bounded list replacement through a synchronous draft
 
 ## Syntax
 
-`update(source) { draft => ... }` is supported for writable record signals with declared nested records whose string, boolean and integer leaves are bounded. The block may assign flat or nested fields, or use `+=`, `-=`, `++` and `--`.
+`update(source) { draft => ... }` is supported for writable record signals with declared nested records whose string, boolean and integer leaves are bounded. The block may assign flat or nested fields, or use `+=`, `-=`, `*=`, `++` and `--`.
 
 String fields use the same owned representation as text signals:
 
@@ -19,6 +19,10 @@ update(profile) { draft =>
     draft.display_name = "Ada Lovelace";
 }
 ```
+
+Write fields through the draft rather than assigning `profile.field` directly
+in an event handler. Props and derived record aliases stay read-only; update
+the owning writable source where the profile supports drafts.
 
 The source is seeded from its latest queued value. Ordinary reads through the source name remain committed until the normal flush boundary; reads and writes through `draft` see the temporary working record. Successful completion stages one replacement.
 

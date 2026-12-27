@@ -1,6 +1,15 @@
 # Gandr (GSX) for VS Code
 
-The private extension provides TextMate highlighting for `.gsx`, `.goose` and Goose/GSX Markdown fences, plus **Format Document** for GSX through the Goose-written `gsxfmt` tool. It uses your theme's normal scopes for declarations, types, signals, comments, strings, tags and expressions. A thin client connects to the compiler-owned language server for diagnostics and the bounded synchronous GSX completion/hover/definition/component-outline profile. Completion covers compiler-approved intrinsic and component tags, intrinsic attributes/events, and typed props/callbacks from parsed components. The compiler also supplies conservative closing-tag on-type edits. References, rename, workspace/general declaration symbols, semantic tokens and async project context remain unsupported.
+The private extension provides TextMate highlighting for `.gsx`, `.goose` and
+Goose/GSX Markdown fences, plus **Format Document** through native `gsxfmt`. A
+thin client connects to the compiler-owned language server for diagnostics,
+completion, hover, definitions, bounded references, signature hints and document
+outlines. The current source maps enum variants, enum/member outlines and scoped
+record, component-binding and function-local symbols; completion triggers include `.` and `:` for qualified values. The
+compiler owns all parsing, types and source ranges. These source increments
+require a matching compiler and are not a newly published VSIX. Workspace
+indexing, rename, semantic tokens and general incomplete-source recovery remain
+open.
 
 ## Install
 
@@ -92,10 +101,12 @@ Semantic checks currently cover a synchronous zero-prop entry (`Page`, `App` or
 an explicit root). Components requiring props are parsed alone and checked in
 an open consuming root. Diagnostics originating in an import identify that file;
 without a span in the edited root they appear as a document-level diagnostic.
-Async/capability profile context, incremental text edits, multi-error recovery,
-references, rename and semantic tokens are not advertised. The compiler
-endpoint supplies only the bounded completion, hover, definition and document component outline behavior
-described above. Ordinary `.goose` analysis stays with upstream `goose lsp`.
+The documented `gsx.languageServer.arguments` flags provide async/capability
+profile context to the same compiler. Bounded references and symbol queries
+use the analyzed source closure; broader multi-error recovery, workspace
+indexing, rename and semantic tokens remain open. Signature help currently
+requires a complete parsed imported-helper call. Outline entries retain the
+compiler's symbol kind and record/component container. Ordinary `.goose` analysis stays with upstream `goose lsp`.
 Workspace trust is required before launching executable code. The **Gandr
 language server** output channel records launch/protocol errors.
 

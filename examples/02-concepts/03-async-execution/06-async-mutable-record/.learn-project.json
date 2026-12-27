@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-mutable-record",
+  "title": "Owned async record replacements",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-mutable-record"
+  ],
+  "project": "examples/02-concepts/03-async-execution/06-async-mutable-record",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/MutableRecord.gsx",
+      "sha256": "cf33592e0f1ef2e70e6a7a771dc03d01e00d74af500bf76900e0a5598e3f690d",
+      "bytes": 766,
+      "workingPath": "src/tree/examples/async/MutableRecord.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-mutable-record",
+  "verificationSuite": "tests/async_mutable_record.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d5deeeb261a3b0302c774a2f72da35395cee6197a10029552d2abad5af3d84cb",
+      "bytes": 610
+    },
+    {
+      "path": "src/tree/examples/async/MutableRecord.gsx",
+      "sha256": "cf33592e0f1ef2e70e6a7a771dc03d01e00d74af500bf76900e0a5598e3f690d",
+      "bytes": 766
+    }
+  ]
+}

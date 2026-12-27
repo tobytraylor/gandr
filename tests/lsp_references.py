@@ -52,8 +52,8 @@ def receive(stream, process):
 with tempfile.TemporaryDirectory(prefix="gandr references ") as raw:
     root = Path(raw); package = root / "helpers"; package.mkdir(); main = root / "Main.gsx"
     helper = package / "helpers.goose"
-    helper_body = "// π helper\r\nnamespace helpers;\r\n\r\nfn adjust(value: i64) -> i64 {\r\n    return value + 1;\r\n}\r\n"
-    main_body = "// 🪿\r\nimport helpers from \"helpers\";\r\nfn Card() { return <p>card</p>; }\r\nfn App() { let label=\"π 🪿\"; let text=\"helpers::adjust\"; let a=helpers::adjust(1); return <main><Card /><Card></Card><p>{helpers::adjust(a)}</p></main>; } // helpers::adjust\r\n"
+    helper_body = "// π helper\r\nnamespace helpers;\r\n\r\nfn adjust(value: i64) -> i64 {\r\n    return value + 1;\r\n}\r\nenum Mode { cold, warm }\r\n"
+    main_body = "// 🪿\r\nimport helpers from \"helpers\";\r\nfn Card() { return <p>card</p>; }\r\nfn App() { let label=\"π 🪿\"; let text=\"helpers::adjust\"; let a=helpers::adjust(1); let mode=helpers::Mode.cold; return <main><Card /><Card></Card><p>{helpers::adjust(a)}{mode}</p></main>; } // helpers::adjust\r\n"
     card_path = root / "card.gsx"; card_uri = card_path.as_uri(); component_main = root / "component_main.gsx"; component_uri = component_main.as_uri()
     card_body = "fn Card() { return <p>disk</p>; }\r\n"
     component_body = "import.card;\r\nfn App() { return <><Card /><Card /></>; }\r\n"
@@ -100,6 +100,14 @@ with tempfile.TemporaryDirectory(prefix="gandr references ") as raw:
         helper_decl = response(5)["result"]
         assert helper_decl == [span(helper_uri, helper_body, "adjust"), *expected_helpers], helper_decl
         checks.append("imported helper calls include physical declaration only when requested")
+        enum_position = position(main_body, "cold")
+        send({"jsonrpc":"2.0", "id":6, "method":"textDocument/references", "params":{"textDocument":{"uri":uri}, "position":enum_position, "context":{"includeDeclaration":False}}})
+        enum_refs = response(6)["result"]
+        assert enum_refs == [span(uri, main_body, "cold")], enum_refs
+        send({"jsonrpc":"2.0", "id":16, "method":"textDocument/references", "params":{"textDocument":{"uri":uri}, "position":enum_position, "context":{"includeDeclaration":True}}})
+        enum_with_decl = response(16)["result"]
+        assert enum_with_decl == [span(helper_uri, helper_body, "cold"), span(uri, main_body, "cold")], enum_with_decl
+        checks.append("imported enum member references reuse declaration provenance and UTF-16 ranges")
         send({"jsonrpc":"2.0", "id":7, "method":"textDocument/references", "params":{"textDocument":{"uri":uri}, "position":helper_position, "context":{}}})
         malformed = response(7); assert malformed.get("error", {}).get("code") == -32602, malformed
         checks.append("references require a boolean includeDeclaration context")

@@ -15,11 +15,41 @@ Mutable record locals use ordinary assignment after a `var` binding:
 `person.address.score = next`. The compiler resolves each declared record field
 path and performs a bounded copy-on-write replacement. A `let` snapshot keeps
 the previous record unchanged. Scalar and bounded-text leaves, including
-already-supported nested record paths, are accepted; `+=`, collections and
-dynamic paths are not. An async right-hand side must be explicitly awaited,
-and a failed allocation restores payload accounting and leaves the old handle
+already-supported nested record paths, are accepted. Integer leaves also accept
+`+=`, `-=` and `*=`; boolean, text and enum leaves use same-type replacement with `=`.
+Collections and dynamic paths are not supported. An async right-hand side must
+be explicitly awaited, and a failed allocation restores payload accounting and leaves the old handle
 visible. The source-backed mutation proof covers native and Wasm execution,
-immutable snapshots, nested paths and capacity failure.
+immutable snapshots, nested paths and capacity failure. See the
+[mutable update source](/learn/examples/async-mutable-updates),
+[compound record updates](/learn/examples/async-record-compound)
+and [enum leaf replacement](/learn/examples/async-mutable-enum-record).
+
+## Local type annotations
+
+Inference remains the default. When a local contract is useful, async functions
+accept `let value: i64 = ...` and `var value: i64 = ...`; pure synchronous
+helpers accept annotations on their existing `let` bindings. Types come from
+the existing i64/bool/string, declared-record and nominal fieldless-enum table.
+An incompatible initializer reports the local name and expected/received types
+at that expression. No conversion or structural record/enum coercion is added.
+
+Annotations constrain the resolved value type; they do not add an await or
+change pending-call ownership. Mutable async initializers still require explicit
+`await`. Existing reassignment, text bounds and copy-on-write rules remain.
+See [the complete source](/learn/examples/async-typed-locals) and
+`tests/async_typed_locals.py`, which checks that valid annotated and inferred
+programs generate identical model code and execute alike in native/O2 Wasm.
+
+## Conditional branches
+
+Async functions and their synchronous helpers accept ordinary Goose `if`,
+`else if` and `else` chains. Conditions are boolean; only the selected branch
+starts its own awaited calls. Mutable locals retain their values across an
+await in that branch. Chains share the existing 16-level block-nesting bound.
+See [the complete source](/learn/examples/async-else-if) and
+`tests/async_else_if.py` for native/O2 Wasm selection, failure and cancellation.
+This does not add pattern matching or local recovery syntax.
 
 ## Count and range bound expressions
 
@@ -593,3 +623,14 @@ with the bridge proof in `tests/async_nested_imported_view.py`.
 Server-only helper calls stay behind public server functions. The
 [complete source group](/learn/examples/async-imports) includes the capability
 module and the native/Wasm verification entry.
+
+
+## Integer division and modulo
+
+Defined async functions support checked i64 `/` and `%`. Division truncates
+toward zero, while Goose modulo is nonnegative (`-9 % 4` is `3`). Both operands
+must be ready. A literal zero divisor rejects at compile time; a dynamic zero
+or MIN/-1 pair fails the owned task with INVALID before arithmetic. Lazy logical
+branches stay lazy. Pure synchronous helper bodies still exclude these
+operators. See [the source example](/learn/examples/async-division) and
+[the precise limits](../design/async-compiler.md#checked-async-division-and-modulo).

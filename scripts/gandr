@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ "${1:-}" == guide ]]; then exec "$project_dir/scripts/gsxc" --guide "${@:2}"; fi
 export GOOSE_HOME="$project_dir/.goose-home"
 tool_bin="$project_dir/build/gandr"
 python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$tool_bin" \
-    --input "$project_dir/packages/cli/scaffolding.goose" --input "$project_dir/packages/cli/scaffold_questions.goose" --input "$project_dir/extensions/prompts" --input "$project_dir/packages/cli/third_party" --input "$project_dir/packages/cli/gandr.goose" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" \
+    --input "$project_dir/packages/cli/scaffolding.goose" --input "$project_dir/packages/cli/example_projects.goose" --input "$project_dir/packages/cli/scaffold_questions.goose" --input "$project_dir/extensions/prompts" --input "$project_dir/packages/cli/third_party" --input "$project_dir/packages/cli/output" --input "$project_dir/packages/cli/gandr.goose" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" \
     --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gandr" --input "$project_dir/scripts/compiler_bootstrap.py" \
     --input "$project_dir/packages/cli/gandr_exec.c" --input "$project_dir/packages/cli/gandr.build" \
     --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
@@ -42,6 +43,14 @@ set -- "${normalized_args[@]}"
 command="${1:-}"
 if [[ "$command" == "lsp" ]]; then exec "$project_dir/scripts/gsxc" --lsp "${@:2}"; fi
 if [[ "$command" == "doctor" ]]; then doctor_probe; exec "$tool_bin" "$@"; fi
+if [[ "$command" == "new-from" ]]; then
+    [[ $# == 3 ]] || { printf 'gandr: usage: gandr new PATH --from EXAMPLE_DIR\n' >&2; exit 2; }
+    target="$2"; source_dir="$3"
+    if [[ "$target" != /* ]]; then target="$PWD/$target"; fi
+    if [[ "$source_dir" != /* ]]; then source_dir="$PWD/$source_dir"; fi
+    export GANDR_NEW_PATH="$target" GANDR_NEW_SOURCE="$source_dir"
+    exec "$tool_bin" new-from
+fi
 if [[ "$command" == "new" ]]; then
     [[ $# == 2 || $# == 3 || $# == 4 || ( $# == 5 && "$5" == interactive ) ]] || { printf 'gandr: usage: gandr new [PATH] [--interactive] [--template NAME] [--with ui]\n' >&2; exit 2; }
     target="$2"; if [[ -n "$target" && "$target" != /* ]]; then target="$PWD/$target"; fi
@@ -53,18 +62,27 @@ if [[ "$command" == "new" ]]; then
     exit 0
 fi
 if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || "$command" == "dev" || "$command" == "export" ]]; then
+    unset GANDR_CHECK_DIAGNOSTICS
+    if [[ "$command" == check && $# == 4 && "$3" == --diagnostics ]]; then export GANDR_CHECK_DIAGNOSTICS="$4"; set -- "$1" "$2"; fi
     unset GANDR_WATCH
     if [[ "$command" == dev && $# == 3 && "$3" == --watch ]]; then export GANDR_WATCH=1; set -- "$1" "$2"; fi
-    [[ $# == 2 ]] || { printf 'gandr: usage: gandr %s PATH\n' "$command" >&2; exit 2; }
+    [[ $# == 2 ]] || { printf 'gandr: usage: gandr %s [PATH]\n' "$command" >&2; exit 2; }
     project="$2"; if [[ "$project" != /* ]]; then project="$PWD/$project"; fi
     [[ -d "$project" ]] || { printf 'gandr: project directory does not exist: %s\n' "$project" >&2; exit 1; }
     project="$(cd -- "$project" && pwd -P)"
-    # Refresh contributor tools before the Goose executor captures input hashes.
+    # Planning executes the build definition and reads source inputs, but does
+    # not use downstream compilers. JSON checks prepare GSX/bindings first;
+    # site/router launchers are invoked lazily after configuration selects a site.
+    # Other checks/builds retain all profile-dependent tool identities.
     # Installed distributions already contain these native executables.
-    "$project_dir/scripts/gsxc" --help >/dev/null
-    "$project_dir/scripts/gsroutes" --help >/dev/null
-    "$project_dir/scripts/gsitebuild" --help >/dev/null
-    "$project_dir/scripts/gmodulecheck" --help >/dev/null
+    if [[ "$command" != plan ]]; then
+        "$project_dir/scripts/gsxc" --help >/dev/null
+        if [[ "$command" != check || "${GANDR_CHECK_DIAGNOSTICS:-}" != json ]]; then
+            "$project_dir/scripts/gsroutes" --help >/dev/null
+            "$project_dir/scripts/gsitebuild" --help >/dev/null
+            "$project_dir/scripts/gmodulecheck" --help >/dev/null
+        fi
+    fi
     export GANDR_PROJECT_ROOT="$project"
     export GANDR_REPO_ROOT="$project_dir"
     gandr_binding_assets_provided="${GANDR_BROWSER_BINDINGS:-}"
@@ -73,6 +91,10 @@ if [[ "$command" == "check" || "$command" == "plan" || "$command" == "build" || 
     export GANDR_GSROUTES="$project_dir/build/gsroutes"
     export GANDR_MODULE_CHECK="$project_dir/build/module-check"
     export GANDR_SITE_BUILD="$project_dir/build/site-build"
+    if [[ "$command" == check && "${GANDR_CHECK_DIAGNOSTICS:-}" == json ]]; then
+        export GANDR_GSROUTES="$project_dir/scripts/gsroutes"
+        export GANDR_SITE_BUILD="$project_dir/scripts/gsitebuild"
+    fi
     export GANDR_GOOSE="$project_dir/.tools/goose-v2026.6-linux-x64/goose"
     export GANDR_WASM="$project_dir/.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"
     export GANDR_NATIVE_STDLIB="$project_dir/.tools/goose-v2026.6-linux-x64/stdlib"

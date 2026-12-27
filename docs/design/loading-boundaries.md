@@ -71,14 +71,23 @@ pure components and fragments are expanded into the existing intrinsic markup AS
 state field, binding, event, effect or resumable metadata. Intrinsic tags,
 attributes, escaping and HTML policy remain governed by ordinary lowering;
 string props may substitute text interpolations and string attributes. Children
-projection is static-only: caller interpolations/forwarding expressions, duplicate
-nested-plus-attribute placement, unused required Children, callbacks, controls,
-record/enum/helper-call/dynamic values and nonempty defaults remain rejected.
+projection is static-only. Pure wrappers may forward `{children}` and declared
+literal props in child text/string attributes. References resolve in the pure
+caller before receiving-component props are introduced, so a same-name prop
+cannot capture that text. Incoming owner/runtime expressions remain rejected,
+as do duplicate nested-plus-attribute placement, unused required Children,
+callbacks, controls, record/enum/helper-call/dynamic values and nonempty defaults.
 Expansion is bounded to 4096 expanded nodes, 256 KiB of literal source-markup accounting and 32
 component levels. Children prevalidation also visits at most 4096 AST nodes with
 a 256-level markup bound; cycles, unsupported props/children, control components and
 impure definitions fail with source-located diagnostics. Existing intrinsic-only
 fallbacks retain their prior depth contract.
+
+Only trees with caller references need the extra compile-time expansion pass;
+literal-only trees retain their prior path. Forwarded work counts against the
+same expansion budgets. Native/O2 and Chromium/Firefox checks compare the actual
+component output/State with an independently inlined fallback and exercise
+literal shadowing, caller-capture rejection and ordinary component reuse.
 
 Literal string props are capped at 256 UTF-8 bytes.
 

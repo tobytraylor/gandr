@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-dispatch",
+  "title": "How async requests start",
+  "lessonUrls": [
+    "/learn/concepts/async-dispatch"
+  ],
+  "identities": [
+    "catalog:async-dispatch"
+  ],
+  "project": "examples/02-concepts/03-async-execution/01-async-dispatch",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "build/compilation/async-static/project/src/App.gsx",
+      "sha256": "61440128a95cc25910b5116fd5ed11bdee3203983df3ac5ba0d606bfb04b8f6e",
+      "bytes": 786,
+      "workingPath": "src/tree/build/compilation/async-static/project/src/App.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-dispatch",
+  "verificationSuite": "scripts/check-compilation-examples.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "8c63ad988d862caa8f2e5b3cfb5a20a7e228e28b46862fc7bf5b43d5b5fd85e8",
+      "bytes": 710
+    },
+    {
+      "path": "src/tree/build/compilation/async-static/project/src/App.gsx",
+      "sha256": "61440128a95cc25910b5116fd5ed11bdee3203983df3ac5ba0d606bfb04b8f6e",
+      "bytes": 786
+    }
+  ]
+}

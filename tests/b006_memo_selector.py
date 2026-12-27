@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Native and executed-Wasm proof for a synchronous memo branch selector."""
 from pathlib import Path
+import json
+import os
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+ENV = os.environ | {"GANDR_PROJECT_ROOT": str(ROOT), "GANDR_REPO_ROOT": str(ROOT)}
 out = ROOT / "build/b006-memo-selector"
 out.mkdir(parents=True, exist_ok=True)
 subprocess.run([
@@ -14,7 +17,8 @@ subprocess.run([
     "--support", "examples/branch_dependencies/Capabilities.goose",
     "--support-namespace", "branch_support", "--namespace", "memo_selector_model",
     "--out", str(out),
-], cwd=ROOT, check=True)
+], cwd=ROOT, env=ENV, check=True)
+COMPILER = str(ROOT / "build/gsxc")
 with tempfile.TemporaryDirectory(prefix="gandr-b006-selector-") as directory:
     bad = Path(directory) / "Bad.gsx"
     functions = Path(directory) / "BadFunctions.gsx"
@@ -29,13 +33,31 @@ async fn right(id: i64) -> i64 { return id + 1; }
 }
 """)
     rejected = subprocess.run([
-        "scripts/gsxc", str(bad), "--root", "Bad", "--async-view",
+        COMPILER, str(bad), "--root", "Bad", "--async-view",
         "--functions", str(functions),
         "--support", str(ROOT / "examples/branch_dependencies/Capabilities.goose"),
         "--support-namespace", "branch_support", "--namespace", "bad_selector_model",
         "--out", str(Path(directory) / "bad-out"),
-    ], cwd=ROOT, text=True, capture_output=True)
+    ], cwd=ROOT, env=ENV, text=True, capture_output=True)
     assert rejected.returncode != 0 and "selector must depend only on synchronous sources and memos" in rejected.stderr, rejected.stderr
+    before = {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    for declarations, selection, dependency, kind in [
+        ("signal memoId = input + 1;", "useLeft ? left(memoId) : right(2)", "memoId", "a derived signal"),
+        ("signal upstream = left(input);", "useLeft ? right(2) : left(upstream)", "upstream", "an async signal"),
+    ]:
+        text = 'fn Bad() {\n    signal useLeft=true; signal input=1;\n    ' + declarations + '\n    signal result = ' + selection + ';\n    return <p>{result}</p>;\n}\n'
+        bad.write_text(text)
+        rejected = subprocess.run([COMPILER, str(bad), "--root", "Bad", "--async-view", "--functions", str(functions),
+            "--support", str(ROOT / "examples/branch_dependencies/Capabilities.goose"), "--support-namespace", "branch_support",
+            "--namespace", "memo_selector_model", "--out", str(out), "--diagnostics", "json"],
+            cwd=ROOT, env=ENV, text=True, capture_output=True)
+        assert rejected.returncode == 1, rejected.stdout + rejected.stderr
+        record = json.loads(rejected.stdout)
+        assert record["message"] == f"conditional async argument for left, argument 1 requires synchronous source signals or constants; dependency {dependency} is {kind}", record
+        result_line = text.splitlines()[3]
+        assert record["location"]["file"] == str(bad) and record["location"]["line"] == 4, record
+        assert record["location"]["column"] == result_line.index(dependency) + 1 and record["excerpt"]["text"] == result_line, record
+        assert before == {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()}
 fixture = ROOT / "tests/fixtures/b006-memo-selector/main.goose"
 native = out / "conformance"
 subprocess.run(["scripts/goose", "build", "--debug", "-o", str(native), str(fixture)], cwd=ROOT, check=True)
@@ -60,9 +82,9 @@ print("Memo selector native compile/execution and Wasm compile passed")
 compound = out / "CompoundSelector.gsx"
 compound.write_text((ROOT / "examples/branch_dependencies/MemoSelector.gsx").read_text().replace("useLeft ? loadLeft", "!(!useLeft) ? loadLeft"))
 compound_out = out / "compound"
-subprocess.run(["scripts/gsxc", str(compound), "--root", "MemoSelector", "--async-view",
+subprocess.run([COMPILER, str(compound), "--root", "MemoSelector", "--async-view",
                 "--functions", "examples/branch_dependencies/Functions.gsx", "--support", "examples/branch_dependencies/Capabilities.goose",
-                "--support-namespace", "branch_support", "--namespace", "memo_selector_model", "--out", str(compound_out)], cwd=ROOT, check=True)
+                "--support-namespace", "branch_support", "--namespace", "memo_selector_model", "--out", str(compound_out)], cwd=ROOT, env=ENV, check=True)
 compound_probe = compound_out / "conformance.goose"
 compound_probe.write_text(fixture.read_text().replace('import memo_selector_model_owner.memo_selector_model;', 'import memo_selector_model;').replace('from "../../../build/b006-memo-selector"', '').replace('from "../../../packages/runtime/tasks"', 'from "'+str(ROOT / "packages/runtime/tasks")+'"'))
 subprocess.run(["scripts/goose", "build", "--debug", "-o", str(compound_out / "conformance"), str(compound_probe)], cwd=ROOT, check=True)

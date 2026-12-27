@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:conditional-classes",
+  "title": "Conditional CSS classes",
+  "lessonUrls": [
+    "/learn/building/conditional-classes"
+  ],
+  "identities": [
+    "catalog:conditional-classes"
+  ],
+  "project": "examples/03-building-apps/05-styling-and-metadata/01-conditional-classes",
+  "preview": "/conditional-classes",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/ConditionalClasses.gsx",
+      "sha256": "819e81b5057086a164a384cac5f734c6ec2cf4c0b0c000b7b5743baa0d7245c3",
+      "bytes": 637,
+      "workingPath": "src/tree/examples/reactivity/ConditionalClasses.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "conditional-classes",
+  "verificationSuite": "tests/core_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "20fcede78c7d907b40715e15d465c9a09a6e196f9897416f303b86766fb39b8d",
+      "bytes": 648
+    },
+    {
+      "path": "build.goose",
+      "sha256": "8a5cd641a53275e5c6839a2bc911fedfbfebf8e4edd71a0fcb0017fdb8a981ec",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/examples/reactivity/ConditionalClasses.gsx",
+      "sha256": "819e81b5057086a164a384cac5f734c6ec2cf4c0b0c000b7b5743baa0d7245c3",
+      "bytes": 637
+    }
+  ]
+}

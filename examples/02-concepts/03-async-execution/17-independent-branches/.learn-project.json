@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:independent-branches",
+  "title": "Independent selected requests",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:independent-branches"
+  ],
+  "project": "examples/02-concepts/03-async-execution/17-independent-branches",
+  "preview": "/independent-branches",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/branch_dependencies/Independent.gsx",
+      "sha256": "793c35074bc69403b5f99fc64475deae1f8d724cffd28b82c80d96a8e483f159",
+      "bytes": 1248,
+      "workingPath": "src/tree/examples/branch_dependencies/Independent.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "independent-branches",
+  "verificationSuite": "tests/independent_branches.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d23757f544e80c1d8f9708a0798baa925fd653eea32d9704645e581c791f6552",
+      "bytes": 706
+    },
+    {
+      "path": "src/tree/examples/branch_dependencies/Independent.gsx",
+      "sha256": "793c35074bc69403b5f99fc64475deae1f8d724cffd28b82c80d96a8e483f159",
+      "bytes": 1248
+    }
+  ]
+}

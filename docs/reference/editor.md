@@ -17,17 +17,21 @@ When no trustworthy location exists, the compiler supplies no invented related
 range. Repair-guide paths and source excerpts also remain in diagnostic data
 for editor integrations; this metadata does not itself add a repair action.
 
-Parsed documents can report several definite unknown-component tags and unknown
-component prop names together, including errors in included components and
+Parsed documents can report several definite unknown-component tags, unknown
+component prop names, missing required props and scalar-literal prop-type mistakes together, including errors in included components and
 markup-valued [`Children`](children.md) props. Prop names are checked against the component's
 normal declaration metadata, so generic callback props and named [`Children`](children.md)
-parameters are accepted without a second editor-only type table. This bounded
+parameters are accepted without a second editor-only type table. Missing required
+callbacks are reported too; nested `children`, explicit named slots and empty
+Children defaults retain their ordinary rules. This bounded
 preflight stops at 64 diagnostics or its 48 KiB collected-record budget. Each
 record first attempts its complete source excerpt; only when that record would
 exceed the remaining budget (or the per-record bound) is it compacted. A compact
 record omits the excerpt but keeps the repair code, guide, and an exact internal
 UTF-16 point when the source prefix is valid UTF-8. Invalid UTF-8 never produces
-a fabricated related range. It does not recover arbitrary syntax, type errors,
+a fabricated related range. Direct number/boolean/string values for declared
+`i64`/`bool`/`string` props use the normal expression checker and expected/received
+messages. Other expressions retain normal checking. It does not recover arbitrary syntax, type errors,
 or lowering failures. Malformed syntax and the normal CLI still follow their
 fail-fast diagnostic paths; CLI format-1 excerpts and fail-fast ordering are
 unchanged.
@@ -238,13 +242,25 @@ this compiler metadata and hover/definition support.
 Qualified imported record constructors such as `helpers::Profile { ... }`
 also provide hover and Go to Definition on the final type-name token. The hover
 shows the nominal record and its field types; the definition points to the
-actual Goose struct declaration. Alias tokens, comments, strings and local
-record constructors gain no invented target. The authored constructor example
+actual Goose struct declaration. Local records use their retained GSX
+declaration origins. Alias tokens, comments and strings gain no invented target. The authored constructor example
 (`examples/tooling/lsp/Records.gsx`) is part of the code-only editor
 source group. Field names inside that constructor now provide the same bounded
 hover/definition navigation to the declared field in the imported Goose
-source. This is qualified for default GSX analysis; field reads, references,
-rename, workspace indexing and unsaved Goose overlays remain outside its scope.
+source. Actual typechecked record member reads also offer hover/definition,
+using the compiler-resolved field identity for local and imported nominal records
+in default GSX and standalone async analysis. This does not guess types from a
+receiver's spelling. Hovering the direct NAME receiver of a resolved record
+member read can show its nominal type; that receiver still has no variable
+definition target. Untyped/incomplete reads have no fabricated result. Local record and field declaration tokens can also start hover/definition,
+using their retained declaration origins. General field indexing, rename,
+workspace indexing and unsaved Goose overlays remain outside this slice.
+
+Find References on a checked record member's field token now returns reads of
+that same nominal field in the current document, with the optional declaration.
+It does not include constructor keys, draft writes or other documents. It uses
+resolved field identities, so unrelated records with a field named `label` are
+not combined.
 
 An unknown imported record is reported at its authored type name with M004 and
 the defining module context; the editor does not fabricate a hover or definition
@@ -360,17 +376,20 @@ them.
 Incremental edits are supported, while workspace-wide references, rename, semantic tokens and general parser/type-error recovery remain pending. The bounded references slice covers analyzed-source component opening/paired-closing tags and imported helper calls; it does not infer capabilities from an arbitrary workspace. The documented async profile flags supply build context. Ordinary Goose files use
 upstream [goose lsp](https://github.com/aardappel/goose/blob/master/docs/command_line.md#10-the-language-server).
 
-## Component outline
+## Document outline
 
-Clients can request `textDocument/documentSymbol` to list the component functions
-in the open document. VS Code uses this standard capability for its Outline view.
-The compiler returns function symbols with exact UTF-16 identifier locations,
+Clients can request `textDocument/documentSymbol` to list component functions,
+authored record types/fields and component signal/let declarations in the open document.
+Supported async-input documents also list their own declared functions, helpers
+and parameter names under their containing function. VS Code uses this standard capability for its Outline view.
+The compiler returns function, struct and field symbols with exact UTF-16 identifier locations,
 including after non-BMP text. Unsaved edits update the list. Imported component
 declarations stay in their own file instead of appearing as local definitions.
 
-The current response is a flat component list from successful compiler analysis.
-It does not include a nested outline of local signals, record fields or all
-ordinary Goose declarations, and it is not workspace-symbol search. Failed
+The current response is a flat symbol list from successful compiler analysis;
+field entries name their containing record; signal/let entries name their
+component. Immutable lets are constants, while signals are variable symbols.
+It does not include all ordinary Goose declarations, and it is not workspace-symbol search. Failed
 analysis and closed documents return an empty list. The extension needs no
 second symbol parser or additional user-installed runtime.
 
@@ -405,3 +424,142 @@ native analysis or formatting worker, and skips matching queued requests before
 they start. Other requests retain their order. IDs keep their integer/string
 identity; an unknown cancellation does not affect a later request. Older SDKs
 only discard the result or reach the worker deadline.
+
+Local record constructors also offer declared field names while editing a
+component body. For example, after declaring `struct Local { label:string }`,
+completion inside `Local { la` offers `label`. It filters supplied fields and
+replaces the full token using UTF-16 ranges. This uses the same safe component
+projection as existing constructor completion; it is not general completion
+for arbitrary variable field reads or incomplete async bodies.
+
+A direct record-typed component prop also offers its declared fields: after
+`fn Label(profile: helpers::Profile)`, completing `profile.la` can offer `label`.
+The compiler uses that component's header and nominal record metadata, with
+the same field details and UTF-16 edits. This bounded recovery requires a closed
+body and declines callback-arrow scopes, chained receivers and inferred locals.
+The source example `examples/tooling/lsp/Records.gsx` includes this form.
+
+Imported enum type names also complete after the module qualifier:
+`helpers::Mo` offers `Mode` with the standard Enum kind. The edit replaces the
+whole current type token, including a suffix after the cursor, using UTF-16
+positions. Only validated, visible, non-empty imported enums are offered.
+
+Known qualified imported enums also offer member completions: after a validated
+`helpers` import, a prefix such as `helpers::Mode.co` can offer `cold`. Candidate
+variants retain nominal module identity and source edit ranges; unknown aliases
+and private server modules are excluded. General enum value inference stays outside this bounded completion slice;
+exact local enum type names are supported as described below.
+
+## Imported helper parameter hints
+
+`textDocument/signatureHelp` returns the declared argument and result types of
+known imported Goose helper calls in successfully parsed source. The active
+parameter follows the cursor; commas inside a nested call or record initializer
+do not advance the outer parameter. Labels show available type metadata, without
+inventing parameter names. Unknown or private helpers return no signature.
+Incomplete-call recovery and general variable type inference remain pending.
+
+Declared local async enums also offer variant completion through their exact
+type name, alongside the imported-enum completion path. Full-token UTF-16 edits
+replace an existing suffix; unknown names do not produce guessed variants.
+
+Authored local record constructors and their initializer keys now support hover
+and definition too. Definitions use the retained declaration file, including
+GSX imports, and fields map by name even when initializers are reordered. These
+queries do not infer the types of arbitrary `value.member` expressions.
+
+The source VS Code adapter maps these compiler-owned hints and enum variants to
+standard VS Code objects and retains outline symbol kinds/container names. It
+registers `(` and `,` for parameter hints, plus `.` and `:` for qualified value
+completion. The native-backed adapter test passes; existing installed VSIX/SDK
+artifacts are unchanged until a packaging checkpoint.
+
+In successfully parsed async function inputs, hovering a known declared
+function-call name shows its parameter/result signature, including `async fn`
+where applicable. Definition jumps to its authored name. This path does not
+apply to a GSX component-local callback or infer arbitrary local variable types.
+
+Explicit nominal record annotations on component `signal` and `let` bindings
+also support hover and definition. The selectable span is the final type name,
+including when the qualified annotation contains whitespace/line comments. The module
+alias and primitive type names do not produce a record-navigation result.
+
+
+Async let/var record annotations also retain their exact final type token for
+hover and definition, without changing statement/binding diagnostic spans.
+The focused profile conversation checks a local record plus primitive and
+variable negatives; arbitrary variable/member inference stays out of scope.
+
+Parameter hints additionally recognize complete same-file declared async/sync
+function calls in supported function inputs. These labels include actual
+parameter names and types from the function table. The existing argument scanner
+and UTF-16 label ranges are shared with imported helper hints. A component-local
+callback, a declaration name or a cursor outside arguments does not enter this
+path. Incomplete-call recovery remains pending.
+
+
+Record parameter and return annotations in supported async function inputs also
+support type hover/definition. Their final type token is retained during parsing;
+module aliases and primitive names do not become record results. Local, parameter
+and result annotations share the same record-origin lookup.
+
+Find References additionally supports same-file declared async/sync functions,
+from a declaration name or a call. It honors `includeDeclaration`, uses original
+UTF-16 ranges and the existing deduplication/512-reference/64KiB bounds.
+Parameter tokens do not become references, and queries do not cross files to
+expose private functions from another input.
+This is current-file navigation, not workspace indexing or rename.
+
+
+Standalone inline async enums now retain their declaration/member origins,
+so the existing enum hover, definition and reference queries work for `Mode.cold`
+as well as supported qualified imports. Positions use the actual parsed buffer,
+including Unicode trivia. Ordinals and runtime enum behavior are unchanged.
+
+
+With server-profile analysis, unqualified enum navigation is limited to enums
+originating in shared input; server-only enums remain private to their source.
+Qualified imported enum rules are unchanged. Put an enum in shared functions
+when browser/shared code needs to name its members.
+
+
+Inline enum declaration tokens also support type hover and member references.
+Bare variables with matching enum names stay outside type navigation. Document
+outlines include same-file inline enums and members, using standard Enum and
+EnumMember kinds and member containers. Imported enum declarations stay in
+their own file. The source VS Code adapter preserves these kinds; packaging
+remains a separate checkpoint. Existing typed-local and inline-enum examples
+use this same compiler metadata.
+
+
+Function outlines additionally include parsed `let` constants and `var`
+variables in supported async/synchronous function bodies, with the containing
+function named on each item. Nested branches and loops reuse their parsed body
+lists and the existing depth bound. Function parameters now retain parser name
+positions and appear as Variable items under the function. Counted/ranged
+`for` bindings likewise use their actual token positions, including after
+comments; `while` does not invent a binding. These are declaration items,
+not a new variable-type inference engine.
+
+
+In supported async function inputs, parameter declaration names and explicitly
+annotated let/var declaration names now show their declared types on hover.
+The result uses retained name tokens and already-checked signature/annotation
+types, including nominal records. Ordinary variable reads, inferred local
+names and primitive type-keyword tokens keep their existing unsupported hover
+behavior. This adds no variable type inference, definition/reference engine or
+runtime value inspection.
+
+Ordinary component prop declarations also retain their exact name tokens.
+They appear as Variable outline items under their component, and hovering a
+declaration name shows its qualified parameter name and declared type. For
+example, `Panel.value` can show `i64`. This does not add hover or definition
+for arbitrary variable uses. Duplicate header props identify the repeated name.
+The final record type-name token in a component prop annotation also supports
+hover and Go to Definition, for local and qualified imported records. Alias
+tokens and primitive type keywords do not acquire record navigation targets.
+
+Nominal enum annotations also support hover and Go to Definition on their final
+type-name token in component props and supported function signatures/local
+annotations. The compiler reuses declared enum identities and visibility rules;
+a same-spelled ordinary variable does not become an enum type query.

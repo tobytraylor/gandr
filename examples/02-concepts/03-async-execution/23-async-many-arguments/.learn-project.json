@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-many-arguments",
+  "title": "Async functions with many arguments",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-many-arguments"
+  ],
+  "project": "examples/02-concepts/03-async-execution/23-async-many-arguments",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_imports/ManyArguments.gsx",
+      "sha256": "3afcc264d390f7465eaa3478fd6358388b6f1e6188735057f5a85018d4fdf844",
+      "bytes": 217,
+      "workingPath": "src/tree/examples/async_imports/ManyArguments.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-many-arguments",
+  "verificationSuite": "tests/async_many_arguments.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "bdf5bf79bb4f626c4fad59c765e6d4b42e291e6bd6b7c99487664dff0f8d3948",
+      "bytes": 614
+    },
+    {
+      "path": "src/tree/examples/async_imports/ManyArguments.gsx",
+      "sha256": "3afcc264d390f7465eaa3478fd6358388b6f1e6188735057f5a85018d4fdf844",
+      "bytes": 217
+    }
+  ]
+}

@@ -211,7 +211,11 @@ fn commands(out: u8[>..]&, c: Case, dir: g::Text, source: g::Text, compile_sourc
     if !g::eq(c.mode, "skip") {
         let goose = g::store("scripts/goose"); let native = path(dir, "native");
         if g::eq(c.language, "gsx") {
-            command(out, count, "transpile", [g::store("scripts/gsxc"), source, g::store("--out"), dir, g::store("--namespace"), g::store("doctest_model"), g::store("--root"), c.root]);
+            var argv: g::Text[>..] = [g::store("scripts/gsxc"), source, g::store("--out"), dir, g::store("--namespace"), g::store("doctest_model"), g::store("--root"), c.root];
+            // Stable repair IDs are structured diagnostic fields; the human
+            // formatter need not repeat the code in its prose.
+            if g::eq(c.mode, "reject") && g::diagnostic_help_for(g::view(c.diagnostic)).len > 0 { argv.push(g::store("--diagnostics")); argv.push(g::store("json")); }
+            command(out, count, "transpile", argv);
             if !g::eq(c.mode, "reject") {
                 command(out, count, "build", [goose, g::store("build"), g::store("--debug"), g::store("-o"), native, path(dir, "fixture.goose")]);
                 command(out, count, "wasm", [g::store(".tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew"), path(dir, "client.goose"), g::store("--stdlib"), g::store(".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web"), g::store("-O2"), g::store("--wasm-max-pages"), g::store("256"), g::store("-o"), path(dir, "client.wasm")]);

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:authenticated-reads",
+  "title": "Authenticated async reads",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "catalog:authenticated-reads"
+  ],
+  "project": "examples/05-first-party-extensions/05-authenticated-reads",
+  "preview": "/auth-reads",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/auth_reads/AuthReads.gsx",
+      "sha256": "d1a5310b80c361bd49a896b4ed8bb9fa680ee0b2096a806ae07cf40bc9327217",
+      "bytes": 542,
+      "workingPath": "src/tree/examples/auth_reads/AuthReads.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "authenticated-reads",
+  "verificationSuite": "tests/context_reads_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b8d7c7a5604f45c866c5732e8b2b58d0cba55eb53512622782fad0140f1835bc",
+      "bytes": 703
+    },
+    {
+      "path": "src/tree/examples/auth_reads/AuthReads.gsx",
+      "sha256": "d1a5310b80c361bd49a896b4ed8bb9fa680ee0b2096a806ae07cf40bc9327217",
+      "bytes": 542
+    }
+  ]
+}

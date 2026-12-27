@@ -3,7 +3,10 @@ import text from "../runtime/tasks/third_party/goose_text";
 import std;
 import argparse from "./third_party/goose_argparse";
 import watch from "./third_party/goose_watch";
+import terminal from "./third_party/goose_terminal";
+import output from "./output";
 import .scaffolding;
+import .example_projects;
 import .scaffold_questions;
 import .notifications;
 import prompts from "../../extensions/prompts";
@@ -12,15 +15,19 @@ import json;
 import common from "../compiler";
 import common.sha256;
 
-var entry_path:     u8[>..] = [];
-var selected_entry: bool    = false;
-var selected_site:  bool    = false;
-var site_routes:    u8[>..] = [];
-var site_shared:    u8[>..] = [];
-var site_prerender: u8[>..] = [];
-var site_inputs:    u8[>..] = [];
-var site_host:      u8[>..] = [];
-var site_style:     u8[>..] = [];
+var entry_path:       u8[>..] = [];
+var selected_entry:   bool    = false;
+var default_config:   bool    = false;
+var selected_site:    bool    = false;
+var site_routes:      u8[>..] = [];
+var site_shared:      u8[>..] = [];
+var site_prerender:   u8[>..] = [];
+var site_inputs:      u8[>..] = [];
+var site_host:        u8[>..] = [];
+var site_style:       u8[>..] = [];
+var machine_check:    bool    = false;
+var plan_output:      bool    = false;
+var build_output_log: u8[>..] = [];
 extern fn gandr_clock_us() -> i64;
 var trace_last: i64 = 0;
 fn trace_phase(label: const u8[:]) {
@@ -49,7 +56,7 @@ fn ensure_resident_compiler() {
     resident_identity = identity; resident_started = true;
 }
 
-fn fail(message: const u8[:]) { write_stderr(str("gandr: ", message, "\n")); exit(1); }
+fn fail(message: const u8[:]) { build_output::finish(false); if machine_check { gs::diagnostics_mode = 1; gs::fail(message); } write_stderr(str("gandr: ", message, "\n")); exit(1); }
 fn ensure_dir(path: const u8[:]) {
     for c, i in path { if c == '/' && i > 0 && !is_dir(path[..i]) && !make_dir(path[..i]) { fail("cannot create project directory"); } }
     if !is_dir(path) && !make_dir(path) { fail("cannot create project directory"); }
@@ -69,10 +76,16 @@ fn json_keys(n: json::Node?, allowed: const u8[:]) {
 }
 fn config(root: const u8[:]) {
     // The executable Goose build entry is authoritative. JSON is retained
-    // only for projects created before that entry existed.
+    // only for projects created before that entry existed. Without either
+    // file, use the same entry and profile as the minimal starter.
     if selected_entry || selected_site { return; }
     var path: u8[>..] = []; format(path, root, "/gandr.json");
-    var raw:  u8[>..] = []; if !read_file(path, raw) { fail("missing gandr.json"); }
+    if !file_exists(path) && !is_dir(path) {
+        entry_path = str(root, "/src/App.gsx");
+        if !file_exists(entry_path) { fail("default entry src/App.gsx is missing; create it or add build.goose to select another entry"); }
+        selected_entry = true; default_config = true; return;
+    }
+    var raw: u8[>..] = []; if !read_file(path, raw) { fail("cannot read gandr.json"); }
     if raw.len > 65536 { fail("gandr.json exceeds the 64 KiB limit"); }
     var nodes: json::Node[>..] = []; var scratch: u8[>..] = [];
     let document, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail(str("invalid gandr.json: ", error)); }
@@ -101,13 +114,11 @@ fn selection_value(bytes: const u8[:], name: const u8[:]) -> u8[>..] {
 }
 
 fn build_config(root: const u8[:]) {
-    selected_entry = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
+    selected_entry = false; default_config = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
     var path: u8[>..] = []; format(path, root, "/build.goose");
-    // Projects created before the typed build entry keep the existing
-    // resumable starter profile. New projects still receive build.goose and
-    // are validated below; this fallback avoids making the migration itself a
-    // breaking cache/launcher change.
-    if !file_exists(path) { return; }
+    // config() selects legacy JSON or the built-in starter defaults when
+    // no build entry exists. An existing invalid entry must still fail.
+    if !file_exists(path) && !is_dir(path) { return; }
     let goose = required_env("GANDR_GOOSE");
     let native_std = required_env("GANDR_NATIVE_STDLIB");
     var output:    u8[>..] = []; format(output, root, "/build/gandr");
@@ -133,8 +144,8 @@ fn build_config(root: const u8[:]) {
     load_build_selection(root);
 }
 fn load_build_selection(root: const u8[:]) {
-    selected_entry = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
-    if !file_exists(str(root, "/build.goose")) { return; }
+    selected_entry = false; default_config = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
+    if !file_exists(str(root, "/build.goose")) && !is_dir(str(root, "/build.goose")) { return; }
     let output = str(root, "/build/gandr");
     var selected: u8[>..] = []; if !read_file(str(output, "/build-selection"), selected) || selected.len > 65536 { fail("build.goose produced an invalid selection"); }
     let profile = selection_value(selected, "profile"); let entry = selection_value(selected, "entry");
@@ -161,6 +172,7 @@ fn load_build_selection(root: const u8[:]) {
 
 fn check_project(root: const u8[:]) {
     build_config(root); config(root);
+    if machine_check { if selected_site { check_site_project(root); } else { check_project_json(root); } return; }
     if selected_site { check_site_project(root); return; }
     let repo = required_env("GANDR_REPO_ROOT"); let gsxc = required_env("GANDR_GSXC"); let goose = required_env("GANDR_GOOSE"); let native_std = required_env("GANDR_NATIVE_STDLIB"); var binding_root: u8[>..] = []; if !env("GANDR_BROWSER_BINDINGS", binding_root) || binding_root.len == 0 { binding_root = str(repo, "/build/browser-bindings"); }
     var temp_storage: u8[64] = [0; 64]; let temp_len = gandr_temp_dir(temp_storage); if temp_len <= 0 || temp_len >= temp_storage.len { fail("cannot create isolated check directory"); } let temp = temp_storage[..temp_len];
@@ -178,6 +190,41 @@ fn check_project(root: const u8[:]) {
     command.append(" && "); quoted(command, goose); command.append(" check --stdlib "); quoted(command, native_std); command.push(' '); quoted(command, str(temp, "/app_model.goose")); command.append(" && "); quoted(command, goose); command.append(" check --stdlib "); quoted(command, native_std); command.push(' '); quoted(command, str(temp, "/client.goose")); command_status(command);
     print("Gandr project is valid: ", root, " (entry: ", entry_path, ")");
 }
+fn cleanup_check(temp: const u8[:]) {
+    var command: u8[>..] = []; command.append("rm -rf -- "); quoted(command, temp); gandr_exec(command, command.len);
+}
+fn native_log_detail(log: const u8[:]) -> u8[>..] {
+    var detail: u8[>..] = []; read_file(log, 0, 16385, detail);
+    if detail.len > 16384 {
+        var end: i64 = 16384; while end > 0 && (detail[end] & 0xc0) == 0x80 { end--; }
+        detail.resize(end); detail.append("\n[truncated]");
+    }
+    return detail;
+}
+fn check_project_json(root: const u8[:]) {
+    let repo = required_env("GANDR_REPO_ROOT"); let gsxc = required_env("GANDR_GSXC"); let goose = required_env("GANDR_GOOSE"); let native_std = required_env("GANDR_NATIVE_STDLIB");
+    var binding_root: u8[>..] = []; if !env("GANDR_BROWSER_BINDINGS", binding_root) || binding_root.len == 0 { binding_root = str(repo, "/build/browser-bindings"); }
+    var temp_storage: u8[64]  = [0; 64]; let count = gandr_temp_dir(temp_storage);
+    if count <= 0 || count >= temp_storage.len { fail("cannot create isolated check directory"); }
+    let temp = temp_storage[..count]; if !starts_with(temp, "/tmp/gandr-check-") { fail("invalid isolated check path"); }
+    var command: u8[>..] = []; quoted(command, gsxc); command.push(' '); quoted(command, entry_path); command.append(" --diagnostics json --namespace app_model --out "); quoted(command, temp);
+    if gandr_exec(command, command.len) != 0 { cleanup_check(temp); exit(1); }
+    // GSX succeeded quietly. Capture the native checks so stdout remains a
+    // single diagnostic record on failure and empty on success.
+    command.clear(); command.append("(true");
+    for name in ["browser.goose", "browser_runtime.goose", "browser-host.js", "bindings.js"] {
+        let binding = str(binding_root, "/", name);
+        if file_exists(binding) { command.append(" && cp "); quoted(command, binding); command.push(' '); quoted(command, str(temp, "/", name)); }
+    }
+    for name in ["app_model.goose", "client.goose"] {
+        command.append(" && "); quoted(command, goose); command.append(" check --stdlib "); quoted(command, native_std); command.push(' '); quoted(command, str(temp, "/", name));
+    }
+    let log = str(temp, "/native-check.log"); command.append(") >"); quoted(command, log); command.append(" 2>&1");
+    let status = gandr_exec(command, command.len);
+    var detail: u8[>..] = []; if status != 0 { detail = native_log_detail(log); }
+    cleanup_check(temp);
+    if status != 0 { fail(str("generated Goose check failed: ", detail)); }
+}
 
 // Emit the framework-owned, deterministic input plan for a starter project.
 // This is an inspection artifact, not a second application configuration
@@ -186,9 +233,11 @@ fn check_project(root: const u8[:]) {
 // command validate the same paths before any Python/contributor orchestration
 // is involved.
 fn plan(root: const u8[:]) {
+    plan_output = true;
     build_config(root); config(root);
     var build_path:  u8[>..] = []; format(build_path, root, "/build.goose");
-    var build_bytes: u8[>..] = []; if !read_file(build_path, build_bytes) { build_bytes.append("legacy-resumable-profile"); }
+    var build_bytes: u8[>..] = []; if default_config { build_bytes.append("builtin-resumable-v1\nentry=src/App.gsx\n"); }
+    else if !read_file(build_path, build_bytes) { build_bytes.append("legacy-resumable-profile"); }
     if selected_site {
         print("version=1\nprofile=filesystem-site"); print("project=", root); print("config=", build_path);
         print("build_config_sha256=", sha256::hex(build_bytes)); print("routes=", site_routes); print("shared=", site_shared);
@@ -203,16 +252,16 @@ fn plan(root: const u8[:]) {
     print("version=1");
     print("profile=resumable");
     print("project=", root);
-    print("config=", build_path);
+    print("config=", if default_config { "builtin" } else { build_path });
     if !selected_entry { print("compat_config=", config_path); }
     print("build_config_sha256=", sha256::hex(build_bytes));
     print("config_sha256=", sha256::hex(config_bytes));
-    print("stage=validate input=", if selected_entry { "build.goose" } else { "gandr.json" }, " output=diagnostics");
-    print("stage=gsx input=", entry_path, " output=generated/app_model.goose,generated/client.goose,generated/manifest.json");
+    print("stage=validate input=", if default_config { "builtin" } else if selected_entry { "build.goose" } else { "gandr.json" }, " output=diagnostics");
+    print("stage=gsx input=", entry_path, " output=build/gandr/generated/app_model.goose,build/gandr/generated/client.goose,build/gandr/generated/manifest.json");
     print("entry_sha256=", sha256::hex(entry_bytes));
-    print("stage=wasm input=generated/client.goose output=generated/app.wasm");
-    print("stage=native input=generated/app_model.goose output=build/gandr/native");
-    print("stage=assets input=src/App.gsx output=build/gandr/assets");
+    print("stage=wasm input=build/gandr/generated/client.goose output=build/gandr/generated/app.wasm");
+    print("stage=native input=build/gandr/generated/app_model.goose output=build/gandr/native");
+    print("stage=assets input=", entry_path, " output=build/gandr");
 }
 
 fn required_env(name: const u8[:]) -> u8[>..] {
@@ -238,8 +287,47 @@ fn replace_all(source: const u8[:], needle: const u8[:], replacement: const u8[:
     return out;
 }
 
-fn command_status(command: const u8[:]) {
-    let code = gandr_exec(command, command.len);
+fn start_build_output(output: const u8[:], stages: i64) {
+    build_output_log = str(output, "/build-output.log"); reject_symlink(build_output_log);
+    if is_dir(build_output_log) { fail("build-output.log must be a file"); }
+    build_output::begin(stages);
+    if build_output::active() && !write_file_atomic(build_output_log, "") { fail("cannot create build output log"); }
+}
+fn progress_command(command: const u8[:], animate: bool = true) -> bool {
+    var captured: u8[>..] = []; captured.append("("); captured.append(command); captured.append(") >>"); quoted(captured, build_output_log); captured.append(" 2>&1");
+    var state:    i32     = 1000;
+    if animate {
+        let process = gandr_process_spawn(captured, captured.len);
+        if process <= 0 { fail("cannot start build command"); }
+        state = gandr_process_poll(process);
+        while state == 0 { build_output::tick(); gandr_process_sleep(80); state = gandr_process_poll(process); }
+    } else if gandr_exec(captured, captured.len) != 0 { state = 1001; }
+    if state != 1000 {
+        build_output::finish(false);
+        let detail = native_log_detail(build_output_log); if detail.len > 0 { write_stderr(detail); }
+        return false;
+    }
+    return true;
+}
+fn command_status(command: const u8[:], progress: bool = false) {
+    if machine_check {
+        var storage: u8[64] = [0; 64]; let size = gandr_temp_dir(storage);
+        if size <= 0 || size >= storage.len { fail("cannot create isolated command diagnostic directory"); }
+        let temp = storage[..size]; if !starts_with(temp, "/tmp/gandr-check-") { fail("invalid command diagnostic path"); }
+        let log = str(temp, "/command.log"); var captured: u8[>..] = [];
+        captured.append("("); captured.append(command); captured.append(") >"); quoted(captured, log); captured.append(" 2>&1");
+        let status = gandr_exec(captured, captured.len); let detail = native_log_detail(log); cleanup_check(temp);
+        if status != 0 { fail(str("consumer build command failed (status ", status, "): ", detail)); }
+        if detail.len > 0 { write_stderr(detail); }
+        return;
+    }
+    if build_output::active() {
+        if !progress_command(command, progress) { fail(str("consumer build command failed; output retained in ", build_output_log)); }
+        return;
+    }
+    var code: i32 = 0;
+    if plan_output { let redirected = str("(", command, ") 1>&2"); code = gandr_exec(redirected, redirected.len); }
+    else { code = gandr_exec(command, command.len); }
     if code != 0 { fail(str("consumer build command failed (status ", code, ")")); }
 }
 fn reject_symlink(path: const u8[:]) {
@@ -347,6 +435,21 @@ fn append_gsx_dependencies(data: u8[>..]&, manifest: const u8[:]) -> bool {
 // The manifest and package roots are excluded because dependency discovery is
 // expected to change after an import edit; the fresh-manifest key and later
 // stage guards validate those inputs after compilation.
+fn browser_binding_key(repo: const u8[:]) -> u8[64] {
+    var root:  u8[>..] = []; if !env("GANDR_BROWSER_BINDINGS", root) || root.len == 0 { root = str(repo, "/build/browser-bindings"); }
+    var bytes: u8[>..] = []; bytes.append(root);
+    for name in ["browser.goose", "browser_runtime.goose", "browser-host.js", "bindings.js", "manifest.json"] {
+        let path = str(root, "/", name); bytes.push('\n'); bytes.append(name); bytes.push(':');
+        if file_exists(path) { digest_path(path, bytes); } else { bytes.append("missing"); }
+    }
+    return sha256::hex(bytes);
+}
+fn application_has_refs(manifest: const u8[:]) -> bool {
+    var bytes: u8[>..]         = []; if !read_file(manifest, bytes) { fail("cannot read generated app manifest"); }
+    var nodes: json::Node[>..] = []; var text: u8[>..] = []; let document, error = json::parse(bytes, nodes, text);
+    if error.len > 0 { fail("invalid generated app manifest"); }
+    let refs = json::member(document, "browserRefs"); return refs && refs.first;
+}
 fn compile_input_snapshot(root: const u8[:], repo: const u8[:], manifest: const u8[:], gsxc: const u8[:], goose: const u8[:], wasm: const u8[:], native_std: const u8[:], wasm_std: const u8[:], cc: const u8[:]) -> u8[64] {
     var data:        u8[>..] = []; data.append("gandr-compile-input-v1\n");
     var app_sources: u8[>..] = []; format(app_sources, root, "/src"); data.append("application-source:"); digest_path(app_sources, data); data.push('\n');
@@ -357,6 +460,7 @@ fn compile_input_snapshot(root: const u8[:], repo: const u8[:], manifest: const 
     var driver:           u8[>..] = []; format(driver, repo, "/scripts/goose"); var built: u8[>..] = []; format(built, repo, "/build/gsxc");
     var executor:         u8[>..] = []; format(executor, repo, "/packages/cli/gandr.goose"); var exec_c: u8[>..] = []; format(exec_c, repo, "/packages/cli/gandr_exec.c"); var exec_build: u8[>..] = []; format(exec_build, repo, "/packages/cli/gandr.build");
     data.append("compiler:"); digest_path(compiler, data); data.push('\n'); data.append("lib:"); digest_path(lib, data); data.push('\n'); data.append("runtime:"); digest_path(runtime, data); data.push('\n'); data.append("driver:"); digest_path(driver, data); data.push('\n'); data.append("gsxc-build:"); digest_path(built, data); data.push('\n'); data.append("executor:"); digest_path(executor, data); data.push('\n'); data.append("executor-c:"); digest_path(exec_c, data); data.push('\n'); data.append("executor-build:"); digest_path(exec_build, data); data.push('\n');
+    data.append("\nbrowser-bindings:"); data.append(browser_binding_key(repo));
     return sha256::hex(data);
 }
 
@@ -376,6 +480,7 @@ fn input_key(root: const u8[:], entry: const u8[:], manifest: const u8[:], repo:
     var driver:           u8[>..] = []; format(driver, repo, "/scripts/goose"); var built: u8[>..] = []; format(built, repo, "/build/gsxc");
     var executor:         u8[>..] = []; format(executor, repo, "/packages/cli/gandr.goose"); var exec_c: u8[>..] = []; format(exec_c, repo, "/packages/cli/gandr_exec.c"); var exec_build: u8[>..] = []; format(exec_build, repo, "/packages/cli/gandr.build");
     data.append("compiler:"); digest_path(compiler, data); data.append("\nlib:"); digest_path(lib, data); data.append("\nruntime:"); digest_path(runtime, data); data.append("\ndriver:"); digest_path(driver, data); data.append("\ngsxc-build:"); digest_path(built, data); data.append("\nexecutor:"); digest_path(executor, data); data.append("\nexecutor-c:"); digest_path(exec_c, data); data.append("\nexecutor-build:"); digest_path(exec_build, data); data.append("\napplication-source:"); if !append_gsx_dependencies(data, manifest) { digest_path(app_sources, data); } data.append("\n");
+    data.append("\nbrowser-bindings:"); data.append(browser_binding_key(repo));
     return sha256::hex(data);
 }
 fn append_live_dependency_inputs(data: u8[>..]&, manifest: const u8[:]) -> bool {
@@ -565,8 +670,29 @@ fn check_site_project(root: const u8[:]) {
     if !starts_with(temp, prefix) { fail("invalid isolated site check path"); }
     var relative: u8[>..] = []; format(relative, "build/gandr/site-check-", temp[prefix.len..]);
     let target = str(root, "/", relative); var public: u8[>..] = []; format(public, relative, "/public/pages");
-    var cleanup: u8[>..] = []; cleanup.append("rm -rf "); quoted(cleanup, target); cleanup.push(' '); quoted(cleanup, temp);
-    var c:       u8[>..] = []; c.append("trap "); quoted(c, cleanup); c.append(" EXIT; "); c.append(site_command(root, relative, public, true)); command_status(c);
+    var cleanup: u8[>..] = []; cleanup.append("rm -rf -- "); quoted(cleanup, target);
+    // JSON captures survive the shell trap until their records are read below.
+    if !machine_check { cleanup.push(' '); quoted(cleanup, temp); }
+    var c: u8[>..] = []; c.append("trap "); quoted(c, cleanup); c.append(" EXIT; ");
+    if machine_check {
+        let log = str(temp, "/site.stdout"); let errors = str(temp, "/site.stderr");
+        c.append("GANDR_CHECK_CAPTURE="); quoted(c, temp); c.push(' '); c.append(site_command(root, relative, public, true));
+        c.append(" >"); quoted(c, log); c.append(" 2>"); quoted(c, errors);
+        let status = gandr_exec(c, c.len); var record: u8[>..] = []; read_file(log, record);
+        var detail: u8[>..] = []; if status != 0 { detail = native_log_detail(errors); }
+        cleanup_check(temp);
+        if status != 0 {
+            var nodes: json::Node[>..] = []; var scratch: u8[>..] = [];
+            let doc, error = json::parse(record, nodes, scratch);
+            let format, valid = json::as_i64(json::member(doc, "format"));
+            let severity, severity_ok = json::as_string(json::member(doc, "severity"));
+            if error.len == 0 && valid && format == 1 && severity_ok && severity == "error" { write_stdout(record); exit(1); }
+            fail(str("filesystem-site check failed: ", detail));
+        }
+        if record.len > 0 { fail("filesystem-site check returned unexpected output"); }
+        return;
+    }
+    c.append(site_command(root, relative, public, true)); command_status(c);
     print("Gandr filesystem project is valid: ", root);
 }
 fn write_changed(path: const u8[:], bytes: const u8[:]) -> bool {
@@ -637,7 +763,9 @@ fn build_site_consumer(root: const u8[:]) {
     let repo = required_env("GANDR_REPO_ROOT"); let out = str(root, "/build/gandr");
     reject_symlink(str(root, "/build")); reject_symlink(out); ensure_dir(out);
     var source_plan: u8[>..] = []; if site_inputs.len > 0 && !read_file(str(root, "/", site_inputs), source_plan) { fail("cannot read source plan"); }
-    command_status(site_command(root, "build/gandr", "build/gandr/public/pages", false)); trace_phase("site-build");
+    start_build_output(out, 3); build_output::stage("Pages");
+    command_status(site_command(root, "build/gandr", "build/gandr/public/pages", false), true); trace_phase("site-build");
+    build_output::advance("Pages"); build_output::stage("Native host");
     var host:      u8[>..] = []; if !development_modules() { append_site_package_imports(out, host); } else { host.append("import module_loader from \"./development/modules\";\n"); } host.append("import public_assets;\n");
     var canonical: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.goose"), canonical) { fail("missing canonical filesystem host"); } host.append(canonical);
     if !write_changed(str(out, "/site_application.goose"), host) { fail("cannot stage filesystem host"); }
@@ -670,7 +798,7 @@ fn build_site_consumer(root: const u8[:]) {
     let native_key = site_native_key(out, host_entry, host_rules_entry, str(out, "/gandr_exec.c"), str(out, "/transport.c"), str(out, "/ports.goose"), str(out, "/routing.goose"), goose, native_std, cc);
     trace_phase("native-input-key");
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit"; trace_phase("native-output-check");
-    if !native_reused { var c: u8[>..] = []; quoted(c, goose); c.append(" build --debug --stdlib "); quoted(c, native_std); c.append(" --cc "); quoted(c, cc); c.append(" -o "); quoted(c, native); c.push(' '); quoted(c, host_entry); command_status(c); if site_native_key(out, host_entry, host_rules_entry, str(out, "/gandr_exec.c"), str(out, "/transport.c"), str(out, "/ports.goose"), str(out, "/routing.goose"), goose, native_std, cc) != native_key { fail("filesystem native cache inputs changed during link"); } publish_cache(native_marker, native_key, native_outputs); }
+    if !native_reused { var c: u8[>..] = []; quoted(c, goose); c.append(" build --debug --stdlib "); quoted(c, native_std); c.append(" --cc "); quoted(c, cc); c.append(" -o "); quoted(c, native); c.push(' '); quoted(c, host_entry); command_status(c, true); if site_native_key(out, host_entry, host_rules_entry, str(out, "/gandr_exec.c"), str(out, "/transport.c"), str(out, "/ports.goose"), str(out, "/routing.goose"), goose, native_std, cc) != native_key { fail("filesystem native cache inputs changed during link"); } publish_cache(native_marker, native_key, native_outputs); }
     var report: u8[>..] = []; report.append("{\"profile\":\"filesystem-site\",\"routes\":\"manifest.json\",\"native\":\"native\",\"nativeHost\":\""); report.append(if native_reused { "reused" } else { "built" }); report.append("\",\"reason\":"); json_text(report, native_reason); report.append("}\n"); if !write_file_atomic(str(out, "/build-report.json"), report) { fail("cannot publish filesystem build report"); }
     if site_inputs.len > 0 { var current: u8[>..] = []; if !read_file(str(root, "/", site_inputs), current) || current != source_plan { fail("generated source plan changed during build"); }
         var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(current, nodes, scratch); if error.len > 0 { fail("invalid source plan"); }
@@ -678,11 +806,14 @@ fn build_site_consumer(root: const u8[:]) {
     }
     var coordinated: u8[>..] = []; if !(env("GANDR_COORDINATED", coordinated) && coordinated == "1") { publish_development_modules(root); }
     trace_phase("native-build-and-report");
-    print("Built Goose filesystem site: ", out);
+    build_output::advance("Native host"); build_output::stage("Prerender");
     var watch_mode: u8[>..] = [];
     if site_host.len == 0 && !(env("GANDR_WATCH", watch_mode) && watch_mode == "1") {
         publish_site_files(root, "prerender", "--prerender");
-    } else { print("Gandr watch: static rendering skipped (request-time development SSR)"); }
+    }
+    build_output::advance("Prerender"); build_output::finish(true);
+    print("Built Goose filesystem site: ", out);
+    if site_host.len > 0 || (env("GANDR_WATCH", watch_mode) && watch_mode == "1") { print("Gandr watch: static rendering skipped (request-time development SSR)"); }
     trace_phase("prerender");
 }
 
@@ -697,8 +828,9 @@ fn build_consumer(root: const u8[:]) {
     let wasm_std = required_env("GANDR_WASM_STDLIB");
     let cc = required_env("GANDR_CC");
     var binding_root: u8[>..] = []; if !env("GANDR_BROWSER_BINDINGS", binding_root) || binding_root.len == 0 { binding_root = str(repo, "/build/browser-bindings"); }
-    var dev_flag:     u8[>..] = []; let dev_mode = env("GANDR_DEV_MODE", dev_flag) && dev_flag == "1";
-    var state_flag:   u8[>..] = []; let dev_state_mode = dev_mode && env("GANDR_DEV_STATE", state_flag) && state_flag == "1";
+    let bindings_before = browser_binding_key(repo);
+    var dev_flag:   u8[>..] = []; let dev_mode = env("GANDR_DEV_MODE", dev_flag) && dev_flag == "1";
+    var state_flag: u8[>..] = []; let dev_state_mode = dev_mode && env("GANDR_DEV_STATE", state_flag) && state_flag == "1";
     if dev_mode { var dev_path: u8[>..] = []; if !env("GANDR_DEV_CSS", dev_path) || dev_path.len == 0 || dev_path[0] != '/' { fail("GANDR_DEV_CSS must be an absolute source path in dev mode"); } }
     var build_root:       u8[>..] = []; format(build_root, root, "/build"); reject_symlink(build_root);
     var output_root:      u8[>..] = []; format(output_root, root, "/build/gandr"); reject_symlink(output_root);
@@ -718,13 +850,14 @@ fn build_consumer(root: const u8[:]) {
     var command: u8[>..] = [];
     format(command, "mkdir -p "); quoted(command, generated); command.append(" "); quoted(command, config_dir); command.append(" "); quoted(command, out); command_status(command);
 
+    start_build_output(out, 4); build_output::stage("GSX");
     var client:     u8[>..] = []; format(client, generated, "/client.goose");
     var model:      u8[>..] = []; format(model, generated, "/app_model.goose");
     var manifest:   u8[>..] = []; format(manifest, generated, "/manifest.json");
     var dev_state:  u8[>..] = []; format(dev_state, generated, "/dev-state.json");
     var gsx_marker: u8[>..] = []; format(gsx_marker, cache, "/gsx"); var gsx_outputs: u8[>..] = []; format(gsx_outputs, model, "\n", client, "\n", manifest); if dev_state_mode { gsx_outputs.push('\n'); gsx_outputs.append(dev_state); }
     let gsx_reason = cache_reason(gsx_marker, key, gsx_outputs); let gsx_reused = gsx_reason == "cache-hit";
-    if !gsx_reused { command.clear(); quoted(command, gsxc); command.append(" "); quoted(command, entry_path); format(command, " --out "); quoted(command, generated); command.append(" --namespace app_model"); if dev_state_mode { command.append(" --dev-state"); } command_status(command);
+    if !gsx_reused { command.clear(); quoted(command, gsxc); command.append(" "); quoted(command, entry_path); format(command, " --out "); quoted(command, generated); command.append(" --namespace app_model"); if dev_state_mode { command.append(" --dev-state"); } command_status(command, true);
         // The installed native CLI points at the compiled gsxc binary rather
         // than the contributor shell wrapper. Stage the generated browser
         // binding closure explicitly so ref-enabled clients resolve the same
@@ -734,11 +867,21 @@ fn build_consumer(root: const u8[:]) {
             if file_exists(binding) { stage_file(binding, str(generated, "/", if name == "manifest.json" { "browser-bindings-manifest.json" } else { name })); }
         }
         if compile_input_snapshot(root, repo, manifest, gsxc, goose, wasm, native_std, wasm_std, cc) != compile_snapshot { fail("consumer compile input changed during GSX build"); } var fresh_dependencies: u8[>..] = []; if !append_gsx_dependencies(fresh_dependencies, manifest) { fail("GSX compiler did not publish a fresh verified dependency manifest"); } key = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); if dev_state_mode { key = derived_key(key, "dev-state", gsxc, "", "", "", ""); } publish_cache(gsx_marker, key, gsx_outputs); }
+    let uses_refs = application_has_refs(manifest);
+    if uses_refs {
+        // Verify/repair the matched compile closure even on a GSX cache hit.
+        for name in ["browser.goose", "browser_runtime.goose", "browser-host.js", "bindings.js", "manifest.json"] {
+            stage_file(str(binding_root, "/", name), str(generated, "/", if name == "manifest.json" { "browser-bindings-manifest.json" } else { name }));
+        }
+    }
+    if browser_binding_key(repo) != bindings_before { fail("browser binding inputs changed during app build"); }
+    build_output::advance("GSX"); build_output::stage("Browser Wasm");
     var app_wasm:    u8[>..] = []; format(app_wasm, generated, "/app.wasm");
     var wasm_marker: u8[>..] = []; format(wasm_marker, cache, "/wasm"); var wasm_outputs: u8[>..] = []; wasm_outputs.append(app_wasm);
     let wasm_reason = cache_reason(wasm_marker, key, wasm_outputs); let wasm_reused = wasm_reason == "cache-hit";
-    if !wasm_reused { command.clear(); quoted(command, wasm); command.append(" "); quoted(command, client); command.append(" --stdlib "); quoted(command, wasm_std); command.append(" -O2 --wasm-max-pages 256 -o "); quoted(command, app_wasm); command_status(command); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during Wasm build"); } publish_cache(wasm_marker, key, wasm_outputs); }
+    if !wasm_reused { command.clear(); quoted(command, wasm); command.append(" "); quoted(command, client); command.append(" --stdlib "); quoted(command, wasm_std); command.append(" -O2 --wasm-max-pages 256 -o "); quoted(command, app_wasm); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during Wasm build"); } publish_cache(wasm_marker, key, wasm_outputs); }
 
+    build_output::advance("Browser Wasm"); build_output::stage("Native host");
     var application: u8[>..] = []; format(application, framework, "/application.goose");
     reject_symlink(application);
     var source:          u8[>..] = []; format(source, repo, "/packages/server/application.goose");
@@ -768,8 +911,9 @@ fn build_consumer(root: const u8[:]) {
     let host_key = derived_key(key, "host-development", str(repo, "/packages/server/development/application_dev.goose"), "", "", "", "");
     var native_key: u8[64] = derived_key(host_key, "native", source, canonical_build, transport, ports, model);
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit";
-    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } publish_cache(native_marker, native_key, native_outputs); }
+    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } publish_cache(native_marker, native_key, native_outputs); }
 
+    build_output::advance("Native host"); build_output::stage("Assets");
     var source_out:     u8[>..] = []; format(source_out, out, "/App.gsx");
     var wasm_out:       u8[>..] = []; format(wasm_out, out, "/app.wasm");
     var bridge_out:     u8[>..] = []; format(bridge_out, out, "/application-bridge.js");
@@ -794,9 +938,15 @@ fn build_consumer(root: const u8[:]) {
     if dev_mode { asset_key = derived_key(asset_key, "dev-css", dev_css_js, "", "", "", ""); }
     var assets_marker:  u8[>..] = []; format(assets_marker, cache, "/assets");
     var assets_outputs: u8[>..] = []; format(assets_outputs, source_out, "\n", wasm_out, "\n", bridge_out, "\n", css_out, "\n", vendor, "/runtime.js\n", vendor, "/memory.js\n", vendor, "/float.js\n", vendor, "/math.js\n", vendor, "/LICENSE"); if dev_state_mode { assets_outputs.push('\n'); assets_outputs.append(dev_state_out); assets_outputs.push('\n'); assets_outputs.append(dev_reload_out); }
+    for name in ["bindings.js", "browser-host.js"] {
+        let destination = str(out, "/", name); reject_symlink(destination);
+        if uses_refs { assets_outputs.push('\n'); assets_outputs.append(destination); }
+        else if file_exists(destination) && !delete_file(destination) { fail("cannot retire unused ref binding asset"); }
+    }
     if dev_mode { assets_outputs.push('\n'); assets_outputs.append(dev_css_js_out); assets_outputs.push('\n'); }
     let assets_reason = cache_reason(assets_marker, asset_key, assets_outputs); let assets_reused = assets_reason == "cache-hit";
     if !assets_reused {
+        if uses_refs { for name in ["bindings.js", "browser-host.js"] { stage_file(str(binding_root, "/", name), str(out, "/", name)); } }
         command.clear(); format(command, "cp "); quoted(command, entry_path); command.append(" "); quoted(command, source_out); command_status(command);
         command.clear(); format(command, "cp "); quoted(command, app_wasm); command.append(" "); quoted(command, wasm_out); command_status(command);
         command.clear(); format(command, "cp "); quoted(command, bridge); command.append(" "); quoted(command, bridge_out); command_status(command);
@@ -812,7 +962,7 @@ fn build_consumer(root: const u8[:]) {
         let after_asset_base = if file_exists(css) { derived_key(key, "assets", bridge, css, entry_path, app_wasm, vendor_source) } else { derived_key(key, "assets", bridge, entry_path, app_wasm, vendor_source, "") };
         let after_state_key = if dev_state_mode { derived_key(after_asset_base, "dev-state", dev_state, dev_reload, "", "", "") } else { after_asset_base };
         let after_asset_key = if dev_mode { derived_key(after_state_key, "dev-css", dev_css_js, "", "", "", "") } else { after_state_key };
-        if after_asset_key != asset_key { fail("consumer cache input changed during asset build"); }
+        if after_asset_key != asset_key || browser_binding_key(repo) != bindings_before { fail("consumer cache input changed during asset build"); }
         publish_cache(assets_marker, asset_key, assets_outputs);
     }
     var report: u8[>..] = []; report.append("{\"profile\":\"resumable\",\"stages\":[");
@@ -821,6 +971,7 @@ fn build_consumer(root: const u8[:]) {
     report.append("{\"stage\":\"native-host\",\"status\":\""); report.append(if native_reused { "reused" } else { "built" }); report.append("\",\"reason\":"); json_text(report, native_reason); report.append("},");
     report.append("{\"stage\":\"assets\",\"status\":\""); report.append(if assets_reused { "reused" } else { "built" }); report.append("\",\"reason\":"); json_text(report, assets_reason); report.append("}]}"); report.push('\n');
     var report_path: u8[>..] = []; format(report_path, out, "/build-report.json"); if !write_file_atomic(report_path, report) { fail("cannot write consumer build report"); }
+    build_output::advance("Assets"); build_output::finish(true);
     print("Built Goose consumer app: ", out);
 }
 fn new_project() {
@@ -877,7 +1028,10 @@ fn required_version(label: const u8[:], actual: const u8[:], expected: const u8[
 
 fn help() {
     print("Gandr developer command (preview)"); print("");
-    print("Usage: gandr new PATH [--template minimal|filesystem-site] [--with ui]"); print("       gandr new [PATH] --interactive [--template NAME] [--with ui]"); print("       scripts/gandr check PATH"); print("       scripts/gandr plan PATH"); print("       scripts/gandr build PATH"); print("       scripts/gandr export PATH"); print("       scripts/gandr dev PATH [--watch]"); print("       scripts/gandr doctor"); print("       gandr lsp [compiler profile arguments]"); print("       scripts/gandr --help"); print("       scripts/gandr --version"); print("");
+    print("Usage: gandr new PATH [--template minimal|filesystem-site] [--with ui]"); print("       gandr new PATH --from EXAMPLE_DIR"); print("       gandr new [PATH] --interactive [--template NAME] [--with ui]"); print("       gandr check [PATH]"); print("       gandr plan [PATH]"); print("       gandr build [PATH]"); print("       gandr export [PATH]"); print("       gandr dev [PATH] [--watch]"); print("       gandr doctor"); print("       gandr lsp [compiler profile arguments]"); print("       gandr --help"); print("       gandr --version"); print("");
+    print("Project commands use the current directory when PATH is omitted."); print("build.goose selects the project build; without configuration, src/App.gsx uses the resumable defaults."); print("");
+    print("Offline compiler guidance: gandr guide [TOPIC|list] [--json]"); print("");
+    print("Structured source feedback: gandr check [PATH] --diagnostics json|text"); print("");
     print("new/check/plan/build/dev form the resumable starter workflow; build uses the Goose-owned build entry for new projects; plan emits validated stage inputs; doctor reports prerequisites.");
     var installed_sdk: u8[>..] = [];
     if env("GANDR_SDK_VERSION", installed_sdk) && installed_sdk.len > 0 { print("Managed versions: gandr sdk install VERSION | use VERSION [DIRECTORY] | update [VERSION] | current | list"); }
@@ -913,7 +1067,7 @@ fn publish_site_files(root: const u8[:], name: const u8[:], mode: const u8[:]) {
     if file_exists(staging) || is_dir(staging) || file_exists(backup) || is_dir(backup) { fail("export staging identity already exists"); }
     reject_symlink(staging); reject_symlink(backup);
     var command: u8[>..] = []; command.append("cd "); quoted(command, output); command.append(" && ./native "); command.append(mode); command.push(' '); quoted(command, staging);
-    let status = gandr_exec(command, command.len);
+    let status = if build_output::active() { if progress_command(command) { 0 } else { 1 } } else { gandr_exec(command, command.len) };
     if status != 0 { command.clear(); command.append("rm -rf -- "); quoted(command, staging); gandr_exec(command, command.len); delete_dir(temporary); fail("static export failed; previous output is retained"); }
     let previous = is_dir(destination);
     if previous && !rename_file(destination, backup) { fail("cannot retain previous static export; staging is preserved"); }
@@ -923,7 +1077,7 @@ fn publish_site_files(root: const u8[:], name: const u8[:], mode: const u8[:]) {
     }
     if previous { command.clear(); command.append("rm -rf -- "); quoted(command, backup); command_status(command); }
     delete_dir(temporary);
-    print("Generated ", name, ": ", destination);
+    if !build_output::active() { print("Generated ", name, ": ", destination); }
 }
 
 fn export_consumer(root: const u8[:]) {
@@ -936,6 +1090,9 @@ fn export_consumer(root: const u8[:]) {
 // The launcher asks Goose to parse the public argv before doing mechanical
 // path/environment setup. Result entries borrow argv/spec for this invocation.
 fn public_cli<T>(argv: T[:]) {
+    if argv.len > 0 && argv[0] == "guide" {
+        var output: u8[>..] = []; for argument in argv { output.append(argument); output.push(0); } write_stdout(output); return;
+    }
     // LSP profile arguments are owned and validated by gsxc. Preserve the
     // normalized vector here so installed `gandr lsp ...` behaves like the
     // direct compiler launcher without shell interpolation.
@@ -943,7 +1100,7 @@ fn public_cli<T>(argv: T[:]) {
         if argv.len > 33 { write_stderr("gandr: lsp accepts at most 32 profile arguments\n"); exit(2); }
         var output: u8[>..] = []; for argument in argv { if argument.len > 2048 { write_stderr("gandr: lsp argument exceeds 2048 bytes\n"); exit(2); } output.append(argument); output.push(0); } write_stdout(output); return;
     }
-    var spec = [argparse::flag("help", 'h'), argparse::flag("version"), argparse::option("template", 0, "Starter template"), argparse::option("with", 0, "Optional scaffold extension"), argparse::flag("interactive"), argparse::flag("watch")];
+    var spec = [argparse::flag("help", 'h'), argparse::flag("version"), argparse::option("template", 0, "Starter template"), argparse::option("with", 0, "Optional scaffold extension"), argparse::option("from", 0, "Prepared Learn example directory"), argparse::option("diagnostics", 0, "Project check diagnostic format"), argparse::flag("interactive"), argparse::flag("watch")];
     var parsed = argparse::parse(spec, argv);
     if parsed.error != argparse::Error.None { write_stderr("gandr: "); write_stderr(parsed.message); write_stderr("\n"); exit(2); }
     var output: u8[>..] = [];
@@ -953,12 +1110,24 @@ fn public_cli<T>(argv: T[:]) {
     } else if parsed.positionals.len == 0 { if parsed.entries.len > 0 { write_stderr("gandr: scaffold options require new [PATH]\n"); exit(2); } output.append("--help"); output.push(0); }
     else {
         let command = parsed.positionals[0];
-        let project = command == "new" || command == "check" || command == "plan" || command == "build" || command == "export" || command == "dev";
+        let current_project = command == "check" || command == "plan" || command == "build" || command == "export" || command == "dev";
+        let project = command == "new" || current_project;
         if !project && command != "doctor" && command != "lsp" { write_stderr("gandr: unknown command; use --help\n"); exit(2); }
         let watch = argparse::has(parsed, "watch");
         if watch && command != "dev" { write_stderr("gandr: --watch is supported with dev only\n"); exit(2); }
         let interactive = argparse::has(parsed, "interactive");
-        if parsed.positionals.len != (if project { 2 } else { 1 }) && !(command == "new" && interactive && parsed.positionals.len == 1) { write_stderr("gandr: usage: gandr "); write_stderr(command); write_stderr(if project { " PATH\n" } else { "\n" }); exit(2); }
+        if parsed.positionals.len != (if project { 2 } else { 1 }) && !(parsed.positionals.len == 1 && (current_project || (command == "new" && interactive))) { write_stderr("gandr: usage: gandr "); write_stderr(command); write_stderr(if current_project { " [PATH]\n" } else if project { " PATH\n" } else { "\n" }); exit(2); }
+        if argparse::has(parsed, "diagnostics") {
+            let mode = argparse::get(parsed, "diagnostics");
+            if command != "check" || parsed.entries.len != 1 || (mode != "json" && mode != "text") { write_stderr("gandr: --diagnostics json|text is supported with check only\n"); exit(2); }
+            output.append("check"); output.push(0); output.append(if parsed.positionals.len == 2 { parsed.positionals[1] } else { "." }); output.push(0);
+            output.append("--diagnostics"); output.push(0); output.append(mode); output.push(0); write_stdout(output); return;
+        }
+        if argparse::has(parsed, "from") {
+            let source = argparse::get(parsed, "from");
+            if command != "new" || parsed.positionals.len != 2 || parsed.entries.len != 1 || source.len == 0 { write_stderr("gandr: use new PATH --from EXAMPLE_DIR without template, extension or interactive options\n"); exit(2); }
+            output.append("new-from"); output.push(0); output.append(parsed.positionals[1]); output.push(0); output.append(source); output.push(0); write_stdout(output); return;
+        }
         var templates: i64 = 0; var extensions: i64 = 0; var questionnaires: i64 = 0;
         for entry in parsed.entries { if entry.name == "template" { templates++; } else if entry.name == "with" { extensions++; } else if entry.name == "interactive" { questionnaires++; } }
         if templates > 1 || extensions > 1 || questionnaires > 1 { write_stderr("gandr: scaffold options may be supplied only once\n"); exit(2); }
@@ -978,6 +1147,7 @@ fn public_cli<T>(argv: T[:]) {
             output.append(argparse::get(parsed, "with")); output.push(0); output.append("interactive"); output.push(0);
         } else {
             for argument in parsed.positionals { output.append(argument); output.push(0); }
+            if current_project && parsed.positionals.len == 1 { output.append("."); output.push(0); }
             if watch { output.append("--watch"); output.push(0); }
             if argparse::has(parsed, "template") || argparse::has(parsed, "with") { output.append(argparse::get(parsed, "template", "minimal")); output.push(0); }
             if argparse::has(parsed, "with") { output.append(argparse::get(parsed, "with")); output.push(0); }
@@ -1001,7 +1171,8 @@ fn main() {
     if argv.len == 0 { help(); return; }
     if argv[0] == "doctor" { if argv.len != 1 { write_stderr("gandr: doctor takes no arguments\n"); exit(2); }; if !doctor() { exit(1); }; return; }
     if argv[0] == "new" { if argv.len != 1 { write_stderr("gandr: new is handled by the launcher\n"); exit(2); }; new_project(); return; }
-    if argv[0] == "check" { if argv.len != 1 { write_stderr("gandr: check takes no arguments after project selection\n"); exit(2); }; var root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", root) { fail("missing project root"); }; if !is_dir(root) { fail("project directory does not exist"); }; check_project(root); return; }
+    if argv[0] == "new-from" { if argv.len != 1 { fail("new --from is handled by the launcher"); }; example_projects::create(required_env("GANDR_NEW_SOURCE"), required_env("GANDR_NEW_PATH")); return; }
+    if argv[0] == "check" { if argv.len != 1 { write_stderr("gandr: check takes no arguments after project selection\n"); exit(2); }; var mode: u8[>..] = []; env("GANDR_CHECK_DIAGNOSTICS", mode); machine_check = mode == "json"; var root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", root) { fail("missing project root"); }; if !is_dir(root) { fail("project directory does not exist"); }; check_project(root); return; }
     if argv[0] == "plan" { if argv.len != 1 { write_stderr("gandr: plan takes no arguments after project selection\n"); exit(2); }; var root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", root) { fail("missing project root"); }; if !is_dir(root) { fail("project directory does not exist"); }; plan(root); return; }
     if argv[0] == "build-goose" { if argv.len != 1 { write_stderr("gandr: build-goose takes no arguments after project selection\n"); exit(2); }; var root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", root) { fail("missing project root"); }; if !is_dir(root) { fail("project directory does not exist"); }; build_consumer(root); return; }
     if argv[0] == "dev-coordinator" { if argv.len != 1 { write_stderr("gandr: dev-coordinator takes no arguments after project selection\n"); exit(2); }; var root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", root) { fail("missing project root"); }; if !is_dir(root) { fail("project directory does not exist"); }; dev_coordinator(root); return; }

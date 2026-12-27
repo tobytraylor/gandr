@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:email-password",
+  "title": "Native email and password",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "catalog:email-password"
+  ],
+  "project": "examples/05-first-party-extensions/02-email-password",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/auth/examples/email/EmailPassword.goose",
+      "sha256": "47c08e17efc9990556ca3fba2d23a6bacbf834a5216ca922da6771d1226c87d5",
+      "bytes": 1678,
+      "workingPath": "src/tree/extensions/auth/examples/email/EmailPassword.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "native-output",
+  "catalogSlug": "email-password",
+  "verificationSuite": "extensions/auth/check_email.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b80cedefa637c15a53fbc3d397a26ab4458557a0f8dea75873f5d3e587c4ad11",
+      "bytes": 605
+    },
+    {
+      "path": "src/tree/extensions/auth/examples/email/EmailPassword.goose",
+      "sha256": "47c08e17efc9990556ca3fba2d23a6bacbf834a5216ca922da6771d1226c87d5",
+      "bytes": 1678
+    }
+  ]
+}

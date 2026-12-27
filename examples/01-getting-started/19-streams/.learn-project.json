@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "identity": "catalog:streams",
+  "title": "Time and event streams",
+  "lessonUrls": [
+    "/learn",
+    "/learn/glossary",
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:streams"
+  ],
+  "project": "examples/01-getting-started/19-streams",
+  "preview": "/streams",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "packages/runtime/streams/demo.goose",
+      "sha256": "d33bc22a88dd996c814b4ebb937b0eb40ec579c5cee0dec0d10f74d6ff6fee3e",
+      "bytes": 2197,
+      "workingPath": "src/tree/packages/runtime/streams/demo.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "streams",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e9a751b8a53ac05b557d216e41dafc1b922669302a0b5fb081a1f0eb591c5ad8",
+      "bytes": 595
+    },
+    {
+      "path": "src/tree/packages/runtime/streams/demo.goose",
+      "sha256": "d33bc22a88dd996c814b4ebb937b0eb40ec579c5cee0dec0d10f74d6ff6fee3e",
+      "bytes": 2197
+    }
+  ]
+}

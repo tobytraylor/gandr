@@ -30,8 +30,16 @@ var module_emit_root: Text              = Text {};
 var leaf_path_keys: Text[>..] = [];
 fn leaf_bit(index: i64) -> u64 { if index < 0 || index >= 64 { return 0; } return (1 as u64) << index; }
 const ENUM_BASE: i32 = 2000;
-struct ImportedEnumMember { name: Text, typ: i32, value: i64 }
-struct ImportedEnum { name: Text, typ: i32, members: List }
+struct ImportedEnumMember {
+    name:              Text, typ: i32, value: i64,
+    origin_file:       Text = Text {}, origin_line: i64 = -1, origin_character: i64 = -1,
+    origin_name_units: i64  = 0,
+}
+struct ImportedEnum {
+    name:              Text, typ: i32, members: List,
+    origin_file:       Text = Text {}, origin_line: i64 = -1, origin_character: i64 = -1,
+    origin_name_units: i64  = 0, server_only: bool = false,
+}
 struct ImportedFunction {
     name:              Text, module: Text, arity: i32 = 0,
     result:            i32                            = INT_TYPE, foreign_result: Text = Text {}, adapter: Text = Text {},
@@ -299,7 +307,8 @@ const ASYNC_SIGNAL:              i32 = 8;
 const CALL:                      i32 = 27; const UPDATE: i32 = 28; const UPDATE_FIELD: i32 = 29; const UPDATE_OP: i32 = 30; const REFRESH: i32 = 31; const RESET_ACTION: i32 = 4;
 const SERVER_ACTION_INSTRUCTION: i32 = 70;
 const RETURN_FLUSH_INSTRUCTION:  i32 = 71;
-const REF_FOCUS_INSTRUCTION:     i32 = 72;
+// Checked ref action: empty code selects focus; "blur" selects standalone blur.
+const REF_FOCUS_INSTRUCTION: i32 = 72;
 // A pure returning component callback is lowered at its call site.  It is an
 // expression node rather than an escaping Goose function value.
 const RETURN:      i32 = 71;
@@ -319,9 +328,10 @@ fn append(list: List&, value: i64) {
     list.tail = index; list.count++;
 }
 struct Node {
-    kind: i32  = 0, text: Text = Text {}, aux: Text = Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1,
-    list: List = List {}, attrs: List = List {}, flag: bool = false, pos: i64 = -1,
-    file: Text = Text {}, source_text: Text = Text {}, member_name_pos: i64 = -1, member_name_end: i64 = -1,
+    kind:          i32  = 0, text: Text = Text {}, aux: Text = Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1,
+    list:          List = List {}, attrs: List = List {}, flag: bool = false, pos: i64 = -1,
+    file:          Text = Text {}, source_text: Text = Text {}, member_name_pos: i64 = -1, member_name_end: i64 = -1,
+    type_name_pos: i64  = -1, type_name_end: i64 = -1, resolved_member: i64 = -1,
 }
 var nodes: Node[>..] = [];
 fn node(n: Node) -> i64 {
@@ -334,7 +344,7 @@ fn error_node(t: Text, n: const Node&) {
     }
     error(t, n.pos);
 }
-struct Decl { kind: i32, name: Text, setter: Text = Text {}, param_type: i32 = INT_TYPE, expression: i64, body: List = List {} }
+struct Decl { kind: i32, name: Text, setter: Text = Text {}, param_type: i32 = INT_TYPE, expression: i64, body: List = List {}, name_pos: i64 = -1 }
 var declarations: Decl[>..] = [];
 struct Component { name: Text, props: List, declarations: List, callbacks: List = List {}, context: List = List {}, tree: i64, origin_file: Text = Text {}, name_pos: i64 = -1 }
 struct CallbackDecl { name: Text, param: Text, param_type: i32 = INT_TYPE, body: List }
@@ -350,7 +360,7 @@ var resource_acquisition_fields: i32[>..]       = [];
 var resource_adapter_aliases:    Text[>..]      = [];
 var resource_adapter_owners:     Text[>..]      = [];
 var components:                  Component[>..] = [];
-struct RecordType { name: Text, fields: List }
+struct RecordType { name: Text, fields: List, origin_file: Text = Text {}, name_pos: i64 = -1 }
 struct KeyFunction { name: Text, param: Text, record: i32, expression: i64, result: i32 = INT_TYPE }
 var records:       RecordType[>..]  = [];
 var key_functions: KeyFunction[>..] = [];
@@ -358,11 +368,31 @@ fn record_index(name: Text) -> i32 {
     for r, i in records { if same(r.name, name) { return i as i32; } }
     return -1;
 }
-fn record_member(typ: i32, name: Text) -> i64 {
-    if typ < RECORD_BASE || typ >= LIST_BASE { fail("field access requires a record"); }
+fn record_member(typ: i32, name: Text, source_id: i64 = -1) -> i64 {
+    if typ < RECORD_BASE || typ >= LIST_BASE {
+        let message = cat(store("field access requires a record; received "), type_name(typ));
+        if source_id >= 0 { var origin = nodes[source_id]; if origin.member_name_pos >= 0 { origin.pos = origin.member_name_pos; } error_node(message, origin); }
+        error(message);
+    }
     var p = records[typ - RECORD_BASE].fields.head;
-    while p >= 0 { let id = edges[p].value; if same(nodes[id].text, name) { return id; } p = edges[p].next; }
-    error(cat(store("unknown record field "), name)); return -1;
+    while p >= 0 { let id = edges[p].value; if same(nodes[id].text, name) { if source_id >= 0 && source_id < nodes.len && nodes[source_id].kind == MEMBER { nodes[source_id].resolved_member = id; } return id; } p = edges[p].next; }
+    let record = records[typ - RECORD_BASE];
+    var record_name = record.name;
+    for imported in imported_records { if imported.typ == typ { record_name = imported.name; break; } }
+    var message = cat(store("unknown record field "), record_name, store("."), name, store("; available fields: "));
+    p = record.fields.head;
+    while p >= 0 { message = cat(message, nodes[edges[p].value].text); p = edges[p].next; if p >= 0 { message = cat(message, store(", ")); } }
+    if record.fields.count == 0 { message = cat(message, store("(none)")); }
+    if source_id >= 0 { var origin = nodes[source_id]; if origin.member_name_pos >= 0 { origin.pos = origin.member_name_pos; } error_node(message, origin); }
+    error(message); return -1;
+}
+fn unknown_enum_member(typ: i32, n: const Node&) {
+    let declaration = imported_enums[typ - ENUM_BASE];
+    var message = cat(store("unknown fieldless enum member "), declaration.name, store("."), n.text, store("; available members: "));
+    var cursor = declaration.members.head;
+    while cursor >= 0 { message = cat(message, imported_members[edges[cursor].value].name); cursor = edges[cursor].next; if cursor >= 0 { message = cat(message, store(", ")); } }
+    if declaration.members.count == 0 { message = cat(message, store("(none)")); }
+    var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(message, origin);
 }
 // Bounded direct-leaf token shared by lowering and emission. Composite members
 // deliberately return zero so callers retain conservative whole-record deps.

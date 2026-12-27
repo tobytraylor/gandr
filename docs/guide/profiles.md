@@ -1,0 +1,35 @@
+# Choose a compiler profile
+
+Choose the smallest profile that expresses the feature you need. Start with
+the default synchronous profile; add a profile only when its inputs and
+bounds are satisfied. A profile is a contract, not a promise that a nearby
+syntax will be lowered automatically.
+
+| Need | Profile and inputs | Bounded first slice |
+| --- | --- | --- |
+| Signals, GSX, keyed synchronous rows | default; `src/App.gsx` or a `build.goose` override | Scalar signals and the documented keyed records. |
+| Async scalar functions | `--async SOURCE.gsx --support CAPABILITIES.goose --out build/out` | Bounded scalar/text, nominal enum and admitted flat/nested record results, explicit `await`, finite control flow, cancellation, and cooperative continuation. The source itself contains the async functions. |
+| Async signal binding | `--async-view SOURCE.gsx --functions FUNCTIONS.gsx --support CAPABILITIES.goose --out build/out` | A static component owner with retained refresh, completed-image resumption, bounded async signals, selected effects, and documented Loading/Errored/Reveal combinations; dynamic ownership remains out of scope. |
+| Public server functions | add `--server-functions SERVER.gsx` | Strict bounded codecs and controlled RPC; no auth, rich errors, or collections. |
+| Server actions | `--actions SOURCE.gsx --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose --out build/out` | One final action call, committed argument capture, bounded scalar/text prefixes, and busy/token/cancellation authority. |
+| Keyed rendering | default keyed syntax | Bounded scalar record collections and specialized row slots. |
+| Dynamic collections | opt in to the documented experimental collections profile | Preserve its cached-template, row-count, and resumption limits; it is not the default backend. |
+
+Do not combine profiles by guessing. Read the profile's design card and use
+the exact inputs shown above. `gandr check` validates the current project, but
+it is not a substitute for selecting a specialized `gsxc` profile and its
+required files. Keep server/native capability files out of browser inputs.
+
+Server actions are a separate profile: do not combine them with `--async` or
+`--async-view`. The current slice does not provide concurrent optimistic
+transactions, automatic rollback/revalidation, or unrestricted action syntax.
+
+For a derived value, the source-backed example is available through the
+following directive:
+
+<!-- example: doc-derived-example -->
+
+See the [async compiler contract](../design/async-compiler.md),
+[server-function contract](../design/server-functions.md),
+[keyed rendering](../design/keyed-rendering.md), and
+[collection profile](../design/client-collections.md) for current bounds.

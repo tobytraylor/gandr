@@ -13,15 +13,220 @@ Create a small project, check its source, and run native rendering with browser 
 Use the installed `gandr` command described in [Quick start](../quick-start.md):
 
 ```sh
-gandr new /tmp/hello-gandr
-gandr check /tmp/hello-gandr
-gandr build /tmp/hello-gandr
-gandr dev /tmp/hello-gandr
+gandr new hello-gandr
+cd hello-gandr
+gandr check
+gandr build
+gandr dev
 ```
 
 Open the alternate development port, `http://localhost:5590/`. Stop this process before starting another app on that port. `doctor` checks local toolchain prerequisites; `check` also checks the actual GSX and generated Goose source.
 
+For structured feedback from a resumable app or filesystem site's root, use
+`gandr check --diagnostics json`. A successful check is quiet; source errors
+include the compiler's code, authored location and repair link when available.
+Generated Goose validation still runs. Filesystem sites validate discovered
+pages and their shared/layout inputs without replacing published output.
+Native-tool failures include their details with a null GSX location.
+
+### Build output and project-local tools
+
+Interactive builds show a compact progress display on stderr when stderr is a
+terminal with a known width. The display advances through the build stages and
+uses color when available. `NO_COLOR=1` keeps the redraw without ANSI color;
+`TERM=dumb` and redirected stderr use the plain, non-redrawing output path.
+Standard output remains suitable for scripts, and `gandr plan` and JSON
+diagnostics remain plain data. A failed build leaves the detailed command
+output in `build/gandr/build-output.log` while the terminal summary points to
+that file.
+
+Gandr does not load a project `.env` file or install tools into the project.
+The SDK is selected from the per-user `~/.gandr/env` installation, and a
+project `.gandr-version` selects the installed SDK version. If you use
+[direnv](https://direnv.net/), a project `.envrc` can expose the selected SDK
+and project-local tools in the usual shell environment, for example:
+
+```sh
+source ~/.gandr/env
+PATH_add bin
+```
+
+Goose tools can be built into that project-local `bin/` directory explicitly:
+
+```sh
+mkdir -p bin
+goose build tools/codegen.goose -o bin/codegen
+```
+
+Goose can resolve Git-ref or local source packages and reuse its shared
+`GOOSE_HOME` cache, but it does not provide an npm-style executable install or
+automatic `bin/` exposure. This is ordinary inherited environment setup, not a
+Gandr dotenv loader. Automated tool declarations and build-plugin lifecycle
+are future work under [B110](../../roadmap/B110.md). Keep `.envrc` reviewable
+and do not commit credentials or machine-specific absolute paths.
+
 The starter copies the [actual minimal component](../../../examples/reactivity/Minimal.gsx). The generated executable `build.goose` selects the supported resumable profile and entry file. Authored app code stays in `src/App.gsx`; the native host, browser bridge and tool artifacts are generated under `build/gandr`. No Git repository is initialized.
+
+## Configuring builds
+
+Run `gandr build` from the project directory. Configuration is optional for a
+single-root app: with neither `build.goose` nor legacy `gandr.json`, Gandr uses
+these defaults:
+
+| Setting | Default |
+| --- | --- |
+| Profile | `resumable` |
+| Entry source | `src/App.gsx`, declaring `fn App()` |
+| Generated output | `build/gandr/` |
+| Stylesheet | Root `app.css`, when present |
+
+`gandr check`, `gandr plan` and `gandr dev` use the same selection. No
+configuration file is generated on your behalf. A missing `src/App.gsx` reports
+that entry and asks you to create it or supply a build definition; Gandr does
+not guess another source or search parent directories.
+
+### Override the defaults with build.goose
+
+Add `build.goose` at the project root when you need a different entry or profile.
+It is ordinary executable Goose. The CLI creates `build/gandr/`, runs the file
+from the project root, and reads its selection:
+
+```goose
+import std;
+import os;
+
+fn main() {
+    assert(write_file_atomic("build/gandr/build-selection",
+        "profile=resumable\nentry=src/Main.gsx\n"));
+}
+```
+
+The selected source still declares `fn App()`. Paths are relative to the project
+root. The entry must exist and must not use absolute paths, backslashes or `..`.
+The output location remains `build/gandr/`; it is not an arbitrary setting.
+
+`build.goose` takes precedence over everything else. Without it, an existing
+legacy `gandr.json` is read; only when both files are absent are the built-in
+defaults selected. Invalid configuration fails with its diagnostic instead of
+falling back silently. New overrides should use `build.goose`.
+
+### Select a filesystem site
+
+For a multi-page site, use `profile=filesystem-site`, `routes=routes` and
+`shared=components.gsx` instead of `entry`. The actual configuration and route
+sources appear in [Build a filesystem site](#build-a-filesystem-site) below.
+The selection also accepts `css` for the site stylesheet and repeated
+`prerender=/path` lines (or `prerender=*`) for rendering selection. The `inputs`
+and `host` fields serve generated compiler inputs and a custom native host;
+ordinary starter projects do not need them. These file/directory paths must be
+safe project-relative paths, and routes/shared inputs must exist.
+
+Use `gandr plan` to inspect the chosen profile, configuration identity, inputs
+and stages. It does not build the application, but an authored `build.goose`
+**is executed**, so inspect an unfamiliar project before running it. Without a
+configuration file, the plan reports `config=builtin`.
+
+Current `build.goose` execution is trusted application code, not a sandbox.
+It inherits the process environment and may invoke native build logic. The
+proposed restricted build/task model is tracked in B110; declaring input/output
+paths alone would not enforce filesystem or network isolation. Package
+installation must stay separate: no package-provided lifecycle hooks,
+automatic builds/generators or executable version probes. Explicit build/run
+operations are later trust boundaries. A direnv `.envrc` is also executable
+shell code authorized separately with `direnv allow`; dependency installation
+must not automatically trust it.
+
+
+### Choose a deployment environment
+
+The application profile and deployment environment answer different questions.
+`resumable` selects a single application root; `filesystem-site` selects routed
+pages. Neither value selects Cloudflare, a server-Wasm ABI or a production
+process manager.
+
+| What you want | Available workflow | Boundary |
+| --- | --- | --- |
+| Native app/server output | `gandr build` | Builds a native executable plus matching browser assets for the selected toolchain/host. Deploy the whole required output tree, not just the executable. Configure process supervision, network exposure, secrets and storage for your host. |
+| A static filesystem site | `gandr build`, then `gandr export` in a filesystem-site project | Publishes HTML and browser assets under `build/gandr/static/`. Upload that tree with your static hosting provider's tools. There is no Gandr server at request time. |
+| Cloudflare static hosting | The filesystem-site export above, then provider-specific static asset setup | An exported static site does not acquire server actions, a database or a Worker backend automatically. |
+| Cloudflare Worker backend | Existing website-specific composition in `website/cloudflare/` | A reusable low-level adapter exists, but general consumer target configuration is not implemented. There is no `gandr build --target cloudflare` command. |
+| Other server-side Wasm hosts | Design work | An explicit host ABI, imports, capabilities and packaging contract are still needed. Browser Wasm is not a portable server artifact. |
+
+For example, the supported static-site preparation is:
+
+```sh
+gandr new my-site --template=filesystem-site
+cd my-site
+gandr build
+gandr export
+```
+
+The final directory is `my-site/build/gandr/static/`. Provider credentials and
+upload/deployment commands remain outside this build. For the existing Gandr
+website's Worker assembly, follow its
+[Cloudflare contributor instructions](../../../website/cloudflare/README.md)
+and [adapter limits](../../../extensions/adapters/cloudflare/README.md).
+Those instructions are specific to that composition, not a deployment recipe
+for an arbitrary starter. The remaining consumer contract is tracked in
+[B027](../../roadmap/B027.md) and
+[deployment environments](../../design/deployment-environments.md).
+
+### Include an extension
+
+An extension can be ordinary reusable source, a source/asset generator, a
+host adapter, or a combination. Importing runtime source and scheduling a build
+tool are separate operations. There is no extension registry, `gandr add`
+command, generic `extensions` configuration field or public lifecycle-hook API.
+
+The supported scaffold shortcut is:
+
+```sh
+gandr new my-app --template=minimal --with ui
+cd my-app
+gandr build
+```
+
+This copies the bounded Button source, a caller-owned example and CSS into the
+new project. `src/App.gsx` imports its local `ui` module, so the regular build
+resolves it without a plugin. This is a creation-time overlay, not a package
+installer for an existing app or an installation of the full UI library.
+
+For an existing application, bring in compatible GSX/Goose source through the
+supported relative imports and include its styles in `app.css`. Check the
+extension's guide for supported signatures and target capabilities. The
+full [UI package](../../extensions/ui/guide.md) also demonstrates explicit
+compiler `--include` inputs; those are low-level compiler arguments, not new
+fields accepted by `build.goose`.
+
+Generators such as [internationalization](../../extensions/i18n/guide.md) and
+[search](../../extensions/search/guide.md) currently have package-specific
+build tools. Follow their documented preparation and import the generated
+outputs explicitly. A Goose build definition can run preparation code, but
+that does not register a versioned extension task or automatically add its
+external inputs and outputs to Gandr's cache/watch graph. Package-specific
+Python tooling in this checkout is not a requirement of an ordinary starter.
+
+### Author an extension for others
+
+Today an extension author can distribute source, CSS/assets and documented
+tool entry points. There is no installable build-plugin protocol to implement
+yet. State the following contract in the extension's README:
+
+| Area | What consumers need |
+| --- | --- |
+| Source API | Real import/include paths, typed public components/functions, and one runnable consumer example. Avoid requiring edits to Gandr compiler internals. |
+| Compatibility | Supported Gandr/Goose versions and compilation profiles; distinguish native, browser and Worker support. |
+| Capabilities | Required host imports, native libraries, filesystem/network access and secrets. Keep server-only dependencies out of browser code; unavailable capabilities must fail clearly. |
+| Generated work | Exact preparation command, tool version, input files/options and generated output paths. Explain ordering, cleanup and which imports consume those outputs. |
+| Runtime ownership | Who owns state, callbacks, tasks and DOM; how cancellation/disposal works where applicable. Ordinary UI components use the existing typed callback/Children model. |
+| Distribution | License/attribution, source and asset inventory, required external tools, and a focused check of the advertised consumer path. |
+
+For future automatic build integration, we still need a versioned task contract
+covering declared inputs/outputs, dependency ordering, target capabilities,
+cache invalidation, failed-build retention and coherent publication. These are
+requirements under [B110](../../roadmap/B110.md), not an already accepted
+manifest schema. Prefer source imports when no generation step is needed;
+do not make every extension a build plugin.
 
 ## Native rendering and browser state
 
@@ -30,12 +235,14 @@ The native Goose host renders the initial page and state image. Browser Wasm res
 This starter is a bounded synchronous profile. It does not establish general application imports, dynamic routing, async UI boundaries, database support or production deployment.
 
 For editor feedback, [`gandr lsp`](../../reference/editor.md) exposes the compiler-owned GSX language
-server over stdio. It provides diagnostics plus bounded component-name
-completion (after `<`), a component Outline view and component-prop hover information from the compiler's
-real parser/import/lowering path. Hover is returned only for an exact component
-identifier in a declaration or tag; comments, strings and unrelated tokens
-return no result. Completion truncation is reported as incomplete. This mode
-does not provide rename, references or async project analysis.
+server over stdio. The current source compiler supplies bounded diagnostics,
+component completion/Outline/hover and selected definition/reference queries
+through its real parser/import/lowering path. Unsupported positions receive no
+invented target, and completion reports truncation. Async analysis needs the
+same explicit [profile inputs](../../reference/editor.md#async-profile-inputs)
+as compilation. Consult the [editor reference](../../reference/editor.md#current-analysis-profile)
+for query and SDK-version limits; general workspace indexing, rename and
+semantic tokens remain open.
 
 ## Rebuild what changed
 
@@ -57,7 +264,7 @@ replacing the running app's output.
 Run [`gandr dev`](../../reference/compiler.md#build-and-check) with `--watch`:
 
 ```sh
-gandr dev --watch /tmp/hello-gandr
+gandr dev --watch
 ```
 
 This works with the minimal starter and the filesystem-site starter. The native
@@ -113,7 +320,7 @@ The experimental state-preserving path is opt-in for a developer preview. Set
 the internal state flag when launching the dev host:
 
 ```sh
-GANDR_DEV_STATE=1 gandr dev /tmp/hello-gandr
+GANDR_DEV_STATE=1 gandr dev
 ```
 
 The Goose coordinator watches the entry, project source tree and known imported

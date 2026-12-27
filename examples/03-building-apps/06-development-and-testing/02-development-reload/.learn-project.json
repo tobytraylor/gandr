@@ -1,0 +1,73 @@
+{
+  "format": 2,
+  "identity": "catalog:development-reload",
+  "title": "Automatic development rebuilds",
+  "lessonUrls": [
+    "/learn/building/development"
+  ],
+  "identities": [
+    "catalog:development-reload"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/02-development-reload",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/development-reload/helpers/scales.goose",
+      "sha256": "28f06ae3916053cfefda1a25eba9ad23ebc7cd63dbcd2bc7000f97ec65ab63d2",
+      "bytes": 68,
+      "workingPath": "src/tree/examples/development-reload/helpers/scales.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/development-reload/src/App.gsx",
+      "sha256": "7002ad21e41048d3fe828a077cfc507dd57d16d0cfc7c273e6d7f483ddc0f46f",
+      "bytes": 312,
+      "workingPath": "src/tree/examples/development-reload/src/App.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "development-reload",
+  "verificationSuite": "tests/dev_coordinator_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "70d8be18869139706caa0f39344a457c070e6ce5ba4df12fe9906b087537d79f",
+      "bytes": 647
+    },
+    {
+      "path": "build.goose",
+      "sha256": "0b6fa3a67cae47f864c9fd9b76923e88cb51f460145d6d66e363dde7480441ee",
+      "bytes": 335
+    },
+    {
+      "path": "src/tree/examples/development-reload/helpers/scales.goose",
+      "sha256": "28f06ae3916053cfefda1a25eba9ad23ebc7cd63dbcd2bc7000f97ec65ab63d2",
+      "bytes": 68
+    },
+    {
+      "path": "src/tree/examples/development-reload/src/App.gsx",
+      "sha256": "7002ad21e41048d3fe828a077cfc507dd57d16d0cfc7c273e6d7f483ddc0f46f",
+      "bytes": 312
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/catalog.goose",
+  "title": "Examples/Catalog.Goose",
+  "lessonUrls": [
+    "/learn/project-structure"
+  ],
+  "identities": [
+    "source:examples/catalog.goose"
+  ],
+  "project": "examples/01-getting-started/16-examples-catalog-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/examples/catalog.goose",
+      "sha256": "778c68ee1e704bec795281bffd502ea3264c1304ad95169d3b7f6855f0bcc286",
+      "bytes": 190051,
+      "workingPath": "src/tree/website/examples/catalog.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "unresolved",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9a619d1081f19e1dc44cfb0fbe71ee9bd18e29dd52642ae2507697d686ba422c",
+      "bytes": 604
+    },
+    {
+      "path": "src/tree/website/examples/catalog.goose",
+      "sha256": "778c68ee1e704bec795281bffd502ea3264c1304ad95169d3b7f6855f0bcc286",
+      "bytes": 190051
+    }
+  ]
+}

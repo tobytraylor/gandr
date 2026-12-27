@@ -1,0 +1,56 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-prompts-basic",
+  "title": "Prompts Basic",
+  "lessonUrls": [
+    "/extensions/prompts/guide"
+  ],
+  "identities": [
+    "snippet:doc-prompts-basic"
+  ],
+  "project": "examples/05-first-party-extensions/14-doc-prompts-basic",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/prompts/examples/Basic.goose",
+      "sha256": "35d381d5acdbc1a95b537471d5c0f7c2e5cc621fa76cf78ca3733b2b0a652826",
+      "bytes": 628,
+      "workingPath": "src/tree/extensions/prompts/examples/Basic.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "30e80974866c7cba1a87bacc1b5ab902ab5d5d77752acad9945050188a657e4d",
+      "bytes": 596
+    },
+    {
+      "path": "src/tree/extensions/prompts/examples/Basic.goose",
+      "sha256": "35d381d5acdbc1a95b537471d5c0f7c2e5cc621fa76cf78ca3733b2b0a652826",
+      "bytes": 628
+    }
+  ]
+}

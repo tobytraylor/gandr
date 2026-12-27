@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:effect-text-cleanup",
+  "title": "Owned text cleanup captures",
+  "lessonUrls": [
+    "/learn/concepts/reactivity"
+  ],
+  "identities": [
+    "catalog:effect-text-cleanup"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/01-effect-text-cleanup",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/EffectTextCleanup.gsx",
+      "sha256": "d1d669ff4c80d954dee0bded886121a06bc932acaa4565f8d639ee0db0a799ca",
+      "bytes": 828,
+      "workingPath": "src/tree/examples/reactivity/EffectTextCleanup.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "effect-text-cleanup",
+  "verificationSuite": "tests/effect_text_cleanup.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c8ade5ef95fc3a50a589002a96353fb0bdc72ec03dddb2d4c7e1b844694d8040",
+      "bytes": 709
+    },
+    {
+      "path": "src/tree/examples/reactivity/EffectTextCleanup.gsx",
+      "sha256": "d1d669ff4c80d954dee0bded886121a06bc932acaa4565f8d639ee0db0a799ca",
+      "bytes": 828
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-imported-results",
+  "title": "Owned nested results from Goose helpers",
+  "lessonUrls": [
+    "/learn/building/modules"
+  ],
+  "identities": [
+    "catalog:nested-imported-results"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/06-nested-imported-results",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_imports/NestedResults.gsx",
+      "sha256": "c72ce7eb5f7f466f59428b97cf079cc6a7af69500ece171ac84ab1d7b6627a3c",
+      "bytes": 524,
+      "workingPath": "src/tree/examples/async_imports/NestedResults.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "nested-imported-results",
+  "verificationSuite": "tests/async_nested_imported_results.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e65dd2b3e04f3cc7030074a503377be058f3a0e1e8617d049dc7d33b0ac301e7",
+      "bytes": 620
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedResults.gsx",
+      "sha256": "c72ce7eb5f7f466f59428b97cf079cc6a7af69500ece171ac84ab1d7b6627a3c",
+      "bytes": 524
+    }
+  ]
+}

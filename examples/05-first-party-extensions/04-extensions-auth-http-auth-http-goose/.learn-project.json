@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:extensions/auth/http/auth_http.goose",
+  "title": "Extensions/Auth/Http/Auth_Http.Goose",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "source:extensions/auth/http/auth_http.goose"
+  ],
+  "project": "examples/05-first-party-extensions/04-extensions-auth-http-auth-http-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/auth/http/auth_http.goose",
+      "sha256": "f6e50e2cb8cde75c423ea9c4248be941fb3f83fd25ad665f7b0b6e409929a3db",
+      "bytes": 11567,
+      "workingPath": "src/tree/extensions/auth/http/auth_http.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b5020ed3626d0da8253b7eaafd04661c7a8f8e606a149359a8d6cd9518e56290",
+      "bytes": 616
+    },
+    {
+      "path": "src/tree/extensions/auth/http/auth_http.goose",
+      "sha256": "f6e50e2cb8cde75c423ea9c4248be941fb3f83fd25ad665f7b0b6e409929a3db",
+      "bytes": 11567
+    }
+  ]
+}

@@ -16,7 +16,26 @@ contributor-side packaging/check orchestration.
 Run `python3 scripts/check-tool-dist.py build/tool-dist` to validate the
 manifest hashes, allowlist, and absence of symlinks. Browser publication and
 interaction evidence is generated separately under `build/tool-dist-proof`.
+
+The December25 [frozen candidate qualification](core-0.1-sdk-candidate.md)
+records an isolated content-derived SDK, exact installation, relocated consumer
+and editor workflows, native/O2 Wasm closure and Chromium/Firefox controls.
+Candidate tests accept explicit SDK/output paths instead of replacing
+`build/tool-dist` or installed defaults. `check-tool-dist.py` also rejects
+unlisted files, inconsistent VERSION metadata and missing component-license
+entries. This is selected private-candidate evidence, not a public release or
+general platform guarantee.
+
 ## GitHub beta releases
+
+The expanded [0.1 readiness candidate](core-0.1-readiness-pack.md),
+`0.1.0-dev.678d9aecaa02`, adds SDK-root agent/security instructions, six compact
+offline guides and four executable references. It passes exact-manifest clean
+Ubuntu provisioning/install/build/run, native/executed O2 reference parity,
+relocated Chromium/Firefox and installed LSP checks. The VSIX is a separate
+qualified asset. Explicit nonempty packaging outputs now reject rather than
+removing prior candidates; the default regenerable `build/tool-dist` rebuild
+requires a recognizable SDK manifest. No installed default/channel is changed.
 
 Immutable SDK releases use their exact version as the GitHub release tag, such
 as `0.1.0-beta.1`. Each holds `gandr-linux-x86_64.tar.gz` and `SHA256SUMS`.

@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/carabistouflette/goose-terminal",
+  "release": "v0.1.0-alpha.1",
+  "commit": "9f00a40fc1f66520f723c28dab27861924ab181c",
+  "license": "Apache-2.0",
+  "files": {
+    "terminal.goose": "8e4859bb6bd063496e25eaf3b3d8aea3cb5f272bfa9655cbcfb53eef2382fba3",
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "README.md": "4bdb5e418de0ebdb27fe7b7822ebfc4b097030cbeb319e9656802aeb1369934b",
+    "GOOSE_REVISION": "64e14b181dfe96743211738fb0f1b1f7798ea940da2ca50ff122e6f028c24e15",
+    "NOTICE": "06cdaf9723d7fcb547686eaae9dcb1a6d2f83bf4c605df8d81511ade64357796"
+  },
+  "localAdaptations": false
+}

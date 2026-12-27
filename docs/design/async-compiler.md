@@ -1,6 +1,27 @@
 # Compiler-generated async functions
 
+December26 optional-local-typing increment: `let name: Type = initializer` and
+`var name: Type = initializer` check the existing resolved type before binding
+the local; synchronous helpers reuse the check for their pure let bindings.
+Annotations use the existing function type resolver and nominal names. They
+neither insert awaits nor change mutable/pending-call policy. The actual
+[TypedLocals source](../../examples/async_records/TypedLocals.gsx) generates
+byte-identical model code with or without valid annotations; native/O2 behavior
+and scalar/text/enum/record mismatches are checked by
+`tests/async_typed_locals.py`. Awesome Goose and Goose Index were consulted;
+reuse the current type table and lowerer, with no library/runtime replacement.
+
 First B004 slice, December 9, 2026. The compiler and runtime are Goose. This is a separate, bounded **function-lowering profile**, with a separate [bounded async signal/component bridge](async-signals.md). This function profile alone is not full Solid 2 scheduling or typed local recovery.
+
+December26 adds ordinary `else if` chains for async functions and their pure
+synchronous helpers. Parsing represents each continuation as an existing
+branch in the prior branch's else arm; lowering, tasks and frame layout are
+unchanged. The depth-16 block limit applies to chains as to explicit nesting.
+The [ElseIf source](../../examples/async/ElseIf.gsx) and
+`tests/async_else_if.py` exercise selected awaits, retained mutable results,
+failure, cancellation and native/O2 execution parity. The ecosystem review
+reuses this compiler's existing shared AST/branch emitter; Awesome Goose and
+Goose Index did not identify a library that supplies Gandr frame lowering.
 
 Open `/examples/async-functions` for actual source and an executing native/Wasm browser demo. [Parallel.gsx](../../examples/async/Parallel.gsx) declares one external capability, a synchronous arithmetic helper and two ordinary async functions. The compiler generates their frames, readiness checks, calls, branch/statement continuations and task completion wiring. It recognizes function contracts rather than names such as `fetchNumber`.
 
@@ -163,7 +184,7 @@ The focused suite is part of the normal test workflow. It runs the same assertio
 
 ## Current limits and next slice
 
-Defined async functions take a **bounded signature-sized sequence of i64/bool/bounded-string or supported flat-record parameters and return an eventual i64/bool, bounded string or flat record**. The compiler derives frame argument storage from each admitted program's maximum signature; it does not impose a four-argument authoring rule. Pure helpers retain scalar results. External capability adapters remain i64-to-i64, and the standalone `--async` browser entry retains one i64 parameter; use ordinary wrapper functions for composition. Intermediate booleans, comparisons, short-circuit operations and scalar arithmetic are supported. Synchronous helpers use the same signature-derived storage, ordered local bindings and typed conditional returns. The December 10 [owned value extension](async-values.md) adds bounded string/flat-record results and intermediate values. String arguments are copied into the owned payload store before frame suspension and read back by the generated callee; see the source-backed [bounded string argument example](../../examples/async_string_args/Component.gsx). Arrays, closures, general mutation, arbitrary iterators, effects, async signals and markup are not lowered by the standalone function profile; bounded integer-count and half-open-range saved loops, including bounded nesting, are the exception described above. Portable ordinary Goose calls inside async functions use the [bounded imported-helper contract](async-module-imports.md). Division/remainder are rejected in this profile. Ordinary Goose runtime aborts and arithmetic/trap behavior are not converted to recoverable task failures.
+Defined async functions take a **bounded signature-sized sequence of i64/bool/bounded-string or supported flat-record parameters and return an eventual i64/bool, bounded string or flat record**. The compiler derives frame argument storage from each admitted program's maximum signature; it does not impose a four-argument authoring rule. Pure helpers retain scalar results. External capability adapters remain i64-to-i64, and the standalone `--async` browser entry retains one i64 parameter; use ordinary wrapper functions for composition. Intermediate booleans, comparisons, short-circuit operations and scalar arithmetic are supported. Synchronous helpers use the same signature-derived storage, ordered local bindings and typed conditional returns. The December 10 [owned value extension](async-values.md) adds bounded string/flat-record results and intermediate values. String arguments are copied into the owned payload store before frame suspension and read back by the generated callee; see the source-backed [bounded string argument example](../../examples/async_string_args/Component.gsx). Arrays, closures, general mutation, arbitrary iterators, effects, async signals and markup are not lowered by the standalone function profile; bounded integer-count and half-open-range saved loops, including bounded nesting, are the exception described above. Portable ordinary Goose calls inside async functions use the [bounded imported-helper contract](async-module-imports.md). Defined async functions also support checked i64 division and modulo as described below. Pure synchronous helpers still reject those operators. Other ordinary Goose runtime aborts and arithmetic/trap behavior are not converted to recoverable task failures.
 
 There are at most 16 function definitions, 16 live function frames, 64 value slots and 64 control-flow instructions per function, and 32 B003 task nodes per invocation. Compile-time call cycles are rejected with a deterministic named path (for example, `recursive/cyclic ... cycle: first -> second -> first`) and the diagnostic points at the participating source input; a reused-helper diamond remains valid. Exceeding the bounded call-graph depth is reported separately as a compiler capacity/depth limit, not as recursion. This is still not general B051 runtime wait-graph or deadlock-freedom coverage. Capacity exhaustion fails the owned invocation rather than deadlocking it. Service retains a bounded 64-pass work budget per scheduler turn. In standalone `--async` and matched async-view owners, exhausting that budget enqueues one deduplicated `CONTINUE`; matched browser clients and native adapters resume on later timer turns. Action/server owner adapters consume the same protocol with owner-specific continuation handling; focused native/Wasm, cancellation, deadline, stale-wake and sanitizer proofs pass. While yielded, `service`, `advance`, and completion delivery may settle task outcomes and clocks but cannot execute another CPU step; only a live owner's drained `CONTINUE` clears the yielded guard. Counted loops use this same cooperative policy. This is not arbitrary synchronous-call preemption or a general fairness guarantee. The browser diagnostic adapter accepts i32 control inputs; the generated model's continuation cells use i64, including program-local handles for owned payloads. The demo HTTP input range is deliberately restricted. The [action/server continuation source group](../../website/routes/learn/examples/server-continuations.gsx) covers the owner-specific adapters; no new wire or serialized-state format is introduced.
 
@@ -403,3 +424,48 @@ nested loop resets and cooperative suspension retain the existing frame rules.
 The reproducer and prior result are retained under
 `build/dec23-release/B004/goose-mutable-bound.log` and
 `build/dec23-release/B004/mutable-bound-probe.log`.
+
+### Integer multiplication assignment — December26
+
+Mutable integer locals and declared integer record leaves also accept `*=`.
+This shares `+=`/`-=` readiness and the existing nested `replace_member` chain;
+an async record RHS still requires explicit `await`. Scalar/record snapshots
+remain values, and noninteger compound targets reject. Source examples:
+`examples/async_records/Multiply.gsx` and
+`examples/reactivity/CompoundMultiply.gsx`. One native/executed O2 Wasm trace
+checks awaited and immediate updates, queued signal targets, sequential draft
+writes and retained whole-record snapshots (`tests/compound_multiply.py`).
+This adds no division/modulo compound operation, new owner/runtime API or
+stronger overflow contract. Both Goose ecosystem directories were consulted;
+reuse the compiler's arithmetic AST and canonical async-values copy-on-write
+implementation instead of an external numeric or ownership adapter.
+
+December26 parser convenience: ordinary function calls and async/component
+parameter lists accept an optional final comma. For example,
+`async fn total(id:i64,) -> i64 { return id; }` and `total(2,)` retain the same
+arity and generated model as the no-comma forms. This does not change single-
+operand intrinsic syntax, callback type syntax or async ownership. The typed-
+local native/O2 test additionally compares both generated forms byte-for-byte.
+
+
+## Checked async division and modulo
+
+Defined async functions accept i64 `/` and `%` after both operands are ready.
+`/` follows Goose truncation toward zero; `%` follows Goose Euclidean modulo
+(nonnegative result): `-9 / 4 == -2`, `-9 % 4 == 3`. They are not a truncating
+quotient/remainder pair. Pinned Goose supplies these operations directly;
+`std.rem` is a separate ordinary Goose helper, not new GSX syntax.
+
+A literal divisor `0` or `-0` is rejected at the divisor after type checking.
+A dynamic zero divisor or the pair `i64::MIN, -1` for either operator stops the
+owned program with `FAILED/INVALID` before arithmetic, cancelling held tasks.
+Logical expressions retain lazy branch evaluation, so an unselected dynamic
+division does not fail. This is a checked arithmetic slice, not general trap
+recovery, exception handling, `/=` or `%=`. Pure synchronous helpers retain their
+prior exclusion. No frame, task, wire or schema format changes.
+
+[Division.gsx](../../examples/async/Division.gsx) and
+`tests/async_division.py` cover signed results, lazy zero, both invalid pairs,
+awaited readiness and late held-token rejection in one native/O2 Wasm trace.
+Three small rejection cases preserve previous generated output. Qualification
+is standalone scalar async; no new browser, HTTP or multi-owner claim is made.

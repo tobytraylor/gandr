@@ -38,6 +38,24 @@ fn Counter() {
 ```
 <!-- /gandr:example -->
 
+## Optional type annotations
+
+The default profile accepts explicit `i64`, `bool`, bounded `string`, declared
+record, imported nominal-record and imported fieldless-enum annotations. For example,
+`signal mode: helpers::Mode = helpers::Mode.warm` checks nominal enum identity;
+`signal label: string = "π"` keeps the existing owned UTF-8 representation.
+`signal profile: helpers::Profile = helpers::makeProfile()` uses the existing
+imported record identity; a structurally similar record from another package
+does not match. Annotations constrain the initializer without converting it or changing how
+the compiler infers source versus memo. Mismatches point to that initializer.
+See [the source example](/learn/examples/typed-signals) and
+`tests/typed_signals.py` for native and generated O2-client updates.
+
+The private async-view profile also accepts imported-enum annotations on its
+existing enum-valued signals. Those annotations must match the function result
+exactly. Experimental collection annotation rules remain unchanged; an
+annotation does not admit a new value kind in another profile.
+
 ## Writes and publication
 Only writable sources accept event writes. Writes stage until the browser microtask or an allowed explicit flush publishes a coherent frame. DOM updates precede effects. A plain variable is not a reactive notification source.
 
@@ -81,3 +99,12 @@ Integer literals include the full `i64` range, from `-9223372036854775808` throu
 `9223372036854775807`. Values outside that range are rejected. The same bounds
 apply in async functions and literal Loading fallback props. See the
 [signed integer example](/learn/examples/signed-integer-literals).
+
+## Integer compound writes
+
+Integer source signals accept `+=`, `-=` and `*=` in event handlers. A compound
+target reads the newest queued value; explicit names on the RHS still read the
+committed value. Starting at `count=2`, `count *= 3; count *= count;` stages
+`12`, then dependent memos settle at commit. Use `update(source) { draft => ... }`
+for owned record fields; draft statements see earlier draft writes. See
+[integer multiplication assignment](/learn/examples/compound-multiply).

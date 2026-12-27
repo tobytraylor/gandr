@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-i18n-variants",
+  "title": "Typed plural and select messages",
+  "lessonUrls": [
+    "/extensions/i18n/guide"
+  ],
+  "identities": [
+    "snippet:doc-i18n-variants",
+    "catalog:i18n-variants"
+  ],
+  "project": "examples/05-first-party-extensions/12-doc-i18n-variants",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/i18n/examples/Variants.goose",
+      "sha256": "bd3063135f2c2125739f9922e13d7556cc01e392caf513dad2dfd2c8e18f3c24",
+      "bytes": 475,
+      "workingPath": "src/tree/extensions/i18n/examples/Variants.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "51be8723e3aaf54a517a1f21b8cb7f37bf8c201665d4056514c282cda194ae21",
+      "bytes": 612
+    },
+    {
+      "path": "src/tree/extensions/i18n/examples/Variants.goose",
+      "sha256": "bd3063135f2c2125739f9922e13d7556cc01e392caf513dad2dfd2c8e18f3c24",
+      "bytes": 475
+    }
+  ]
+}

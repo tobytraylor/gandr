@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-keyboard",
+  "title": "Keyboard-driven async reads",
+  "lessonUrls": [
+    "/learn/building/forms"
+  ],
+  "identities": [
+    "catalog:async-keyboard"
+  ],
+  "project": "examples/03-building-apps/03-forms-and-events/05-async-keyboard",
+  "preview": "/demos/async-keyboard",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_keyboard/Component.gsx",
+      "sha256": "402da6f97517c68ab1395e966939cbd608282a2de3831e90cb7f45f25bb46100",
+      "bytes": 254,
+      "workingPath": "src/tree/examples/async_keyboard/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-keyboard",
+  "verificationSuite": "tests/async_keyboard_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9454ecb1bba5f3de3bb1bcb98f61832583b04528b8d8d863bf0831f03bdda275",
+      "bytes": 704
+    },
+    {
+      "path": "src/tree/examples/async_keyboard/Component.gsx",
+      "sha256": "402da6f97517c68ab1395e966939cbd608282a2de3831e90cb7f45f25bb46100",
+      "bytes": 254
+    }
+  ]
+}

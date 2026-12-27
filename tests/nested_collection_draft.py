@@ -44,9 +44,6 @@ assert "Boulder" in after_text and "true" in after_text
 
 tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 wasm = OUT / "app.wasm"
-subprocess.run([str(tool / "bin/goosew"), str(OUT / "generated/client.goose"),
-                "--stdlib", str(tool / "stdlib-web"), "-O2", "-o", str(wasm)],
-               cwd=ROOT, env=env, check=True)
 # Seed the generated client directly so this focused proof exercises the actual
 # Wasm event/flush path without requiring the browser snapshot transport.
 client = OUT / "generated/client.goose"

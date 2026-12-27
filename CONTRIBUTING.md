@@ -72,6 +72,10 @@ standalone documentation and supported behavior consistent. The
 [documentation guide](docs/contributing/documentation.md) explains checked
 code fences and generated previews.
 
+Use one focused selector per invocation, for example
+`npm test -- --typed-signals-only`. Unknown or multiple selectors fail before
+running checks; no arguments still selects the full suite.
+
 Run the focused native/Wasm/browser checks for the behavior changed; `make test`
 runs the broader suite. Editor checks use `npm ci --prefix editors/vscode` and
 `make test-editor`. Install browsers with

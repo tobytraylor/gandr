@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-goose-basics",
+  "title": "Goose values and functions",
+  "lessonUrls": [
+    "/learn",
+    "/learn/by-example",
+    "/learn/goose"
+  ],
+  "identities": [
+    "snippet:doc-goose-basics",
+    "catalog:goose-basics"
+  ],
+  "project": "examples/01-getting-started/01-doc-goose-basics",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/GooseBasics.goose",
+      "sha256": "17f6e9cac725962bcc4a7de198b53af45b1a474360bb45f28900d7e781df319f",
+      "bytes": 181,
+      "workingPath": "src/tree/website/snippets/GooseBasics.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "native-goose",
+  "commands": [
+    "./run.sh"
+  ],
+  "localVerification": "native-exact-stdout-passed",
+  "expectedStdout": "answer=42 count=1\n",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "427a1af1c0b91078fe97e9d870d2a4c03c0f6ffddedbe4badb4f6c9c031d0efa",
+      "bytes": 577
+    },
+    {
+      "path": "run.sh",
+      "sha256": "e02f22666fa0052458520b23228f7f366655c6e582966be13c124c4c7bf28b53",
+      "bytes": 595
+    },
+    {
+      "path": "src/tree/website/snippets/GooseBasics.goose",
+      "sha256": "17f6e9cac725962bcc4a7de198b53af45b1a474360bb45f28900d7e781df319f",
+      "bytes": 181
+    }
+  ]
+}

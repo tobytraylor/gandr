@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:collection-insert",
+  "title": "Insert a keyed record",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:collection-insert"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/17-collection-insert",
+  "preview": "/demos/collection-insert",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/CollectionInsertDraft.gsx",
+      "sha256": "59c2ab36e3e86cb26cb2a65734a9f2129aad20e88cc3fdb188448dabfebfccce",
+      "bytes": 1045,
+      "workingPath": "src/tree/examples/reactivity/CollectionInsertDraft.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "collection-insert",
+  "verificationSuite": "tests/collection_insert_draft.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "0641d699b6f6693c81adae0a6fd8971bd77205d82cac522b0bdacd50551778c5",
+      "bytes": 633
+    },
+    {
+      "path": "build.goose",
+      "sha256": "f4260b5ade461e65fbbe8902040a7d6b42c1c886d014230a174712ce89eea124",
+      "bytes": 341
+    },
+    {
+      "path": "src/tree/examples/reactivity/CollectionInsertDraft.gsx",
+      "sha256": "59c2ab36e3e86cb26cb2a65734a9f2129aad20e88cc3fdb188448dabfebfccce",
+      "bytes": 1045
+    }
+  ]
+}

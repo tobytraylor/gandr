@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:server-record-parameters",
+  "title": "Typed record server arguments",
+  "lessonUrls": [
+    "/learn/building/server-functions"
+  ],
+  "identities": [
+    "catalog:server-record-parameters"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/01-server-record-parameters",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/server_functions/RecordParametersComponent.gsx",
+      "sha256": "b42c2d163fe652af0e4c0be695cafd1f55530ddac5ecd21abb4ad9aafb7d367c",
+      "bytes": 107,
+      "workingPath": "src/tree/examples/server_functions/RecordParametersComponent.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "server-record-parameters",
+  "verificationSuite": "tests/server_record_parameters.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "2862d56a2eb4955f00bc76eec0ba9693cba42d63786e8abd54a82589f81c8bfd",
+      "bytes": 717
+    },
+    {
+      "path": "src/tree/examples/server_functions/RecordParametersComponent.gsx",
+      "sha256": "b42c2d163fe652af0e4c0be695cafd1f55530ddac5ecd21abb4ad9aafb7d367c",
+      "bytes": 107
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B084 source locations for default-profile imported helper call failures."""
+"""B084 actionable imported-helper arguments, source locations and output preservation."""
 from pathlib import Path
 from html.parser import HTMLParser
 import hashlib, json, os, shutil, subprocess, tempfile
@@ -16,13 +16,25 @@ def run(source, destination):
 
 with tempfile.TemporaryDirectory(prefix="call-locations-", dir=OUT) as temp:
     project = Path(temp)
-    (project / "helpers.goose").write_text("namespace helpers;\nfn adjust(value:i64)->i64 { return value * 2; }\nfn combine(value:i64, enabled:bool)->i64 { if enabled { return value * 2; } else { return value; } }\n")
+    (project / "helpers.goose").write_text("""namespace helpers;
+enum Mode { cold, warm }
+enum OtherMode { cold, warm }
+struct Profile { value:i64 }
+fn adjust(value:i64)->i64 { return value * 2; }
+fn combine(value:i64, enabled:bool)->i64 { if enabled { return value * 2; } else { return value; } }
+fn choose(mode:Mode)->i64 { return if mode == Mode.warm { 1 } else { 0 }; }
+fn score(profile:Profile)->i64 { return profile.value; }
+""")
     (project / "Child.gsx").write_text("fn Child() { return (<span>included 🦢</span>); }\n")
     valid = project / "Valid.gsx"
     valid.write_text('import helpers from "./helpers";\r\nfn App() { let title="🦢"; return (<p>{helpers::adjust(21)}</p>); }\r\n')
     valid_out = OUT / "generated"
     positive = subprocess.run([str(GSXC), str(valid), "--include", str(project / "Child.gsx"), "--namespace", "imported_helper_location_model", "--out", str(valid_out)], cwd=ROOT, text=True, capture_output=True)
     assert positive.returncode == 0, positive.stdout + positive.stderr
+    # The launcher has prepared the compiler. Query the same binary directly
+    # for the remaining cases instead of repeating contributor bootstraps.
+    if GSXC == ROOT / "scripts/gsxc":
+        GSXC = ROOT / "build/gsxc"
     package = project / project.name
     shutil.copytree(valid_out, project / "generated")
     package.mkdir()
@@ -60,7 +72,24 @@ const app=await createSolid(new WebAssembly.Module(readFileSync("__WASM__")),rea
         "arity-too-many": 'import helpers from "./helpers";\r\nfn App() { let title="🦢"; return (<p>{helpers::adjust(1, 2)}</p>); }\r\n',
         "combine-second": 'import helpers from "./helpers";\r\nfn App() { let title="🦢"; return (<p>{helpers::combine(21, 1)}</p>); }\r\n',
     }
-    anchors = {"arity": "helpers::adjust", "literal": "true", "name": "flag", "member": "box.value", "conditional": "true ? true : false", "arity-too-many": "helpers::adjust", "combine-second": "1"}
+    cases.update({
+        "text": 'import helpers from "./helpers";\r\nfn App() { return <p>{helpers::adjust("wrong")}</p>; }\r\n',
+        "enum": 'import helpers from "./helpers";\r\nfn App() { return <p>{helpers::choose(helpers::OtherMode.warm)}</p>; }\r\n',
+        "record": 'import helpers from "./helpers";\r\nstruct OtherProfile { value:i64 }\r\nfn App() { let other=OtherProfile { value:21 }; return <p>{helpers::score(other)}</p>; }\r\n',
+    })
+    anchors = {"arity": "helpers::adjust", "literal": "true", "name": "flag", "member": "box.value", "conditional": "true ? true : false", "arity-too-many": "helpers::adjust", "combine-second": "1", "text": '"wrong"', "enum": "helpers::OtherMode.warm", "record": "other"}
+    mismatch = "imported helper argument type does not match its declaration: "
+    arity = "imported helper argument count does not match its declaration: "
+    messages = {name: mismatch + "helpers::adjust argument 1 expects i64, received bool"
+                for name in ("literal", "name", "member", "conditional")}
+    messages.update({
+        "arity": arity + "helpers::adjust expects 1, received 0",
+        "arity-too-many": arity + "helpers::adjust expects 1, received 2",
+        "combine-second": mismatch + "helpers::combine argument 2 expects bool, received i64",
+        "text": mismatch + "helpers::adjust argument 1 expects i64, received string",
+        "enum": mismatch + "helpers::choose argument 1 expects helpers::Mode, received helpers::OtherMode",
+        "record": mismatch + "helpers::score argument 1 expects helpers::Profile, received OtherProfile",
+    })
     reports = {}
     for name, text in cases.items():
         path = project / (name + ".gsx")
@@ -68,8 +97,10 @@ const app=await createSolid(new WebAssembly.Module(readFileSync("__WASM__")),rea
         result = run(path, valid_out)
         assert result.returncode != 0 and not result.stderr, (name, result.stdout, result.stderr)
         record = json.loads(result.stdout)
-        assert record["code"] is None, record
-        assert record["message"] == ("imported helper argument count does not match its declaration" if name.startswith("arity") else "imported helper argument type does not match its declaration"), record
+        code = "GANDR-M024" if name.startswith("arity") else "GANDR-M023"
+        assert record["code"] == code, record
+        assert record["help"]["path"] == f"docs/diagnostics/{code}.md", record
+        assert record["message"] == messages[name], record
         location = record["location"]
         assert location["file"] == str(path) and location["columnUnit"] == "unicode-codepoint", record
         line = text.splitlines()[location["line"] - 1]
@@ -86,7 +117,7 @@ const app=await createSolid(new WebAssembly.Module(readFileSync("__WASM__")),rea
     result=subprocess.run([str(GSXC),str(caller),"--include",str(child),"--namespace","imported_helper_location_model","--out",str(valid_out),"--diagnostics","json"],cwd=ROOT,text=True,capture_output=True)
     assert result.returncode!=0 and not result.stderr,result.stdout+result.stderr
     record=json.loads(result.stdout); expected_line=child_text.splitlines()[1]; column=expected_line.rindex("true")+1
-    assert record["message"]=="imported helper argument type does not match its declaration" and record["code"] is None
+    assert record["message"] == messages["literal"] and record["code"] == "GANDR-M023", record
     assert record["location"]=={"file":str(child),"line":2,"column":column,"columnUnit":"unicode-codepoint"},record
     assert record["excerpt"]=={"text":expected_line,"caretColumn":column,"columnUnit":"unicode-codepoint"},record
     assert child.read_bytes()==child_text.encode() and caller.read_bytes()==caller_text.encode()

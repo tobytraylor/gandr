@@ -50,10 +50,23 @@ def assert_location(result, source, message, code, out, target):
     assert snapshot(out) == before, "failed compilation changed the prior output tree"
 
 
-valid = "fn App() { signal value = 0; return (<button onClick={() => value++}>Go</button>); }\n"
+valid = """struct Profile { count: i64 }
+fn App() {
+    signal value = 0;
+    signal profile = Profile { count: 1 };
+    ref field: HTMLElement;
+    return <>
+        <input ref={field}/>
+        <button onClick={() => { value++; update(profile) { draft => draft.count += 1; } }}>Go</button>
+        <button onClick={() => field.focus()}>Focus</button>
+        <button onClick={() => field.blur()}>Blur</button>
+    </>;
+}
+"""
 valid_out = OUT / "valid"
 valid_source, valid_result = compile_source("valid.gsx", valid, valid_out)
 assert valid_result.returncode == 0, valid_result.stdout + valid_result.stderr
+COMPILER = ROOT / "build/gsxc"
 before = snapshot(valid_out)
 assert before, "the valid control must produce compiler artifacts"
 
@@ -93,5 +106,24 @@ setter_bad = "fn App() { signal value = 0; return (<button onClick={() => missin
 setter_source, setter_result = compile_source("setter-mismatch.gsx", setter_bad, valid_out)
 assert_location(setter_result, setter_source, "missing is not a signal setter in this component", None, valid_out, "missing()")
 assert setter_source.read_bytes()==setter_bad.encode("utf-8")
+
+member_message = "direct member writes are not supported in event handlers; for record state use update(source) { draft => ... } on its writable owner where supported; props and derived values are read-only"
+for name, action in [("member-assign", "value.count = 2"),
+                     ("member-compound", "value.count += 2"),
+                     ("member-increment", "value.count++"),
+                     ("member-nested", "value.address.city = 2")]:
+    text = child.replace("value: i64", "value: Profile").replace("value = true", action)
+    member_caller = "struct Address { city: i64 }\nstruct Profile { count: i64, address: Address }\nfn App() { return <Child value={Profile { count: 1, address: Address { city: 1 } }}/>; }\n"
+    caller_source.write_text(member_caller)
+    source, result = compile_source(name + ".gsx", text, valid_out, include=caller_source)
+    assert_location(result, source, member_message, None, valid_out, action)
+    assert source.read_bytes() == text.encode("utf-8")
+    assert caller_source.read_text() == member_caller
+
+# Unsupported method calls keep their existing ref-operation feedback.
+method = 'fn App() { ref field: HTMLElement; return <input ref={field} onFocus={() => field.select()}/>; }\n'
+method_source, method_result = compile_source("unsupported-method.gsx", method, valid_out)
+assert method_result.returncode == 1 and "supported ref operations are focus() and blur()" in method_result.stdout
+assert snapshot(valid_out) == before
 
 print("B084 event assignment locations passed")

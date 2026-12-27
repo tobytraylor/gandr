@@ -21,7 +21,7 @@ def inputs():
     selected={}
     for directory in AUTHORED:
         for base,dirs,files in os.walk(ROOT/directory,followlinks=False):
-            dirs[:]=sorted(d for d in dirs if d not in SKIP and not (directory=='website' and Path(base)==ROOT/'website' and d=='buildtools') and not (Path(base)/d).is_symlink())
+            dirs[:]=sorted(d for d in dirs if not (directory=='examples' and Path(base)==ROOT/'examples' and re.match(r'[0-9]{2}-',d)) and d not in SKIP and not (directory=='website' and Path(base)==ROOT/'website' and d=='buildtools') and not (Path(base)/d).is_symlink())
             for name in sorted(files):
                 path=Path(base)/name
                 if path.is_symlink() or path.suffix=='.py' or name.endswith(('.pyc','.swp','~',':Zone.Identifier')):continue
@@ -32,7 +32,7 @@ def inputs():
         selected[name]=ROOT/name
     # Prepared native demo libraries remain ordinary Goose inputs here. Their
     # initial preparation/verification is contributor tooling, not this producer.
-    generated={'build/public','build/site-examples','build/doc-examples','build/site-capabilities','build/config','build/packages'}
+    generated={'build/public','build/site-examples','build/doc-examples','build/site-capabilities','build/learn-projects','build/isolated-previews','build/config','build/packages'}
     checked=set()
     queue=list((ROOT/'website/host').glob('*.goose'))+[ROOT/'website/server.goose']
     while queue:
@@ -50,12 +50,18 @@ def inputs():
     for directory in sorted(generated):
         base=ROOT/directory
         explicit_assets=set()
+        if directory=='build/isolated-previews':
+            manifest=json.loads((base/'manifest.json').read_text());explicit_assets={ROOT/a['file'] for preview in manifest['previews'] for a in preview['assets'].values()}
+        if directory=='build/learn-projects':
+            manifest=json.loads((base/'assets.json').read_text());explicit_assets={ROOT/a['file'] for a in manifest['assets']}
         if directory=='build/sdk-downloads':
             manifest=json.loads((base/'manifest.json').read_text());explicit_assets={ROOT/a['file'] for a in manifest['assets'].values()}
 
         if not base.is_dir():raise ValueError('Prepared input is missing: '+directory+'; prepare website prerequisites first')
         for path in sorted(base.rglob('*')):
             if not path.is_file() or path.is_symlink():continue
+            if directory=='build/isolated-previews' and path not in explicit_assets and path!=base/'manifest.json':continue
+            if directory=='build/learn-projects' and path not in explicit_assets and path.name!='assets.json':continue
             if directory=='build/sdk-downloads' and path not in explicit_assets and path.name not in {'sdk_downloads.goose','manifest.json'}:continue
             if path not in explicit_assets and path.suffix not in {'.goose','.gsx','.md','.build','.wasm','.bin','.state','.json','.html','.txt','.xml','.js','.css','.zip','.vsix','.gz','.svg','.png','.jpg','.webp','.sh'}:continue
             relative=path.relative_to(base)
@@ -106,8 +112,9 @@ def export(output=DEFAULT):
         if url in {'/benchmarks','/optimizations','/roadmap/optimizations'}:files.append('build/site-capabilities/roadmap.gsx')
         if url=='/features':files+=['build/site-capabilities/listing.gsx']
         if url=='/roadmap':files+=['build/site-capabilities/roadmap.gsx']
-        direct={'/demos/callback-flush':'examples/components/CallbackFlush.gsx','/demos/callback-argument-snapshots':'examples/components/CallbackArgumentSnapshot.gsx','/demos/keyed-callback-flush':'examples/reactivity/KeyedCallbackFlush.gsx','/demos/logical-refs':'examples/reactivity/LogicalRef.gsx','/demos/ref-focus-reentry':'examples/reactivity/RefFocusReentry.gsx','/demos/ref-focus-writes':'examples/reactivity/RefFocusWrites.gsx','/demos/flush-values':'examples/reactivity/FlushValue.gsx','/demos/record-text-arguments':'examples/modules/record-text-args/App.gsx','/learn/concepts/async-dispatch':'website/visualizations/async-player.gsx','/demos/modules':'examples/modules/app.gsx','/demos/i18n':'examples/i18n_gsx/Component.gsx','/demos/callback-reset':'examples/callbacks/ResetButton.gsx','/demos/record-callback':'examples/components/RecordCallback.gsx','/demos/enum-callback':'examples/components/EnumCallback.gsx','/demos/record-effect':'examples/reactivity/RecordEffect.gsx','/demos/imported-record':'examples/modules/record-result/App.gsx','/demos/record-arguments':'examples/modules/record-args/App.gsx','/demos/nested-records':'examples/records/NestedProfile.gsx','/demos/keyed-checkbox':'examples/reactivity/examples/KeyedCheckbox.gsx','/demos/indexed-draft':'examples/stores/IndexedDraft.gsx'}
-        direct.update({'/demos/ancestor-context': 'examples/reactivity/AncestorContext.gsx',
+        direct={'/demos/callback-flush':'examples/components/CallbackFlush.gsx','/demos/callback-argument-snapshots':'examples/components/CallbackArgumentSnapshot.gsx','/demos/keyed-callback-flush':'examples/reactivity/KeyedCallbackFlush.gsx','/demos/logical-refs':'examples/reactivity/LogicalRef.gsx','/demos/ref-focus-reentry':'examples/reactivity/RefFocusReentry.gsx','/demos/ref-focus-writes':'examples/reactivity/RefFocusWrites.gsx','/demos/flush-values':'examples/reactivity/FlushValue.gsx','/learn/concepts/async-dispatch':'website/visualizations/async-player.gsx','/demos/modules':'examples/modules/app.gsx','/demos/callback-reset':'examples/callbacks/ResetButton.gsx','/demos/record-callback':'examples/components/RecordCallback.gsx','/demos/record-effect':'examples/reactivity/RecordEffect.gsx','/demos/imported-record':'examples/modules/record-result/App.gsx','/demos/record-arguments':'examples/modules/record-args/App.gsx','/demos/nested-records':'examples/records/NestedProfile.gsx','/demos/keyed-checkbox':'examples/reactivity/examples/KeyedCheckbox.gsx','/demos/indexed-draft':'examples/stores/IndexedDraft.gsx'}
+        direct.update({'/demos/reactive-counter': 'examples/components/ReactiveCounter.gsx',
+                       '/demos/ancestor-context': 'examples/reactivity/AncestorContext.gsx',
                        '/demos/named-children': 'examples/reactivity/NamedChildren.gsx',
                        '/demos/nested-collection-draft': 'examples/records/NestedCollectionDraft.gsx'})
         direct.update({'/demos/keyed-callbacks': 'examples/reactivity/KeyedCallbacks.gsx',

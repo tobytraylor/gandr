@@ -29,8 +29,14 @@ fn App() {
 
 ## Supported operations
 
-The current type is `HTMLElement` and the current operation is `focus()`.
-This is an event action, not an expression returning a GSX value. Its handler
+The current type is `HTMLElement`; supported operations are `focus()` and
+`blur()`. These are event actions, not expressions returning GSX values.
+A `blur()` handler must contain just that operation, for example
+`onClick={() => field.blur()}`. Its checked call uses the same scoped handle,
+deferred focusout ordering and disposal rules as focus. Mixed blur/write
+handlers remain unsupported.
+
+A `focus()` handler
 must begin with that operation; it may then assign or compound-update scalar
 `i64`/`bool` signals in a fully static default page. The event must not require a
 value payload. Ordinary click handlers work; input-change payload handlers reject.

@@ -7,7 +7,11 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPILER = ROOT / "scripts" / "gsxc"
+# Prepare once before the rejection cases so bootstrap chatter cannot be
+# mistaken for the diagnostic stream and the dependency scan is not repeated.
+subprocess.run([str(ROOT / "scripts/gsxc"), "--help"], cwd=ROOT, check=True,
+               stdout=subprocess.DEVNULL)
+COMPILER = ROOT / "build" / "gsxc"
 OUT = ROOT / "build" / "six-worker" / "diagnostics"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -71,19 +75,24 @@ assert record["code"] == "GSX002"
 assert record["excerpt"]["text"].endswith("<Child wrong={1} />); }")
 assert record["help"] == {"path": "docs/diagnostics/GSX002.md"}
 
-for code, body, guide in (
-    ("GANDR-R001", "signal count = 0; return (<p>{count()}</p>);", "GANDR-R001"),
-    ("GANDR-R002", "signal count = 0; let twice = count * 2; return (<p>{twice}</p>);", "GANDR-R002"),
-    ("GANDR-R003", "signal count = 0; signal twice = count * 2; return (<button onClick={() => twice++}>Go</button>);", "GANDR-R003"),
+for code, body, target in (
+    ("GANDR-R001", "signal count = 0; return (<p>{count()}</p>);", "count()"),
+    ("GANDR-R002", "signal count = 0; let twice = count * 2; return (<p>{twice}</p>);", "count * 2"),
+    ("GANDR-R003", "signal count = 0; signal twice = count * 2; return (<button onClick={() => twice++}>Go</button>);", "twice++"),
 ):
-    record, _ = run("fn App() { " + body + " }\n", code + ".gsx")
+    authored = "fn App() { " + body + " }\n"
+    record, path = run(authored, code + ".gsx")
     assert record["code"] == code, record
-    # These legacy repair sites currently call error() without a source
-    # position; keep the context conservative until their AST positions are
-    # threaded through the lowering diagnostics.
-    assert record["excerpt"] is None
-    assert record["location"] is None
-    assert record["help"] == {"path": "docs/diagnostics/" + guide + ".md"}
+    column = authored.index(target) + 1
+    assert record["location"] == {
+        "file": str(path), "line": 1, "column": column,
+        "columnUnit": "unicode-codepoint",
+    }, record
+    assert record["excerpt"] == {
+        "text": authored.rstrip("\n"), "caretColumn": column,
+        "columnUnit": "unicode-codepoint",
+    }, record
+    assert record["help"] == {"path": "docs/diagnostics/" + code + ".md"}
 
 # Unknown binding names retain their parser-backed expression position, while
 # the diagnostic code/help contract remains unchanged.

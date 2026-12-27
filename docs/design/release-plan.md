@@ -69,6 +69,60 @@ broader release criteria.
 These are wider integration criteria across0.1–1.0. They do not turn partially
 complete language or extension work into an initial-publication blocker.
 
+## December25 priority-review direction
+
+Before the next discretionary implementation pickup, return to **B355 —
+LLM-first release value and Blood ideas review**. Toby's priority is getting a
+release out while maximizing value for LLM development: precise guidance and
+diagnostics, fast trustworthy feedback, stronger type/contract safety and fewer
+repair cycles. Compare the remaining backlog by benefit, total effort, risk and
+release necessity rather than continuing numerical B-order or accumulating
+small capability extensions indefinitely.
+
+The [ranked review document](llm-first-release-review.md) parks the Blood ideas
+and defines the requested triage. Its rankings are provisional review order,
+not adoption or permission to implement. The review must propose a short queue,
+a concrete 0.1 finish line and what can wait. Existing milestones and explicit
+deferrals remain in force until a review decision changes them; this does not
+approve a broad benchmark study or a toolchain/type-system migration.
+
+Toby's subsequent December25 request to resume development selected one
+bounded B084 feedback repair: existing R001/R002 diagnostics now retain exact
+authored CLI/editor locations and executable repairs. This is qualified by
+`npm test -- --reactive-diagnostics-only`; it does not change the milestone
+scope, adopt any comparison-language feature or complete the wider B355 review.
+The review document also retains the requested Goose/Blood/Mojo/Rust memory
+comparison. Further discretionary work should use concrete value/cost evidence,
+not automatically resume B-number order.
+
+The authorized B001/B084 [authoring-guidance audit](authoring-guidance-audit.md)
+then corrected selected stale type/profile/tooling summaries against existing
+native/Wasm/editor evidence. Its remaining candidates are ranked rather than
+automatically adopted. Next proposed work is the B355 0.1 cut-line review,
+so further implementation follows release value rather than optional breadth.
+
+The subsequent [B355 cut-line review](core-0.1-release-review.md) is now ready
+for scope/version/support decisions. It inventories all 116 pending records
+using the canonical Goose generator and recommends a finite qualification and
+relocatable-SDK queue. The fresh release-core battery passed against unchanged
+source inputs. No milestone is moved, partial parent closed, platform support
+assumed or release authorized by that result. Candidate packaging, the declared
+support contract and final publication review remain separate gates.
+
+Toby then authorized B082/B085 candidate qualification. The
+[private content-derived SDK candidate](core-0.1-sdk-candidate.md) passes exact
+installation and relocation, selected native/Wasm/editor/browser workflows and
+artifact-identity guards. It changes no installed default or release channel.
+Next proposed work is final local compatibility/known-limits/version metadata;
+this does not turn that development candidate into an approved public release.
+
+The [proposed release contents](core-0.1-release-contents.md) now distinguish
+the actual SDK payload, accompanying archive/checksum/installer metadata and
+separate website/source work. [CHANGELOG.md — Unreleased](../../CHANGELOG.md#unreleased)
+is the consolidated canonical note draft; the published beta.1 entry is
+preserved. A generated local copy is bound to the current candidate for review,
+with no final version/channel or publication implied.
+
 ## Next discussion
 
 Selected December 10: ToDo is the first reference project, with browser persistence initially and a backend extension later. The browser-persisted sample now includes its real project configuration, shared sources, build/run instructions, tests and an executing application tab. Durable ToDo backend integration remains pending for1.0; browser persistence is the initial source-snapshot reference-app scope. The filesystem-site sample also demonstrates GSX/Markdown routes, matching layouts and static export. A small issue tracker and richer full-stack sample workflows remain proposals under B113.
@@ -121,3 +175,57 @@ mechanics to a separate workspace before initial source publication. Keep result
 provenance and website presentation in Gandr. This is source-layout cleanup, not
 permission to run timings, discard historical evidence or create hosted forks.
 Local Git clones and branches can hold the adaptations before any hosted fork.
+
+## December26 development batch
+
+The three-hour development window produced additional bounded typing, async
+control-flow, diagnostic, static-fallback and SDK/workflow improvements, recorded
+under [Unreleased](../../CHANGELOG.md#unreleased). That window ended with candidate
+`0.1.0-dev.e7a21edcadb9` at `build/dec26-three-hour/sdk-review`. Exact manifest,
+204 matching authored framework files,7 embedded guide cards and the corrected
+selected-entry plan pass. The preceding candidate `0.1.0-dev.29436593cce7`
+supplies the copied Learn app's actual Chromium/Firefox proof; the final package
+changes only plan inspection, with the compiler/host/assets unchanged. The final
+archive also passes isolated managed installation, project selection through JSON
+flags, nominal feedback, plan and native/O2 build without consumer Python/Node. An earlier local
+candidate exposed a real missing ref-asset handoff; the repaired native CLI and
+matched binding assets have separate exact HTTP/cache/browser evidence.
+
+`build/dec26-three-hour/qualification.json` indexes focused evidence and its
+version boundaries. This development batch did not rerun the complete suite,
+replace installed SDK defaults, publish website downloads or refresh main5575.
+Two changed source views were refreshed privately; selected Learn batches remain
+partial and cannot replace the complete download inventory. Release policy,
+version/channel approval and broader readiness remain the existing review work.
+
+Subsequent December26 source-only B084 follow-ups improve direct-member-write
+feedback and prop/context value-call locations. Their focused proofs are under
+`build/dec26-b084-member-writes/` and `build/dec26-b084-value-call-locations/`.
+They do not rewrite the frozen SDK above; subsequent batched delivery is
+recorded below.
+
+## December26 feedback SDK batch
+
+Current local feedback candidate: `0.1.0-dev.b0d16c06de37` in
+`build/dec26-feedback-batch/sdk`. It packages the completed source repairs plus
+record-initializer and typed-expression feedback as one batch. Exact archive/
+manifest installation, installed project-root JSON diagnostics and matched
+compiler/guide identity pass in an isolated home without consumer Python/Node.
+The focused source tests and imported-enum record native/O2 regression pass.
+`build/dec26-feedback-batch/qualification.json` is the per-artifact evidence index.
+
+Earlier candidates and their browser/platform/readiness proofs remain separate.
+No global SDK/default, website download, listener, release channel or remote
+publication is changed. Broader release-policy decisions and full qualification
+retain their existing gates.
+
+### December26 authoring/language delivery
+
+The next private packaged candidate is `0.1.0-dev.b42fc1f44a2f`, under
+`build/dec26-delivery-and-test-review/`. It includes the source increments after
+the prior feedback SDK, including draft/index diagnostics and integer `*=`.
+Exact archive/manifest installation and a focused public project-root workflow
+pass without consumer Python/Node; native and Wasm build outputs are retained.
+The test review removes proven preparation/build duplication while preserving
+separate checks; see [test-scope review](test-scope-review.md). This is a private
+candidate, with no global default, website publication or new full-suite claim.

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-helpers",
+  "title": "Text helpers after async work",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-helpers"
+  ],
+  "project": "examples/02-concepts/03-async-execution/20-async-helpers",
+  "preview": "/demos/async-helpers",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_helpers/Component.gsx",
+      "sha256": "af3792783df6d3d0613de20b2e5543d8b3e2f891b58ef2a704e2685287bed5ea",
+      "bytes": 290,
+      "workingPath": "src/tree/examples/async_helpers/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-helpers",
+  "verificationSuite": "tests/async_helpers_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d0eb21a98df5f326ec7092603db422133be17baa3e9ae4ff70dfc4fbba7550b0",
+      "bytes": 706
+    },
+    {
+      "path": "src/tree/examples/async_helpers/Component.gsx",
+      "sha256": "af3792783df6d3d0613de20b2e5543d8b3e2f891b58ef2a704e2685287bed5ea",
+      "bytes": 290
+    }
+  ]
+}

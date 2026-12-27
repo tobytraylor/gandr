@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/auth_reads/Backend.goose",
+  "title": "Examples/Auth_Reads/Backend.Goose",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "source:examples/auth_reads/Backend.goose"
+  ],
+  "project": "examples/05-first-party-extensions/08-examples-auth-reads-backend-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/auth_reads/Backend.goose",
+      "sha256": "a110ad1fdb507e1e6e6a8e7aebc03f9d15adec8f76dd99ee2c84465766d084e0",
+      "bytes": 577,
+      "workingPath": "src/tree/examples/auth_reads/Backend.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "75bd210dff9cc8f5b6dc2740ef34156d1bc681fd388d1af65502c257c6fab325",
+      "bytes": 613
+    },
+    {
+      "path": "src/tree/examples/auth_reads/Backend.goose",
+      "sha256": "a110ad1fdb507e1e6e6a8e7aebc03f9d15adec8f76dd99ee2c84465766d084e0",
+      "bytes": 577
+    }
+  ]
+}

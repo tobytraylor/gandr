@@ -8,12 +8,12 @@ import modules;
 
 const LET:  i32 = 101; const WAIT: i32 = 102; const RET: i32 = 103; const BRANCH: i32 = 104; const MUTATE: i32 = 115;
 const JUMP: i32 = 105; const PRINT: i32 = 106; const ARG: i32 = 107; const LOCAL: i32 = 108; const LOOPVAR: i32 = 109; const LOOP: i32 = 110; const LOOP_INIT: i32 = 111; const LOOP_NEXT: i32 = 112; const BREAK: i32 = 113; const CONTINUE: i32 = 114; const MUTABLE: i32 = 116;
-struct Function { name: gs::Text, parameter_base: i64 = 0, result_type: i32 = gs::INT_TYPE, arity: i64, public_arity: i64 = 0, context: bool = false, async: bool, external: bool, server: bool = false, server_only: bool = false, mutation: bool = false, body: gs::List, pos: i64, file: gs::Text, source: gs::Text,
+struct Function { name: gs::Text, parameter_base: i64 = 0, result_type: i32 = gs::INT_TYPE, result_type_pos: i64 = -1, result_type_end: i64 = -1, arity: i64, public_arity: i64 = 0, context: bool = false, async: bool, external: bool, server: bool = false, server_only: bool = false, mutation: bool = false, body: gs::List, pos: i64, name_pos: i64 = -1, file: gs::Text, source: gs::Text,
     first: i64 = 0, count: i64 = 0, start: i64 = 0, end: i64 = 0, sync_body: gs::List = gs::List {} }
 struct Expr { kind: i32, text: gs::Text = gs::Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1, callee: i64 = -1, imported: i64 = -1, typ: i32 = gs::INT_TYPE, slot: i64 = 0, args: gs::List = gs::List {} }
-struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false, subtract: bool = false }
+struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false, subtract: bool = false, multiply: bool = false }
 struct Env { names: gs::Text[64] = [gs::Text {}; 64], values: i64[64] = [0; 64], mutable: bool[64] = [false; 64], count: i64 = 0 }
-var functions:        Function[>..] = []; var parameter_names: gs::Text[>..] = []; var parameter_types: i32[>..] = [];
+var functions:        Function[>..] = []; var parameter_names: gs::Text[>..] = []; var parameter_name_positions: i64[>..] = []; var parameter_types: i32[>..] = []; var parameter_type_positions: i64[>..] = []; var parameter_type_ends: i64[>..] = [];
 var expressions:      Expr[>..]     = []; var instructions: Instruction[>..] = [];
 var mutation_members: i64[>..]      = [];
 var current:          i64           = 0; var visits: i32[16] = [0; 16]; var visit_path: i64[16] = [0; 16];
@@ -36,25 +36,62 @@ fn async_diagnostic_hint(code: const u8[:], repair: const u8[:]) {
     if guide.len > 0 { format(message, ". See offline repair guide ", guide); }
     gs::hint_code(code, message);
 }
+fn async_binding_name_hint(env: const Env&) {
+    var out: u8[>..] = []; out.append("available bindings: ");
+    if env.count == 0 { out.append("(none)"); } else {
+        for i in env.count { if i > 0 { out.append(", "); } out.append(gs::view(env.names[i])); if i == 15 && env.count > 16 { out.append(", ..."); break; } }
+    }
+    gs::hint(out);
+}
+fn async_callable_name_hint() {
+    let caller = functions[current]; var out: u8[>..] = []; out.append("declared callable functions: "); var count: i64 = 0;
+    for fun, index in functions {
+        if index == current || (fun.mutation && !caller.mutation) || (!caller.server_only && fun.server_only && !fun.server) || (fun.external && !fun.async && !caller.mutation) || (!caller.async && fun.async) { continue; }
+        if count > 0 { out.append(", "); } out.append(gs::view(fun.name)); count++;
+        if count == 16 { if functions.len > 16 { out.append(", ..."); } break; }
+    }
+    if count == 0 { out.append("(none)"); }
+    gs::hint(out);
+}
 fn source_type_name(typ: i32) -> gs::Text {
     for imported in gs::imported_records { if imported.typ == typ { return imported.name; } }
     if typ >= gs::RECORD_BASE && typ < gs::LIST_BASE { return gs::records[typ - gs::RECORD_BASE].name; }
     if typ >= gs::LIST_BASE && typ < gs::ENUM_BASE { return gs::cat(gs::records[typ - gs::LIST_BASE].name, gs::store("[]")); }
     return gs::type_name(typ);
 }
-fn bad_argument(function: i64, index: i64, actual: i32, pos: i64) {
+fn literal_zero_node(id: i64) -> bool {
+    if id < 0 { return false; }
+    let n = gs::nodes[id];
+    if n.kind == gs::NUM { let value, ok = parse_int(gs::view(n.text)); return ok && value == 0; }
+    if n.kind == gs::UNARY && gs::eq(n.text, "-") && n.a >= 0 && gs::nodes[n.a].kind == gs::NUM { let value, ok = parse_int(gs::view(gs::nodes[n.a].text)); return ok && value == 0; }
+    return false;
+}
+fn check_local_annotation(node: const gs::Node&, actual: i32) {
+    if node.c < 0 || node.c == actual { return; }
+    let expected_name = source_type_name(node.c as i32); let actual_name = source_type_name(actual); var message: u8[>..] = [];
+    format(message, "local initializer does not match its type annotation: ", gs::view(node.text), " expects ", gs::view(expected_name), ", received ", gs::view(actual_name)); bad(message, gs::nodes[node.a].pos);
+}
+fn argument_diagnostic_message(function: i64, index: i64, actual: i32) -> gs::Text {
     let target = functions[function];
     // Obtain handles before borrowing text views: either lookup can grow the
     // shared compiler text arena. Author-facing records keep their own names.
     let expected_name = source_type_name(parameter_type(target, parameter_index(target, index)));
     let actual_name = source_type_name(actual); var message: u8[>..] = [];
     format(message, "async function argument type does not match its declaration: ", gs::view(target.name), " argument ", index + 1, " expects ", gs::view(expected_name), ", received ", gs::view(actual_name));
-    async_diagnostic_hint("GANDR-M023", "make the argument type match the declared async parameter, or add a typed wrapper with the expected nominal type"); bad(message, pos);
+    return gs::store(message);
 }
-fn bad_arity(function: i64, actual: i64, pos: i64) {
+fn arity_diagnostic_message(function: i64, actual: i64) -> gs::Text {
     let target = functions[function]; var message: u8[>..] = [];
     format(message, "function argument count does not match its declaration: ", gs::view(target.name), " expects ", target.public_arity, ", received ", actual);
-    if target.context { message.append(" (RequestContext is supplied by the server)"); } async_diagnostic_hint("GANDR-M024", "pass exactly the declared public arguments; RequestContext is implicit for server functions"); bad(message, pos);
+    if target.context { message.append(" (RequestContext is supplied by the server)"); } return gs::store(message);
+}
+fn bad_argument(function: i64, index: i64, actual: i32, pos: i64) {
+    let message = argument_diagnostic_message(function, index, actual);
+    async_diagnostic_hint("GANDR-M023", "make the argument type match the declared async parameter, or add a typed wrapper with the expected nominal type"); bad(gs::view(message), pos);
+}
+fn bad_arity(function: i64, actual: i64, pos: i64) {
+    let message = arity_diagnostic_message(function, actual);
+    async_diagnostic_hint("GANDR-M024", "pass exactly the declared public arguments; RequestContext is implicit for server functions"); bad(gs::view(message), pos);
 }
 fn bad_imported_argument(module: gs::Text, name: gs::Text, index: i64, expected: i32, actual: i32, pos: i64) {
     let expected_name = source_type_name(expected); let actual_name = source_type_name(actual); var message: u8[>..] = [];
@@ -71,9 +108,36 @@ fn bad_return(actual: i32, pos: i64) {
     format(message, if target.async { "async return type does not match its declaration: " } else { "synchronous helper return type does not match its declaration: " }, gs::view(target.name), " expects ", gs::view(expected_name), ", received ", gs::view(actual_name));
     bad(message, pos);
 }
+fn bad_assignment_type(target: gs::Text, expected: i32, actual: i32, pos: i64, record_field: bool = false) {
+    let expected_name = source_type_name(expected); let actual_name = source_type_name(actual); var message: u8[>..] = [];
+    format(message, if record_field { "mutable record field assignment type mismatch: " } else { "mutable local assignment type mismatch: " }, gs::view(target), " expects ", gs::view(expected_name), ", received ", gs::view(actual_name));
+    bad(message, pos);
+}
+fn bad_control_type(context: const u8[:], expected: i32, actual: i32, pos: i64) {
+    let expected_name = source_type_name(expected); let actual_name = source_type_name(actual); var message: u8[>..] = [];
+    format(message, context, " requires ", gs::view(expected_name), ", received ", gs::view(actual_name));
+    bad(message, pos);
+}
+fn bad_missing_return() {
+    let function = functions[current]; let expected = source_type_name(function.result_type); var message: u8[>..] = [];
+    format(message, if function.async { "every async function path must return its declared type: " } else { "every synchronous helper path must return its declared type: " }, gs::view(function.name), " expects ", gs::view(expected));
+    bad(message, function.name_pos);
+}
 fn find(name: gs::Text) -> i64 { for f, i in functions { if gs::same(f.name, name) { return i; } } return -1; }
 fn parameter_name(f: const Function&, index: i64) -> gs::Text { return parameter_names[f.parameter_base + index]; }
 fn parameter_type(f: const Function&, index: i64) -> i32 { return parameter_types[f.parameter_base + index]; }
+fn parameter_type_pos(f: const Function&, index: i64) -> i64 { return parameter_type_positions[f.parameter_base + index]; }
+fn parameter_type_end(f: const Function&, index: i64) -> i64 { return parameter_type_ends[f.parameter_base + index]; }
+recursive fn parse_branch(depth: i64) -> gs::Node {
+    if depth > 16 { gs::fail("async block nesting exceeds 16", gs::position); }
+    var branch = gs::Node { kind: BRANCH, pos: gs::peek().pos };
+    gs::take("if"); branch.a = gs::parse_expression(); branch.list = parse_block(depth + 1);
+    if gs::eat("else") {
+        if gs::at("if") { gs::append(branch.attrs, gs::node(parse_branch(depth + 1))); }
+        else { branch.attrs = parse_block(depth + 1); }
+    }
+    return branch;
+}
 recursive fn parse_block(depth: i64 = 0) -> gs::List {
     if depth > 16 { gs::fail("async block nesting exceeds 16", gs::position); }
     gs::take("{"); var result = gs::List {};
@@ -83,15 +147,16 @@ recursive fn parse_block(depth: i64 = 0) -> gs::List {
         let keyword = gs::peek();
         if gs::eat("var") || gs::eat("let") {
             let is_var = gs::eq(keyword.value, "var");
-            n.kind = LET; n.text = gs::take_name(); n.b = if is_var { 1 } else { 0 }; gs::take("="); n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";");
+            n.kind = LET; n.member_name_pos = gs::peek().pos; n.text = gs::take_name(); n.b = if is_var { 1 } else { 0 }; if gs::eat(":") {
+                let typ, type_start, type_end = annotated_type(); n.c = typ;
+                n.type_name_pos = type_start; n.type_name_end = type_end;
+            } gs::take("="); n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";");
         } else if gs::eat("return") { n.kind = RET; n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";"); }
         else if gs::eat("await") { n.kind = WAIT; n.a = gs::parse_expression(); gs::take(";"); }
         else if gs::eat("print") { n.kind = PRINT; gs::take("("); n.a = gs::parse_expression(); gs::take(")"); gs::take(";"); }
-        else if gs::eat("if") {
-            n.kind = BRANCH; n.a = gs::parse_expression(); n.list = parse_block(depth + 1);
-            if gs::eat("else") { n.attrs = parse_block(depth + 1); }
-        } else if gs::eat("for") {
-            n.kind = LOOP; n.text = gs::take_name(); gs::take("in"); n.a = gs::parse_expression();
+        else if gs::at("if") { n = parse_branch(depth); }
+        else if gs::eat("for") {
+            n.kind = LOOP; n.member_name_pos = gs::peek().pos; n.text = gs::take_name(); n.member_name_end = n.member_name_pos + n.text.len; gs::take("in"); n.a = gs::parse_expression();
             if gs::eat(".") { gs::take("."); n.b = gs::parse_expression(); }
             n.list = parse_block(depth + 1);
         } else if gs::eat("while") {
@@ -100,12 +165,17 @@ recursive fn parse_block(depth: i64 = 0) -> gs::List {
         } else if gs::eat("continue") { n.kind = CONTINUE; gs::take(";");
         } else if gs::peek().kind == 1 {
             n.kind = MUTATE; let root = gs::take_name(); n.text = root;
-            while gs::eat(".") { n.text = gs::cat(n.text, gs::store("."), gs::take_name()); }
+            while gs::eat(".") {
+                let member_pos = gs::peek().pos; let member = gs::take_name();
+                n.text = gs::cat(n.text, gs::store("."), member);
+                gs::append(n.list, gs::node(gs::Node { kind: gs::NAME, text: member, pos: member_pos }));
+            }
             if gs::eat("+=") { n.aux = gs::store("+="); }
             else if gs::eat("-=") { n.aux = gs::store("-="); }
+            else if gs::eat("*=") { n.aux = gs::store("*="); }
             else { gs::take("="); n.aux = gs::store("="); }
             n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";");
-        } else { gs::fail("async profile supports let/var, =, +=, -=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
+        } else { gs::fail("async profile supports let/var, =, +=, -=, *=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
         gs::append(result, gs::node(n));
         if result.count > 64 { gs::fail("async block exceeds 64 statements", gs::position); }
     }
@@ -158,6 +228,11 @@ fn extend_owner_context(out: u8[>..]&) {
     }
 }
 fn wire_v5() -> bool { for fun in functions { if fun.server { for p in fun.arity { if parameter_type(fun, p) == gs::STRING_TYPE || (parameter_type(fun, p) >= gs::RECORD_BASE && parameter_type(fun, p) < gs::LIST_BASE) { return true; } } } } return false; }
+fn annotated_type() -> i32, i64, i64 {
+    let start = gs::peek().pos; let typ = scalar_type(); let end = gs::position; var name = end;
+    while name > start && gs::name_char(gs::source[name - 1]) { name--; }
+    return typ, name, end;
+}
 fn scalar_type() -> i32 {
     let pos = gs::peek().pos; let typ = scalar_type_value();
     if gs::imported_type_has_empty_enum(typ) {
@@ -191,23 +266,28 @@ fn parse(server_file: bool = false) {
     let original_file = gs::store(gs::filename); let original_source = gs::store(gs::source);
     while !gs::at("<eof>") {
         if gs::eat("enum") {
-            let name = gs::take_name(); let typ = (gs::ENUM_BASE + gs::imported_enums.len) as i32; gs::take("{"); var members = gs::List {}; var value: i64 = 0;
-            while !gs::eat("}") { let member = gs::take_name(); gs::imported_members.push(gs::ImportedEnumMember { name: gs::cat(name, gs::store("."), member), typ: typ, value: value }); gs::append(members, gs::imported_members.len - 1); value++; if gs::eat(",") { continue; } }
-            gs::imported_enums.push(gs::ImportedEnum { name: name, typ: typ, members: members }); gs::imported_enum_names.push(name); gs::imported_enum_short_names.push(name); gs::eat(";"); continue;
+            let name_pos = gs::peek().pos; let name = gs::take_name();
+            if gs::imported_enum_type(name) >= 0 || gs::record_index(name) >= 0 { gs::error(gs::cat(gs::store("duplicate enum type "), name), name_pos); }
+            let typ = (gs::ENUM_BASE + gs::imported_enums.len) as i32; let body_start = gs::position; var enum_line: i64 = -1; var enum_character: i64 = -1; gs::imported_source_position(name_pos, enum_line, enum_character); let enum_decl_line = enum_line; let enum_decl_character = enum_character; var enum_cursor = name_pos; gs::take("{"); var members = gs::List {}; var value: i64 = 0;
+            while !gs::eat("}") { let member_pos = gs::peek().pos; gs::imported_source_advance(member_pos, enum_cursor, enum_line, enum_character); let member = gs::take_name(); gs::imported_members.push(gs::ImportedEnumMember { name: gs::cat(name, gs::store("."), member), typ: typ, value: value, origin_file: original_file, origin_line: enum_line, origin_character: enum_character, origin_name_units: gs::imported_utf16_units(gs::view(member)) }); gs::append(members, gs::imported_members.len - 1); value++; if gs::eat(",") { continue; } }
+            gs::validate_imported_enum_members(members, name, body_start, false);
+            gs::imported_enums.push(gs::ImportedEnum { name: name, typ: typ, members: members, origin_file: original_file, origin_line: enum_decl_line, origin_character: enum_decl_character, origin_name_units: gs::imported_utf16_units(gs::view(name)), server_only: server_file }); gs::imported_enum_names.push(name); gs::imported_enum_short_names.push(name); gs::eat(";"); continue;
         }
         if gs::eat("struct") { if server_file { gs::fail("declare shared async record types in --functions input", gs::position); } gs::parse_record(); continue; }
         let pos = gs::peek().pos; let server = gs::eat("server"); let mutation = server && gs::eat("action"); let external = gs::eat("extern"); let async = gs::eat("async") || mutation;
         if mutation && (!server_file || !gs::actions_mode) { gs::fail("server action declarations require the --actions server input", pos); }
         if server && (!server_file || (!async && !mutation) || (external && !mutation)) { gs::fail("server declarations require server async fn or server action fn in the server input", pos); }
         if external && !async && (!server_file || !gs::actions_mode) { gs::fail("synchronous extern capabilities are restricted to server action inputs", pos); }
-        gs::take("fn"); let name = gs::take_name();
+        gs::take("fn"); let name_pos = gs::peek().pos; let name = gs::take_name();
         if find(name) >= 0 { gs::fail("duplicate async-profile function", pos); }
         gs::take("("); let parameter_base = parameter_names.len; var param_types: i32[>..] = []; var arity: i64 = 0;
         if !gs::eat(")") { loop {
-            parameter_names.push(gs::take_name()); gs::take(":"); let parsed_type = scalar_type(); param_types.push(parsed_type); parameter_types.push(parsed_type); arity++;
-            if gs::eat(")") { break; } gs::take(",");
+            let parameter_pos = gs::peek().pos; let parameter = gs::take_name();
+            for previous in arity { if gs::same(parameter_names[parameter_base + previous], parameter) { gs::error(gs::cat(gs::store("duplicate async local or parameter: "), parameter, gs::store(" in "), name), parameter_pos); } }
+            parameter_names.push(parameter); parameter_name_positions.push(parameter_pos); gs::take(":"); let parsed_type, type_start, type_end = annotated_type(); param_types.push(parsed_type); parameter_types.push(parsed_type); parameter_type_positions.push(type_start); parameter_type_ends.push(type_end); arity++;
+            if gs::eat(")") { break; } gs::take(","); if gs::eat(")") { break; }
         } }
-        gs::take("->"); let result_type = scalar_type();
+        gs::take("->"); let result_type, result_type_pos, result_type_end = annotated_type();
         if server && result_type >= gs::RECORD_BASE && result_type < gs::LIST_BASE && gs::record_has_nested(result_type) {
             gs::fail("nested records are not supported in public server-function signatures; flatten the result", pos);
         }
@@ -236,7 +316,7 @@ fn parse(server_file: bool = false) {
         if external { gs::take(";"); } else { body = parse_block(); }
         if functions.len >= 16 { gs::fail("async profile supports at most 16 function definitions", pos); }
         var public_arity = arity; if context { public_arity--; }
-        functions.push(Function { name: name, parameter_base: parameter_base, result_type: result_type, arity: arity, public_arity: public_arity, context: context, async: async, external: external, server: server, server_only: server_file, mutation: mutation, body: body, pos: pos, file: original_file, source: original_source });
+        functions.push(Function { name: name, parameter_base: parameter_base, result_type: result_type, result_type_pos: result_type_pos, result_type_end: result_type_end, arity: arity, public_arity: public_arity, context: context, async: async, external: external, server: server, server_only: server_file, mutation: mutation, body: body, pos: pos, name_pos: name_pos, file: original_file, source: original_source });
     }
 }
 fn add(e: Expr) -> i64 {
@@ -244,8 +324,8 @@ fn add(e: Expr) -> i64 {
     if item.slot >= 64 { bad("async function exceeds 64 value slots"); }
     let id = expressions.len; expressions.push(item); return id;
 }
-fn bind(env: Env&, name: gs::Text, id: i64, is_mutable: bool = false) {
-    for i in env.count { if gs::same(env.names[i], name) { bad("duplicate async local or parameter"); } }
+fn bind(env: Env&, name: gs::Text, id: i64, is_mutable: bool = false, source_pos: i64 = -1) {
+    for i in env.count { if gs::same(env.names[i], name) { var message: u8[>..] = []; format(message, "duplicate async local or parameter: ", gs::view(name)); bad(message, source_pos); } }
     if env.count >= 64 { bad("async local limit exceeded"); }
     env.names[env.count] = name; env.values[env.count] = id; env.mutable[env.count] = is_mutable; env.count++;
 }
@@ -323,7 +403,7 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
     let n = gs::nodes[id]; var e = Expr { kind: n.kind, text: n.text };
     if n.kind == gs::NAME {
         for i in env.count { if gs::same(env.names[i], n.text) { return env.values[i]; } }
-        bad("unknown async binding; declarations must precede use", n.pos);
+        async_binding_name_hint(env); bad("unknown async binding; declarations must precede use", n.pos);
     }
     if n.kind == gs::NUM { let value, ok = parse_int(gs::view(n.text)); if !ok || value < 0 { bad("async integer literal exceeds i64 range", n.pos); } }
     else if n.kind == gs::STRING {
@@ -333,13 +413,36 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
             bad("client/shared functions cannot construct private server records; declare or import the record in the shared functions input, or keep the constructor in server-only code", if n.member_name_pos >= 0 { n.member_name_pos } else { n.pos });
         }
         e.typ = gs::RECORD_BASE + gs::record_index(n.text); let record = gs::records[e.typ - gs::RECORD_BASE];
-        if n.list.count != record.fields.count { bad("record literal must initialize every declared field exactly once", n.pos); }
+        if n.list.count != record.fields.count {
+            var message: u8[>..] = [];
+            format(message, "record literal must initialize every declared field exactly once: ", gs::view(source_type_name(e.typ)), " expects ", record.fields.count, if record.fields.count == 1 { " field, received " } else { " fields, received " }, n.list.count);
+            bad(message, n.pos);
+        }
+        // Check authored names without changing declaration-order value lowering.
+        var seen = gs::List {}; var authored = n.list.head;
+        while authored >= 0 {
+            let attr_id = gs::edges[authored].value; let attr = gs::nodes[attr_id];
+            let member = gs::record_member(e.typ, attr.text, attr_id); var prior = seen.head;
+            while prior >= 0 {
+                if gs::edges[prior].value == member {
+                    var origin = attr; if attr.member_name_pos >= 0 { origin.pos = attr.member_name_pos; }
+                    gs::error_node(gs::cat(gs::store("duplicate field in async record literal: "), source_type_name(e.typ), gs::store("."), attr.text), origin);
+                }
+                prior = gs::edges[prior].next;
+            }
+            gs::append(seen, member); authored = gs::edges[authored].next;
+        }
         var p = record.fields.head;
         while p >= 0 {
             let member = gs::nodes[gs::edges[p].value]; var found: i64 = -1; var q = n.list.head;
-            while q >= 0 { let attr = gs::nodes[gs::edges[q].value]; if gs::same(attr.text, member.text) { if found >= 0 { bad("duplicate field in async record literal", n.pos); } found = attr.a; } q = gs::edges[q].next; }
+            while q >= 0 { let attr = gs::nodes[gs::edges[q].value]; if gs::same(attr.text, member.text) { found = attr.a; } q = gs::edges[q].next; }
             if found < 0 { bad("record literal contains unknown or missing fields", n.pos); }
-            let arg = expression(found, env, depth + 1); if expressions[arg].typ != member.a { bad("async record field initializer type mismatch", n.pos); }
+            let arg = expression(found, env, depth + 1);
+            if expressions[arg].typ != member.a {
+                var message: u8[>..] = [];
+                format(message, "async record field initializer type mismatch: ", gs::view(source_type_name(e.typ)), ".", gs::view(member.text), " expects ", gs::view(source_type_name(member.a as i32)), ", received ", gs::view(source_type_name(expressions[arg].typ)));
+                gs::error_node(gs::store(message), gs::nodes[found]);
+            }
             gs::append(e.args, arg); p = gs::edges[p].next;
         }
     } else if n.kind == gs::MEMBER {
@@ -351,17 +454,17 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
                 if !functions[current].server_only && gs::imported_type_is_server_private(enum_type) { bad("client/shared functions cannot read a private server enum; declare or import the enum in the shared functions input, or keep the value in server-only code", n.pos); }
                 var enum_edge = gs::imported_enums[enum_type - gs::ENUM_BASE].members.head;
                 while enum_edge >= 0 { let item = gs::imported_members[gs::edges[enum_edge].value]; if gs::same(item.name, gs::cat(base.text, gs::store("."), n.text)) { e.kind = gs::NUM; e.text = gs::number(item.value); e.typ = enum_type; return add(e); } enum_edge = gs::edges[enum_edge].next; }
-                bad("unknown fieldless enum member", n.pos);
+                gs::unknown_enum_member(enum_type, n);
             }
         }
         e.a = expression(n.a, env, depth + 1); let typ = expressions[e.a].typ;
-        if typ == gs::STRING_TYPE { if !gs::eq(n.text, "len") { bad("bounded strings expose len (UTF-8 bytes) only", n.pos); } e.typ = gs::INT_TYPE; e.callee = gs::STRING_TYPE; return add(e); }
+        if typ == gs::STRING_TYPE { if !gs::eq(n.text, "len") { bad("bounded strings expose len (UTF-8 bytes) only", if n.member_name_pos >= 0 { n.member_name_pos } else { n.pos }); } e.typ = gs::INT_TYPE; e.callee = gs::STRING_TYPE; return add(e); }
         if typ == gs::REQUEST_CONTEXT_TYPE {
             if gs::eq(n.text, "user_id") { e.typ = gs::INT_TYPE; e.callee = gs::REQUEST_CONTEXT_TYPE; e.b = 0; return add(e); }
             if gs::eq(n.text, "authenticated") { e.typ = gs::BOOL_TYPE; e.callee = gs::REQUEST_CONTEXT_TYPE; e.b = 1; return add(e); }
             bad("RequestContext exposes only user_id and authenticated", n.pos);
         }
-        let member = gs::record_member(typ, n.text); e.typ = gs::nodes[member].a as i32; e.callee = typ; var p = gs::records[typ - gs::RECORD_BASE].fields.head; e.b = 0;
+        let member = gs::record_member(typ, n.text, id); e.typ = gs::nodes[member].a as i32; e.callee = typ; var p = gs::records[typ - gs::RECORD_BASE].fields.head; e.b = 0;
         while gs::edges[p].value != member { e.b++; p = gs::edges[p].next; }
     } else if n.kind == gs::BOOL { e.a = n.a; e.typ = gs::BOOL_TYPE; }
     else if n.kind == gs::CALL {
@@ -379,7 +482,7 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
             }
             return add(e);
         }
-        e.callee = find(n.text); if e.callee < 0 { bad("unknown async-profile function", n.pos); }
+        e.callee = find(n.text); if e.callee < 0 { async_callable_name_hint(); bad("unknown async-profile function", n.pos); }
         if n.list.count != functions[e.callee].public_arity { bad_arity(e.callee, n.list.count, n.pos); }
         if !functions[current].server_only && functions[e.callee].server_only && !functions[e.callee].server { bad("client/shared functions cannot reference private server helpers or capabilities", n.pos); }
         if functions[e.callee].mutation && !functions[current].mutation { bad("server actions may only be called from an event-triggered action handler", n.pos); }
@@ -399,19 +502,24 @@ recursive fn expression(id: i64, env: const Env&, depth: i64 = 0) -> i64 {
             if signed == (-9223372036854775807 - 1) { e.kind = gs::NUM; e.text = gs::number(signed); e.typ = gs::INT_TYPE; return add(e); }
         }
         e.a = expression(n.a, env, depth + 1); e.typ = if gs::eq(n.text, "!") { gs::BOOL_TYPE } else { gs::INT_TYPE };
-        if expressions[e.a].typ != e.typ { bad("async unary operand type mismatch", n.pos); }
+        if expressions[e.a].typ != e.typ { let expected_name = source_type_name(e.typ); let actual_name = source_type_name(expressions[e.a].typ); var message: u8[>..] = []; format(message, "async unary operator ", gs::view(n.text), " expects ", gs::view(expected_name), ", received ", gs::view(actual_name)); bad(message, n.pos); }
     } else if n.kind == gs::BINARY {
-        if gs::eq(n.text, "/") || gs::eq(n.text, "%") { bad("division/remainder are outside the first async profile", n.pos); }
+        let division = gs::eq(n.text, "/") || gs::eq(n.text, "%");
+        if division && !functions[current].async { bad("division/remainder are outside the first async profile", n.pos); }
         e.a = expression(n.a, env, depth + 1); e.b = expression(n.b, env, depth + 1);
         if (expressions[e.a].typ >= gs::RECORD_BASE && expressions[e.a].typ < gs::ENUM_BASE) || (expressions[e.b].typ >= gs::RECORD_BASE && expressions[e.b].typ < gs::ENUM_BASE) { bad("record operators are not supported; read a scalar field", n.pos); }
         let logical = gs::eq(n.text, "&&") || gs::eq(n.text, "||");
         let comparison = gs::eq(n.text, "==") || gs::eq(n.text, "!=") || gs::eq(n.text, "<") || gs::eq(n.text, ">") || gs::eq(n.text, "<=") || gs::eq(n.text, ">=");
-        if expressions[e.a].typ != expressions[e.b].typ || (logical && expressions[e.a].typ != gs::BOOL_TYPE) || (!logical && !comparison && expressions[e.a].typ != gs::INT_TYPE) { bad("async binary operand type mismatch", n.pos); }
-        if comparison && !gs::eq(n.text, "==") && !gs::eq(n.text, "!=") && expressions[e.a].typ != gs::INT_TYPE { bad("ordered comparisons require i64", n.pos); }
+        if expressions[e.a].typ != expressions[e.b].typ { let left_name = source_type_name(expressions[e.a].typ); let right_name = source_type_name(expressions[e.b].typ); var message: u8[>..] = []; format(message, "async binary operator ", gs::view(n.text), " requires matching operands: left ", gs::view(left_name), ", right ", gs::view(right_name)); bad(message, n.pos); }
+        if logical && expressions[e.a].typ != gs::BOOL_TYPE { let actual_name = source_type_name(expressions[e.a].typ); var message: u8[>..] = []; format(message, "async binary operator ", gs::view(n.text), " requires bool operands, received ", gs::view(actual_name)); bad(message, n.pos); }
+        if !logical && !comparison && expressions[e.a].typ != gs::INT_TYPE { let actual_name = source_type_name(expressions[e.a].typ); var message: u8[>..] = []; format(message, "async binary operator ", gs::view(n.text), " requires i64 operands, received ", gs::view(actual_name)); bad(message, n.pos); }
+        if comparison && !gs::eq(n.text, "==") && !gs::eq(n.text, "!=") && expressions[e.a].typ != gs::INT_TYPE { let actual_name = source_type_name(expressions[e.a].typ); var message: u8[>..] = []; format(message, "async binary operator ", gs::view(n.text), " requires i64 operands, received ", gs::view(actual_name)); bad(message, n.pos); }
+        if division && literal_zero_node(n.b) { bad("division or remainder by literal zero is not supported", gs::nodes[n.b].pos); }
         e.typ = if logical || comparison { gs::BOOL_TYPE } else { gs::INT_TYPE };
     } else if n.kind == gs::CONDITIONAL {
         e.a = expression(n.a, env, depth + 1); e.b = expression(n.b, env, depth + 1); e.c = expression(n.c, env, depth + 1);
-        if expressions[e.a].typ != gs::BOOL_TYPE || expressions[e.b].typ != expressions[e.c].typ { bad("async conditional operand type mismatch", n.pos); }
+        if expressions[e.a].typ != gs::BOOL_TYPE { let actual_name = source_type_name(expressions[e.a].typ); var message: u8[>..] = []; format(message, "async conditional test requires bool, received ", gs::view(actual_name)); bad(message, n.pos); }
+        if expressions[e.b].typ != expressions[e.c].typ { let yes_name = source_type_name(expressions[e.b].typ); let no_name = source_type_name(expressions[e.c].typ); var message: u8[>..] = []; format(message, "async conditional branches must match: true branch ", gs::view(yes_name), ", false branch ", gs::view(no_name)); bad(message, n.pos); }
         e.typ = expressions[e.b].typ;
     } else if n.kind != gs::NUM && n.kind != gs::BOOL { bad("unsupported expression in scalar async profile", n.pos); }
     return add(e);
@@ -420,9 +528,10 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
     if depth > 16 { bad("async control-flow lowering limit exceeded"); }
     var p = body.head; var returned = false;
     while p >= 0 {
-        if returned { bad("unreachable statements after return"); }
-        let n = gs::nodes[gs::edges[p].value]; let expression_begin = expressions.len; let value = if n.kind == BREAK || n.kind == CONTINUE { -1 } else { expression(n.a, env) };
+        let n = gs::nodes[gs::edges[p].value]; if returned { bad("unreachable statements after return", n.pos); }
+        let expression_begin = expressions.len; let value = if n.kind == BREAK || n.kind == CONTINUE { -1 } else { expression(n.a, env) };
         if n.kind == LET {
+            check_local_annotation(n, expressions[value].typ);
             let unawaited_async = async_expression(value) && !n.flag;
             if n.b == 1 && unawaited_async { bad("mutable local async initializers require await", n.pos); }
             if unawaited_async && mutable_read_expression(value) { bad("unawaited async expressions cannot read mutable locals; snapshot the value first or use await", n.pos); }
@@ -430,43 +539,43 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
             let aliases_async = unawaited_async || (n.flag && n.b == 1 && !needs_cell);
             let local = if aliases_async { value } else { add(Expr { kind: if n.b == 1 { MUTABLE } else { LOCAL }, a: value, typ: expressions[value].typ }) };
             let target = if aliases_async { -1 } else { local };
-            bind(env, n.text, local, n.b == 1); instructions.push(Instruction { kind: if n.flag { WAIT } else { LET }, expression: value, aux: target });
+            bind(env, n.text, local, n.b == 1, n.member_name_pos); instructions.push(Instruction { kind: if n.flag { WAIT } else { LET }, expression: value, aux: target });
         } else if n.kind == MUTATE {
             let root_name = mutation_root(n.text); let field_name = mutation_field(n.text); let field_assignment = field_name.len > 0;
             let binding = binding_index(env, root_name);
-            if binding < 0 { bad("unknown mutable local", n.pos); }
+            if binding < 0 { var message: u8[>..] = []; format(message, "unknown mutable local ", gs::view(root_name), "; declare var before assigning it"); bad(message, n.pos); }
             if !env.mutable[binding] { bad("only var locals may be reassigned", n.pos); }
             let target = env.values[binding];
-            let replacement = gs::eq(n.aux, "="); let subtract = gs::eq(n.aux, "-=");
+            let replacement = gs::eq(n.aux, "="); let subtract = gs::eq(n.aux, "-="); let multiply = gs::eq(n.aux, "*=");
             if field_assignment {
                 if expressions[target].typ < gs::RECORD_BASE || expressions[target].typ >= gs::LIST_BASE { bad("record field updates require a declared record local", n.pos); }
                 let async_rhs = async_expression(value);
                 if async_rhs && !n.flag { bad("mutable record field async assignments require await", n.pos); }
                 if async_rhs && mutable_read_expression(value) && !n.flag { bad("unawaited async field assignments cannot read mutable locals; snapshot the value first or use await", n.pos); }
-                var path_start = mutation_dot(n.text) + 1; var path_type = expressions[target].typ; let path_base = mutation_members.len; var path_count: i64 = 0;
+                var path_cursor = n.list.head; var path_type = expressions[target].typ; let path_base = mutation_members.len; var path_count: i64 = 0;
                 loop {
-                    var end = path_start; while end < n.text.len && gs::view(n.text)[end] != '.' { end++; }
-                    let path_name = gs::Text { start: n.text.start + path_start, len: end - path_start }; let member = gs::record_member(path_type, path_name); if member < 0 { bad("unknown record field", n.pos); }
+                    let path_id = gs::edges[path_cursor].value; let path_node = gs::nodes[path_id];
+                    let member = gs::record_member(path_type, path_node.text, path_id);
                     let member_type = gs::nodes[member].a as i32; var field_index: i64 = 0; var field = gs::records[path_type - gs::RECORD_BASE].fields.head;
                     while field >= 0 && gs::edges[field].value != member { field_index++; field = gs::edges[field].next; }
                     mutation_members.push(field_index); path_count++;
-                    if end >= n.text.len { if !replacement && member_type != gs::INT_TYPE { bad(if subtract { "record field -= requires an i64 leaf" } else { "record field += requires an i64 leaf" }, n.pos); } if expressions[value].typ != member_type { bad("record field assignment type mismatch", n.pos); } break; }
-                    if member_type < gs::RECORD_BASE || member_type >= gs::LIST_BASE { bad("nested record paths require record-valued intermediate fields", n.pos); }
-                    path_type = member_type; path_start = end + 1;
+                    if gs::edges[path_cursor].next < 0 { if !replacement && member_type != gs::INT_TYPE { bad(if subtract { "record field -= requires an i64 leaf" } else if multiply { "record field *= requires an i64 leaf" } else { "record field += requires an i64 leaf" }, n.pos); } if expressions[value].typ != member_type { bad_assignment_type(n.text, member_type, expressions[value].typ, n.pos, true); } break; }
+                    if member_type < gs::RECORD_BASE || member_type >= gs::LIST_BASE { gs::error_node(gs::cat(gs::store("nested record paths require record-valued intermediate fields; received "), source_type_name(member_type)), path_node); }
+                    path_type = member_type; path_cursor = gs::edges[path_cursor].next;
                 }
-                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement, subtract: subtract });
+                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement, subtract: subtract, multiply: multiply });
                 p = gs::edges[p].next; continue;
             }
             if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) && expressions[target].typ < gs::ENUM_BASE { bad("mutable assignment supports only i64, bool, bounded string, fieldless enum or declared record locals", n.pos); }
-            if !replacement && expressions[target].typ != gs::INT_TYPE { bad(if subtract { "-= supports i64 accumulators only" } else { "+= supports i64 accumulators only" }, n.pos); }
-            if expressions[target].typ != expressions[value].typ { bad("mutable local assignment type mismatch", n.pos); }
+            if !replacement && expressions[target].typ != gs::INT_TYPE { bad(if subtract { "-= supports i64 accumulators only" } else if multiply { "*= supports i64 accumulators only" } else { "+= supports i64 accumulators only" }, n.pos); }
+            if expressions[target].typ != expressions[value].typ { bad_assignment_type(root_name, expressions[target].typ, expressions[value].typ, n.pos); }
             let async_rhs = async_expression(value);
             if replacement && async_rhs && !n.flag { bad("mutable local async assignments require await", n.pos); }
             if async_rhs && mutable_read_expression(value) && !n.flag { bad("unawaited async expressions cannot read mutable locals; snapshot the value first or use await", n.pos); }
-            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement, subtract: subtract });
+            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement, subtract: subtract, multiply: multiply });
         } else if n.kind == LOOP {
             if n.flag {
-                if expressions[value].typ != gs::BOOL_TYPE { bad("async while condition requires bool", gs::nodes[n.a].pos); }
+                if expressions[value].typ != gs::BOOL_TYPE { bad_control_type("async while condition", gs::BOOL_TYPE, expressions[value].typ, gs::nodes[n.a].pos); }
                 let init = instructions.len; instructions.push(Instruction { kind: LOOP_INIT, expression: value, while_loop: true });
                 let body_start = instructions.len; let body_begin = expressions.len;
                 var loop_env = env;
@@ -487,9 +596,9 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                     else if instructions[at].kind == CONTINUE { instructions[at].kind = JUMP; instructions[at].target = loop_end - 1; }
                 }
             } else {
-                if expressions[value].typ != gs::INT_TYPE { bad("async for loop count requires i64", n.pos); }
+                if expressions[value].typ != gs::INT_TYPE { bad_control_type(if n.b >= 0 { "async for range start" } else { "async for loop count" }, gs::INT_TYPE, expressions[value].typ, gs::nodes[n.a].pos); }
                 let range_end = if n.b >= 0 { expression(n.b, env) } else { -1 };
-                if range_end >= 0 && expressions[range_end].typ != gs::INT_TYPE { bad("async for range end requires i64", n.pos); }
+                if range_end >= 0 && expressions[range_end].typ != gs::INT_TYPE { bad_control_type("async for range end", gs::INT_TYPE, expressions[range_end].typ, gs::nodes[n.b].pos); }
                 let loop_var = add(Expr { kind: LOOPVAR, text: n.text, typ: gs::INT_TYPE });
                 // Only a mutable source cell can change under LOOP_NEXT.
                 // Other expressions already retain a stable frame value.
@@ -498,7 +607,7 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                 let init = instructions.len; instructions.push(Instruction { kind: LOOP_INIT, expression: value, aux: loop_var, range_end: range_end, limit: loop_limit, ranged: range_end >= 0 });
                 let body_start = instructions.len; let body_begin = expressions.len;
                 var loop_env = env;
-                bind(loop_env, n.text, loop_var);
+                bind(loop_env, n.text, loop_var, false, n.pos);
                 let body_returned = lower_block(n.list, loop_env, depth + 1, loop_depth + 1); let body_end = expressions.len;
                 let reset_begin = if body_begin < body_end { expressions[body_begin].slot } else { 0 };
                 let reset_end = if body_begin < body_end { expressions[body_end - 1].slot + 1 } else { 0 };
@@ -511,7 +620,7 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                 }
             }
         } else if n.kind == BRANCH {
-            if expressions[value].typ != gs::BOOL_TYPE { bad("async if condition requires bool", gs::nodes[n.a].pos); }
+            if expressions[value].typ != gs::BOOL_TYPE { bad_control_type("async if condition", gs::BOOL_TYPE, expressions[value].typ, gs::nodes[n.a].pos); }
             let branch = instructions.len; instructions.push(Instruction { kind: BRANCH, expression: value });
             let yes = lower_block(n.list, env, depth + 1, loop_depth);
             let jump = instructions.len; instructions.push(Instruction { kind: JUMP }); instructions[branch].target = instructions.len;
@@ -562,13 +671,14 @@ recursive fn lower_sync(body: gs::List, var env: Env, depth: i64 = 0) -> gs::Lis
         if sync_imported_unsupported(value) { bad("synchronous helpers only support imported i64/bool/fieldless-enum helpers; use an async helper for richer imported signatures", node.pos); }
         if sync_record_expression(value) { bad("synchronous helpers do not support record literals or record-valued member operations; use an async helper or read scalar inputs", node.pos); }
         if node.kind == LET {
+            check_local_annotation(node, expressions[value].typ);
             let local = add(Expr { kind: LOCAL, a: value, typ: expressions[value].typ });
-            bind(env, node.text, local); node.a = local;
+            bind(env, node.text, local, false, node.member_name_pos); node.a = local;
         } else if node.kind == RET {
             if expressions[value].typ != functions[current].result_type { bad_return(expressions[value].typ, gs::nodes[node.a].pos); }
             node.a = value; returned = true;
         } else {
-            if expressions[value].typ != gs::BOOL_TYPE { bad("synchronous helper if condition requires bool", gs::nodes[node.a].pos); }
+            if expressions[value].typ != gs::BOOL_TYPE { bad_control_type("synchronous helper if condition", gs::BOOL_TYPE, expressions[value].typ, gs::nodes[node.a].pos); }
             let yes, yes_returned = lower_sync(node.list, env, depth + 1);
             let no, no_returned = lower_sync(node.attrs, env, depth + 1);
             node.a = value; node.list = yes; node.attrs = no; returned = yes_returned && no_returned;
@@ -603,8 +713,8 @@ fn lower(root: gs::Text, library: bool = false) -> i64 {
         var env = Env {}; for p in f.arity { bind(env, parameter_name(f, p), add(Expr { kind: ARG, a: p, typ: parameter_type(f, p) })); }
         if !f.async {
             let body, returned = lower_sync(f.body, env); functions[i].sync_body = body;
-            if !returned { bad("every synchronous helper path must return its declared type"); }
-        } else if !lower_block(f.body, env) { bad("every async function path must return its declared scalar type"); }
+            if !returned { bad_missing_return(); }
+        } else if !lower_block(f.body, env) { bad_missing_return(); }
         functions[i].end = instructions.len; functions[i].count = expressions.len - functions[i].first;
         if functions[i].end - functions[i].start > 64 { bad("async function exceeds 64 control-flow instructions"); }
     }
@@ -847,6 +957,10 @@ fn emit_eval(out: u8[>..]&, id: i64) {
                 format(out, "    if !eval_", e.a, "(m,slot) { operands_ready=false; }\n");
                 format(out, "    if !eval_", e.b, "(m,slot) { operands_ready=false; }\n");
                 out.append("    if !operands_ready { return false; }\n");
+                if gs::eq(e.text, "/") || gs::eq(e.text, "%") {
+                    let left = typed(e.a); let right = typed(e.b);
+                    format(out, "    if ", gs::view(right), " == 0 || (", gs::view(left), " == (-9223372036854775807 - 1) && ", gs::view(right), " == -1) { f::stop(m,q::FAILED,q::Error{kind:q::INVALID}); return false; }\n");
+                }
                 code = gs::cat(gs::store("("), typed(e.a), e.text, typed(e.b), gs::store(")"));
             }
         }
@@ -1238,13 +1352,13 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
                     for path_index in ins.member_count - 1 { let prefix_handle = if path_index == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(path_index - 1)) }; format(out, "let ", gs::view(tag), "_h", path_index, "=av::member(m.payloads,", gs::view(prefix_handle), ",", path_types[path_index], ",", mutation_members[ins.member_base + path_index], "); "); }
                     if !ins.replace {
                         let leaf_handle = if ins.member_count == 1 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(ins.member_count - 2)) };
-                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")", if ins.subtract { "-" } else { "+" }, gs::view(tag), "; ");
+                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")", if ins.subtract { "-" } else if ins.multiply { "*" } else { "+" }, gs::view(tag), "; ");
                     }
                     var reverse = ins.member_count; while reverse > 0 { reverse--; let handle = if reverse == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(reverse - 1)) }; format(out, gs::view(tag), "=av::replace_member(m.payloads,", gs::view(handle), ",", path_types[reverse], ",", mutation_members[ins.member_base + reverse], ",", gs::view(tag), "); if ", gs::view(tag), "==0 { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); return; } "); }
                     format(out, "m.frames[slot].values[", expressions[ins.aux].slot, "]=", gs::view(tag), "; }\n"); path_types.clear();
                 } else {
                     format(out, "            if !m.frames[slot].ready[", expressions[ins.aux].slot, "] || !eval_", ins.expression, "(m,slot) { return; }\n            m.frames[slot].values[", expressions[ins.aux].slot, "]");
-                    if ins.replace { out.append(" = "); } else if ins.subtract { out.append(" -= "); } else { out.append(" += "); }
+                    if ins.replace { out.append(" = "); } else if ins.subtract { out.append(" -= "); } else if ins.multiply { out.append(" *= "); } else { out.append(" += "); }
                     format(out, "m.frames[slot].values[", expressions[ins.expression].slot, "];\n");
                 }
                 format(out, "            m.frames[slot].ready[", expressions[ins.aux].slot, "]=true; m.frames[slot].enabled[", expressions[ins.aux].slot, "]=true;\n");

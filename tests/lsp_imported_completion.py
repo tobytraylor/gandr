@@ -8,10 +8,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def run(body, line, character):
+def run(body, line, character, method="textDocument/completion", helper_body=None):
     with tempfile.TemporaryDirectory(prefix="gandr-lsp-imported-completion-") as raw:
         root = Path(raw); package = root / "helpers"; package.mkdir()
-        (package / "helpers.goose").write_text("namespace helpers;\nfn add(value: i64) -> i64 { return value + 1; }\nfn adjust(value: i64) -> i64 { return value * 2; }\n")
+        (package / "helpers.goose").write_text(helper_body if helper_body is not None else "namespace helpers;\nfn add(value: i64) -> i64 { return value + 1; }\nfn adjust(value: i64) -> i64 { return value * 2; }\n")
         source = root / "App.gsx"; source.write_text(body); uri = source.as_uri()
         process = subprocess.Popen([str(ROOT / "build/gsxc"), "--lsp"], cwd=root, stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
@@ -29,7 +29,7 @@ def run(body, line, character):
             send({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{}})
             while receive().get("id") != 1: pass
             send({"jsonrpc":"2.0", "method":"textDocument/didOpen", "params":{"textDocument":{"uri":uri,"languageId":"gsx","version":1,"text":body}}})
-            send({"jsonrpc":"2.0", "id":2, "method":"textDocument/completion", "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":character}}})
+            send({"jsonrpc":"2.0", "id":2, "method":method, "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":character}}})
             while True:
                 result = receive()
                 if result.get("id") == 2: break
@@ -93,4 +93,34 @@ assert run(qualified, 1, len(qualified_line[:qualified_at].encode("utf-16-le")) 
 numeric = 'import helpers from "./helpers";\nfn App() { let value = 1helpers::ad; return <p>{value}</p>; }\n'
 numeric_line = numeric.splitlines()[1]; numeric_at = numeric_line.index("1helpers::ad") + len("1helpers::ad")
 assert run(numeric, 1, len(numeric_line[:numeric_at].encode("utf-16-le")) // 2)["items"] == [], "invalid aliases must not fabricate members"
-print("PASS imported helper member completion: metadata, UTF-16 edit, unknown/comment/string negatives")
+signature_helper = "namespace helpers;\nstruct Pair { left: i64, right: i64 }\nfn mix(a: i64, b: bool, c: i64, d: bool, e: Pair, f: bool) -> i64 { return a; }\n"
+signature_body = 'import helpers from "./helpers";\nfn App() { let prefix="π 🪿"; let value = helpers::mix(1, false, 2, /* outer /* , } */ , ) */ true, helpers::Pair { left: 3, right: 4 }, false,); return <p>{value}</p>; }\n'
+signature_line = signature_body.splitlines()[1]; comma = signature_line.index("right")
+signature_result = run(signature_body, 1, len(signature_line[:comma].encode("utf-16-le")) // 2, "textDocument/signatureHelp", signature_helper)
+assert signature_result["activeParameter"] == 4, signature_result
+assert signature_result["signatures"][0]["label"] == "helpers::mix(i64, bool, i64, bool, helpers::Pair, bool) -> i64", signature_result
+assert len(signature_result["signatures"][0]["parameters"]) == 6, signature_result
+signature = signature_result["signatures"][0]
+assert signature["activeParameter"] == 4
+assert [signature["label"][start:end] for start,end in (p["label"] for p in signature["parameters"])] == ["i64", "bool", "i64", "bool", "helpers::Pair", "bool"]
+unknown_signature = signature_body.replace("helpers::mix", "other::mix")
+unknown_signature_line = unknown_signature.splitlines()[1]; unknown_comma = unknown_signature_line.index(",") + 1
+assert run(unknown_signature, 1, len(unknown_signature_line[:unknown_comma].encode("utf-16-le")) // 2, "textDocument/signatureHelp", signature_helper) is None
+enum_helper = "namespace helpers;\nenum Mode { cold, warm }\n"
+enum_body = 'import helpers from "./helpers";\nfn App() { let prefix = "π 🪿"; let mode = helpers::Mode.cold; return <p>{prefix}{mode}</p>; }\n'
+enum_line = enum_body.splitlines()[1]
+enum_start = enum_line.index("helpers::") + len("helpers::")
+enum_at = enum_start + len("Mo")
+enum_result = run(enum_body, 1, len(enum_line[:enum_at].encode("utf-16-le")) // 2, helper_body=enum_helper)
+assert {item["label"] for item in enum_result["items"]} == {"Mode"}, enum_result
+enum_item = enum_result["items"][0]
+assert enum_item["kind"] == 13 and enum_item["detail"] == "enum helpers::Mode", enum_result
+assert enum_item["textEdit"]["newText"] == "Mode", enum_result
+assert enum_item["textEdit"]["range"]["start"]["character"] == len(enum_line[:enum_start].encode("utf-16-le")) // 2, enum_result
+assert enum_item["textEdit"]["range"]["end"]["character"] == len(enum_line[:enum_start + len("Mode")].encode("utf-16-le")) // 2, enum_result
+incomplete = 'import helpers from "./helpers";\nfn App() { let mode = helpers::Mo; return <p>{mode}</p>; }\n'
+incomplete_line = incomplete.splitlines()[1]
+incomplete_at = incomplete_line.index("helpers::Mo") + len("helpers::Mo")
+incomplete_result = run(incomplete, 1, len(incomplete_line[:incomplete_at].encode("utf-16-le")) // 2, helper_body=enum_helper)
+assert {item["label"] for item in incomplete_result["items"]} == {"Mode"}, incomplete_result
+print("PASS imported helper completion and signature help: metadata, UTF-16 edits, active parameter and unknown context")

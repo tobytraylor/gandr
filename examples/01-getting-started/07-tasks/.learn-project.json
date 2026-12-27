@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:tasks",
+  "title": "Typed parallel tasks",
+  "lessonUrls": [
+    "/learn"
+  ],
+  "identities": [
+    "catalog:tasks"
+  ],
+  "project": "examples/01-getting-started/07-tasks",
+  "preview": "/typed-tasks",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "packages/runtime/tasks/job_model.goose",
+      "sha256": "468191cd6e4972916efc2966570348421d0eca60b076011ad49241260be67687",
+      "bytes": 3095,
+      "workingPath": "src/tree/packages/runtime/tasks/job_model.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "tasks",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9e18508d5efcf42d81a6359c5ef2075eb464450d6736c900a1b31b6617a86787",
+      "bytes": 584
+    },
+    {
+      "path": "src/tree/packages/runtime/tasks/job_model.goose",
+      "sha256": "468191cd6e4972916efc2966570348421d0eca60b076011ad49241260be67687",
+      "bytes": 3095
+    }
+  ]
+}

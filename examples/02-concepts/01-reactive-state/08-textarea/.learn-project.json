@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:textarea",
+  "title": "Controlled multiline text",
+  "lessonUrls": [
+    "/learn/concepts/text"
+  ],
+  "identities": [
+    "catalog:textarea"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/08-textarea",
+  "preview": "/textarea",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/TextArea.gsx",
+      "sha256": "5b5a2ce1e014ef18675046dec5f9ed1fbdd455373feba5bad98ac06871974dcf",
+      "bytes": 458,
+      "workingPath": "src/tree/examples/reactivity/TextArea.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "textarea",
+  "verificationSuite": "tests/core_examples.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "979640bdd1a6cdfc3427fd0589331814ad33f2a0145e1f55b0927cbb90f352e8",
+      "bytes": 701
+    },
+    {
+      "path": "src/tree/examples/reactivity/TextArea.gsx",
+      "sha256": "5b5a2ce1e014ef18675046dec5f9ed1fbdd455373feba5bad98ac06871974dcf",
+      "bytes": 458
+    }
+  ]
+}

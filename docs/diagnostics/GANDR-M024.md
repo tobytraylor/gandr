@@ -1,8 +1,14 @@
-# GANDR-M024: async argument count mismatch
+# GANDR-M024: argument count mismatch
 
 Async calls have a fixed declared arity. Pass exactly that many public
 arguments; a server `RequestContext` is supplied implicitly and is not counted
 as a public argument.
+
+Imported Goose helper calls in ordinary GSX use this code too. The diagnostic
+names the qualified helper and reports both the declared and supplied counts.
+Pass all declared arguments; extra arguments and omitted arguments are errors.
+
+The examples below use async functions and require the async compiler profile.
 
 Bad:
 

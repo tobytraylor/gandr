@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:formatting",
+  "title": "Formatting GSX",
+  "lessonUrls": [
+    "/learn/building/testing"
+  ],
+  "identities": [
+    "catalog:formatting"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/07-formatting",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/formatting/Readable.gsx",
+      "sha256": "e47a2490b14408191ae53fbff7d46632cef2b2a7f1617eea50b3f8f812291127",
+      "bytes": 531,
+      "workingPath": "src/tree/examples/formatting/Readable.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "formatting",
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c77973ebf74a928368657411c99a5545e1a9bbfabd802fe95935073af9c19bf1",
+      "bytes": 627
+    },
+    {
+      "path": "build.goose",
+      "sha256": "ea1dff696a95b306929b41bb42ce3e8656a844f6fab77704313c6ba4124642c9",
+      "bytes": 328
+    },
+    {
+      "path": "src/tree/examples/formatting/Readable.gsx",
+      "sha256": "e47a2490b14408191ae53fbff7d46632cef2b2a7f1617eea50b3f8f812291127",
+      "bytes": 531
+    }
+  ]
+}

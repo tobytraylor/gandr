@@ -1,0 +1,25 @@
+import std;
+import solid_model;
+import solid_model_owner;
+namespace model = solid_model;
+namespace owner = solid_model_owner;
+namespace q = async_tasks;
+fn drain(m: owner::Owner&) {
+    loop { let work, ok = owner::take_work(m); if !ok { break; } assert(work.kind != q::START); }
+}
+fn main() {
+    var m = owner::begin();
+    assert(owner::stage(m, 1) != 0); owner::flush(m);
+    let work, ok = owner::take_work(m); assert(ok && work.kind == q::START && work.request.key == 1);
+    assert(m.published.v1 == 1 && m.published.v2 == 0 && m.published.v3 != 0);
+    let queued = m.writes; assert(owner::stage(m, 1) == 0 && m.writes.mask == queued.mask);
+    assert(owner::stage(m, 0) != 0); owner::flush(m); assert(m.published.v0 == 2);
+    assert(owner::complete(m, work.ticket, 200, "1")); owner::flush(m);
+    assert(m.status == q::SUCCEEDED && m.published.v2 == 10 && m.published.v0 == 2 && m.published.v1 == 1 && m.published.v3 == 0 && model::valid(m.published));
+    assert(!owner::complete(m, work.ticket, 200, "999"));
+    drain(m);
+    assert(owner::stage(m, 1) != 0); owner::flush(m);
+    let late, pending = owner::take_work(m); assert(pending && late.request.key == 2);
+    owner::dispose(m); assert(!owner::complete(m, late.ticket, 200, "2"));
+    print("PASS release action committed arguments, busy suppression, newer edits, settlement and disposal");
+}

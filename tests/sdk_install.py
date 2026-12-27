@@ -17,8 +17,10 @@ import threading
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--bundle',type=Path,default=ROOT/'build/tool-dist');args=parser.parse_args()
-    out=ROOT/'build/sdk-install-proof'
+    parser=argparse.ArgumentParser();parser.add_argument('--bundle',type=Path,default=ROOT/'build/tool-dist');parser.add_argument('--output',type=Path,default=ROOT/'build/sdk-install-proof');args=parser.parse_args()
+    out=args.output.resolve()
+    if out==ROOT/'build' or not out.is_relative_to(ROOT/'build'):
+        parser.error('installer proof output must be a directory below build/')
     if out.exists():
         attempts=ROOT/'build/sdk-install-attempts';attempts.mkdir(exist_ok=True);number=len(list(attempts.iterdir()))+1;out.rename(attempts/f'attempt-{number:04d}')
     out.mkdir(parents=True);fixtures=out/'fixtures';fixtures.mkdir()
@@ -76,7 +78,7 @@ def main():
         (downloads/'latest').write_text(versions[1]+'\n')
         archive=downloads/versions[1]/'gandr-linux-x86_64.tar.gz';original=archive.read_bytes();archive.write_bytes(b'not the advertised archive')
         env['GANDR_HOME']=str(out/'bad-install');run('checksum-rejected',['bash',str(downloads/'install.sh')],ok=False);assert not (Path(env['GANDR_HOME'])/'bin/gandr').exists();archive.write_bytes(original)
-        report={'format':1,'checks':logs,'versions':versions,'releaseFixturesShareCompiler':True,'consumerPythonNode':False,'port':port,'newCheckBuildExport':True,'projectPinsPreservedByUpdate':True,'explicitPinAndRollback':True,'fullSuiteRun':False}
+        report={'format':1,'checks':logs,'versions':versions,'sourceSdkVersion':(args.bundle/'VERSION').read_text().strip(),'sourceSdkManifestSha256':hashlib.sha256((args.bundle/'manifest.json').read_bytes()).hexdigest(),'releaseFixturesShareCompiler':True,'consumerPythonNode':False,'port':port,'newCheckBuildExport':True,'projectPinsPreservedByUpdate':True,'explicitPinAndRollback':True,'fullSuiteRun':False}
         (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');print('PASS one-line installation, two-project SDK selection/update/rollback and installed app build')
     finally:server.shutdown();server.server_close();thread.join()
 if __name__=='__main__':main()

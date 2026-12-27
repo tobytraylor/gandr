@@ -24,6 +24,43 @@ fn lookup(env: const Env&, name: Text) -> i64 {
     for i in env.count { if same(env.entries[i].name, name) { return i; } }
     return -1;
 }
+fn expected_type_message(prefix: const u8[:], name: Text, expected: i32, actual: i32) -> Text {
+    let expected_name = async_compiler::source_type_name(expected); let actual_name = async_compiler::source_type_name(actual); var message: u8[>..] = [];
+    format(message, prefix, ": ", view(name), " expects ", view(expected_name), ", received ", view(actual_name)); return store(message);
+}
+fn expected_type_error(prefix: const u8[:], name: Text, expected: i32, actual: i32, source_node: const Node&) {
+    error_node(expected_type_message(prefix, name, expected, actual), source_node);
+}
+fn missing_prop_message(component: Text, prop: Text) -> Text {
+    return cat(component, store(" expects props matching its declaration; missing "), prop);
+}
+fn component_function_name_hint() {
+    var message: u8[>..] = []; message.append("available function names: "); var count: i64 = 0;
+    for function in async_compiler::functions {
+        if function.external || function.mutation || (function.server_only && !function.server) { continue; }
+        if count == 16 { message.append(", ..."); break; }
+        if count > 0 { message.append(", "); } message.append(view(function.name)); count++;
+    }
+    if count == 0 { message.append("(none)"); }
+    hint(message);
+}
+fn literal_zero_divisor(id: i64) -> bool {
+    if id < 0 { return false; }
+    let n = nodes[id];
+    if n.kind == NUM { let value, ok = parse_int(view(n.text)); return ok && value == 0; }
+    if n.kind == UNARY && eq(n.text, "-") && n.a >= 0 && nodes[n.a].kind == NUM {
+        let value, ok = parse_int(view(nodes[n.a].text)); return ok && value == 0;
+    }
+    return false;
+}
+fn callback_arity_error(name: Text, expected: i64, actual: i64, call: const Node&) {
+    error_node(cat(store("callback "), name, store(" expects "), number(expected), if expected == 1 { store(" argument, received ") } else { store(" arguments, received ") }, number(actual)), call);
+}
+fn callback_signature(parameter: i32, result: i32) -> Text {
+    let input = if parameter == RESET_TYPE { Text {} } else { async_compiler::source_type_name(parameter) };
+    let signature = cat(store("fn("), input, store(")"));
+    return if result == RESET_TYPE { signature } else { cat(signature, store(" -> "), async_compiler::source_type_name(result)) };
+}
 
 // B225 keeps unknown-name diagnostics useful without introducing fuzzy
 // matching (which can suggest a wrong fix).  Declaration order is stable and
@@ -52,6 +89,20 @@ fn prop_name_hint(component: const Component&) {
     }
     if count == 0 { out.append("(none)"); }
     hint_code("GSX002", out);
+}
+fn binding_name_hint(env: const Env&, local_name: Text = Text {}) {
+    var out: u8[>..] = []; out.append("available bindings: "); var count: i64 = 0;
+    for i in env.count {
+        if env.entries[i].kind == SETTER { continue; }
+        if count > 0 { out.append(", "); } out.append(view(env.entries[i].name)); count++;
+        if count >= 16 { if env.count > i + 1 { out.append(", ..."); } break; }
+    }
+    if local_name.len > 0 && count < 16 {
+        var present = false; for i in env.count { if env.entries[i].kind != SETTER && same(env.entries[i].name, local_name) { present = true; } }
+        if !present { if count > 0 { out.append(", "); } out.append(view(local_name)); }
+    }
+    if count == 0 && local_name.len == 0 { out.append("(none)"); }
+    hint(out);
 }
 fn component_name_like(name: Text) -> bool {
     if name.len == 0 { return false; }
@@ -319,8 +370,8 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             let target = bound_callbacks[callback_value.callback];
             if target.result_type == RESET_TYPE { fail("void callbacks may only be invoked from an event handler"); }
             if in_event { fail("returning callback projections currently require a render expression"); }
-            if target.param_type == RESET_TYPE { if n.list.count != 0 { fail("returning zero-argument callback does not accept an argument"); } }
-            else if n.list.count != 1 { fail("returning callback requires its declared argument"); }
+            let expected_count: i64 = if target.param_type == RESET_TYPE { 0 } else { 1 };
+            if n.list.count != expected_count { callback_arity_error(n.text, expected_count, n.list.count, n); }
             if target.body.count != 1 { fail("returning callbacks must contain exactly one return expression"); }
             let return_node = nodes[edges[target.body.head].value];
             if return_node.kind != RETURN || return_node.a < 0 { fail("returning callback must contain exactly one return expression"); }
@@ -328,7 +379,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             var argument = Value {};
             if target.param_type != RESET_TYPE {
                 argument = lower_expression(edges[n.list.head].value, env, local_name, local);
-                if argument.typ != target.param_type && !(target.param_type == STRING_TYPE && argument.typ == OWNED_TEXT_TYPE) { fail("callback argument type does not match its fn signature"); }
+                if argument.typ != target.param_type && !(target.param_type == STRING_TYPE && argument.typ == OWNED_TEXT_TYPE) { expected_type_error("callback argument type does not match its fn signature", n.text, target.param_type, argument.typ, nodes[edges[n.list.head].value]); }
                 if lookup(callback_env, target.param) >= 0 { fail("callback parameter shadows an owner binding"); }
                 bind(callback_env, Binding { name: target.param, kind: PROP, value: argument });
             }
@@ -341,9 +392,9 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if local_name.len > 0 && same(n.text, local_name) { error(cat(store("updater parameter "), n.text, store(" is an integer, not a callable getter"))); }
         if callback_binding >= 0 {
             let entry = env.entries[callback_binding];
-            if entry.kind == PROP || entry.kind == CONTEXT { error(cat(store("prop "), n.text, store(" is a value, not a signal getter"))); }
+            if entry.kind == PROP || entry.kind == CONTEXT { error_node(cat(store("prop "), n.text, store(" is a value, not a signal getter")), n); }
             hint_code("GANDR-R001", "use the bare signal name; signals are first-class reads");
-            error(cat(store("reactive binding "), n.text, store(" is not callable; use the bare name "), n.text));
+            error_node(cat(store("reactive binding "), n.text, store(" is not callable; use the bare name "), n.text), n);
         }
         var resource_operation_seen = false;
         var issuer_arity_mismatch = false;
@@ -400,11 +451,19 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         let imported = imported_function_index(n.text);
         if imported >= 0 {
             if async_server_function_start >= 0 && imported >= async_server_function_start { fail("component expressions cannot reference private server helper imports"); }
-            let imported_fn = imported_functions[imported]; if n.list.count != imported_fn.arity { error_node(store("imported helper argument count does not match its declaration"), n); }
+            let imported_fn = imported_functions[imported];
+            if n.list.count != imported_fn.arity {
+                var message: u8[>..] = []; format(message, "imported helper argument count does not match its declaration: ", view(imported_fn.module), "::", view(imported_fn.name), " expects ", imported_fn.arity, ", received ", n.list.count);
+                async_compiler::async_diagnostic_hint("GANDR-M024", "pass exactly the imported helper's declared arguments; do not rely on implicit or variadic parameters"); error_node(store(message), n);
+            }
             var args = List {}; var deps: u64 = 0; var p = n.list.head; var index: i32 = 0;
             while p >= 0 {
                 let arg_node = nodes[edges[p].value]; let arg = lower_expression(edges[p].value, env, local_name, local); let expected = imported_parameter_type(imported_fn, index);
-                if arg.typ != expected && !(expected == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE) { error_node(store("imported helper argument type does not match its declaration"), if arg_node.pos >= 0 { arg_node } else { n }); }
+                if arg.typ != expected && !(expected == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE) {
+                    let expected_name = async_compiler::source_type_name(expected); let actual_name = async_compiler::source_type_name(arg.typ); var message: u8[>..] = [];
+                    format(message, "imported helper argument type does not match its declaration: ", view(imported_fn.module), "::", view(imported_fn.name), " argument ", index + 1, " expects ", view(expected_name), ", received ", view(actual_name));
+                    async_compiler::async_diagnostic_hint("GANDR-M023", "make the argument type match the imported helper signature, or add a typed wrapper with the expected nominal type"); error_node(store(message), if arg_node.pos >= 0 { arg_node } else { n });
+                }
                 let argument_id = imported_call_arguments.len; imported_call_arguments.push(arg); append(args, argument_id); deps |= arg.deps; index++; p = edges[p].next;
             }
             var uses_adapter = imported_fn.result >= RECORD_BASE && imported_fn.result < LIST_BASE;
@@ -432,13 +491,20 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
     }
     if n.kind == CALL && async_view_mode {
         let function = async_compiler::find(n.text);
-        if function < 0 || n.list.count != async_compiler::functions[function].arity { fail("async-view function argument count does not match its declaration"); }
+        if function < 0 { component_function_name_hint(); error_node(cat(store("unknown async-view function "), n.text), n); }
+        if n.list.count != async_compiler::functions[function].arity {
+            let message = async_compiler::arity_diagnostic_message(function, n.list.count);
+            async_compiler::async_diagnostic_hint("GANDR-M024", "pass exactly the declared public arguments; RequestContext is implicit for server functions"); error_node(message, n);
+        }
         if async_compiler::functions[function].server_only { fail("component expressions cannot reference private server helpers"); }
         if async_compiler::functions[function].async { fail("async calls must directly initialize a signal in the async-view profile"); }
         var code = cat(store("gsx_async_functions::sync_"), number(function), store("(")); var deps: u64 = 0; var p = n.list.head; var first = true; var argument_index: i64 = 0;
         while p >= 0 {
             let arg = lower_expression(edges[p].value, env, local_name, local);
-            if arg.typ != async_compiler::parameter_type(async_compiler::functions[function], argument_index) { fail("async-view helper argument type does not match its declaration"); }
+            if arg.typ != async_compiler::parameter_type(async_compiler::functions[function], argument_index) {
+                let message = async_compiler::argument_diagnostic_message(function, argument_index, arg.typ);
+                async_compiler::async_diagnostic_hint("GANDR-M023", "make the argument type match the declared async parameter, or add a typed wrapper with the expected nominal type"); error_node(message, nodes[edges[p].value]);
+            }
             if !first { code = cat(code, store(",")); } first = false; code = cat(code, arg.code); deps |= arg.deps; argument_index++; p = edges[p].next;
         }
         return Value { code: cat(code, store(")")), typ: async_compiler::functions[function].result_type, deps: deps, unfiltered_deps: deps };
@@ -449,23 +515,36 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if imported_type_is_server_private(typ) {
             fail("component expressions cannot construct a private server record; declare or import the record in the shared functions input, or keep the constructor in server-only code", if n.member_name_pos >= 0 { n.member_name_pos } else { n.pos });
         }
-        if n.list.count != record.fields.count { fail("record literal must initialize every declared field exactly once"); }
+        if n.list.count != record.fields.count { error_node(cat(store("record literal must initialize every declared field exactly once: "), async_compiler::source_type_name(typ), store(" expects "), number(record.fields.count), if record.fields.count == 1 { store(" field, received ") } else { store(" fields, received ") }, number(n.list.count)), n); }
         var code = cat(type_name(typ), store(" {")); var deps: u64 = 0;
         var p = n.list.head; var seen = List {};
         while p >= 0 {
-            let attr = nodes[edges[p].value]; let member = record_member(typ, attr.text);
+            let attr = nodes[edges[p].value]; let member = record_member(typ, attr.text, edges[p].value);
             var q = seen.head;
-            while q >= 0 { if edges[q].value == member { fail("duplicate field in record literal"); } q = edges[q].next; }
+            while q >= 0 {
+                if edges[q].value == member {
+                    var field_node = attr; if attr.member_name_pos >= 0 { field_node.pos = attr.member_name_pos; }
+                    error_node(cat(store("duplicate field in record literal: "), async_compiler::source_type_name(typ), store("."), attr.text), field_node);
+                }
+                q = edges[q].next;
+            }
             append(seen, member);
             var value = lower_expression(attr.a, env, local_name, local);
             if value.typ == STRING_TYPE && nodes[member].a == STRING_TYPE { value = owned(value); }
-            if value.typ != nodes[member].a && !(nodes[member].a == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { fail("record field initializer type mismatch"); }
+            if value.typ != nodes[member].a && !(nodes[member].a == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { expected_type_error("record field initializer type mismatch", cat(async_compiler::source_type_name(typ), store("."), attr.text), nodes[member].a as i32, value.typ, nodes[attr.a]); }
             code = cat(code, attr.text, store(": "), stored(value), store(",")); deps |= value.deps; p = edges[p].next;
         }
         code = cat(code, store(" }")); return Value { code: code, typ: typ, deps: deps, unfiltered_deps: deps };
     }
     if n.kind == MEMBER {
         if nodes[n.a].kind == NAME { let qualified = cat(nodes[n.a].text, store("."), n.text); let member = imported_member_index(qualified); if member >= 0 { let m = imported_members[member]; if m.typ >= ENUM_BASE && imported_type_is_server_private(m.typ) { fail("component expressions cannot read a private server enum; declare or import the enum in the shared functions input, or keep the value in server-only code", n.pos); } return Value { code: qualified, typ: m.typ }; } }
+        if nodes[n.a].kind == NAME {
+            let enum_type = imported_enum_type(nodes[n.a].text);
+            if enum_type >= ENUM_BASE {
+                if imported_type_is_server_private(enum_type) { fail("component expressions cannot read a private server enum; declare or import the enum in the shared functions input, or keep the value in server-only code", n.pos); }
+                unknown_enum_member(enum_type, n);
+            }
+        }
         let value = lower_expression(n.a, env, local_name, local);
         if value.typ == FAILURE_INFO_TYPE {
             if !current_error_fallback { fail("FailureInfo reads are restricted to an Errored fallback"); }
@@ -488,13 +567,13 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             if !eq(n.text, "checked") { fail("checkbox event targets only expose checked"); }
             return Value { code: store("(checked != 0)"), typ: BOOL_TYPE };
         }
-        if text_value(value) { if !eq(n.text, "len") { fail("bounded strings currently expose len (UTF-8 bytes) only"); } return Value { code: cat(store("("), value.code, store(").len")), typ: INT_TYPE, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps }; }
+        if text_value(value) { if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("bounded strings currently expose len (UTF-8 bytes) only"), origin); } return Value { code: cat(store("("), value.code, store(").len")), typ: INT_TYPE, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps }; }
         if value.typ >= LIST_BASE {
-            if !eq(n.text, "len") { fail("collection fields currently support len only"); }
+            if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("collection fields currently support len only"), origin); }
             let fallback = if value.leaf_deps == 0 { value.deps } else { 0 };
             return Value { code: cat(store("("), value.code, store(").len")), deps: value.deps, unfiltered_deps: value.unfiltered_deps | fallback };
         }
-        let member = nodes[record_member(value.typ, n.text)];
+        let member = nodes[record_member(value.typ, n.text, id)];
         let code = cat(store("("), value.code, store(")."), member.text);
         let can_leaf = value.root >= 0 && fields[value.root].kind == SIGNAL && !async_view_mode;
         let root_typ = if value.leaf_root_type >= 0 { value.leaf_root_type } else { value.typ };
@@ -514,7 +593,8 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
     }
     if n.kind == INDEX {
         let list = lower_expression(n.a, env, local_name, local); let index = if update_index_active && n.b == update_index_node && n.a >= 0 && nodes[n.a].kind == NAME && same(nodes[n.a].text, update_draft_name) { Value { code: store("__gsx_index"), typ: INT_TYPE } } else { lower_expression(n.b, env, local_name, local) };
-        if list.typ < LIST_BASE || index.typ != INT_TYPE { fail("indexing requires a record collection and an i64 index"); }
+        if list.typ < LIST_BASE || list.typ >= ENUM_BASE { error_node(cat(store("indexing requires a record collection; received "), async_compiler::source_type_name(list.typ)), nodes[n.a]); }
+        if index.typ != INT_TYPE { error_node(cat(store("indexing requires an i64 index; received "), async_compiler::source_type_name(index.typ)), nodes[n.b]); }
         let deps = list.deps | index.deps;
         return Value { code: cat(store("av::item_"), records[list.typ - LIST_BASE].name, store("("), list.code, store(", "), index.code, store(")")),
             typ: RECORD_BASE + list.typ - LIST_BASE, deps: deps, unfiltered_deps: deps };
@@ -557,7 +637,8 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
     if n.kind == TYPED {
         let value = lower_expression(n.a, env, local_name, local);
         if !same(type_name(value.typ), n.text) {
-            error(cat(store("signal initializer requires "), n.text, store(", received "), type_name(value.typ)));
+            let expected = if n.aux.len > 0 { n.aux } else { n.text }; let actual = async_compiler::source_type_name(value.typ);
+            error_node(cat(if n.flag { store("let initializer requires ") } else { store("signal initializer requires ") }, expected, store(", received "), actual), nodes[n.a]);
         }
         return value;
     }
@@ -567,19 +648,19 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             return local;
         }
         let index = lookup(env, n.text);
-        if index < 0 || env.entries[index].kind == SETTER { error_node(cat(store("unknown binding "), n.text, store("; declarations must precede their uses")), n); }
+        if index < 0 || env.entries[index].kind == SETTER { binding_name_hint(env, local_name); error_node(cat(store("unknown binding "), n.text, store("; declarations must precede their uses")), n); }
         let entry = env.entries[index];
-        if entry.value.typ == REF_TYPE { fail("DOM refs may only be used by ref attachments and focus actions; they cannot escape into state, props or callbacks"); }
+        if entry.value.typ == REF_TYPE { fail("DOM refs may only be used by ref attachments and focus/blur actions; they cannot escape into state, props or callbacks"); }
         if entry.kind == CONSTANT {
             if entry.value.resource >= 0 { return entry.value; }
             return Value { code: field_read(entry.field, entry.value.typ), typ: entry.value.typ, root: entry.field };
         }
         if entry.kind == PROP || entry.kind == CONTEXT {
             if entry.value.typ == CALLBACK_TYPE { fail("callback values may only be forwarded or invoked from an event"); }
-            if n.kind == READ { error(cat(store("prop "), n.text, store(" is a value, not a signal getter"))); }
+            if n.kind == READ { error_node(cat(store("prop "), n.text, store(" is a value, not a signal getter")), n); }
             return entry.value;
         }
-        if n.kind == READ { hint_code("GANDR-R001", "use the bare signal name; signals are first-class reads"); error(cat(store("reactive binding "), n.text, store(" is not callable; use the bare name "), n.text)); }
+        if n.kind == READ { hint_code("GANDR-R001", "use the bare signal name; signals are first-class reads"); error_node(cat(store("reactive binding "), n.text, store(" is not callable; use the bare name "), n.text), n); }
         let deps = (1 as u64) << entry.field;
         return Value { code: field_read(entry.field, entry.value.typ), typ: entry.value.typ, deps: deps, unfiltered_deps: deps, root: entry.field };
     }
@@ -592,7 +673,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         }
         let a = lower_expression(n.a, env, local_name, local);
         let expected = if eq(n.text, "!") { BOOL_TYPE } else { INT_TYPE };
-        if a.typ != expected { error(cat(n.text, store(" requires "), type_name(expected))); }
+        if a.typ != expected { error_node(cat(n.text, store(" requires "), type_name(expected), store(", received "), async_compiler::source_type_name(a.typ)), n); }
         return Value { code: cat(store("("), n.text, store("("), a.code, store("))")), typ: a.typ, deps: a.deps, leaf_deps: a.leaf_deps, leaf_sources: a.leaf_sources, unfiltered_deps: a.unfiltered_deps, leaf_complete: a.deps == 0 || a.leaf_complete, active_deps: a.active_deps };
     }
     if n.kind == BINARY {
@@ -602,11 +683,15 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if b.typ == OWNED_TEXT_TYPE && a.typ == STRING_TYPE { a = owned(a); }
         let logical = eq(n.text, "&&") || eq(n.text, "||");
         let equality = eq(n.text, "==") || eq(n.text, "!=");
-        if (a.typ >= RECORD_BASE && a.typ < ENUM_BASE) || (b.typ >= RECORD_BASE && b.typ < ENUM_BASE) { fail("record/collection operators are not supported; read a scalar field"); }
+        if (a.typ >= RECORD_BASE && a.typ < ENUM_BASE) || (b.typ >= RECORD_BASE && b.typ < ENUM_BASE) { error_node(store("record/collection operators are not supported; read a scalar field"), n); }
         let comparison = equality || eq(n.text, "<") || eq(n.text, ">") || eq(n.text, "<=") || eq(n.text, ">=");
         let expected = if logical { BOOL_TYPE } else { INT_TYPE };
         if a.typ != b.typ || (!equality && a.typ != expected) {
-            error(cat(store("incompatible operands for "), n.text, store(": "), type_name(a.typ), store(", "), type_name(b.typ)));
+            let left_type = async_compiler::source_type_name(a.typ); let right_type = async_compiler::source_type_name(b.typ);
+            error_node(cat(store("incompatible operands for "), n.text, store(": "), left_type, store(", "), right_type), n);
+        }
+        if !async_view_mode && !actions_mode && !collection_mode && (eq(n.text, "/") || eq(n.text, "%")) && literal_zero_divisor(n.b) {
+            error_node(store("division or remainder by literal zero is not supported"), nodes[n.b]);
         }
         let complete = (a.deps == 0 || a.leaf_complete) && (b.deps == 0 || b.leaf_complete);
         var active = Text {};
@@ -630,7 +715,8 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         var no = lower_expression(n.c, env, local_name, local);
         if yes.typ == OWNED_TEXT_TYPE && no.typ == STRING_TYPE { no = owned(no); }
         if no.typ == OWNED_TEXT_TYPE && yes.typ == STRING_TYPE { yes = owned(yes); }
-        if condition.typ != BOOL_TYPE || yes.typ != no.typ { fail("conditional requires a boolean test and matching branch types"); }
+        if condition.typ != BOOL_TYPE { error_node(cat(store("conditional test requires bool, received "), async_compiler::source_type_name(condition.typ)), nodes[n.a]); }
+        if yes.typ != no.typ { error_node(cat(store("conditional branches must match: true branch "), async_compiler::source_type_name(yes.typ), store(", false branch "), async_compiler::source_type_name(no.typ)), n); }
         var active = Text {};
         // Keep async-view and opaque expressions on the conservative path;
         // evaluating a helper/resource call again for a mask is not safe.
@@ -655,16 +741,23 @@ fn async_record_argument(value: Value) -> Text {
     while field >= 0 { let member = nodes[edges[field].value]; if !first { code.push(','); } first = false; if member.a == STRING_TYPE { format(code, "av::put_text(arguments_payloads,av::view((", view(value.code), ").", view(member.text), "))"); } else { format(code, "(", view(value.code), ").", view(member.text)); } index++; field = edges[field].next; }
     code.append("])"); return store(code);
 }
-fn async_arguments(id: i64, env: const Env&) -> Value {
+fn async_arguments(id: i64, env: const Env&, source_only: bool = false) -> Value {
     let init = nodes[id]; let target = async_target(id);
     if target < 0 { fail("both conditional async branches must call defined async functions"); }
-    if init.list.count != async_compiler::functions[target].public_arity { fail("async signal argument count does not match its function declaration"); }
+    if init.list.count != async_compiler::functions[target].public_arity {
+        let message = async_compiler::arity_diagnostic_message(target, init.list.count);
+        async_compiler::async_diagnostic_hint("GANDR-M024", "pass exactly the declared public arguments; RequestContext is implicit for server functions"); error_node(message, init);
+    }
     if async_compiler::functions[target].server_only && !async_compiler::functions[target].server { fail("component signals cannot reference private server helpers"); }
     if async_compiler::functions[target].external { fail("async signals currently call a defined async function; wrap the external capability in async fn"); }
     var args: u8[>..] = []; args.push('['); var deps: u64 = 0; var p = init.list.head; var first = true; var index: i64 = 0;
     while p >= 0 {
         let arg = lower_expression(edges[p].value, env);
-        if arg.typ != async_compiler::parameter_type(async_compiler::functions[target], async_compiler::parameter_index(async_compiler::functions[target], index)) { fail("async signal argument type does not match its declaration"); }
+        if arg.typ != async_compiler::parameter_type(async_compiler::functions[target], async_compiler::parameter_index(async_compiler::functions[target], index)) {
+            let message = async_compiler::argument_diagnostic_message(target, index, arg.typ);
+            async_compiler::async_diagnostic_hint("GANDR-M023", "make the argument type match the declared async parameter, or add a typed wrapper with the expected nominal type"); error_node(message, nodes[edges[p].value]);
+        }
+        if source_only { source_inputs(arg.deps, target, index, nodes[edges[p].value]); }
         if !first { args.push(','); } first = false;
         if arg.typ == STRING_TYPE { args.append("av::put_text(arguments_payloads,av::view("); args.append(view(arg.code)); args.append("))"); } else if arg.typ >= RECORD_BASE && arg.typ < LIST_BASE { args.append(view(async_record_argument(arg))); } else { args.append(view(stored(arg))); }
         deps |= arg.deps; index++; p = edges[p].next;
@@ -672,8 +765,15 @@ fn async_arguments(id: i64, env: const Env&) -> Value {
     args.push(']');
     return Value { code: store(args), deps: deps };
 }
-fn source_inputs(deps: u64) {
-    for f, i in fields { if (deps & ((1 as u64) << i)) != 0 && f.kind != SIGNAL { fail("first conditional async slice requires synchronous source or constant selector/argument inputs"); } }
+fn source_inputs(deps: u64, function: i64, argument: i64, source_node: const Node&) {
+    for f, i in fields {
+        if (deps & ((1 as u64) << i)) == 0 || f.kind == SIGNAL { continue; }
+        let kind = if f.kind == ASYNC_SIGNAL { store("an async signal") } else { store("a derived signal") };
+        var message: u8[>..] = [];
+        format(message, "conditional async argument for ", view(async_compiler::functions[function].name), ", argument ", argument + 1,
+            " requires synchronous source signals or constants; dependency ", view(f.name), " is ", view(kind));
+        error_node(store(message), source_node);
+    }
 }
 recursive fn synchronous_selector_inputs(deps: u64, seen: u64 = 0) -> bool {
     for f, i in fields {
@@ -769,13 +869,13 @@ recursive fn lower_class_clause(id: i64, env: const Env&, node_id: i64) {
         while p >= 0 { lower_class_clause(edges[p].value, env, node_id); p = edges[p].next; }
         return;
     }
-    if clause.kind != CLASS_MAP { fail("class arrays may contain strings and class objects"); }
+    if clause.kind != CLASS_MAP { error_node(store("class arrays may contain strings and class objects"), clause); }
     var p = clause.list.head;
     while p >= 0 {
         let member = nodes[edges[p].value];
         remember_class_tokens(member.text);
         let value = lower_expression(member.a, env);
-        if value.typ != BOOL_TYPE { fail("conditional class values must be boolean"); }
+        if value.typ != BOOL_TYPE { expected_type_error("conditional class values must be boolean", member.text, BOOL_TYPE, value.typ, nodes[member.a]); }
         let initial = quoted(html_escape(cat(member.text, store(" ")), true));
         html_flush();
         format(html_code, "    if ", view(value.code), " { out.append(", view(initial), "); }\n");
@@ -841,6 +941,8 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
     var list = List {}; var cursor = nodes[handler].list.head;
     var first_focus_node = Node {};
     var focus_source_seen = false;
+    var blur_source_seen = false;
+    var first_blur_node = Node {};
     while cursor >= 0 {
         let action = nodes[edges[cursor].value];
         if current_error_fallback {
@@ -848,15 +950,18 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             let instruction = instructions.len; instructions.push(Instruction { field: current_error, code: cat(store("error_epoch(s,"), number(current_error), store(")")), kind: RESET_ACTION }); append(list, instruction);
             cursor = edges[cursor].next; continue;
         }
-        if action.kind == ACTION && action.flag && eq(action.text, "__gs_ref_focus") {
-            if payload != 0 { fail("ref focus handlers require a zero-payload event"); }
+        if action.kind == ACTION && action.flag && (eq(action.text, "__gs_ref_focus") || eq(action.text, "__gs_ref_blur")) {
+            let blur = eq(action.text, "__gs_ref_blur");
+            let operation = if blur { store("blur()") } else { store("focus()") };
+            if payload != 0 { error_node(cat(store("ref "), operation, store(" handlers require a zero-payload event")), action); }
             if !focus_source_seen { first_focus_node = action; focus_source_seen = true; }
+            if blur && !blur_source_seen { first_blur_node = action; blur_source_seen = true; }
             let ref_binding = lookup(event_env, action.aux);
-            if ref_binding < 0 || event_env.entries[ref_binding].value.typ != REF_TYPE { fail("focus() requires a declared HTMLElement ref slot"); }
+            if ref_binding < 0 || event_env.entries[ref_binding].value.typ != REF_TYPE { error_node(cat(operation, store(" requires a declared HTMLElement ref slot")), action); }
             let ref_slot, ref_slot_ok = parse_int(view(event_env.entries[ref_binding].value.code));
-            if !ref_slot_ok || ref_slot < 0 || ref_slot >= ref_slots.len { fail("focus() references an unavailable ref slot"); }
+            if !ref_slot_ok || ref_slot < 0 || ref_slot >= ref_slots.len { error_node(cat(operation, store(" references an unavailable ref slot")), action); }
             let instruction = instructions.len;
-            instructions.push(Instruction { field: ref_slot, code: Text {}, kind: REF_FOCUS_INSTRUCTION }); append(list, instruction);
+            instructions.push(Instruction { field: ref_slot, code: if blur { store("blur") } else { Text {} }, kind: REF_FOCUS_INSTRUCTION }); append(list, instruction);
             cursor = edges[cursor].next; continue;
         }
         if action.kind == REFRESH {
@@ -879,9 +984,9 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         if action.kind == UPDATE {
             if async_view_mode { fail("update draft blocks are not implemented in the async-view profile"); }
             let target = lookup(env, action.text);
-            if target < 0 { error(cat(store("unknown update source "), action.text)); }
+            if target < 0 { error_node(cat(store("unknown update source "), action.text), action); }
             let source = env.entries[target];
-            if source.kind != SIGNAL || source.value.typ < RECORD_BASE || source.value.typ >= ENUM_BASE { fail("update currently requires a writable record or bounded record-list signal"); }
+            if source.kind != SIGNAL || source.value.typ < RECORD_BASE || source.value.typ >= ENUM_BASE { error_node(store("update currently requires a writable record or bounded record-list signal"), action); }
             let is_list = source.value.typ >= LIST_BASE;
             if is_list && (async_mode || async_view_mode || actions_mode) { fail("indexed list drafts are supported only in the default synchronous profile"); }
             let record = if is_list { RECORD_BASE + source.value.typ - LIST_BASE } else { source.value.typ };
@@ -921,19 +1026,19 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 if !same(edit.text, action.aux) { fail("update blocks may only assign fields of their draft parameter"); }
                 if is_list && edit.b < 0 { fail("list draft fields require an index, such as draft[index].active"); }
                 if !is_list && edit.b >= 0 { fail("record drafts do not accept an index"); }
-                var member = if edit.list.count > 0 { -1 } else { record_member(record, edit.aux) };
+                var member = if edit.list.count > 0 { -1 } else { record_member(record, edit.aux, edges[body].value) };
                 if edit.list.count > 0 {
                     var path_cursor = if is_list { edit.list.head } else { edges[edit.list.head].next };
                     var path_type = record;
                     while path_cursor >= 0 {
                         let path_member = nodes[edges[path_cursor].value];
-                        member = record_member(path_type, path_member.text);
+                        member = record_member(path_type, path_member.text, edges[path_cursor].value);
                         path_type = nodes[member].a as i32;
                         path_cursor = edges[path_cursor].next;
                     }
                 }
                 if nodes[member].a != INT_TYPE && nodes[member].a != BOOL_TYPE && nodes[member].a != STRING_TYPE && (nodes[member].a < ENUM_BASE) && (nodes[member].a < RECORD_BASE || nodes[member].a >= LIST_BASE) { fail("update leaves must be scalar, enum, or whole nested-record fields"); }
-                if is_list { format(code, "            { let __gsx_index: i64 = "); let index_value = lower_expression(edit.b, draft_env); if index_value.typ != INT_TYPE { fail("list draft indexes require i64"); } code.append(view(index_value.code)); code.append("; assert(__gsx_index >= 0 && __gsx_index < "); format(code, view(draft_name), ".len);\n"); }
+                if is_list { format(code, "            { let __gsx_index: i64 = "); let index_value = lower_expression(edit.b, draft_env); if index_value.typ != INT_TYPE { error_node(cat(store("list draft indexes require i64; received "), async_compiler::source_type_name(index_value.typ)), nodes[edit.b]); } code.append(view(index_value.code)); code.append("; assert(__gsx_index >= 0 && __gsx_index < "); format(code, view(draft_name), ".len);\n"); }
                 in_draft = true;
                 if is_list { update_index_active = true; update_draft_name = action.aux; update_index_node = edit.b; }
                 let rhs = lower_expression(edit.a, draft_env);
@@ -941,7 +1046,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 in_draft = false;
                 var draft_rhs = rhs;
                 if nodes[member].a == STRING_TYPE && rhs.typ == STRING_TYPE { draft_rhs = owned(rhs); }
-                if draft_rhs.typ != nodes[member].a as i32 && !(nodes[member].a == STRING_TYPE && draft_rhs.typ == OWNED_TEXT_TYPE) { error(cat(store("update field "), edit.aux, store(" requires "), type_name(nodes[member].a as i32))); }
+                if draft_rhs.typ != nodes[member].a as i32 && !(nodes[member].a == STRING_TYPE && draft_rhs.typ == OWNED_TEXT_TYPE) { error_node(cat(store("update field "), edit.aux, store(" requires "), async_compiler::source_type_name(nodes[member].a as i32), store("; received "), async_compiler::source_type_name(draft_rhs.typ)), nodes[edit.a]); }
                 var target_code: u8[>..] = [];
                 if is_list { format(target_code, view(draft_name), ".items[__gsx_index]"); }
                 else { target_code.append(view(draft_name)); }
@@ -975,8 +1080,8 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             if entry.value.typ >= RECORD_BASE { fail("return-valued flush targets must be scalar or owned UTF-8 signals"); }
             if scope.a < 0 { fail("return-valued flush requires a final expression"); }
             in_event = true; var result = lower_expression(scope.a, event_env); in_event = false;
-            var assignment = result; if entry.value.typ == OWNED_TEXT_TYPE { assignment = owned(result); }
-            if assignment.typ != entry.value.typ { fail("flush result type does not match its target signal"); }
+            var assignment = result; if entry.value.typ == OWNED_TEXT_TYPE && result.typ == STRING_TYPE { assignment = owned(result); }
+            if assignment.typ != entry.value.typ { expected_type_error("flush result type does not match its target signal", action.text, entry.value.typ, assignment.typ, nodes[scope.a]); }
             var code: u8[>..] = [];
             format(code, "        { let __gsx_flush_result: ", view(storage_type(entry.value.typ)), " = ", view(stored(assignment)), "; if preview_invalid { q = before_event; preview_invalid=false; return published; } published |= Flush(s, q); if s.active==0 { return published; }");
             if current_owner >= 0 { format(code, " if !(", view(owner_active(current_owner)), ") || generation != s.g", current_owner / 8, ".generation[", current_owner % 8, "] { return published; }"); }
@@ -989,10 +1094,10 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             var callback_env = target.env; if lookup(callback_env, target.param) >= 0 { fail("callback parameter shadows an owner binding"); }
             var argument = Value {};
             if target.param_type == RESET_TYPE {
-                if action.a >= 0 { fail("zero-argument callback does not accept an argument"); }
+                if action.a >= 0 { callback_arity_error(action.text, 0, 1, action); }
             } else {
-                if action.a < 0 { fail("callback requires its declared argument"); }
-                argument = lower_expression(action.a, event_env); if argument.typ != target.param_type && !(target.param_type == STRING_TYPE && argument.typ == OWNED_TEXT_TYPE) { fail("callback argument type does not match its fn signature"); }
+                if action.a < 0 { callback_arity_error(action.text, 1, 0, action); }
+                argument = lower_expression(action.a, event_env); if argument.typ != target.param_type && !(target.param_type == STRING_TYPE && argument.typ == OWNED_TEXT_TYPE) { expected_type_error("callback argument type does not match its fn signature", action.text, target.param_type, argument.typ, nodes[action.a]); }
                 bind(callback_env, Binding { name: target.param, kind: PROP, value: argument });
             }
             var callback_code: u8[>..] = []; var body = target.body.head; var callback_step: i64 = 0; var callback_has_flush = false;
@@ -1038,7 +1143,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                     in_event = true; var callback_result = lower_expression(scope.a, callback_env); in_event = false;
                     if entry.value.typ >= RECORD_BASE { fail("flush result targets must be scalar or owned UTF-8 signals"); }
                     if entry.value.typ == OWNED_TEXT_TYPE { callback_result = owned(callback_result); }
-                    if callback_result.typ != entry.value.typ { fail("flush result type does not match its callback signal"); }
+                    if callback_result.typ != entry.value.typ { expected_type_error("flush result type does not match its callback signal", callback_action.text, entry.value.typ, callback_result.typ, nodes[scope.a]); }
                     format(callback_code, "            { let __gsx_callback_flush_result", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(callback_result)), "; published |= Flush(s, q); if s.active==0 { return published; }");
                     if callback_owner >= 0 { format(callback_code, " if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }"); }
                     format(callback_code, " q.p", entry.field, " = __gsx_callback_flush_result", callback_step, "; if __gsx_callback_flush_result", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); } }\n");
@@ -1046,7 +1151,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 }
                 in_event = true; var value = if target.param_type == RESET_TYPE { lower_expression(callback_action.a, callback_env) } else { lower_expression(callback_action.a, callback_env, target.param, callback_argument) }; in_event = false;
                 if value.typ == STRING_TYPE && entry.value.typ == OWNED_TEXT_TYPE { value = owned(value); }
-                if value.typ != entry.value.typ { fail("callback assignment type does not match its signal"); }
+                if value.typ != entry.value.typ { expected_type_error("callback assignment type does not match its signal", callback_action.text, entry.value.typ, value.typ, callback_action); }
                 format(callback_code, "            let callback_next", entry.field, "_", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(value)), "; q.p", entry.field, " = callback_next", entry.field, "_", callback_step, "; if callback_next", entry.field, "_", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
                 callback_step++; body = edges[body].next;
             }
@@ -1117,6 +1222,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
     // Native model::stage remains a projection and never performs DOM work.
     var ref_count: i64 = 0; var ref_cursor = list.head;
     while ref_cursor >= 0 { if instructions[edges[ref_cursor].value].kind == REF_FOCUS_INSTRUCTION { ref_count++; } ref_cursor = edges[ref_cursor].next; }
+    if blur_source_seen && list.count != 1 { error_node(store("blur handlers require one standalone blur() operation"), first_blur_node); }
     if ref_count > 0 && list.count > 1 {
         if async_view_mode || collection_mode || current_owner >= 0 || actions_mode || stream_output_mode {
             error_node(store("mixed ref focus handlers require the static default profile"), first_focus_node);
@@ -1159,7 +1265,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     var p = component.props.head;
     while p >= 0 {
         let prop = nodes[edges[p].value]; let found = lookup(props, prop.text);
-        if found < 0 { matches = false; }
+        if found < 0 { error(missing_prop_message(name, prop.text), source_pos); }
         else if props.entries[found].value.typ != prop.a && !(prop.a == STRING_TYPE && props.entries[found].value.typ == OWNED_TEXT_TYPE) { fail("component prop type does not match its declaration"); }
         p = edges[p].next;
     }
@@ -1173,15 +1279,21 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             let ancestor_props = instances[ancestor].props; let candidate = lookup(ancestor_props, context_decl.text);
             if candidate >= 0 && ancestor_props.entries[candidate].kind == PROP {
                 inherited = ancestor_props.entries[candidate].value;
-                if inherited.typ != context_decl.a && !(context_decl.a == STRING_TYPE && inherited.typ == OWNED_TEXT_TYPE) { fail("context value type does not match its declaration"); }
-                if context_decl.a == CALLBACK_TYPE && inherited.callback_type != context_decl.b { fail("context callback signature does not match its declaration"); }
-                if context_decl.a == CALLBACK_TYPE && inherited.callback_result_type != context_decl.c { fail("context callback result signature does not match its declaration"); }
+                if inherited.typ != context_decl.a && !(context_decl.a == STRING_TYPE && inherited.typ == OWNED_TEXT_TYPE) {
+                    let expected = if context_decl.a == CALLBACK_TYPE { callback_signature(context_decl.b as i32, context_decl.c as i32) } else { async_compiler::source_type_name(context_decl.a as i32) };
+                    let actual = if inherited.typ == CALLBACK_TYPE { callback_signature(inherited.callback_type, inherited.callback_result_type) } else { async_compiler::source_type_name(inherited.typ) };
+                    error_node(cat(store("context value type does not match its declaration: "), cat(name, store("."), context_decl.text), store(" expects "), expected, store(", received "), actual), context_decl);
+                }
+                if context_decl.a == CALLBACK_TYPE && (inherited.callback_type != context_decl.b || inherited.callback_result_type != context_decl.c) {
+                    let expected = callback_signature(context_decl.b as i32, context_decl.c as i32); let actual = callback_signature(inherited.callback_type, inherited.callback_result_type);
+                    error_node(cat(store("context callback signature does not match its declaration: "), cat(name, store("."), context_decl.text), store(" expects "), expected, store(", received "), actual), context_decl);
+                }
                 if context_decl.a == CALLBACK_TYPE && context_decl.c != RESET_TYPE && current_owner >= 0 { fail("returning callback context inside keyed rows is not implemented"); }
                 found = true; break;
             }
             ancestor = instances[ancestor].parent;
         }
-        if !found { error(cat(store("missing context value "), context_decl.text)); }
+        if !found { error_node(cat(store("missing context value "), context_decl.text, store(" required by "), name), context_decl); }
         bind(resolved_props, Binding { name: context_decl.text, kind: CONTEXT, value: inherited });
         context_cursor = edges[context_cursor].next;
     }
@@ -1204,7 +1316,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 if expression_has_call_or_resource(returning.a, callback_env) { fail("returning callback bodies may not call helpers or resource operations"); }
                 var result = if decl.param_type == RESET_TYPE { lower_expression(returning.a, callback_env) } else { lower_expression(returning.a, callback_env, decl.setter, Value { code: store("__callback_arg"), typ: decl.param_type }) };
                 if result.resource >= 0 || result.resource_contract >= 0 { fail("returning callback bodies may not acquire or consume resources"); }
-                if result.typ != nodes[callback_node].c as i32 && !(nodes[callback_node].c as i32 == STRING_TYPE && result.typ == OWNED_TEXT_TYPE) { fail("returning callback result does not match its fn signature"); }
+                if result.typ != nodes[callback_node].c as i32 && !(nodes[callback_node].c as i32 == STRING_TYPE && result.typ == OWNED_TEXT_TYPE) { expected_type_error("returning callback result does not match its fn signature", decl.name, nodes[callback_node].c as i32, result.typ, nodes[returning.a]); }
                 callback_scopes.push(CallbackScope { declaration: callback_node, instance: instance, env: env, owner: current_owner });
                 cursor = edges[cursor].next; continue;
             }
@@ -1220,7 +1332,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 if nodes[statement.a].kind == FLUSH_SCOPE { action = edges[action].next; continue; }
                 in_event = true; var checked = if decl.param_type == RESET_TYPE { lower_expression(statement.a, callback_env) } else { lower_expression(statement.a, callback_env, decl.setter, Value { code: store("__callback_arg"), typ: decl.param_type }) }; in_event = false;
                 if checked.typ == STRING_TYPE && env.entries[target].value.typ == OWNED_TEXT_TYPE { checked = owned(checked); }
-                if checked.typ != env.entries[target].value.typ { fail("callback assignment type does not match its signal"); }
+                if checked.typ != env.entries[target].value.typ { expected_type_error("callback assignment type does not match its signal", statement.text, env.entries[target].value.typ, checked.typ, statement); }
                 action = edges[action].next;
             }
             callback_scopes.push(CallbackScope { declaration: callback_node, instance: instance, env: env, owner: current_owner });
@@ -1292,7 +1404,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             cursor = edges[cursor].next; continue;
         }
         if lookup(env, decl.name) >= 0 || (decl.setter.len > 0 && (lookup(env, decl.setter) >= 0 || same(decl.setter, decl.name))) {
-            error(cat(store("duplicate binding in "), name, store(": "), decl.name));
+            error(cat(store("duplicate binding in "), name, store(": "), decl.name), if decl.expression >= 0 { nodes[decl.expression].pos } else { -1 });
         }
         if decl.kind == REF_DECL {
             let slot = ref_slots.len;
@@ -1314,20 +1426,22 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             if async_function < 0 || other_function < 0 { fail("both conditional async branches must call defined async functions"); }
             selector = lower_expression(init.a, env);
             if selector.typ != BOOL_TYPE || selector.deps == 0 { fail("conditional async signal requires a tracked boolean selector"); }
-            async_argument = async_arguments(init.b, env); other_argument = async_arguments(init.c, env);
-            if !synchronous_selector_inputs(selector.deps) { fail("conditional async signal selector must depend only on synchronous sources and memos"); }
-            source_inputs(async_argument.deps | other_argument.deps);
+            async_argument = async_arguments(init.b, env, true); other_argument = async_arguments(init.c, env, true);
+            if !synchronous_selector_inputs(selector.deps) { error_node(store("conditional async signal selector must depend only on synchronous sources and memos"), nodes[init.a]); }
             if async_compiler::functions[async_function].result_type != async_compiler::functions[other_function].result_type { fail("conditional async branches must return the same type"); }
         }
         if async_function >= 0 {
             if decl.kind != INFERRED { fail("async signal argument count does not match its function declaration"); }
             let typ = async_compiler::functions[async_function].result_type;
-            if nodes[decl.expression].kind == TYPED && !same(nodes[decl.expression].text, type_name(typ)) { fail("async signal annotation does not match its function result type"); }
+            if nodes[decl.expression].kind == TYPED && !same(nodes[decl.expression].text, type_name(typ)) {
+                let typed = nodes[decl.expression]; let expected = if typed.aux.len > 0 { typed.aux } else { typed.text }; let actual = async_compiler::source_type_name(typ);
+                error_node(cat(store("async signal annotation does not match its function result type: expects "), expected, store(", received "), actual), nodes[initializer]);
+            }
             value = Value { code: if typ == BOOL_TYPE { store("false") } else if typ == INT_TYPE { store("0") } else if typ == STRING_TYPE { store("av::Text{}") } else { cat(type_name(typ), store("{}")) }, typ: typ, deps: async_argument.deps | other_argument.deps | selector.deps };
         }
         if async_function < 0 { value = lower_expression(decl.expression, env); }
         if decl.kind == CONSTANT {
-            if value.deps != 0 { hint_code("GANDR-R002", "use signal for a tracked value, or untrack(...) for an intentional snapshot"); fail("reactive let initializer requires signal; use untrack(...) for a constant snapshot"); }
+            if value.deps != 0 { hint_code("GANDR-R002", "use signal for a tracked value, or untrack(...) for an intentional snapshot"); error_node(store("reactive let initializer requires signal; use untrack(...) for a constant snapshot"), nodes[decl.expression]); }
             // Constants must be evaluated once, not inlined if they read state via untrack.
             // Scalar let snapshots use a read-only field; literal constants can be inlined.
         }
@@ -1450,7 +1564,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 let forwarded = lookup(env, handler_name);
                 if forwarded >= 0 && env.entries[forwarded].value.typ == CALLBACK_TYPE { value = env.entries[forwarded].value; callback = value.callback; }
                 while local >= 0 { let candidate = nodes[edges[local].value]; if same(candidate.text, handler_name) { callback = edges[local].value; break; } local = edges[local].next; }
-                if callback < 0 { error(cat(store("unknown callback handler "), handler_name)); }
+                if callback < 0 { error_node(cat(store("unknown callback handler "), handler_name), nodes[attr.a]); }
                 if value.typ != CALLBACK_TYPE {
                     let declaration_node = nodes[callback]; var scope = -1; var scope_cursor = callback_scopes.len;
                     while scope_cursor > 0 { scope_cursor--; let candidate = callback_scopes[scope_cursor]; if candidate.declaration == callback && candidate.instance == lexical_instance { scope = scope_cursor; break; } }
@@ -1459,8 +1573,12 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     bound_callbacks.push(BoundCallback { name: handler_name, param: declaration_node.aux, param_type: nodes[callback].b as i32, result_type: nodes[callback].c as i32, body: declaration_node.list, env: callback_scopes[scope].env, owner: callback_scopes[scope].owner });
                     value = Value { typ: CALLBACK_TYPE, callback: bound, callback_type: nodes[callback].b as i32, callback_result_type: nodes[callback].c as i32 };
                 }
-                if value.callback_type != nodes[declaration].b as i32 { fail("callback signature does not match the component declaration"); }
-                if value.callback_result_type != nodes[declaration].c as i32 { fail("callback result signature does not match the component declaration"); }
+                if value.callback_type != nodes[declaration].b as i32 || value.callback_result_type != nodes[declaration].c as i32 {
+                    let prefix = if value.callback_type != nodes[declaration].b as i32 { store("callback signature does not match the component declaration: ") } else { store("callback result signature does not match the component declaration: ") };
+                    let expected = callback_signature(nodes[declaration].b as i32, nodes[declaration].c as i32);
+                    let actual = callback_signature(value.callback_type, value.callback_result_type);
+                    error_node(cat(prefix, cat(n.text, store("."), attr.text), store(" expects "), expected, store(", received "), actual), nodes[attr.a]);
+                }
             } else {
                 if declaration < 0 {
                     prop_name_hint(child);
@@ -1468,6 +1586,8 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 }
                 value = lower_expression(attr.a, env);
                 if value.typ != INT_TYPE && value.typ != BOOL_TYPE && value.typ < ENUM_BASE && !text_value(value) && (value.typ < RECORD_BASE || value.typ >= LIST_BASE) { fail("component props currently require i64, bool, enum, text or scalar records"); }
+                let expected = nodes[declaration].a as i32;
+                if value.typ != expected && !(expected == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { expected_type_error("component prop type does not match its declaration", cat(n.text, store("."), attr.text), expected, value.typ, nodes[attr.a]); }
             }
             bind(props, Binding { name: attr.text, kind: PROP, value: value });
             cursor = edges[cursor].next;
@@ -1590,7 +1710,10 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let number_constraint = eq(attr.text, "min") || eq(attr.text, "max") || eq(attr.text, "step");
             if number_constraint && number_element(n) {
                 if val.kind != STRING { error_node(store("number input min, max and step require static string literals"), val); }
-            } else if !allowed_attr(attr.text) { error(cat(store("unsupported attribute "), attr.text)); }
+            } else if !allowed_attr(attr.text) {
+                if eq(attr.text, "className") { hint("use class for CSS class names"); }
+                error_node(cat(store("unsupported attribute "), attr.text), attr);
+            }
             if eq(attr.text, "class") && (val.kind == CLASS_MAP || val.kind == ARRAY) {
                 class_tokens = [];
                 html_text(store(" class=\""));
@@ -1640,7 +1763,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 bindings.push(ViewBinding { instance: instance, kind: 3, value: value, node: node_id, name: attr.text, owner: current_owner }); cursor = edges[cursor].next; continue;
             }
             if val.kind == STRING {
-                if eq(attr.text, "disabled") || eq(attr.text, "required") || eq(attr.text, "hidden") { fail("boolean attributes require a boolean, not a string"); }
+                if eq(attr.text, "disabled") || eq(attr.text, "required") || eq(attr.text, "hidden") { expected_type_error("boolean attribute type mismatch", attr.text, BOOL_TYPE, STRING_TYPE, val); }
                 if eq(attr.text, "checked") { fail("checked requires a boolean expression on input type=\"checkbox\""); }
                 html_text(cat(store(" "), attr.text, store("=\""), html_escape(val.text, true), store("\"")));
             } else {
@@ -1652,11 +1775,11 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     bindings.push(ViewBinding { instance: instance, kind: 2, value: value, node: node_id, name: attr.text, owner: current_owner });
                     cursor = edges[cursor].next; continue;
                 } else if eq(attr.text, "disabled") || eq(attr.text, "required") {
-                    if value.typ != BOOL_TYPE { fail("disabled requires a boolean"); }
+                    if value.typ != BOOL_TYPE { expected_type_error("boolean attribute type mismatch", attr.text, BOOL_TYPE, value.typ, val); }
                     html_flush();
                     format(html_code, "    if ", view(value.code), " { out.append(\" ", view(attr.text), "\"); }\n");
                 } else if eq(attr.text, "hidden") {
-                    if value.typ != BOOL_TYPE { fail("hidden requires a boolean"); }
+                    if value.typ != BOOL_TYPE { expected_type_error("boolean attribute type mismatch", attr.text, BOOL_TYPE, value.typ, val); }
                     html_flush();
                     format(html_code, "    if ", view(value.code), " { out.append(\" hidden\"); }\n");
                 } else {
@@ -1744,7 +1867,7 @@ recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_dept
         if function.record != record { fail("key function parameter does not match collection item type"); }
         let expr = nodes[function.expression];
         if expr.kind == MEMBER && nodes[expr.a].kind == NAME && same(nodes[expr.a].text, function.param) {
-            let member = nodes[record_member(record, expr.text)];
+            let member = nodes[record_member(record, expr.text, function.expression)];
             if function.result != member.a || (function.result != INT_TYPE && function.result != STRING_TYPE) { error_node(store("key functions must return an i64 or string field matching the selected record member"), expr); }
             key = expr.text;
         } else {
@@ -1862,13 +1985,14 @@ recursive fn fallback_projection_scan(id: i64, name: Text, visits: i64&, all_int
     if visits > 4096 { error_node(store("Loading fallback Children analysis exceeds 4096 nodes"), nodes[id]); }
     let n = nodes[id]; var total: i64 = 0;
     if n.kind == INTERPOLATION && (all_interpolations || (nodes[n.a].kind == NAME && same(nodes[n.a].text, name))) { total++; }
+    if all_interpolations && n.kind == ATTR && n.a >= 0 && nodes[n.a].kind == NAME { total++; }
     var p = n.list.head; while p >= 0 { total += fallback_projection_scan(edges[p].value, name, visits, all_interpolations, depth + 1); p = edges[p].next; }
     p = n.attrs.head; while p >= 0 { total += fallback_projection_scan(edges[p].value, name, visits, all_interpolations, depth + 1); p = edges[p].next; }
     if n.kind == ATTR && n.a >= 0 { total += fallback_projection_scan(n.a, name, visits, all_interpolations, depth + 1); }
     return total;
 }
 fn fallback_children_uses(id: i64, name: Text) -> i64 { var visits: i64 = 0; return fallback_projection_scan(id, name, visits, false); }
-fn fallback_interpolation_count(id: i64) -> i64 { var visits: i64 = 0; return fallback_projection_scan(id, Text {}, visits, true); }
+fn fallback_caller_reference_count(id: i64) -> i64 { var visits: i64 = 0; return fallback_projection_scan(id, Text {}, visits, true); }
 fn fallback_literal_integer(id: i64, source_node: const Node&) -> Text {
     let n = nodes[id];
     if n.kind == NUM {
@@ -1965,7 +2089,14 @@ recursive fn expand_static_fallback(id: i64, env: const Env&, markup_depth: i64 
                 } else if prop.b >= 0 {
                     child_root = prop.b;
                 } else { error_node(store("Loading fallback component requires nested Children content or a markup-valued Children prop"), n); }
-                if fallback_interpolation_count(child_root) > 0 { error_node(store("Loading fallback Children content must be static markup; forwarding expressions are not supported"), n); }
+                if fallback_caller_reference_count(child_root) > 0 {
+                    if env.count == 0 { error_node(store("Loading fallback Children content must be static markup; caller runtime captures are not supported"), n); }
+                    // Resolve in the pure caller's literal environment before
+                    // introducing callee props. The projected tree then needs
+                    // no closure or runtime slot and cannot capture a same-name
+                    // prop in the receiving component.
+                    child_root = expand_static_fallback(child_root, env, markup_depth + 1);
+                }
                 let children_uses = fallback_children_uses(definition.tree, prop.text);
                 if children_uses > 1 || ((supplied >= 0 || n.list.count > 0 || prop.b < 0) && children_uses != 1) { error_node(store("Loading fallback Children must be placed exactly once"), n); }
                 bind(child_env, Binding { name: prop.text, kind: PROP, value: Value { typ: CHILDREN_TYPE, root: child_root } });

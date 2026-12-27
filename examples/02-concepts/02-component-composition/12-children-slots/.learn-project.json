@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:children-slots",
+  "title": "Children and forwarding",
+  "lessonUrls": [
+    "/learn/concepts/children"
+  ],
+  "identities": [
+    "catalog:children-slots"
+  ],
+  "project": "examples/02-concepts/02-component-composition/12-children-slots",
+  "preview": "/children-slots",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/Children.gsx",
+      "sha256": "f8fe7c9a05ab9dd7e8a613c75aebd805d2f5fb0d619ffd03b42974c44191748c",
+      "bytes": 645,
+      "workingPath": "src/tree/examples/reactivity/Children.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "children-slots",
+  "verificationSuite": "tests/core_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "0d1427913c8cdfb54b7128163e6130a29677e63f2d8afb208e791d4d07a96de6",
+      "bytes": 637
+    },
+    {
+      "path": "build.goose",
+      "sha256": "fcafbdd1b3df67933794b5099537ce616abd25980a16da3ab0d3a2f92b5e5962",
+      "bytes": 328
+    },
+    {
+      "path": "src/tree/examples/reactivity/Children.gsx",
+      "sha256": "f8fe7c9a05ab9dd7e8a613c75aebd805d2f5fb0d619ffd03b42974c44191748c",
+      "bytes": 645
+    }
+  ]
+}

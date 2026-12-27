@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "identity": "catalog:keyed",
+  "title": "Keyed records and local state",
+  "lessonUrls": [
+    "/learn/concepts/collections",
+    "/learn/concepts/stores",
+    "/learn/concepts/components"
+  ],
+  "identities": [
+    "catalog:keyed"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/09-keyed",
+  "preview": "/solid/examples/keyed",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/examples/KeyedUsers.gsx",
+      "sha256": "170d803d3abe648ef44f26f48af94827c46bb914bbd915b365a73a5b7308d67a",
+      "bytes": 2953,
+      "workingPath": "src/tree/examples/reactivity/examples/KeyedUsers.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "keyed",
+  "verificationSuite": "tests/keyed.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "7fff7cfc23d6616bd32a2376371b992a0f822504b982b614afa2445f3c6782c8",
+      "bytes": 646
+    },
+    {
+      "path": "build.goose",
+      "sha256": "df237a7811124e020cbf08359f1621df87849bdc58611be8b79895c671be1969",
+      "bytes": 339
+    },
+    {
+      "path": "src/tree/examples/reactivity/examples/KeyedUsers.gsx",
+      "sha256": "170d803d3abe648ef44f26f48af94827c46bb914bbd915b365a73a5b7308d67a",
+      "bytes": 2953
+    }
+  ]
+}

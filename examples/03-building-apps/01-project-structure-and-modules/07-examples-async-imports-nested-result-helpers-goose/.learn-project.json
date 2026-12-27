@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_imports/nested_result_helpers.goose",
+  "title": "Examples/Async_Imports/Nested_Result_Helpers.Goose",
+  "lessonUrls": [
+    "/learn/building/modules"
+  ],
+  "identities": [
+    "source:examples/async_imports/nested_result_helpers.goose"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/07-examples-async-imports-nested-result-helpers-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_imports/nested_result_helpers.goose",
+      "sha256": "9a8d69f5253f3762a27ea949144c61d705645c4899ed375d4b1eb4aa9d7a1aef",
+      "bytes": 418,
+      "workingPath": "src/tree/examples/async_imports/nested_result_helpers.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d16540eb93b3073356f0761937aae79731dcb41c99db25b5d8772b8351358737",
+      "bytes": 631
+    },
+    {
+      "path": "src/tree/examples/async_imports/nested_result_helpers.goose",
+      "sha256": "9a8d69f5253f3762a27ea949144c61d705645c4899ed375d4b1eb4aa9d7a1aef",
+      "bytes": 418
+    }
+  ]
+}

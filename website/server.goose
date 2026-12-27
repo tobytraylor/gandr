@@ -7,6 +7,7 @@ import os;
 import base64;
 import syntax from "../packages/highlight";
 import docs_navigation from "./host";
+import docs_navigation.learn_examples;
 import project_readme from "./host/readme";
 import routes from "../build/site_routes";
 import benchmark_assets from "../build/benchmark-site";
@@ -279,7 +280,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
     if starts_with(path, "/roadmap/design/") {
-        var design:u8[>..]=[];
+        var design: u8[>..] = [];
         if feature_assets::roadmap_asset(path, design) { reply(id, 200, 0, design); return true; }
         reply(id, 404, 0, "Not found"); return true;
     }
@@ -328,7 +329,8 @@ fn handle(id: i64, target: const u8[:]) -> bool {
         }
         out.append("</body></html>");
         if path == "/learn" || starts_with(path, "/learn/") || path == "/reference" || starts_with(path, "/reference/") || path == "/extensions" || starts_with(path, "/extensions/") {
-            var document: u8[>..] = []; docs_navigation::decorate(document, out, path);
+            var enriched: u8[>..] = []; learn_examples::decorate(enriched, out, path);
+            var document: u8[>..] = []; docs_navigation::decorate(document, enriched, path);
             out.clear(); out.append(document);
         }
         // Bind the existing navigation link to this matched route's source snapshot.
@@ -369,7 +371,8 @@ fn dev_document(out: u8[>..]&, path: const u8[:]) -> bool {
     head(out, "Gandr", page_routes::find(path), h);
     if wasm.len > 0 { out.append("<div id=\"solid-view\">"); } out.append(body);
     if wasm.len > 0 { out.append("</div><script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\""); syntax::escaped(out, wasm); out.append("\">"); out.append(image); out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script>"); }
-    out.append("</body></html>"); var decorated: u8[>..] = []; docs_navigation::decorate(decorated, out, path); out.clear(); out.append(decorated);
+    out.append("</body></html>"); var enriched: u8[>..] = []; learn_examples::decorate(enriched, out, path);
+    var decorated: u8[>..] = []; docs_navigation::decorate(decorated, enriched, path); out.clear(); out.append(decorated);
     let marker = "class=\"nav-source\" href=\"/source\""; let at = find(out, marker);
     if at >= 0 { var updated: u8[>..] = []; updated.append(out[..at]); updated.append("class=\"nav-source\" href=\"/source/page"); updated.append(path); updated.push('"'); updated.append(out[at + marker.len..]); out.clear(); out.append(updated); }
     return true;

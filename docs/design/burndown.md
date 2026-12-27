@@ -6,6 +6,293 @@ Statuses: unchecked = queued; **in progress** = active; checked = completed with
 
 The target remains full Solid 2.0 functionality/general API design in a signal-native Goose language, with Leptos guiding Wasm decisions. This backlog records discussed scope; it does not claim that all designs or exact APIs are settled. See the [compatibility ledger](solid-compatibility.md).
 
+## December26 — example trial cleanup
+
+**B084/B312 missing required-prop collection — qualified bounded increment:**
+the editor preflight collects missing declared values/callbacks using the
+lowerer's message and declaration metadata. Nested/named Children and optional
+empty defaults retain their rules. The existing conversation checks collection,
+repair and unchanged CLI fail-fast/output preservation; repeated receive loops
+share one helper. Evidence: `build/dec26-continuous/lsp-required-props/check-final.log`.
+
+**B004/B006/B084 conditional async argument feedback — qualified bounded increment:**
+the existing source/constant-only argument gate now identifies the offending
+branch function, argument and derived/async dependency at the authored
+expression. The selector guard also retains its expression location. Docs now
+distinguish supported synchronous memo selectors from unsupported memo/async
+branch arguments. Two rejection rows preserve a real generated baseline; the
+existing native/O2 selector and compound-selector traces pass. Evidence:
+`build/dec26-continuous/conditional-argument-feedback/check.log`. No additional
+argument types, dependencies, runtime frames or wire semantics are admitted.
+
+**B084/B312 multiple literal prop-type diagnostics — qualified bounded increment:**
+the reachable-component LSP preflight collects definite scalar-literal prop
+mismatches through the real expression checker and shared type messages.
+One existing editor conversation covers two local errors, an included error,
+Unicode ranges, unreachable exclusion and repair. The CLI still emits one error
+and preserves valid output. Existing count/byte-budget recovery checks pass.
+Evidence: `build/dec26-continuous/lsp-prop-types/check-final.log`. No general
+expression recovery, second type analyzer, website or installed-SDK rollout.
+
+**B084/B312/B045 project feedback batch — qualified bounded increment:**
+filesystem-site JSON checks retain authored compiler records, native validation,
+quiet success and published output. Imported enum type names now complete with
+full-token UTF-16 edits and standard Enum kinds; the stale editor fixture no
+longer declares `Mode` twice. Six callback test rows reuse one prepared compiler,
+retaining all distinct coverage. Existing project, completion and native-backed
+editor conversations pass; evidence: `build/dec26-continuous/project-feedback-batch/`.
+The diagnostics card/reference reflect site support. Awesome Goose and Goose
+Index were reviewed; reuse the existing compiler JSON/LSP/native-check paths,
+with no new parser or dependency. No website or installed-SDK rollout.
+
+**B011/B015 reactive counter across components — qualified teaching example:**
+`examples/components/ReactiveCounter.gsx` splits parent-owned `x`, live prop
+forwarding, child `x * 2` and a forwarded increment callback across four
+components. The Components lesson and Learn Code/Preview player use that same
+source; the demo is wired into both website build paths. The existing callback
+suite checks staged writes, derived values and HTML in native/O2 Wasm; the demo
+and generated player compile, with exact displayed source verified. Evidence:
+`build/reactive-counter/callback-checks.log`. The live website has not been
+refreshed for this increment. Awesome Goose and Goose Index were consulted;
+reuse the existing Gandr props/callback implementation, with no library or
+runtime changes needed for this composition example.
+
+**B045/B335 contributor plan preparation — qualified bounded increment:**
+`gandr plan` no longer prepares GSX/router/site/module-check executables. First-use
+configuration build chatter moves to stderr, fixing a reproduced cold-plan
+failure; cold and warm stdout now match. The existing plan proof checks actual
+shell execution and no generated app/Wasm output. Evidence:
+`build/contributor-plan-before.log`, `build/contributor-plan-after.log` and
+`build/consumer-plan/report.json`. Actual check/build tool identities remain
+conservative; no dependency-manifest narrowing or timing ranking is claimed.
+
+**B005 static fallback Children forwarding — qualified bounded increment:**
+Children and literal text/attribute props resolve in the pure caller before
+receiving props enter scope. Existing expansion, budgets and escaping are
+reused; there is no runtime capture, slot or state. The existing source now
+passes through Pending/Middle/Leaf and proves literal shadowing plus normal
+reuse. Native/O2 and Chromium/Firefox pass independent inline HTML/State/metadata
+parity and guarded rejections. Test mutations now assert a real source change
+and tolerate formatting. Evidence: `build/static-loading-children-forwarding.log`
+and `build/dec26-three-hour/static-loading-children/qualification.json`.
+
+**B009 explicit string/enum signal types — qualified bounded increment:**
+Default owned strings and default/private async-view imported enums now accept
+explicit signal annotations. Nominal identity, value ownership and inferred
+source/memo behavior are unchanged; mismatch errors use authored types and
+initializer locations. `tests/typed_signals.py` passes native SSR/O2-client
+updates, equality suppression and output-preserving rejection. The existing
+scalar-enum owner/bridge proof passes with an annotated Shell and inferred App.
+Evidence: `build/typed-signals.log` and `build/typed-signals-async-regression.log`.
+Experimental collection annotation rules remain unchanged.
+
+**B004/B009 annotated async locals — qualified bounded increment:** Standard
+Goose `let name: Type = ...` / `var name: Type = ...` now check the existing
+async local value types; pure helpers admit annotated let bindings. Scalar,
+text, record and nominal-enum errors name expected/received types at the
+initializer. Inference, await policy and generated model bytes are unchanged.
+Native/O2 parity and seven source-backed rejection cases pass through
+`tests/async_typed_locals.py`; evidence: `build/async-typed-locals.log`.
+The two new async proofs share one Wasm stdout runner. No new runtime value
+class, conversion, owner/frame API or wire format is introduced.
+
+**B082/B084 project-root JSON checking — implemented bounded increment:**
+`gandr check [PATH] --diagnostics json|text` reuses compiler format-1 records for
+resumable and filesystem-site projects, with quiet JSON success. Native generated-code validation
+still runs and reports bounded details without invented source locations.
+Project checks and SDK pin/argument routing pass in
+`tests/project_json_diagnostics.py` / `tests/native_watch_cli.py`; evidence:
+`build/project-json-diagnostics/diagnostics.json`. Filesystem-site checks validate
+discovered pages in isolated outputs and retain published artifacts. Installed-bundle
+confirmation is batched separately.
+
+**B004 async else-if chains — qualified bounded increment:** Standard Goose
+`else if` chains lower through the existing nested branch AST in async functions
+and their synchronous helpers. Selected awaits retain mutable results and skip
+other branches; cancellation/failure and the depth-16 limit remain unchanged.
+`tests/async_else_if.py` passes native/O2 parity and type/depth rejection with
+prior-output preservation. Source: `examples/async/ElseIf.gsx`; evidence:
+`build/async-else-if.log`. The code-only catalog entry is wired for the next
+publication batch. No runtime/frame API or recovery contract was added.
+
+**B085 local prepared-example creation — implemented bounded increment:**
+`gandr new DEST --from EXAMPLE_DIR` imports an existing Learn format-2 project
+without running it. It validates the working-file inventory before writes,
+preserves sources/provenance/SDK pin, distinguishes app/native/source-only
+classes, and refuses existing work, symlinks and unsafe/changed inputs.
+`tests/new_from_example.py` passes; consumer binary copy needs no Python/Node.
+Evidence: `build/new-from-example/report.json`. Installed-bundle confirmation is
+batched with the next SDK candidate; remote catalogs/Git descriptors remain
+review options, not implemented interfaces.
+
+**B084 callback type feedback — qualified bounded increment:** Callback
+argument, assignment, flush-result and returning-result mismatches now show
+expected/received authored types at the actual expression or assignment.
+The diagnostic remains unclassified where no stable code exists. Focused
+CRLF/Unicode/included-source rejection and previous-output checks pass in
+`tests/callback_diagnostics.py`; existing bool callback controls also pass.
+Evidence: `build/callback-diagnostics.log`. Admission/runtime behavior is unchanged.
+
+**B084 imported-helper argument feedback — qualified bounded increment:**
+Ordinary GSX imported-helper errors now use M023/M024 and name the helper,
+argument/count and expected/received types, including nominal enums and records.
+The existing helper-call test passes native/O2 resume, ten rejection cases and
+included CRLF/Unicode provenance with prior-output preservation. The test
+prepares its compiler once. Evidence: `build/imported-helper-feedback.log` and
+`build/imported-helper-call-locations/diagnostics.json`. No language admission
+or runtime change; broader B084 remains partial.
+
+**B084 compiler guidance cards — implementation qualified:** Following Toby's
+explicit approval, seven source-backed cards are embedded in the compiler and
+served by `gandr guide` / `gsxc --guide`, including JSON discovery. Source:
+`docs/guide/`, with shared diagnostic cards. Binary-only filesystem/network
+isolation, two-file SDK relocation, nine native/Wasm compile/reject examples,
+generation guards and bootstrap/documentation regressions pass. Private SDK
+`0.1.0-dev.e04aac51f80e` is installed in the sibling starter; prior versions are
+retained and the global default is unchanged. Evidence:
+`build/dec26-release/compiler-guides/`. Broader B084 and B033 measurements remain.
+
+**B082/B085 current-directory CLI defaults — qualified bounded usability fix:**
+An omitted path now selects `.` for existing check/plan/build/dev/export commands.
+The executable `build.goose` remains the normal build definition; no new manifest
+or parent-project search was introduced. Native argv guards, installed
+metacharacter-path check/native/O2 builds, filesystem-site export and no-write
+rejection checks pass. The sibling starter uses private SDK
+`0.1.0-dev.1bbc8c5c6016` and passes actual no-path development/watch interaction
+and source edit/reload in Chromium/Firefox. The old SDK is retained; global
+defaults and the website's previously published SDK artifact are unchanged.
+Evidence: `build/dec26-release/project-defaults/`. Broader parents remain partial.
+
+**B084 compiler guidance cards — requested definition, ready for review:** Toby
+asked to inspect Blood's embedded cards and define analogous guidance available
+from the compiler executable. [The scoped proposal](compiler-guide-cards.md)
+prioritizes compact version/profile-correct agent answers, a machine-readable
+index, shared authored content and compiler-checked examples, with a real
+compiler-alone/offline acceptance test. This extends the existing highest-ranked
+B355 feedback topic; no new ID or broad Blood adoption is needed. Implementation
+and any 0.1 release gate remain to agree. Existing SDK guides are file-backed;
+the proposed binary command is not claimed as working.
+
+Under B001/B085, Toby authorized discarding his edits to the superseded trial
+projects. Removed the six redundant copies and their obsolete topic indexes;
+the162 numbered Learn projects and their canonical website/test inputs remain.
+The root examples index and its generator now distinguish the numbered user
+projects from shared source/fixture directories and use repository-root SDK
+activation instructions. No canonical paths, source downloads, SDK artifacts or
+language profiles changed. Evidence: `build/dec26-release/example-cleanup/`.
+This does not claim that the remaining unnumbered canonical inputs were migrated.
+
+Subsequent B001/B085 direction: remove source snapshot folders from every numbered
+Learn project and its download. Each package now has only its working `src/tree/`
+source tree; source paths/hashes and documented context remain metadata. The
+exporter and publication validator use that working tree directly. This is not
+the separate migration of original website/test sources into the numbered layout.
+The requested sibling installed-SDK starter follows this packaging cleanup.
+
+## December25 — release value review before further pickup
+
+**B001/B015 full Learn/example alignment — qualified bounded local slice:**
+The existing Goose parser extracts all six Learn sections and73 lesson links,
+including subtopics; the learning-path article is a reading guide within that
+hierarchy. Canonical catalog/snippet/inline sources generate162 independent
+numbered packages:58 installed-SDK check/build apps, six exact-output native
+programs and98 explicitly labeled source bundles. Reused material has one leaf
+linked by all applicable lessons. Earlier edited trial copies are preserved.
+Source hashes, context/import closure, deterministic ZIPs, outside-checkout
+project-root builds and overwrite refusal pass the registered Learn checks.
+The native website candidate passes Chromium/Firefox checks for all lesson
+associations/download hashes and real preview interactions; optional Firefox
+WebGL diagnostics remain explicit and do not claim graphics qualification.
+Three colliding ordinary-package demos retain their canonical code through
+isolated, checked initial SSR/state/Wasm assets. Evidence/design:
+`docs/design/learn-example-alignment.md` and
+`build/dec25-release/learn-alignment/`. B001/B015 remain partial for broader
+associations/conformance. Installed example listing/creation and the proposed
+SDK-pinned Git descriptor are B085 review work, not implemented commands.
+
+**B082/B085 manual-review follow-up — qualified bounded launcher correction:**
+Toby requested normal project-root commands and topic/numbered examples directly
+under `examples/`. Installed `gandr build .` reproduced a helper-import path
+failure; the generated launcher now matches the contributor launcher's existing
+directory canonicalization. SDK `0.1.0-dev.fe676fa1dd61` passes actual
+check/plan/build from `.` and parent-relative paths with spaces/metacharacters,
+safe missing-path rejection and real Chromium `gandr dev --watch .` source
+edit/reload/click. The prior candidate is retained, not rewritten. Six editable
+leaves are grouped by topic, three ordinary apps and three labelled native
+references; source bytes/edits were preserved and stale generated builds archived.
+See [workflow and evidence](sdk-project-root-workflow.md) and
+`build/dec25-release/project-root-fix/`. Only the private example SDK selection
+changed; the user's global default/main5575 and remote releases are unchanged.
+Next proposed B085 step remains final public version/channel and publication
+review after Toby's hands-on testing; broader parents remain partial.
+
+**B001/B082/B084/B085 release-readiness pack — qualified bounded gate:** Toby approved
+all six proposed finishing pieces: version-matched offline authoring guidance,
+checked reference projects, a supported-profile matrix, qualified editor assets,
+compatibility/recovery/reporting instructions and exact-artifact qualification
+including clean-environment installation. Reuse the existing compiler, guides,
+examples, SDK manifest and editor adapters; do not widen language semantics or
+adopt parked Blood proposals. This batch prepares local artifacts; final public
+version/channel, GitHub private-reporting enablement and remote publication remain
+explicit decisions. Broader parent items retain their existing status.
+
+Expanded SDK `0.1.0-dev.678d9aecaa02` now includes six offline guidance pages,
+an agent entry/security policy and four executable references. The exact SDK
+passes shipped native/O2 Wasm assertions, real guide compilation/offline links,
+digest-pinned clean Ubuntu install/build/export/HTTP, relocated consumer/browser
+and installed LSP checks. VSIX0.0.12 is separately qualified. Evidence and retained
+attempts: `build/dec25-release/readiness/qualification.json` and
+[the readiness record](core-0.1-readiness-pack.md). GitHub private vulnerability
+reporting is selected, pending enablement/verification before publication.
+Main5575 and installed defaults are unchanged. Next proposed step: B085 final
+public version/channel, compatibility-note approval and publication review;
+do not start new language breadth or publish automatically.
+
+**B082/B085 frozen SDK candidate qualification — qualified bounded gate:** Toby
+authorized an isolated content-derived candidate, now
+`0.1.0-dev.70e09f1d7a6b`. Exact manifest/archive installation, project
+pin/update/rollback, relocated minimal/filesystem-site check/build/export,
+native LSP, four native/O2 Wasm runtime profiles and six Chromium/Firefox
+consumer observations pass without consumer Python/Node on PATH. Candidate
+state-frame corruption/rejection and strengthened manifest guards pass too.
+The [candidate record](core-0.1-sdk-candidate.md) links exact identities,
+observed host versions and retained failed attempts; compact evidence is in
+`build/dec25-release/B082/qualification.json`. Installed defaults, old release
+assets and main5575 remain unchanged; proof listeners stopped. No new language
+breadth, public version/support policy or remote publication is implied.
+B082 remains partial; the subsequently authorized B085 readiness work is recorded above. Remaining: final public metadata,
+compatibility/known-limits and version/channel review; B355 stays review-ready.
+
+**B001/B084 authoring-guidance audit — qualified bounded correction:** Toby
+authorized the inventory. Corrected misleading async-mutation/argument-limit
+and compiler/editor summaries against current source and focused evidence;
+added profile-selection guidance using existing commands. Native/O2 Wasm
+mutable/compound/enum/many-argument checks, editor analysis/references,
+API-link and documentation navigation checks pass. No displayed source fence,
+compiler semantics or package layout changed. Remaining offline-documentation,
+feedback and association gaps are ranked in [the audit](authoring-guidance-audit.md).
+Evidence: `build/dec25-release/authoring-guidance-audit/qualification.json`.
+No parked Blood idea or new release gate is adopted; parent items remain
+partial. Next proposed task: B355's concrete 0.1 release cut-line review,
+distinguishing blockers from optional breadth and already-qualified behavior.
+
+- [ ] **B355 — LLM-first release value and Blood ideas review — in progress planning review.** At Toby's request, park all Blood ideas for a later review; none is adopted or authorized for immediate implementation. Review the remaining backlog by value toward shipping 0.1, with LLM authoring success, faster trustworthy feedback and stronger type/contract safety as the highest discretionary priorities. The [ranked research](llm-first-release-review.md) and [review-ready 0.1 cut-line proposal](core-0.1-release-review.md) now record a canonical inventory of all 116 pending IDs, bounded scope, qualitative value/cost/risk, dependencies and an ordered qualification/package queue. Existing milestones, completed history, partial parents and explicit deferrals remain unchanged. Fresh `npm test -- --release-core-only` passed with 1,806 hashed source files unchanged; evidence is in `build/dec25-release/B355/`. This is not a full-suite, new SDK or publication pass. Agreement on the cut line, version/channel and initial support policy remains outstanding, so B355 is not marked complete. Next proposed work is frozen-candidate SDK/relocation qualification under B082/B085; do not automatically resume numerical B-order or implement parked Blood ideas. See [review scope and completion checks](../roadmap/B355.md).
+
+**Subsequent December25 authorization — B084 qualified bounded repair:** Toby asked to
+resume development after saving the language comparison, now including Rust.
+Select source locations for existing R001/R002 reactive repair diagnostics:
+baseline getter-call and tracked-let failures returned null locations. The
+existing AST provenance and guide registry now provide exact CLI/editor
+positions for called names and tracked initializer expressions. Registered
+checks pass included Unicode/CRLF source, text/JSON and UTF-16 parity, native
+guide repairs, and unchanged prior outputs. Neighboring diagnostic and roadmap
+checks pass; evidence: `build/dec25-release/B084-reactive-locations/` and
+`npm test -- --reactive-diagnostics-only`. No new syntax or memory model is
+adopted; B084 remains partial. B355 stays queued for the broader review; this
+selection does not silently rank or authorize the rest of the backlog. The
+subsequent B001/B084 authoring-guidance inventory and bounded corrections are
+recorded above.
+
 ## December24 release continuation
 
 **B009/B011 — qualified bounded release follow-up.** Existing nominal enum
@@ -757,7 +1044,7 @@ it is not an implemented capability or a reason to admit another wire shape.
 
 **B004 standalone pause guard qualified.** Once generated CPU work yields, ordinary service, clock updates and valid external completions cannot restart it before the host drains and resumes its continuation. The native/Wasm probe observes paused CPU values both before and after queue drain, then completes concurrent fetch/CPU work; cancellation, the existing while/capacity checks and affected async-view/action regressions pass. Evidence: `build/dec21-async-yield-guard/`. The subsequent async-view increment above reuses this guard; actions/RPC remain gated. No SDK or website rebuild was performed.
 
-**B084/B312 diagnostics and imported-helper navigation — bounded source slice qualified.** Async argument-type and arity failures now name the function, argument/count and nominal expected/received types, with M023/M024 repair guides checked in the actual async profile. Imported Goose helper calls expose compiler-owned hover signatures and exact definition ranges in default GSX, standalone async and shared async-view inputs, including whitespace/comments and non-BMP UTF-16 positions. Five minimal canonical commands pass in `build/dec21-core-next/root-checks/report.json`; all generated application files remain byte-identical across four positive profiles. No application, website or SDK rebuild was needed. Broader diagnostics and semantic editing remain open. [Navigation contract](lsp-imported-functions.md).
+**B084/B312 diagnostics and imported-helper navigation — bounded source slice qualified.** Async argument-type and arity failures now name the function, argument/count and nominal expected/received types, with M023/M024 repair guides checked in the actual async profile. Imported Goose helper calls expose compiler-owned hover signatures and exact definition ranges in default GSX, standalone async and shared async-view inputs, including whitespace/line comments and non-BMP UTF-16 positions. Five minimal canonical commands pass in `build/dec21-core-next/root-checks/report.json`; all generated application files remain byte-identical across four positive profiles. No application, website or SDK rebuild was needed. Broader diagnostics and semantic editing remain open. [Navigation contract](lsp-imported-functions.md).
 
 **B051 existing task bounds verified; release scope pending.** The same native/Wasm proof exercises full-capacity joins in both slot orders, rejected admission without corrupting existing tasks, failed-admission propagation, cancellation and stale/foreign identities. Supported joins only reference existing tokens and cannot construct a wait cycle. Whether a new dynamic wait-edge API belongs in0.1 is awaiting the project's decision; this evidence does not close B051 or claim host liveness. [Proof and limits](task-admission-bounds.md).
 
@@ -974,7 +1261,7 @@ under `build/formatter-review`; historical results remain unchanged.
 - [ ] **B082 — Developer CLI and framework distribution. Partial: external starter and application commands implemented.** Release planning: a pinned, installable toolchain/CLI, project starter and workspace conventions, documented dev/build/check/test/deploy commands, production artifact packaging and clean-machine verification. Reuse B017/B018/B045 for routing/assets/incremental builds; no particular package manager or new implementation language selected. December 10 the project authorizes a parallel implementation pass beginning with a self-contained native website distribution and clean-working-directory verification. Evaluate reusing Pixi for locked native/tool dependencies and named tasks (mise is another candidate); retain only framework-specific CLI/scaffolding responsibilities in Gandr rather than inventing a dependency solver. The first `build/dist` bundle now passes relocation/asset integrity checks from a copied temporary directory; `scripts/package-dist.py` and [distribution contract](distribution.md) retain platform/libuv limits. The Goose-written `scripts/gandr doctor` now validates actual upstream version tokens, the Linux x64 host and required build prerequisites, with optional test-tool reporting and nonzero failure status. Its shell host probes do not install/download tools; first use compiles the cached CLI. CLI argument/missing/version/host checks pass. [Developer command](developer-cli.md) and [manager research](toolchain-management.md) document scope; the project authorizes a minimal external-project starter and Goose-owned build/check/dev commands, using the current installed native/Wasm toolchain and one supported synchronous resumable profile. Acceptance: create outside the checkout, build/run it, change a component, rebuild only affected stages and verify actual behavior. Coordinate B045/B011/B001. Toolchain distribution and clean-machine installation remain pending. Package-manager adoption and publishing a channel remain undecided. The current batch includes an isolated Pixi environment experiment, without replacing the default toolchain. The project additionally requests a managed installation/update process that can fetch version tags without requiring users to run Git commands. Discuss project-level version pins, explicit upgrades, retained prior versions/rollback, a separately selected development channel and eventual prebuilt release bundles; a managed tagged source checkout is an early-distribution option. This records updater requirements, not authorization to initialize Git, edit the current .git metadata, publish releases or implement the updater during the current starter batch. B093 now records the requested batteries-included framework direction; the starter should provide coherent defaults and first-party integrations rather than leave each application to assemble the stack. scripts/gandr new/check/build/dev now works outside the checkout using a strict Goose-parsed manifest, canonical Minimal.gsx, generated native SSR host and page Wasm. Fresh external starter browser proof passes Chromium/Firefox, real SSR, retained DOM interaction and exact artifact receipt validation. Development serves reserved port 5590 and builds once; watching/HMR remains B120. Optional locked Pixi proof succeeds with real Pixi GCC/libuv, native/Wasm compilation and external starter reuse; Pixi is viable, not rejected or adopted as mandatory. Clean-machine toolchain installation/updating, broader profiles and deployment remain pending; see developer-cli.md and tools/environments/pixi/README.md.
 - [ ] **B083 — Application security and auth integration. Queued.** Release planning: explicit client/server-only boundaries; secrets excluded from client artifacts; input/wire validation, authentication/session/provider integration, authorization enforcement, CSRF/origin/cookie/CORS policy and safe HTML/URL handling. Provide tested reference integrations rather than assuming we must build a new authentication system or ORM. Coordinate B012/B016/B023/B027; choose details during design, not by this entry.
 - [ ] **B084 — Compiler/runtime developer diagnostics and agent repair guidance. Partial: first compiler CLI slice implemented December 11; broader coverage remains queued.** Release planning: map generated native/Wasm/bridge failures to GSX sources, distinguish errors/cancellation/traps, actionable unsupported-feature diagnostics and debugging instructions. December 10 the project requires Solid-style text guidance when the transpiler reports a problem: stable diagnostic codes, source locations, a concise explanation and supported correction, with a code-specific pointer into a repair guide shipped with that toolchain version. Keep a short supported-syntax/limits reference for agents; examples must match the failing compiler profile, not imply unimplemented features. December 10 governing assertion: static typing, compiler validation and lint rules should help agents detect and repair mistakes while authoring. Prioritize fast checks and incremental feedback, thorough coverage of supported constructs, precise original-source locations, stable actionable messages and supported fixes; distinguish errors from warnings and unsupported features. Prefer one shared rule/diagnostic catalog across compiler, CLI and future editor/lint integrations to avoid conflicting advice. The first slice adds opt-in `--diagnostics text|json` output with format 1, one fail-fast JSON record on stdout, quiet successful output across default/async/async-view/collection profiles, trustworthy parser locations (file, line, Unicode-codepoint column), explicit null locations where semantic provenance is unavailable, and three conservative repair hints for bare signal reads, `signal`/`untrack(...)`, and read-only props/derived signals. [Contract](diagnostics.md), [source-backed code-only test/example](../../tests/diagnostics.py), [focused pass log](../../build/logs/diagnostics-resume-agent.log). It does not add codes, AST/source maps, fix-its, recovery, an LSP, runtime error/cancellation/trap mapping, or complete include-derived semantic spans. Coordinate B045 latency/invalidation and B011/B092 inherited-input/style-contract checks as those designs land; do not imply all application behavior can be proven statically. [Design and sources](design-and-plan.md#agent-authoring-diagnostics-and-styling-december-10). Coordinate B001 executable guide examples, B059 formatting, B082 distribution and B017/B045 fast iteration. Semantic completion/LSP and richer HMR remain optional improvements until explicitly made release gates. The first slice is implemented and verified; broader diagnostics/repair-guide emission remains queued.
-- [ ] **B085 — Release engineering and compatibility policy. Queued.** Release planning: supported OS/architecture/browser/toolchain matrix, dependency/update policy, reproducible packages, notices, versioned API/wire/state/asset contracts, migrations/changelog and known-limit documentation, release CI and support/security-reporting process. Full Solid 2.0 functional coverage remains the 1.0 target unless the project explicitly approves exclusions; a developer preview is not parity or production certification.
+- [ ] **B085 — Release engineering and compatibility policy — in progress.** Release planning: supported OS/architecture/browser/toolchain matrix, dependency/update policy, reproducible packages, notices, versioned API/wire/state/asset contracts, migrations/changelog and known-limit documentation, release CI and support/security-reporting process. Full Solid 2.0 functional coverage remains the 1.0 target unless the project explicitly approves exclusions; a developer preview is not parity or production certification.
 - [ ] **B086 — Accessibility and progressive-enhancement validation. Queued.** Release planning: keyboard/focus behavior, labels, loading/error announcements, first-party example audits and graceful pre-activation/no-JS form/navigation behavior. Define the supported accessibility/progressive-enhancement contract and test it with B012/B021/B031; do not promise automatic application-wide compliance.
 - [x] **B087 — Public capability example explorer.** Completed December 9: `/examples` and eight nested pages provide a grouped tree sidebar and GSX/Wasm Code/Preview controls. The [Goose catalog](../../website/examples/catalog.goose) lists nine real examples; [Goose generation](../../tools/examples.goose) reads their source files rather than duplicating snippets. Eight existing native/Wasm demos execute in lazy same-origin frames and retain state across view switches; the raw bindings fixture is explicitly code-only. Runtime-only/bounded limits are labeled. [48 HTTP/Chromium/Firefox site checks](../../results/site-checks.json) pass, including exact source text, every preview's behavior, sidebar links, keyboard switching, history, no-JS source/direct links and 320–1440px layouts. [13 compiler CLI checks](../../results/goose-compiler-checks.json) include supported frame markup and URL/attribute rejection. Fixed the shared bridge's optional legacy boot-status label. [Workflow](../../website/examples/README.md) and AGENTS now require a related source/catalog/preview/test update as each capability lands. This publication does not complete B001/B015 or implement compiler async lowering. December 9 extension: the two compiled async examples bring the explorer to eleven source-backed entries and ten executing previews; all 48 site checks and the full regression suite pass. B001 extraction remains queued. The B016 server-function example extends this to twelve source-backed entries and eleven live previews, verified by the same 48 site checks; its backend capability is a controlled public lookup, not a database. December 10 navigation fix: embedded async record/server-function/signal demos target the top-level page for their source links, returning to Code instead of nesting the website in Preview. The explorer now clicks those real iframe links and checks top-level navigation/source content in Chromium and Firefox; all 48 site checks pass.
 
@@ -4034,3 +4321,808 @@ added. Native/executed O2 Wasm, exact source-located rejection/output-preservati
 checks, seven neighboring regressions and ASan/UBSan pass. The source is
 `examples/async_records/MutableUpdates.gsx`; the focused check is
 `tests/async_mutable_updates.py`. B004 stays partial.
+
+**B011 checked blur — qualified bounded increment:** Standalone
+`HTMLElement.blur()` reuses scoped refs, the selected WebIDL generator and the
+existing focusout queue. Native inert SSR/O2 and Chromium/Firefox real blur,
+ordered focusout, failure and disposal checks pass; mixed/non-ref rejections
+retain prior output. Evidence: `build/ref-blur-browser.log` and
+`build/ref-blur/browser-checks.json`. No mixed blur/write or dynamic/async ref
+contract, new handle ABI or external adapter is added.
+
+**B084 callback arity feedback — qualified:** reuse source-backed
+call nodes to report callback name plus expected/received argument counts,
+covering returning and zero/one-argument void callbacks. No callback syntax,
+arity admission or runtime closure is added.
+
+**B009 typed component lets — qualified bounded increment:** Ordinary component
+let bindings accept existing scalar, string, declared-record and nominal-enum
+annotations. The existing TYPED expression checks the initializer without
+conversion, subscription or new runtime storage kinds. Native/O2 proof preserves
+an untracked seed while its source changes; wrong types, tracked lets and writes
+to lets reject with authored locations and unchanged generated output. Evidence:
+`build/dec26-three-hour/typed-component-bindings-final.log`. The same test and
+client runner cover typed signals and immutable bindings; no duplicate runtime
+harness was added. Collections retain their prior annotation gate.
+
+**B045/B335 JSON-check setup — qualified bounded increment:** Contributor
+resumable JSON checks no longer bootstrap router, site-build or module-check
+commands. Existing compiler/binding checks remain fresh; ordinary text/site
+checks and actual builds keep their conservative setup. The existing JSON
+proof asserts actual executed command traces. Evidence:
+`build/dec26-three-hour/contributor-json-preparation.log`; no timing comparison
+or dependency precision claim is made.
+
+**B084 component/context type feedback — qualified:** Preserve existing prop/callback admission while naming the
+component, prop and expected/received value or fn signature at the authored
+argument; missing props should point to the invocation. Reuse the existing
+source/type metadata and diagnostic schema. Focused checks pass in `build/dec26-three-hour/component-context-feedback.log`.
+
+**B001/B085 targeted Learn preparation — qualified bounded increment:** Add contributor-only
+identity selection to the existing curriculum exporter, retaining full-topic
+numbering and exact source packages. Selected batches must be explicitly
+partial and rejected by full-site publication. Reuse current Goose AST/context
+metadata and standard orchestration; no new catalog, source snapshots, consumer
+SDK dependency or third-party package is introduced. Awesome Goose/Goose Index
+supply no compatible replacement for this project-specific source map.
+`tests/learn_example_projects.py` passes default/selected package checks, stable
+numbering, exact archives, unknown-selector and publication guards. Six current
+source groups prepare as three real apps and three source bundles with the
+local SDK; new --from copies then pass current-directory JSON check/build.
+Evidence: `build/dec26-three-hour/learn-selected.log`, `learn-current/manifest.json`
+and `consumer-examples.json` in that same output directory.
+
+**B084 focused-test argument feedback — qualified bounded fix:** Multiple
+selectors previously executed the first matching legacy group and ignored
+extras. They now reject before spawning work; unknown selectors retain their
+existing no-execution behavior with a concise usage error instead of a stack
+trace. A lightweight executor spy checks modern/legacy/default dispatch without
+running their tests. Evidence: `build/dec26-three-hour/runner/before.json` and
+`after.log`; no affected-test inference or new selector catalog is supplied.
+
+**B045/B084 contributor wrapper chatter:** Normal guide-generator counts are
+suppressed when gsxc prepares its embedded payload; direct gsguide still reports
+its result, and bootstrap/error stderr remains visible. This removes repeated
+unrelated status from source repair loops without changing installed compiler
+queries or suppressing diagnostics. Warm source-query output is checked under
+`build/dec26-three-hour/guide-source-*`. No SDK repackaging is needed for this
+unshipped contributor-wrapper adjustment.
+
+**B001/B085 source-bundle context — qualified metadata increment:** Prepared
+packages and READMEs now retain their primary teaching source and declared
+profile/context. Two selected standalone bundles successfully lower with the
+packaged SDK using those exact working files; no host execution is claimed.
+Evidence: `build/dec26-three-hour/learn-profile-context/context-checks.json`.
+App/native/source-only commands still come from actual qualification, not a
+metadata label. ZIP determinism now repacks already-verified workcopies instead
+of compiling identical projects a second time.
+
+**B082/B084 native configuration feedback — qualified bounded increment:** Project-root JSON
+checks should retain bounded native compilation/execution details for a failing
+build.goose rather than only an exit status. Reuse the existing UTF-8-safe
+native log reader and unclassified record; preserve null GSX provenance and
+normal text/build behavior. Compile/trap cases and the existing UTF-8 truncation, source-rejection and
+positive checks pass through the same project-check harness. Evidence:
+`build/dec26-three-hour/config-json-final.log`. No new build-definition contract
+is added.
+
+**B084 duplicate-binding source repair — qualified:** ordinary duplicate signal
+or component-prop-shadowing declarations can reuse their actual initializer
+position instead of returning a null location. Ref declarations with no trusted
+initializer retain the existing fallback; no position or classification is
+invented. The existing feedback lane passes two focused rejection cases, CRLF/Unicode
+positions and prior-output preservation. Evidence:
+`build/dec26-three-hour/duplicate-binding-feedback.log`.
+
+**B011/B082 resumable ref delivery — qualified bounded fix:** Actual SDK preview found a
+404 for bindings.js: the resumable builder staged the compile closure only
+inside generated/, while its native host serves fixed top-level binding names.
+The source fix stages matched served JS, fingerprints the closure, repairs
+cached compile assets and retires the two served files after last-ref removal.
+The host's existing allowlist is reused. Failure evidence:
+`build/dec26-three-hour/sdk-live-debug.json` and `sdk-live-ref.log`.
+
+The source and packaged SDK cache-lifecycle checks pass. The local candidate
+`0.1.0-dev.dba15ad08a16` also passes actual HTTP activation, exact served binding
+bytes, SSR no-write resumption and focus/blur/deferred-event checks in Chromium
+and Firefox. Evidence: `build/dec26-three-hour/ref-assets-source.log`,
+`ref-assets-sdk.log` and `sdk-live-ref-fixed.json` in that same directory. The
+owned5590 preview is stopped. Installed defaults, website downloads and main5575
+are unchanged; this does not qualify every application profile or a release.
+
+**B335 aggregate test duplication — qualified bounded fix:** The release-core
+selector scheduled one identical action-prefix rejection twice. Reuse the
+existing default-suite exact-command deduplication for aggregate dispatch,
+retaining order and distinct arguments. The existing executor spy checks the
+result without running the battery. Evidence:
+`build/dec26-three-hour/runner/release-duplicates-before.json` and
+`release-deduplication.log`; no dependency inference or coverage removal.
+
+**B009 nominal imported-record annotations — qualified bounded increment:** Reuse the existing
+imported record registry for optional signal/component-let annotations, matching
+already-admitted imported record values and prop types. Preserve nominal
+identity, profile guards and runtime layout; extend the existing typed-binding
+proof rather than adding another runner. Awesome Goose and Goose Index were
+consulted; reuse Gandr's compiler registry, with no new library or type system.
+
+The existing typed-binding proof passes native/O2 updates, immutable values,
+nominal mismatch/output preservation and private async-view matching checks.
+Evidence: `build/dec26-three-hour/imported-record-annotations/final-focused.log`.
+The broader B009 parent and collection-profile restrictions remain unchanged.
+
+**B045/B084 selected-entry plan accuracy — qualified bounded fix:** Correct the existing
+asset-stage description to use build.goose's selected entry and the actual
+output root. The previous hard-coded App.gsx/assets paths misdescribed copied
+Learn projects. Reuse the existing plan test with one nondefault entry; no new
+plan schema, build behavior or dependency selection is introduced.
+
+The existing plan fixture now selects Entry.gsx and passes cold/warm equality,
+truthful project-relative artifact paths and no app/Wasm artifact generation.
+Evidence: `build/dec26-three-hour/plan-selected-entry-before.log` and
+`plan-selected-entry-final.log`. The command's format/version and actual build
+execution are unchanged.
+
+**B084 direct-member feedback slice — qualified source increment December26:** A confirmed direct record
+member assignment currently receives ref-method guidance. Preserve rejection
+and improve its source-backed owner/draft repair wording in the authorized pickup;
+see B084 and `build/dec26-three-hour/remaining-feedback/qualification.json`.
+No member-write admission or new release requirement is adopted.
+
+The authorized follow-up now reports the direct-member restriction at the
+actual target, with a conditional writable-owner/draft repair and readonly
+prop/memo reminder. Existing source-position/output-preservation checks and
+native/Wasm selected-record regression pass. Focus/blur admission and unsupported
+method feedback remain unchanged. Evidence:
+`build/dec26-b084-member-writes/qualification.json`. The prior SDK and its
+three-hour qualification remain frozen; broader B084 work stays partial.
+
+**B084 prop/context getter-call provenance — qualified source increment:** Retain prop/context getter-call
+rejection locations and reuse trusted call-node positions where needed. Preserve
+value-read semantics and reuse the existing reactive-diagnostic test lane.
+
+The existing value-call errors now retain their authored call/read positions
+without new codes or getter semantics. The reused diagnostic test passes bare
+value/callback controls, zero/nonzero-argument rejection, included CRLF/Unicode,
+text/JSON parity and source/output preservation. Evidence:
+`build/dec26-b084-value-call-locations/qualification.json`. No SDK/site/browser
+rebuild was run for this two-guard correction. B084 stays partial. Next proposed
+pickup: B085, include both completed diagnostic repairs in the next SDK batch
+and verify project-root JSON delivery.
+
+**December26 authorized small batch — qualified bounded increments:** B084 record-initializer
+feedback (type/count/duplicate source context), B084 typed-expression locations,
+and B085 one SDK package with the completed diagnostic fixes and focused public
+JSON checks. Reuse current type/node metadata, existing tests and native package
+commands. Awesome Goose and Goose Index were consulted; no new parser, type
+system, dependency or broad test/publication campaign is indicated.
+
+Both B084 slices pass existing exact-message/location/output-preservation lanes;
+record initializers retain nominal type/count/duplicate validation and typed
+expressions retain their prior operator rules. The imported-enum record native/
+O2 regression passes. One local SDK batch is being qualified under
+`build/dec26-feedback-batch/`; no individual repair triggers a separate package.
+
+B085 delivery now passes one batched SDK archive/manifest, isolated managed
+installation, installed project-root JSON feedback/recovery and matched guide
+identity. The batch is `0.1.0-dev.b0d16c06de37`; consumer PATH excludes
+Python/Node. `build/dec26-feedback-batch/qualification.json` records the exact
+scope and hashes. Prior SDKs/defaults, main website and immutable results are
+unchanged; B084/B085 remain partial. Next proposed pickup: B084 source feedback
+for unknown record-member names, using the same registry and authored member
+positions without changing admission.
+
+**December26 B084 — unknown record-member feedback in progress:** use the existing
+record registry and trusted member-name tokens to identify the record, missing
+field and available fields at authored reads/initializers. Preserve type rules
+and generated output on rejection; extend the existing diagnostic test lane.
+Rechecked Awesome Goose and Goose Index; reuse Gandr metadata/error helpers,
+with no new dependency or spelling-suggestion engine.
+
+**December26 B084 — unknown record-member feedback qualified:** shared record
+lookup reports the authored record/field and available names. Member reads
+(including nested/async and imported records), initializer names and direct key
+members supply trusted source nodes; ordinary expression positions stay intact.
+The reused callback diagnostic lane passes positive controls, exact CRLF/Unicode
+locations, an included child, text/JSON parity and retained output. Evidence:
+`build/dec26-b084-unknown-members/qualification.json`. No SDK/site rebuild or
+admission change. B084 remains partial. Next proposed pickup: **B084 draft-path
+feedback**, preserve field-token provenance for unknown members in owner update
+paths, with one focused output-preserving diagnostic check. Not started.
+
+**December26 B084 authoring batch — in progress (authorized larger pickup):**
+prioritize draft source/field/type feedback, indexed access guards (including a
+reproduced enum-index compiler bounds error), non-record member feedback, async
+mutation types and unknown offline-guide recovery. Independent CLI review found
+option guards already covered, so no redundant validation is added. Reuse one
+compiler bootstrap and focused table-driven checks per changed family; no
+browser/sanitizer/full-suite/site campaign. Existing ecosystem review favors
+current parsing/type metadata and error helpers over an added dependency.
+
+The same authorized batch also takes **B004/B009 integer multiplication
+assignment**: standard `*=` for staged signal writes, synchronous owner drafts
+and mutable async integer locals/leaves. Reuse the existing `+=`/`-=` AST,
+readiness and copy-on-write path. No divide/modulo compound assignment or new
+overflow/ownership contract. One small sync trace and one async native/O2 trace
+will check queued-target reads, awaits and retained snapshots; no broad campaign.
+
+**December26 larger authoring batch — qualified bounded increments:** completed
+B084 owner/draft source, path and RHS feedback; list/index/non-record diagnostics
+including the enum-index crash repair; mutable async scalar/field expected types;
+and offline-guide unknown-topic recovery. Focused compile tables and the reused
+offline-guide check pass. B004/B009 `*=` now shares existing staged arithmetic,
+await readiness and record COW. One combined sync/async native/executed-O2 trace
+checks queued reads, sequential draft writes and snapshots, with simple
+noninteger rejection controls. Catalog/source/reference docs are wired for the
+next normal site generation; no site refresh, SDK rebuild or full-suite run.
+Evidence: `build/dec26-authoring-batch/qualification.json`. Parent backlog items
+remain partial. Next proposed pickup: **B085 batched delivery**, package the
+completed source increments together at the next SDK checkpoint; not started.
+
+**December26 B085/B045 — delivery and test-cost review in progress:** authorized
+pickup packages the completed source increments once into a fresh private SDK,
+with focused installed behavior checks. In parallel, inspect runner/companion
+duplication and repeated setup in recent diagnostic/arithmetic tests. Remove
+only proven redundancy; preserve distinct ownership, codec, source-location and
+native/Wasm behavior. Line count alone is not a reason to drop coverage. No
+full-suite/browser/publication campaign or global SDK replacement is implied.
+
+**December26 B085/B045 — qualified delivery and test-cost reductions:** private
+SDK `0.1.0-dev.b42fc1f44a2f` passes exact inventory/archive, isolated managed
+install, public project-root `*=` check/build and new member/index/guide feedback
+without consumer Python/Node. Native ELF/Wasm artifacts and source proofs are
+retained. The review removes three repeated launcher-preparation calls and one
+Wasm build overwritten before use; distinct guards/runtime checks remain and
+focused tests pass. Existing runner deduplication needed no new patch. See
+`docs/design/test-scope-review.md` and
+`build/dec26-delivery-and-test-review/qualification.json`. No global SDK pin,
+main site, remote publication or full-suite change. B085/B045 remain partial.
+Next proposed pickup: **B084 async mutation path provenance**, carry trusted
+member offsets through mutable record writes so missing async fields identify
+the exact authored member; keep existing type/ownership rules. Not started.
+
+**December26 continuous development — B084 async path provenance in progress:**
+Toby authorized ongoing development until stopped, with proportionate checks and
+no per-item approval pause. Preserve each async mutable-path token rather than
+reconstructing offsets from concatenated names; reuse record lookup/context.
+One extension to the existing async feedback table will cover missing nested
+fields and a non-record intermediate. Parallel work investigates bounded editor
+completion and direct literal-zero arithmetic feedback before admission.
+Both ecosystem directories were rechecked; prefer existing compiler metadata.
+
+**B084 continuous batch — source feedback passed:** precise nested async mutation
+member locations, invalid intermediate-field types, duplicate parameter/local
+names and unknown mutable targets pass the reused async-feedback table. One
+existing multiplication/COW trace checks the altered parsed-path representation.
+Next in this same authorized continuous run: bounded local-record constructor
+completion (B312), subject to validated parser/metadata boundaries. No per-item
+approval pause or package/browser campaign is needed.
+
+**B312 continuous increment — local constructor fields qualified:** existing
+field completion now resolves declared local records through fresh parsed
+metadata, preserves full-token UTF-16 edits and omits supplied fields. The reused
+LSP field-completion test passes the small local addition plus existing imported
+controls. Generated/private imported-record names cannot become local candidates;
+struct declaration bodies are excluded. Evidence:
+`build/dec26-continuous/editor-stage/qualification.json`. Broader editor recovery
+and variable-member inference remain open. B084 enum spelling feedback also
+names available variants at source in default/async expression checks.
+
+**Continuous B084/B009 source safeguards qualified:** literal-zero division/
+remainder feedback now points at the source divisor before the same downstream
+Goose failure; dynamic arithmetic is unchanged. Enum spelling errors list
+qualified variants. Reproduced duplicate local enum type/member declarations
+now reject at the repeated token via the existing enum validator; ordinal order
+and imported M008 behavior remain. Existing small diagnostic tables pass; no
+new test harness/package/browser campaign. Evidence: continuous `zero-stage`
+and `enum-declarations` receipts. Continuing with known imported-enum completion.
+
+**B312 continuous increment — qualified imported-enum completion passed:** source
+queries now offer registered variants for exact `alias::Enum.prefix` contexts,
+with UTF-16 edits and `EnumMember` kinds. Unknown aliases/private server modules
+produce no candidates. Two cases reuse the existing field-completion protocol
+fixture; no new protocol harness or SDK/browser work. Unqualified local enum
+completion remains open. Continuing with declaration/prop repair and navigation.
+
+**B084 continuous increment — record declaration provenance passed:** duplicate
+record/field names and unsupported field types now identify the actual token
+and authored names. One case each extends the existing diagnostic table. Local
+field nodes keep their declaration positions; no type/layout change. Unknown
+component prop/callback feedback was audited and already has GSX002 locations
+and supported-prop hints, so no redundant implementation was added. Continuing
+with imported-enum hover/definition using validated metadata (B312).
+
+**Continuous B084/B001 repair access — in progress:** anchor an unknown callback
+handler at its actual expression (same null code/message). Register four existing
+small repair cards (GSX002, R003, M023, M024) in the embedded catalog so the
+compiler can answer common emitted codes offline. Reuse existing Markdown and
+guide generator; no new guide framework or prose campaign. One callback-table
+case plus the existing offline card check will cover the change.
+
+**Continuous B312/B084/B001 increments passed:** imported enum type/variant
+hover and definition use validated origins and exact source token ranges;
+private/local-untracked origins stay hidden. The existing navigation fixture
+covers two added cases. Unknown callback errors have source provenance. Four
+existing repair cards are available offline, with eleven topics passing the
+standalone compiler query check. Prior SDKs remain immutable; continuing with
+enum references and callback declaration provenance without a package campaign.
+
+**Continuous source increments passed:** B312 variant references reuse the
+analyzed GSX closure and existing bounds/deduplication; optional imported
+declarations work. B084 duplicate callback names retain source positions.
+B009/B084 enum-record collisions reject at the second declaration, matching the
+pinned Goose namespace rule and existing imported guard. Existing small tests
+pass; receipts are under continuous `enum-references-stage`, `prop-feedback-stage`
+and `type-collisions`. Continuing with bounded imported-call signature help to
+show declared types while authoring; no next-item approval pause is required.
+
+**B312 signature help — in progress:** add standard parameter hints for complete
+parsed imported-helper calls using existing signature metadata and native worker
+lifecycle. Source scanning counts only top-level argument commas; records,
+strings and comments stay nested. Parameter labels use dynamic arity-sized
+storage and UTF-16 label ranges, with private/unknown functions returning null.
+The existing imported-completion protocol helper is parameterized, not copied.
+One five-argument/record-comma positive and one unknown-alias negative will cover
+the new method; incomplete-call recovery and variable inference stay open.
+
+**B312 record outlines — in progress:** use authored record declaration origins
+to show local structs and fields in the standard document outline, alongside
+component functions. Imported structs stay in their own file. Reuse the existing
+outline protocol fixture for one populated record and imported exclusion; no
+application code or state schema change.
+
+**B312 authored record outlines passed:** struct and field symbols now accompany
+component functions with exact source locations and field container names. The
+existing framed outline test passes populated/unsaved/imported-exclusion cases.
+Continuing with known local enum variants using the same completion metadata;
+unknown local names remain empty. No second editor parser or runtime is added.
+
+**B312 parameter hints/local enums qualified; test waste reduced:** imported-call
+signature help passes its five-argument/record-comma and unknown-helper checks
+after correcting the worker payload classifier. Declared local async enums now
+share exact-name variant completion, with existing UTF-16 edits. The native
+record outline also passes. Receipts are under continuous `signature-help-stage`,
+`local-enum` and `record-outline`. M020/M022 tests now seed one valid baseline
+instead of four (three fewer compiler invocations), retaining distinct rejection
+and preservation checks. Continuing with local-record constructor navigation.
+
+**B004/B009 authoring punctuation — in progress:** accept an optional final comma
+in ordinary call argument lists and async/component parameter declarations,
+matching the pinned Goose syntax and existing record/array literals. Reuse the
+existing typed-local test to compare emitted code against the no-comma form;
+this is parser-only convenience, with no arity/type/runtime rule change.
+
+**B004/B009 optional final commas qualified:** async/local/imported calls and
+async/component value parameters now accept a trailing comma. Generated typed-
+local code remains identical to the no-comma form; existing native/O2 execution,
+component typing and imported signature-help checks pass. Pinned Goose accepts
+the same ordinary syntax. No additional runtime or arity policy is introduced.
+Continuing with local constructor navigation and scoped signal/let outlines.
+
+**B312 local constructor navigation/scoped outlines — in progress:** constructor
+type/field hover and definitions use retained authored-record declarations,
+including included GSX files. Initializer keys map by field name, so reordering
+does not misidentify the target. Signal and immutable-let outlines retain their
+component container and name span. Two existing native LSP fixtures cover the
+new behavior; variable-member inference and callback outlines stay open.
+
+**B312 local navigation/scoped outlines passed:** authored constructor types and
+reordered initializer fields navigate to the exact retained declaration in an
+included GSX file. Component signal/let outlines distinguish variables/constants
+and retain container names. Both existing framed protocol fixtures pass; an
+incorrect test-only let column was corrected from 9 to its authored UTF-16 8.
+No application generation, workspace type inference or separate editor parser.
+Continuing with async declaration outlines using the parsed profile metadata.
+
+**B312 async outlines/editor wiring — in progress:** expose same-file declared
+async/shared helper functions through the existing outline, using their parsed
+name spans instead of a new scanner/table. The thin VS Code adapter now maps
+signature hints, enum member completion kinds and struct/field/signal/let symbols
+with container names; its native-backed provider test passes. Local async outline
+requests reuse the existing profile fixture. Incomplete-call recovery remains a
+separate B312 requirement because current signature selection depends on parsed
+CALL nodes; no parallel expression parser was introduced.
+
+**B312 thin editor mappings passed:** the existing native-backed adapter test
+now covers signature hints, enum completion kind, and component/record outline
+kind/container mapping. Source triggers include qualified `.`/`:` contexts.
+No new language logic is in the adapter. Editor README scope claims were aligned
+with actual references and profile support; installed VSIX/SDKs remain unchanged.
+Async function outline checks are running against the updated compiler.
+
+**B312 async function outlines qualified:** exact parsed async/helper/capability
+name spans now supply same-file function symbols in standalone/profile inputs.
+The existing profile fixture passes, including exclusion from the separate
+component document and unchanged overlay/private-code checks. Evidence:
+`build/dec26-continuous/async-outline/qualification.json`. Continuing with
+call-name hover/definition in async inputs only, avoiding component callback
+shadowing or speculative variable/member inference.
+
+**B312 declared async call navigation — in progress:** hover and definition on
+known async/helper call names in successfully parsed async function inputs reuse
+the actual parameter/type and declaration origin table. Component inputs retain
+their existing callback resolution; only function inputs use this new query.
+The existing profile fixture adds one async call and a parameter-token negative.
+
+**B312 declared async call navigation passed:** exact async call names expose
+parameter/result signatures and retained declaration locations. The existing
+profile fixture passes one real `loadPair` hover/definition plus a parameter-
+token negative and prior profile/privacy controls. Source evidence: continuous
+`async-navigation/qualification.json`. Continuing B084 with deterministic
+visible-binding hints for unknown names, reusing current environments and the
+existing small diagnostic tables; no fuzzy suggestions or new type checker.
+
+**B084 scope hints/unreachable positions qualified:** unknown binding errors in
+default and async values now list up to sixteen actual scope names without
+fuzzy guessing or changed error codes. Unreachable async statements use the
+statement span. Existing small tables pass exact hints/locations and retained
+output checks; the null-code test rule now permits the intended hint for just
+that case. The import-identity test also reuses its prepared compiler after one
+launcher call (instead of nine), with explicit async runtime-root environment;
+all its original location/source/output checks pass. No broad test campaign.
+
+**B312 explicit record annotation navigation — in progress:** retain the final
+nominal type token in component signal/let annotations and use existing local/
+imported declaration metadata for hover/definition. Qualified aliases and
+primitive types do not become record hits. One local let and one imported
+signal case reuse the existing CRLF/Unicode navigation session. No variable
+inference, async-local annotation expansion or new type representation.
+
+**B312 explicit record annotation navigation qualified:** local lets and imported
+signals navigate from their final nominal type token to retained declarations.
+The existing source-backed navigation fixture passes qualified whitespace/
+Unicode line-comment spans and alias/primitive negatives. Record type IDs are mapped
+to import-table indices before using the existing response formatter; no alias
+or variable-member inference is invented. Evidence: continuous
+`type-annotation-nav/qualification.json`. Continuing priority-ordered core work
+with the same focused-check policy; SDK/site publication remains batched.
+
+**B084/B004 shared code block comments — in progress:** match pinned Goose's
+ordinary/nested `/* ... */` code trivia, with the formatter's depth-256 bound
+and a located unterminated-comment error. Markup text and quoted strings keep
+their existing handling. Imported function bodies retain their existing raw
+comment scanner/M005 authority through explicit token mode. One model-equivalence
+variant and one unfinished-comment case extend existing tables; check the
+canonical M005/M006 import fixtures without a full runtime campaign.
+
+**B084/B004 code block comments qualified:** the shared lexer accepts ordinary/
+nested comments with a depth-256 bound and opening-delimiter errors. Generated
+model bytes match an unmodified control; existing native/O2 execution passes.
+Editor trivia and parameter counting skip nested comments, and canonical import
+fixtures retain M005/M006 with unchanged prior output. Component names use their
+actual token after comment trivia, verified by the existing outline test. The
+signature case now has a sixth parameter so clamping cannot mask an inner-comma
+bug. Source grammar does not add empty JSX comment containers. No new runtime
+API, full-suite, SDK/site publication or benchmark pass. Next bounded B084 work
+is actual tag/attribute name spans after trivia, staged separately.
+
+**B084 tag/attribute token provenance — in progress:** capture the actual next
+name token after spaces/comments, replacing raw pre-trivia positions. The
+existing GSX002 check had asserted the whitespace column before `wrong`; it now
+uses the actual identifier. Two existing-fixture additions cover a spaced tag
+and a Unicode-comment-separated prop. The table prepares the compiler once
+instead of invoking its launcher for every query.
+
+**B084 token provenance and helper-test cost improvements passed:** tag/prop
+errors now point at the actual name token after trivia; existing CLI/LSP tests
+pass. The B225 table uses one launcher for seven queries. Twelve quoted marker
+programs are one helper containing all twelve strings, removing 22 subprocess
+calls while retaining malformed/capability, native/Wasm and preservation checks.
+The changed feature group passes. Source/evidence: continuous `tag-provenance`
+and `helper-test-cost`. Next B084 slice is located unsupported intrinsic attrs
+and a direct className-to-class hint; no additional attribute alias is admitted.
+
+**B084 intrinsic attribute feedback qualified:** unsupported names point at the
+authored attribute, with included-file Unicode provenance. `className` gets a
+plain `class` repair hint while retaining the same error/null code. The existing
+feedback fixture passes source and prior-output checks. Evidence: continuous
+`attribute-feedback/qualification.json`. Continuing with explicit async operand
+types; no new CSS API or spelling alias is admitted.
+
+
+**B084 async operand feedback qualified:** unary/binary and conditional errors identify their operator and received types. Four existing-table rows pass source/output preservation checks. No type or evaluation rule changes.
+
+
+**B004 checked division/modulo qualified:** signed native and O2 Wasm values
+match pinned Goose, including its nonnegative modulo convention. Dynamic zero
+and MIN/-1 pairs fail INVALID before arithmetic; a held sibling token rejects
+after failure. Literal-zero diagnostics and helper exclusion preserve generated
+output. Evidence: continuous `async-division/qualification.json`. One shared
+Wasm stdout runner is reused; no browser/site/SDK campaign. Next B312 increment
+is actual async local type-token navigation using retained parser spans.
+
+**Test-cost cleanup retained:** the async compiler table now prepares its compiler
+once instead of calling the launcher for each of roughly35 compiles. All34 CLI
+checks plus the native/Wasm capacity trace pass; no distinct cases were deleted.
+The next editor increments reuse existing LSP conversations rather than adding
+a process/session harness per query.
+
+
+**B312 async record navigation and function hints qualified:** typed local
+record names navigate to actual declarations, with primitive/variable negatives.
+Same-file declared calls show actual named parameters; ordinary CALL nodes now
+retain trusted name spans so the shared scanner can find them. One existing LSP
+conversation covers both increments and outside-argument negatives, while the
+existing imported signature fixture remains green. Evidence: continuous
+`async-type-nav` and `async-signature` qualifications. No new session harness,
+runtime build, SDK/VSIX publication, workspace inference or recovery parser.
+
+
+**B084 declared-call feedback qualified:** unknown calls now list eligible
+existing function declarations while retaining message/code/location. The
+feedback table and a shared/server privacy case pass; private/current/imported
+names stay absent, and previous output is untouched. The privacy group also
+prepares its compiler once. Evidence: continuous
+`binding-call-hints/qualification.json`. Continuing editor record-signature
+navigation and same-file function references using existing AST metadata.
+
+
+**B312 signature type/navigation and local references qualified:** record
+parameter/result names reuse the existing origin lookup; function references
+honor declaration inclusion and exclude parameter tokens. The same standalone
+LSP conversation passes both increments with no application outputs. B084's
+ordered-enum error now names its operator/type; one existing-table row passes.
+Evidence: continuous `signature-type-nav`, `async-references` and
+`binding-call-hints/ordered-check.log`. Next bounded increment is retaining
+inline-enum origins for existing navigation formatters, without changing enum
+runtime values or inference.
+
+
+**B312 standalone inline-enum origins qualified:** type/member hover and exact
+member definitions/references pass after a same-line Unicode comment. The enum
+declaration keeps its own saved origin rather than the last member's origin;
+unqualified NAME spans do not overwrite qualified token spans. Evidence:
+continuous `async-enum-origin/qualification.json`.
+
+
+**B099/B312 inline-enum ownership and visibility qualified:** the accepted-before
+shared `Secret.hidden` repro now rejects at its source, retaining all previous
+output. A public shared enum and server-local private use still compile. Shared
+enum hover/definition works with a server input, and existing imported record/
+enum boundaries pass. Evidence: continuous `inline-enum-privacy` and
+`inline-enum-visibility` qualifications. The neighboring privacy table prepares
+one compiler for its six cases rather than invoking its launcher six times.
+No runtime/codec/export API change. Next bounded editor increment recognizes
+inline enum declaration tokens as navigation/reference query origins.
+
+The enum declaration query increment also keeps a bare local variable named
+like an enum outside type navigation. Expression type hover requires an actual
+enum member-base context; one same-session shadowing negative checks that no
+variable type inference is invented.
+
+
+**B312 enum declaration queries and outlines qualified:** enum declarations can
+start hover/reference queries; a bare shadowing variable stays outside type
+navigation. Same-file Enum/EnumMember outline items preserve names, containers
+and UTF-16 ranges, and the real native-backed thin client maps their standard
+VS Code kinds. Existing imported/local completion and shared/server public enum
+completion pass through the common visibility helper. Evidence: continuous
+`enum-declaration-nav` and `enum-outline` qualifications. No new session harness,
+SDK/VSIX packaging, browser campaign, workspace index or rename. Next bounded
+editor increment is async function let/var outlines using existing name spans.
+
+
+**B312 function-local declaration outlines qualified:** let constants and var
+variables retain function containers and actual source ranges, including nested
+branch declarations. The existing profile conversation and native-backed thin
+adapter pass; previous two enum uses and variable-shadowing coverage remain.
+Evidence: continuous `async-local-outline/qualification.json`. No new session
+harness, runtime data, variable inference or SDK/VSIX publication. Next bounded
+B312 work is field navigation from real compiler-resolved record members.
+
+**B312 typed member navigation — qualified bounded increment:** actual
+compiler-resolved record MEMBER reads provide hover/definition through existing
+local/imported field-origin formatters, including included declarations.
+Default, standalone and canonical Records sessions pass; bare receiver tokens
+remain outside navigation. Evidence: continuous
+`typed-member-nav/qualification.json`. No guessed receiver type, field-reference
+engine, runtime graph, schema or installed-tool publication change.
+
+
+**B082 built-in project defaults — qualified bounded increment:** at Toby's request, projects
+without `build.goose` or legacy `gandr.json` select the resumable starter entry
+`src/App.gsx` and existing `build/gandr/` outputs. Explicit configuration stays
+authoritative, including errors. Reuse the Goose CLI's existing selection and
+build pipeline. Focused plan checks and a real native/browser-Wasm build plus
+source check pass under `build/dec26-continuous/default-build/`. The Learn guide
+covers overrides, deployment environments, extension inclusion and author
+requirements, distinguishing current features from B027/B110 design work.
+No SDK packaging or site publication.
+
+
+**B084 built-in property locations — qualified bounded increment:** unsupported
+bounded string/list properties in default GSX and async string reads now point
+to actual member tokens. Existing `.len` semantics and messages stay unchanged.
+The existing GSX/async tables pass authored Unicode/CRLF locations, text/JSON
+parity where applicable and prior-output preservation; supported `.len` controls
+compile. Evidence: continuous `property-locations/qualification.json`.
+No runtime change, new syntax, package or separate test harness.
+
+
+**B084 focused test-cost follow-up:** the ten-case diagnostic context table now
+prepares its compiler once before capture. All source, repair-guide, invalid
+UTF-8 and included/imported provenance assertions remain and pass. New built-in
+build-plan rows also reuse the prepared CLI; the separate cold-launcher trace
+retains its preparation coverage. See `test-scope-review.md`; no broad suite.
+
+
+**B312 function parameter outlines — qualified bounded increment:** exact parser
+name positions now support parameter Variable items under their containing
+same-document function. The existing native profile checks an actual parameter
+range and the thin editor checks its standard kind/container mapping; both pass.
+Evidence: continuous `parameter-outline/qualification.json`. No guessed span,
+name inference, runtime/frame metadata, schema or SDK/VSIX publication change.
+
+
+**B312 counted/ranged loop binding outlines — qualified bounded increment:**
+actual for-binding tokens now produce function-contained Variable items.
+The existing native session passes its exact UTF-16 range after a non-BMP
+comment; the bare enum-shadowing variable negative retains its true token.
+Evidence: continuous `loop-outline/qualification.json`. No while binding,
+separate test harness, runtime loop or frame/schema change is added.
+
+
+**B082 CLI output styling — review recorded:** Toby asked for a Goose library
+that could support Vite-like build output. Actual goose-ansi/goose-terminal
+APIs and licenses were inspected after consulting both directories; prefer
+assessing goose-ansi for one native presentation layer with plain logs,
+NO_COLOR, untouched JSON and deterministic plan stdout. No adoption or toolchain
+compatibility claim yet; see the ecosystem review and B082 note.
+
+The subsequent B082 clarification prioritizes in-place progress/spinner frames.
+Prefer assessing goose-terminal for that goal; the earlier goose-ansi preference
+was color-only. This does not yet adopt either package or request a full-screen
+TUI/keyboard framework.
+
+
+**B312 local record declaration queries — qualified bounded increment:** local
+record/field declaration tokens now start hover/definition through existing
+origins, alongside constructors, annotations and typed reads. Current-file and
+exact-token guards avoid variable-name inference. The existing standalone
+conversation passes; evidence: continuous
+`record-declaration-nav/qualification.json`. No runtime/schema or new harness.
+
+
+**B110 project-local tools and non-executing installs — accepted requirement:**
+Toby wants project-local bins, with installation restricted to fetch/verification/
+unpacking. No dependency lifecycle hooks, auto-builds/generators or version probes;
+compile/run are explicit later steps. Goose fetch/build primitives are the
+foundation, not an npm-style executable installer. Configuration syntax remains
+open. SDK bootstrap installer execution is a separate documented trust boundary.
+See B110 and build-integrations; the terminal output implementation is qualified
+below.
+
+
+**B082 goose-terminal progress — qualified bounded implementation:** explicit
+adoption pins the unchanged pure-Goose v0.1.0-alpha.1 core with Apache-2.0
+LICENSE/NOTICE. Native CLI build/dev stages now drive stderr progress/activity
+frames and styled completion, retaining plain redirected/TERM=dumb logs,
+NO_COLOR and untouched machine JSON/plan stdout. A real PTY native/Wasm starter
+build plus failure/output-retention and machine-mode checks pass alongside the
+small renderer probe. Evidence: continuous `terminal-output/`. The distribution
+recipe includes the module, but this checkpoint does not package/install a new
+SDK or refresh the website. No new installer hooks or full-screen UI engine.
+
+
+**B312 explicitly typed declaration hover — qualified bounded increment:**
+parameter names and annotated let/var names show their already-checked declared
+types in supported function inputs. Actual token bytes/positions retain nominal
+identity. Two existing-session positives and existing ordinary-read, inferred-
+name and primitive-keyword negatives pass without application artifact emission.
+Evidence: continuous `declaration-type-hover/qualification.json`. No general
+variable inference, value-reference engine or runtime/schema change.
+
+**B001 async illustration clarity — qualified source increment:** placeholders
+now carry visible labels, the early shell says Static HTML, and captions explain
+the cumulative Sent/Page views. Timing is unchanged. The existing focused
+Chromium/Firefox fixture passes; evidence: continuous
+`async-dispatch-review/clarity-browser.log`. This is not a live-site refresh.
+
+**B084 control-flow type feedback — qualified bounded increment:** async/pure
+helper `if`, async `while`, and counted/ranged `for` checks report expected and
+received types. Each bad bound points at its expression. Six added rows reuse
+the existing CRLF/source-location/output-preservation table and its valid
+control; evidence: continuous `control-flow-feedback/check.log`. No runtime or
+admission change. Next proposed B312 slice: completion from explicitly typed
+component record props, subject to a bounded scope/recovery audit.
+
+**B312 record-prop field completion — qualified bounded increment:** the
+containing component's declared prop type drives existing nominal field
+completion. Local/imported records, Unicode edits and scope negatives pass in
+the existing native conversation. Closed-body and conservative callback guards
+exclude uncertain scopes. The canonical Records example includes the prop form.
+Evidence: continuous `record-prop-completion/`. No local-variable inference,
+general incomplete-body recovery or installed-tool update.
+
+**B084 missing-return feedback — qualified bounded increment:** the existing
+async/pure helper guards now name the function and declared nominal result
+type. Two rows in the same type-feedback table pass alongside earlier cases;
+evidence: continuous `control-flow-feedback/check-final.log`. The old scalar-only
+description is removed; return analysis and accepted programs are unchanged.
+Next proposed work is the next bounded B084 source-feedback gap, rather than
+general parser/type recovery.
+
+**B312/B084 component parameter tokens — qualified bounded increment:** retained
+prop name positions drive component-contained Variable outlines, declaration
+hover and duplicate-header diagnostics. Existing outline/diagnostic checks pass
+exact Unicode positions, unsaved rename and retained exclusion behavior.
+Evidence: continuous `component-parameter-tokens/`. No new syntax, runtime
+state, application build or extra test harness.
+
+**B084 default conditional feedback — qualified bounded increment:** separate
+boolean-test and branch-type errors name the expected/received types through
+the existing formatter. The two existing rejection rows and valid control pass
+text/JSON, included-file Unicode locations and prior-output preservation.
+Evidence: continuous `default-conditional-feedback/check.log`. No admission,
+dependency-mask or runtime change. Next proposed B312 slice: nominal record
+navigation from explicit component prop annotations.
+
+**B312 component record annotations — qualified bounded increment:** retained
+final type-name tokens for ordinary component props reuse local/imported
+record hover and definition targets. Two cases in the existing field session
+pass, including qualified comment/CRLF trivia. Record-prop completion still
+passes with a generic callback header. Evidence: continuous
+`component-record-annotations/` and `record-prop-completion/check-final.log`.
+No inference, new syntax, runtime behavior or installed-tool update.
+
+**B084 conditional class feedback — qualified bounded increment:** invalid
+class-array items have source locations; non-boolean conditions name the class
+and expected/received types. Two rows plus the valid control pass in the existing
+source/JSON/text/output-preservation table. Evidence: continuous
+`class-feedback/check.log`. Class generation and publication stay unchanged.
+
+**B084 boolean attribute feedback — qualified bounded increment:** errors name
+the actual attribute and received type, fixing `required` being reported as
+`disabled`. Quoted attribute literals now retain their own token position.
+The numeric required and quoted disabled cases pass in the existing diagnostic
+table with included-file Unicode/text/JSON and prior-output checks. Evidence:
+continuous `boolean-attribute-feedback/check.log`. No HTML coercion or runtime
+change. The existing record-field selector now includes its previously
+unregistered completion conversation and shares one compiler preparation;
+the executor-spy check passes without running an aggregate suite.
+
+**B312 checked record receiver hover — qualified bounded increment:** accepted
+MEMBER field identities supply the direct receiver's nominal record type.
+Exact current-file NAME spans and a single resolved owner guard the query.
+Two local/imported positives pass in the existing session, retaining empty
+variable definitions and quoted/comment exclusions. Evidence: continuous
+`record-receiver-hover/check.log`. No new inference engine or application build.
+
+**B084 component-side async arguments — qualified bounded increment:** shared
+nominal M023/M024 messages now cover known component signal/helper calls with
+their own argument/call locations and offline repair links. Two cases pass
+against a real valid output baseline; original function-file provenance and
+standalone cases remain. The table prepares once and reuses the native compiler.
+Evidence: continuous `component-async-feedback/check-final.log`. No conversion,
+implicit await or runtime change. Next proposed B084 step is unknown async-view
+function names, which still report a misleading argument-count failure.
+
+**B084 unknown component-side function names — qualified bounded increment:**
+missing async-view calls identify their name/token and list up to sixteen
+available names, excluding capabilities, actions and private server helpers.
+Two existing-table rows pass, including public/private server-name filtering
+and retained valid outputs. Evidence: continuous
+`component-function-hints/check.log`. Calls still reject; no fuzzy repair or
+additional call admission is introduced.
+
+**B312 nominal enum annotation navigation — qualified bounded increment:**
+retained component/function annotation spans reuse enum origins/visibility for
+hover and definition. Imported component-prop and local async result annotations
+pass in existing conversations, alongside record receiver hover and the bare
+variable negative. The canonical Records example includes an enum-typed prop.
+Evidence: continuous `enum-annotation-navigation/`. No new inference or syntax.
+
+**B084 return-valued flush type feedback — qualified bounded increment:** errors
+identify the target signal and expected/received types at the final expression.
+Two existing-table cases cover numeric and owned-text targets. The existing
+native/executed-Wasm return-valued flush trace also passes scalar/text capture
+and staging behavior. Evidence: continuous `flush-result-feedback/`. No new
+conversion, queue semantics or State ABI is introduced. Next proposed B312
+slice is references among checked record field reads in the current document.
+
+**B312 checked record field references — qualified bounded increment:** checked
+MEMBER tokens return reads with the same resolved field ID in the current
+document, optionally with the declaration. Existing UTF-16, deduplication and
+response-limit helpers are reused. Two local/imported cases pass in the existing
+session, including same-spelled fields, declaration filtering and a non-BMP
+prefix. Evidence: continuous `record-field-references/check.log`. Constructor
+keys, drafts, declaration-site queries and workspace field indexing remain open.

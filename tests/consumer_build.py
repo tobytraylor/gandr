@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import os
+import pty
+import select
+import termios
 import shutil
 import subprocess
 import tempfile
@@ -25,6 +28,8 @@ def main() -> None:
         # The contributor test may use the repository launcher to create the
         # fixture; the consumer build itself runs the compiled Goose command.
         subprocess.run([str(ROOT / "scripts/gandr"), "new", str(project)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        # Exercise the complete native/Wasm pipeline with built-in defaults.
+        (project / "build.goose").unlink()
         tool_bin = Path(tmp) / "tools"
         tool_bin.mkdir()
         for name in ("gcc", "as", "ld", "sed", "cp", "mkdir"):
@@ -51,7 +56,40 @@ def main() -> None:
         assert shutil.which("python", path=env["PATH"]) is None
         assert shutil.which("node", path=env["PATH"]) is None
         assert shutil.which("npm", path=env["PATH"]) is None
-        subprocess.run([str(ROOT / "build/gandr"), "build-goose"], cwd=ROOT, env=env, check=True)
+        # Reuse this real build to verify progress wiring, rather than adding
+        # another native/Wasm build just for terminal presentation.
+        master, slave = pty.openpty()
+        termios.tcsetwinsize(slave, (24, 100))
+        interactive_env = dict(env, TERM="xterm-256color")
+        interactive_env.pop("GANDR_TRACE_BUILD", None)
+        builder = subprocess.Popen([str(ROOT / "build/gandr"), "build-goose"],
+                                   cwd=project, env=interactive_env,
+                                   stdout=subprocess.PIPE, stderr=slave)
+        os.close(slave)
+        progress = bytearray()
+        deadline = time.monotonic() + 900
+        try:
+            while True:
+                assert time.monotonic() < deadline, "consumer build timed out"
+                if not select.select([master], [], [], 1)[0]:
+                    continue
+                try:
+                    part = os.read(master, 16384)
+                except OSError:
+                    break
+                if not part:
+                    break
+                progress.extend(part)
+            assert builder.wait(timeout=10) == 0, bytes(progress)
+            assert builder.stdout is not None
+            summary = builder.stdout.read()
+            assert b"\x1b" not in summary and b"Built Goose consumer app:" in summary, summary
+        finally:
+            os.close(master)
+            if builder.poll() is None:
+                builder.terminate(); builder.wait(timeout=10)
+        assert b"\r\x1b[2K" in progress and b"4/4" in progress, bytes(progress)
+        assert all(stage in progress for stage in (b"GSX", b"Browser Wasm", b"Native host", b"Assets"))
         output = project / "build/gandr"
         assert (output / "native").is_file() and os.access(output / "native", os.X_OK)
         wasm = output / "app.wasm"
@@ -169,6 +207,7 @@ def main() -> None:
             "wasmSha256": hashlib.sha256(proof_wasm.read_bytes()).hexdigest(),
             "httpHtml": html_ok,
             "httpWasm": wasm_http_ok,
+            "interactiveStageProgress": True,
         }
         report_path = report_dir / "consumer-build.json"
         report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-children",
+  "title": "Nested conditional async children",
+  "lessonUrls": [
+    "/learn/concepts/conditional-children"
+  ],
+  "identities": [
+    "catalog:nested-children"
+  ],
+  "project": "examples/02-concepts/03-async-execution/32-nested-children",
+  "preview": "/nested-children",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/NestedChildren.gsx",
+      "sha256": "1552a28ea1035588282b163c3eb352cf9ecbd6fcd58589d977dcead73dc146fe",
+      "bytes": 706,
+      "workingPath": "src/tree/examples/async/NestedChildren.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-children",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "05fe7e8bfc63bced8d12667f0f3a77c760740a5d51b15610205d2b56554974ea",
+      "bytes": 725
+    },
+    {
+      "path": "src/tree/examples/async/NestedChildren.gsx",
+      "sha256": "1552a28ea1035588282b163c3eb352cf9ecbd6fcd58589d977dcead73dc146fe",
+      "bytes": 706
+    }
+  ]
+}

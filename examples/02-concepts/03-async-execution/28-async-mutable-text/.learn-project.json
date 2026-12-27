@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-mutable-text",
+  "title": "Owned async text replacements",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-mutable-text"
+  ],
+  "project": "examples/02-concepts/03-async-execution/28-async-mutable-text",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/MutableText.gsx",
+      "sha256": "b841f8f7782b1bad5e893fa78275310f1ec013880b7814abf7b81d1146bcaca5",
+      "bytes": 525,
+      "workingPath": "src/tree/examples/async/MutableText.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-mutable-text",
+  "verificationSuite": "tests/async_mutable_text.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "31e88d863d701b00c139f3e0b174cabcc882d6fad667353b13e3584bd83b6e3d",
+      "bytes": 608
+    },
+    {
+      "path": "src/tree/examples/async/MutableText.gsx",
+      "sha256": "b841f8f7782b1bad5e893fa78275310f1ec013880b7814abf7b81d1146bcaca5",
+      "bytes": 525
+    }
+  ]
+}

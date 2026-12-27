@@ -1,14 +1,32 @@
 import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
+function uniqueChecks(checks){
+  const seen=new Set();
+  return checks.filter(check=>{const key=JSON.stringify(check);if(seen.has(key))return false;seen.add(key);return true;});
+}
+if(args.length>1){console.error('Select one focused test group per invocation; no tests were run.');process.exit(2);}
 const releaseCoreChecks={
+  '--compiler-guides-only':[['scripts/gsxc',['--help']],['python3',['tests/compiler_guides.py']],['python3',['tests/compiler_guide_generation.py']]],
   '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
   '--server-function-flush-http-only':[['python3',['tests/server_function_flush_http.py']]],
   '--server-two-errored-only':[['python3',['tests/server_two_errored.py']]],
   '--route-capacity-only':[['python3',['tests/route_capacity.py']]],
   '--query-codecs-only':[['python3',['tests/router_query.py']],['python3',['tests/router_query_bounds.py']]],
+  '--project-json-diagnostics-only':[['python3',['tests/project_json_diagnostics.py']]],
+  '--new-from-example-only':[['python3',['tests/new_from_example.py']]],
+  '--callback-diagnostics-only':[['python3',['tests/callback_diagnostics.py']]],
+  '--draft-diagnostics-only':[['python3',['tests/draft_diagnostics.py']]],
+  '--async-type-feedback-only':[['python3',['tests/async_type_feedback.py']]],
+  '--compound-multiply-only':[['python3',['tests/compound_multiply.py']]],
   '--helper-call-locations-only':[['python3',['tests/imported_helper_call_locations.py']]],
   '--event-assignment-locations-only':[['python3',['tests/event_assignment_locations.py']]],
+  '--reactive-diagnostics-only':[['python3',['tests/reactive_diagnostic_locations.py']],['python3',['tests/diagnostic_context.py']],['python3',['tests/lsp_diagnostic_provenance.py']],['python3',['tests/diagnostic_guides.py']]],
+  '--state-frames-only':[['python3',['tests/state_frames.py']],['node',['tests/state_frame_bridge.mjs']]],
+  '--typed-signals-only':[['python3',['tests/typed_signals.py']]],
+  '--async-typed-locals-only':[['python3',['tests/async_typed_locals.py']]],
+  '--async-division-only':[['python3',['tests/async_division.py']]],
+  '--async-else-if-only':[['python3',['tests/async_else_if.py']]],
   '--async-loop-bounds-only':[['python3',['tests/async_loop_bounds.py']]],
   '--server-continuations-only':[['python3',['tests/b004_continue_protocol.py']]],
   '--async-record-compound-only':[['python3',['tests/async_record_compound.py']]],
@@ -28,6 +46,8 @@ const releaseCoreChecks={
   '--async-view-cleanup-only':[['python3',['tests/async_view_cleanup.py']]],
   '--number-input-only':[['python3',['tests/number_input.py']],['node',['tests/number_input_browser.mjs']],['node',['tests/number_input_async_browser.mjs']]],
   '--ref-focus-reentry-only':[['python3',['tests/ref_focus_reentry.py']]],
+  '--ref-blur-only':[['python3',['tests/ref_blur.py']]],
+  '--resumable-ref-assets-only':[['python3',['tests/resumable_ref_assets.py']]],
   '--ref-focus-writes-only':[['python3',['tests/ref_focus_writes.py']]],
   '--action-text-prefix-only':[['python3',['tests/action_text_prefix.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
   '--optimistic-actions-only':[['python3',['tests/optimistic_action_reconciliation.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
@@ -37,6 +57,12 @@ const releaseCoreChecks={
   '--selected-record-only':[['python3',['tests/selected_record_projection.py']]],
 };
 const addedChecks={
+  '--test-runner-only':[['node',['tests/test_runner_selectors.mjs']]],
+  '--learn-examples-only':[['python3',['tests/learn_curriculum.py']],['python3',['scripts/refresh-learn-example-inventory.py','--check']],['python3',['tests/learn_example_projects.py']],['python3',['tests/learn_example_downloads.py']],['python3',['tests/isolated_preview_assets.py']]],
+  '--sdk-project-root-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_project_root.py']]],
+  '--sdk-authoring-pack-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_authoring_pack.py']]],
+  '--release-examples-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/release_examples.py']]],
+  '--sdk-readiness-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_authoring_pack.py']],['python3',['tests/release_examples.py']],['python3',['tests/tool_dist_manifest.py']],['python3',['tests/sdk_project_root.py']]],
   ...releaseCoreChecks,
   '--record-rpc-round-trip-only':[['python3',['tests/server_record_round_trip.py']]],
   '--direct-helper-imports-only':[['python3',['tests/direct_helper_import_diagnostics.py']],['python3',['tests/lsp_direct_helper_imports.py']]],
@@ -50,7 +76,8 @@ const addedChecks={
   '--imported-record-guides-only':[['python3',['tests/imported_record_diagnostic_guides.py']],['python3',['tests/imported_record_guide_examples.py']]],
   '--imported-parameter-names-only':[['python3',['tests/imported_parameter_names.py']]],
   '--scalar-enum-signals-only':[['python3',['tests/async_scalar_enum_view.py']]],
-  '--lsp-imported-record-fields-only':[['python3',['tests/lsp_imported_record_fields.py']]],
+  '--lsp-imported-record-fields-only':[['scripts/gsxc',['--help']],['python3',['tests/lsp_imported_record_fields.py']],['python3',['tests/lsp_imported_record_field_completion.py']]],
+  '--lsp-multiple-diagnostics-only':[['python3',['tests/lsp_multiple_props.py']],['python3',['tests/lsp_multiple_diagnostics.py']]],
   '--foreign-enum-records-only':[['python3',['tests/async_foreign_enum_records.py']]],
   '--empty-imported-enum-only':[['python3',['tests/empty_imported_enum.py']]],
   '--imported-type-declarations-only':[['python3',['tests/imported_type_redeclarations.py']]],
@@ -58,7 +85,7 @@ const addedChecks={
   '--async-enum-fields-only':[['python3',['tests/async_enum_record_fields.py']]],
   '--async-enum-fields-view-only':[['python3',['tests/async_enum_fields_view.py']],['python3',['tests/server_enum_record_signature_rejection.py']],['python3',['tests/server_private_record_constructors.py']]],
   '--import-boundary-guards-only':[['python3',['tests/unknown_imported_record_diagnostic.py']],['python3',['tests/server_private_record_constructors.py']]],
-  '--lsp-record-completion-only':[['python3',['tests/lsp_imported_record_completion.py']],['python3',['tests/lsp_imported_record_completion_privacy.py']]],
+  '--lsp-record-completion-only':[['scripts/gsxc',['--help']],['python3',['tests/lsp_imported_completion.py']],['python3',['tests/lsp_imported_record_completion.py']],['python3',['tests/lsp_imported_record_completion_privacy.py']]],
   '--lsp-imported-records-only':[['python3',['tests/lsp_imported_records.py']],['python3',['tests/lsp_imported_record_profiles.py']]],
   '--imported-enum-record-only':[['python3',['tests/imported_enum_record.py']]],
   '--nested-imported-results-only':[['python3',['tests/async_nested_imported_results.py']],['python3',['tests/async_nested_imported_view.py']]],
@@ -96,6 +123,7 @@ const addedChecks={
   '--server-enums-only':[['python3',['tests/server_enums.py']]],
   '--transitive-helpers-only':[['python3',['tests/module_source_loading.py']],['python3',['tests/module_transitive.py']]],
   '--diagnostic-guides-only':[['python3',['tests/diagnostic_context.py']],['python3',['tests/diagnostic_guides.py']]],
+  '--sdk-manifest-only':[['python3',['tests/tool_dist_manifest.py']]],
   '--community-primitives-only':[['python3',['tests/community_dependencies.py']]],
   '--async-frame-layout-only':[['python3',['tests/async_frame_layout.py']]],
   '--stream-boundaries-only':[['python3',['scripts/build-stream-loading-http.py']],['python3',['scripts/build-stream-reveal.py','--verify']],['python3',['tests/stream_loading_dependencies.py']],['node',['tests/streaming_fallback.mjs']],['node',['tests/stream_loading_http.mjs','--no-build']]],
@@ -109,13 +137,14 @@ const addedChecks={
   '--ui-primitives-only':[['python3',['extensions/ui/tests/check.py']],['node',['extensions/ui/tests/browser.mjs']]],
   '--route-preload-only':[['node',['tests/route_preload.mjs']],['node',['tests/route_preload_browser.mjs']]],
   '--source-navigation-only':[['node',['tests/source_components_lexer.mjs']],['node',['tests/source_components_browser.mjs']]],
+  '--cli-output-only':[['python3',['tests/cli_output.py']]],
   '--consumer-build-only':[['python3',['tests/consumer_plan.py']],['python3',['tests/consumer_build.py']],['node',['tests/consumer_build_browser.mjs']]],
 };
 const selectedChecks = args.length===1
   ? (args[0]==='--release-core-only' ? Object.values(releaseCoreChecks).flat() : addedChecks[args[0]])
   : undefined;
 if(selectedChecks){
-  for(const[command,argv]of selectedChecks){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
+  for(const[command,argv]of uniqueChecks(selectedChecks)){const r=spawnSync(command,argv,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}process.exit(0);
 }
 if(args.length===1&&args[0]==='--route-layouts-only'){const r=spawnSync('python3',['tests/route_layouts.py'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
 if(args.length===1&&args[0]==='--children-only'){const result=spawnSync('python3',['tests/children_slots.py'],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1);}
@@ -289,7 +318,7 @@ if(args.length===1&&args[0]==='--server-functions-only') {
 if(args.length===1&&args[0]==='--async-signals-only') {
   for(const[cmd,argv]of[['python3',['tests/async_signals.py']],['node',['tests/async_signals.mjs']]]){const result=spawnSync(cmd,argv,{stdio:'inherit'});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);}process.exit(0);
 }
-if (args.some(arg => !['--keyed-only', '--site-only', '--regions-only', '--tasks-only', '--streams-only', '--reactor-only', '--reactor-sanitize', '--reactive-only', '--reactive-sanitize', '--graph-only', '--graph-sanitize', '--solid-only', '--solid-sanitize', '--examples-only', '--examples-sanitize'].includes(arg))) throw new Error('Unsupported suite option');
+if (args.some(arg => !['--keyed-only', '--site-only', '--regions-only', '--tasks-only', '--streams-only', '--reactor-only', '--reactor-sanitize', '--reactive-only', '--reactive-sanitize', '--graph-only', '--graph-sanitize', '--solid-only', '--solid-sanitize', '--examples-only', '--examples-sanitize'].includes(arg))) {console.error(`Unknown test selector: ${args[0]}. Use one supported focused selector; omit arguments only for the full suite. No tests were run.`);process.exit(2);}
 const suites = args.includes('--keyed-only') ? [['node', ['tests/keyed.mjs']]] : args.includes('--site-only') ? [['node', ['tests/site.mjs']]] : args.includes('--regions-only') ? [['node', ['tests/regions.mjs']]] : args.includes('--tasks-only') ? [['node', ['tests/tasks.mjs']]] : args.includes('--streams-only') ? [['node', ['tests/streams.mjs']]] : args.includes('--reactor-sanitize')
   ? [['python3', ['tests/reactor.py', 'build/reactor-asan']]]
   : args.includes('--reactive-sanitize') ? [['node', ['tests/reactive.mjs', 'build/reactor-asan']]]
@@ -328,11 +357,7 @@ if (args.length === 0 || args.some(arg => ['--solid-only', '--solid-sanitize', '
 if (args.length === 0) suites.push(['python3',['tests/example_publication.py']],['node',['tests/example_verification.mjs']],['node',['tests/example_publication.mjs']]);
 if (args.length === 0) suites.push(['python3',['tests/native_results.py']],['python3',['extensions/db/check_reactor.py']],['python3',['tests/branch_dependencies.py']]);
 if(args.length===0)for(const checks of Object.values(addedChecks))suites.push(...checks);
-const seenChecks = new Set();
-for (const [command, argv] of suites) {
-  const key = JSON.stringify([command, argv]);
-  if (seenChecks.has(key)) continue;
-  seenChecks.add(key);
+for (const [command, argv] of uniqueChecks(suites)) {
   const result = spawnSync(command, argv, { stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);

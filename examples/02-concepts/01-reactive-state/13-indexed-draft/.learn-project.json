@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:indexed-draft",
+  "title": "Indexed draft edits",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:indexed-draft"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/13-indexed-draft",
+  "preview": "/demos/indexed-draft",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/stores/IndexedDraft.gsx",
+      "sha256": "fba1710417ec089d88442c21f9034b60ed06d994078968c51731f3b0ee979057",
+      "bytes": 1516,
+      "workingPath": "src/tree/examples/stores/IndexedDraft.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "indexed-draft",
+  "verificationSuite": "tests/application_features_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "51c675332fac67e91bf23046d48c016b5bb67323631b9fc05c5a7b9df067fcbb",
+      "bytes": 631
+    },
+    {
+      "path": "build.goose",
+      "sha256": "d1bc9bbfcbadfc76b81f6362b940daec39459d86895f88acc61cb45d8d6bd00d",
+      "bytes": 328
+    },
+    {
+      "path": "src/tree/examples/stores/IndexedDraft.gsx",
+      "sha256": "fba1710417ec089d88442c21f9034b60ed06d994078968c51731f3b0ee979057",
+      "bytes": 1516
+    }
+  ]
+}

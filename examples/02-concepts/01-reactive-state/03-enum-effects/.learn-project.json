@@ -1,0 +1,145 @@
+{
+  "format": 2,
+  "identity": "catalog:enum-effects",
+  "title": "Imported enum effects",
+  "lessonUrls": [
+    "/learn/concepts/reactivity"
+  ],
+  "identities": [
+    "catalog:enum-effects"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/03-enum-effects",
+  "preview": "/demos/enum-effects",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/server_enums/Component.gsx",
+      "sha256": "f99b1044fba49b3d3607f147ba226f4388991d5e74c0604f771bf728b15522c7",
+      "bytes": 165,
+      "workingPath": "src/tree/examples/server_enums/Component.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/EnumContext.gsx",
+      "sha256": "fbd3b344b0947568f5be20b758e84dd891d6e1dd599a705020f52a486ef7cefa",
+      "bytes": 486,
+      "workingPath": "src/tree/examples/server_enums/EnumContext.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/EnumEffect.gsx",
+      "sha256": "13fd83c1da2ce73f554b6371a9a9d42cc8077f417510b0c30e2b7895c8589a7a",
+      "bytes": 346,
+      "workingPath": "src/tree/examples/server_enums/EnumEffect.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/Functions.gsx",
+      "sha256": "effd5cae14500dc03538a7c8cc654f523cb017b0b642e3269c3a3ce7d9726c95",
+      "bytes": 136,
+      "workingPath": "src/tree/examples/server_enums/Functions.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/KeyedEnum.gsx",
+      "sha256": "ae2b0fd20c563b8d1d12a89f6ed41ca47d7823beab39094895a0807efa129753",
+      "bytes": 828,
+      "workingPath": "src/tree/examples/server_enums/KeyedEnum.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/RecordProfile.gsx",
+      "sha256": "cdf8f389e1d2bcbd1c8614b211686f3cf8602288615184102d08ad6590b7bdc2",
+      "bytes": 455,
+      "workingPath": "src/tree/examples/server_enums/RecordProfile.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/Server.gsx",
+      "sha256": "2c37dfd11687ecb848afa5623ec00a9d5d57810ec5725907d387dcf01c0ce915",
+      "bytes": 131,
+      "workingPath": "src/tree/examples/server_enums/Server.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/server_enums/messages.goose",
+      "sha256": "d52e8fc06a77a264c4c9534c55859092dba8ac2b2b70313dbdaf3efe4409ed2a",
+      "bytes": 48,
+      "workingPath": "src/tree/examples/server_enums/messages.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "enum-effects",
+  "verificationSuite": "tests/enum_effect.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d38ab8486e985d490bd0f41b2ef378e8ee98fe02c666383af56dad1c2991eb5b",
+      "bytes": 637
+    },
+    {
+      "path": "build.goose",
+      "sha256": "44f201d6036896ef2d72de41f8614309c99c371b0a29b62cfb72bf63ef3608fe",
+      "bytes": 332
+    },
+    {
+      "path": "src/tree/examples/server_enums/Component.gsx",
+      "sha256": "f99b1044fba49b3d3607f147ba226f4388991d5e74c0604f771bf728b15522c7",
+      "bytes": 165
+    },
+    {
+      "path": "src/tree/examples/server_enums/EnumContext.gsx",
+      "sha256": "fbd3b344b0947568f5be20b758e84dd891d6e1dd599a705020f52a486ef7cefa",
+      "bytes": 486
+    },
+    {
+      "path": "src/tree/examples/server_enums/EnumEffect.gsx",
+      "sha256": "13fd83c1da2ce73f554b6371a9a9d42cc8077f417510b0c30e2b7895c8589a7a",
+      "bytes": 346
+    },
+    {
+      "path": "src/tree/examples/server_enums/Functions.gsx",
+      "sha256": "effd5cae14500dc03538a7c8cc654f523cb017b0b642e3269c3a3ce7d9726c95",
+      "bytes": 136
+    },
+    {
+      "path": "src/tree/examples/server_enums/KeyedEnum.gsx",
+      "sha256": "ae2b0fd20c563b8d1d12a89f6ed41ca47d7823beab39094895a0807efa129753",
+      "bytes": 828
+    },
+    {
+      "path": "src/tree/examples/server_enums/RecordProfile.gsx",
+      "sha256": "cdf8f389e1d2bcbd1c8614b211686f3cf8602288615184102d08ad6590b7bdc2",
+      "bytes": 455
+    },
+    {
+      "path": "src/tree/examples/server_enums/Server.gsx",
+      "sha256": "2c37dfd11687ecb848afa5623ec00a9d5d57810ec5725907d387dcf01c0ce915",
+      "bytes": 131
+    },
+    {
+      "path": "src/tree/examples/server_enums/messages.goose",
+      "sha256": "d52e8fc06a77a264c4c9534c55859092dba8ac2b2b70313dbdaf3efe4409ed2a",
+      "bytes": 48
+    }
+  ]
+}

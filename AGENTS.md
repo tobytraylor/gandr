@@ -7,6 +7,48 @@ evidence notes. Matching browser host sources are pinned in
 third_party/dependencies.json. U001 still reproduces on the newer direct-Wasm
 backend; see docs/design/upstream-followups.md and the versioned baseline.
 
+## Keep work and verification proportionate
+
+Toby's December26 direction: deliver the requested change without getting caught
+in the weeds. Prefer the simplest implementation that meets the request. Do not
+turn small documentation, CLI or template changes into broad release work,
+additional infrastructure, or repeated packaging and publication cycles.
+
+Choose the smallest meaningful checks for the changed behavior. Reuse existing
+coverage; remove redundant tests and repeated builds instead of treating an
+ever-growing checklist as the workflow. Recheck after a relevant change, failure
+or concrete unresolved concern, then stop when those checks pass. Run browser,
+sanitizer, full-suite, SDK installation or website publication checks only when
+the affected behavior or requested release checkpoint warrants them. Keep
+distinct correctness and safety coverage; do not delete useful checks merely
+to reduce a count. This direction governs how to apply older validation lists
+below: they are not mandatory sequences for every small change.
+
+Before adding a new test file, check the existing feature's fixture/table for
+an appropriate place. For compiler rejection tables, prepare the unchanged
+compiler once and reuse it unless launcher/preparation behavior is the subject
+of the test. Do not build an artifact that is overwritten before its first
+consumer. Review distinct coverage and execution cost rather than line count.
+
+When shell commands include verification, stop on a failing check; a later
+format/diff check must not mask its exit status.
+
+Use one focused test selector per invocation. Invalid or ambiguous selectors
+must fail before execution, rather than silently ignoring requested work.
+
+## Package installation must not execute package code
+
+Toby's December26 requirement: dependency/tool installation is data-only fetch,
+verification and unpacking. Do not introduce package-provided install/lifecycle
+hooks, automatic compilation/generation, or executable probes (including version
+queries) during install. Building a tool and running it are separate explicit
+operations. Reuse Goose fetching where appropriate, but do not treat a pin/hash
+as authorization to execute package CMake/build logic. Root-owned build.goose
+and authorized direnv files are explicit code-execution boundaries, not metadata
+to evaluate while installing or inspecting an untrusted package. Keep the SDK
+bootstrap installer's own trust boundary documented separately from dependency
+hooks; do not claim downloading/verification alone makes executable code safe.
+
 ## Parallel release execution
 
 Toby approved this workflow December22: for ongoing release work, use up to

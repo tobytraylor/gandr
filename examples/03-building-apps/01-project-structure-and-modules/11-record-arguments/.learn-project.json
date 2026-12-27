@@ -1,0 +1,73 @@
+{
+  "format": 2,
+  "identity": "catalog:record-arguments",
+  "title": "Goose helpers accepting records",
+  "lessonUrls": [
+    "/learn/building/modules"
+  ],
+  "identities": [
+    "catalog:record-arguments"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/11-record-arguments",
+  "preview": "/demos/record-arguments",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/modules/record-args/App.gsx",
+      "sha256": "0198b97fe5f280bddcf02291a84e0ae1015bbdc307a547df7336f9e3bd323bc9",
+      "bytes": 662,
+      "workingPath": "src/tree/examples/modules/record-args/App.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/modules/record-args/helpers/summaries.goose",
+      "sha256": "430e9af9be4c2238a0b1b507b91edd6895177123673b81430a07d44214dfe95d",
+      "bytes": 599,
+      "workingPath": "src/tree/examples/modules/record-args/helpers/summaries.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "record-arguments",
+  "verificationSuite": "tests/application_features_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "dd7ac6e6f69d35ced85dfe2e80d2492dd6829da59b00fa81d1c36870fd4397b5",
+      "bytes": 644
+    },
+    {
+      "path": "build.goose",
+      "sha256": "f8ed42c77cf21620253723b529b27e472d12de0ba8067f18c21d792661d457f9",
+      "bytes": 332
+    },
+    {
+      "path": "src/tree/examples/modules/record-args/App.gsx",
+      "sha256": "0198b97fe5f280bddcf02291a84e0ae1015bbdc307a547df7336f9e3bd323bc9",
+      "bytes": 662
+    },
+    {
+      "path": "src/tree/examples/modules/record-args/helpers/summaries.goose",
+      "sha256": "430e9af9be4c2238a0b1b507b91edd6895177123673b81430a07d44214dfe95d",
+      "bytes": 599
+    }
+  ]
+}

@@ -5,13 +5,24 @@ import common;
 
 struct Token { value: Text, pos: i64, kind: i32 = 0 }
 var position: i64 = 0;
-fn token() -> Token {
+fn token(block_comments: bool = true) -> Token {
     loop {
         if position >= source.len { return Token { value: store("<eof>"), pos: position }; }
         let whitespace = space_width(position);
         if whitespace > 0 { position += whitespace; continue; }
         if position + 1 < source.len && source[position] == '/' && source[position + 1] == '/' {
             while position < source.len && source[position] != '\n' { position++; }
+            continue;
+        }
+        if block_comments && position + 1 < source.len && source[position] == '/' && source[position + 1] == '*' {
+            let opening = position; position += 2; var nesting: i64 = 1;
+            while position + 1 < source.len && nesting > 0 {
+                if source[position] == '/' && source[position + 1] == '*' {
+                    nesting++; if nesting > 256 { fail("comment nesting exceeds 256", opening); } position += 2;
+                } else if source[position] == '*' && source[position + 1] == '/' { nesting--; position += 2; }
+                else { position++; }
+            }
+            if nesting > 0 { fail("unterminated block comment", opening); }
             continue;
         }
         break;
@@ -43,7 +54,7 @@ fn token() -> Token {
         while position < source.len && source[position] >= '0' && source[position] <= '9' { position++; }
         return Token { value: store(source[start..position]), pos: start, kind: 2 };
     }
-    for op in ["=>", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "++", "--"] {
+    for op in ["=>", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "++", "--"] {
         if position + 2 <= source.len && source[position..position + 2] == op {
             position += 2;
             return Token { value: store(op), pos: start };
@@ -135,9 +146,9 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
                 }
                 left = node(Node { kind: RECORD, text: records[imported_record - RECORD_BASE].name, list: members, pos: t.pos, member_name_pos: member_pos, member_name_end: member_pos + member.len });
             } else if eat("(") {
-                var args = List {}; if !eat(")") { loop { append(args, parse_expression(0, depth + 1)); if eat(")") { break; } take(","); } }
+                var args = List {}; if !eat(")") { loop { append(args, parse_expression(0, depth + 1)); if eat(")") { break; } take(","); if eat(")") { break; } } }
                 left = node(Node { kind: CALL, text: qualified, list: args, pos: t.pos, member_name_pos: member_pos, member_name_end: member_pos + member.len });
-            } else { left = node(Node { kind: NAME, text: qualified, pos: t.pos }); }
+            } else { left = node(Node { kind: NAME, text: qualified, pos: t.pos, member_name_pos: member_pos, member_name_end: member_pos + member.len }); }
         } else if eq(t.value, "true") || eq(t.value, "false") { left = node(Node { kind: BOOL, a: if eq(t.value, "true") { 1 } else { 0 }, pos: t.pos }); }
         else if record_index(t.value) >= 0 && eat("{") {
             var members = List {};
@@ -154,11 +165,11 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
             else if eq(t.value, "latest") { let arg = parse_expression(0, depth + 1); take(")"); left = node(Node { kind: LATEST, a: arg, pos: t.pos }); }
             else {
                 var args = List {};
-                if !eat(")") { loop { append(args, parse_expression(0, depth + 1)); if eat(")") { break; } take(","); } }
-                left = node(Node { kind: CALL, text: t.value, list: args, pos: t.pos });
+                if !eat(")") { loop { append(args, parse_expression(0, depth + 1)); if eat(")") { break; } take(","); if eat(")") { break; } } }
+                left = node(Node { kind: CALL, text: t.value, list: args, pos: t.pos, member_name_pos: t.pos, member_name_end: t.pos + t.value.len });
             }
         }
-        else { left = node(Node { kind: NAME, text: t.value, pos: t.pos }); }
+        else { left = node(Node { kind: NAME, text: t.value, pos: t.pos, member_name_pos: t.pos, member_name_end: t.pos + t.value.len }); }
     } else { fail("expected an integer, boolean, binding, or expression", t.pos); }
     loop {
         if at(".") {
@@ -166,7 +177,7 @@ recursive fn parse_expression(minimum: i64 = 0, depth: i64 = 0) -> i64 {
             // while a single dot continues the ordinary member expression.
             let mark = position; token(); let range = at("."); position = mark;
             if range { break; }
-            take("."); left = node(Node { kind: MEMBER, text: take_name(), a: left, pos: nodes[left].pos });
+            take("."); let member_pos = peek().pos; let member = take_name(); left = node(Node { kind: MEMBER, text: member, a: left, pos: nodes[left].pos, member_name_pos: member_pos, member_name_end: member_pos + member.len });
         }
         else if eat("[") { let index = parse_expression(0, depth + 1); take("]"); left = node(Node { kind: INDEX, a: left, b: index, pos: nodes[left].pos }); }
         else { break; }
@@ -214,9 +225,16 @@ recursive fn parse_action() -> i64 {
     let name = take_name();
     if eat(".") {
         let member = take_name();
-        if !eq(member, "focus") { fail("the only supported ref operation is focus()", position); }
+        // A dotted assignment is not a ref method call. Inspect the remaining
+        // path without changing how supported focus/blur calls are parsed.
+        let member_end = position;
+        while eat(".") { take_name(); }
+        let member_write = at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--");
+        position = member_end;
+        if member_write { fail("direct member writes are not supported in event handlers; for record state use update(source) { draft => ... } on its writable owner where supported; props and derived values are read-only", name_token.pos); }
+        if !eq(member, "focus") && !eq(member, "blur") { fail("supported ref operations are focus() and blur()", position); }
         take("("); take(")");
-        return node(Node { kind: ACTION, text: store("__gs_ref_focus"), aux: name, a: -1, flag: true, pos: name_token.pos });
+        return node(Node { kind: ACTION, text: if eq(member, "blur") { store("__gs_ref_blur") } else { store("__gs_ref_focus") }, aux: name, a: -1, flag: true, pos: name_token.pos });
     }
     if async_view_mode && eq(name, "reset") && at("(") {
         take("("); take(")");
@@ -234,11 +252,11 @@ recursive fn parse_action() -> i64 {
         }
     }
     if eq(name, "update") {
-        take("("); let target = take_name(); take(")"); take("{"); let param = take_name(); take("=>");
+        take("("); let target_pos = peek().pos; let target = take_name(); take(")"); take("{"); let param = take_name(); take("=>");
         var body = List {};
         if eat("}") { fail("update block must contain at least one field assignment", position); }
         while !eat("}") {
-            let field = take_name();
+            let field_pos = peek().pos; let field = take_name();
             if same(field, param) && at(".") {
                 let mark = position; take("."); let operation = take_name();
                 if eq(operation, "push") && at("(") {
@@ -257,19 +275,19 @@ recursive fn parse_action() -> i64 {
             }
             var index: i64 = -1;
             if eat("[") { index = parse_expression(); take("]"); }
-            let target = if index >= 0 { node(Node { kind: INDEX, a: node(Node { kind: NAME, text: field }), b: index }) } else { node(Node { kind: NAME, text: field }) };
-            take("."); var member = take_name();
+            let target = if index >= 0 { node(Node { kind: INDEX, a: node(Node { kind: NAME, text: field, pos: field_pos }), b: index, pos: field_pos }) } else { node(Node { kind: NAME, text: field, pos: field_pos }) };
+            take("."); var member_pos = peek().pos; var member = take_name();
             var path = List {};
-            if index < 0 { append(path, node(Node { kind: NAME, text: field })); append(path, node(Node { kind: NAME, text: member })); }
-            else { append(path, node(Node { kind: NAME, text: member })); }
-            var lhs = node(Node { kind: MEMBER, text: member, a: target });
+            if index < 0 { append(path, node(Node { kind: NAME, text: field, pos: field_pos })); }
+            append(path, node(Node { kind: NAME, text: member, pos: member_pos }));
+            var lhs = node(Node { kind: MEMBER, text: member, a: target, pos: field_pos, member_name_pos: member_pos, member_name_end: member_pos + member.len });
             while eat(".") {
-                let next = take_name(); append(path, node(Node { kind: NAME, text: next }));
-                lhs = node(Node { kind: MEMBER, text: next, a: lhs }); member = next;
+                member_pos = peek().pos; let next = take_name(); append(path, node(Node { kind: NAME, text: next, pos: member_pos }));
+                lhs = node(Node { kind: MEMBER, text: next, a: lhs, pos: field_pos, member_name_pos: member_pos, member_name_end: member_pos + next.len }); member = next;
             }
             let op = token();
-            if !eq(op.value, "=") && !eq(op.value, "+=") && !eq(op.value, "-=") && !eq(op.value, "++") && !eq(op.value, "--") {
-                fail("update fields require =, +=, -=, ++ or --", op.pos);
+            if !eq(op.value, "=") && !eq(op.value, "+=") && !eq(op.value, "-=") && !eq(op.value, "*=") && !eq(op.value, "++") && !eq(op.value, "--") {
+                fail("update fields require =, +=, -=, *=, ++ or --", op.pos);
             }
             let expression = if eq(op.value, "++") || eq(op.value, "--") {
                 node(Node { kind: BINARY, text: store(if eq(op.value, "++") { "+" } else { "-" }),
@@ -278,14 +296,14 @@ recursive fn parse_action() -> i64 {
             } else {
                 let rhs = parse_expression();
                 if eq(op.value, "=") { rhs } else {
-                    node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else { "-" }),
-                        a: lhs, b: rhs })
+                    node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else { "*" }),
+                        a: lhs, b: rhs, pos: field_pos })
                 }
             };
-            append(body, node(Node { kind: UPDATE_FIELD, text: field, aux: member, a: expression, b: index, list: path }));
+            append(body, node(Node { kind: UPDATE_FIELD, text: field, aux: member, a: expression, b: index, list: path, pos: field_pos, member_name_pos: member_pos, member_name_end: member_pos + member.len }));
             take(";");
         }
-        return node(Node { kind: UPDATE, text: target, aux: param, list: body });
+        return node(Node { kind: UPDATE, text: target, aux: param, list: body, pos: target_pos });
     }
     if eq(name, "flush") {
         take("(");
@@ -322,7 +340,7 @@ recursive fn parse_action() -> i64 {
         let lhs = node(Node { kind: STAGED, text: name });
         let rhs = node(Node { kind: NUM, text: store("1") });
         expression = node(Node { kind: BINARY, text: store(if eq(op.value, "++") { "+" } else { "-" }), a: lhs, b: rhs });
-    } else if eq(op.value, "=") || eq(op.value, "+=") || eq(op.value, "-=") {
+    } else if eq(op.value, "=") || eq(op.value, "+=") || eq(op.value, "-=") || eq(op.value, "*=") {
         // `result = flush() { ... finalExpression }` is represented as a
         // return-valued flush marker.  The scope itself is parsed here so the
         // normal event instruction ordering is retained.
@@ -345,7 +363,7 @@ recursive fn parse_action() -> i64 {
         }
         if !eq(op.value, "=") {
             let lhs = node(Node { kind: STAGED, text: name });
-            expression = node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else { "-" }), a: lhs, b: expression });
+            expression = node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else { "*" }), a: lhs, b: expression, pos: name_token.pos });
         }
     } else { fail("event actions must assign a signal or call an explicitly declared setter", op.pos); }
     return node(Node { kind: ACTION, text: name, a: expression, pos: name_token.pos });
@@ -379,7 +397,7 @@ fn normalized_text(start: i64, end: i64) -> Text {
 recursive fn parse_element(depth: i64 = 0) -> i64 {
     if depth > 256 { fail("markup nesting limit exceeded", position); }
     take("<");
-    let tag_pos = position;
+    let tag_pos = peek().pos;
     let fragment = eat(">");
     let tag = if fragment { store("Fragment") } else { take_name() };
     var attrs = List {};
@@ -405,7 +423,7 @@ recursive fn parse_element(depth: i64 = 0) -> i64 {
         return node(Node { kind: FRAGMENT, text: tag, attrs: attrs, list: children, pos: tag_pos });
     }
     while !at(">") && !at("/") {
-        let attr_pos = position;
+        let attr_pos = peek().pos;
         let name = attribute_name();
         var cursor = attrs.head;
         while cursor >= 0 {
@@ -414,7 +432,7 @@ recursive fn parse_element(depth: i64 = 0) -> i64 {
         }
         var value = node(Node { kind: BOOL, a: 1 });
         if eat("=") {
-            if peek().kind == 3 { value = node(Node { kind: STRING, text: token().value }); }
+            if peek().kind == 3 { let literal = token(); value = node(Node { kind: STRING, text: literal.value, pos: literal.pos }); }
             else {
                 take("{");
                 value = if at("<") { parse_element(depth + 1) } else if eq(name, "onClick") || (eq(name, "onSubmit") && eq(tag, "form")) || (eq(name, "onChange") && (eq(tag, "input") || eq(tag, "select"))) || eq(name, "onInput") || eq(name, "onKeyDown") || eq(name, "onFocus") || eq(name, "onBlur") { parse_handler(eq(name, "onChange") || (!collection_mode && (eq(name, "onInput") || eq(name, "onKeyDown")))) } else { parse_expression() };
@@ -497,25 +515,25 @@ recursive fn async_record_leaf_count(typ: i32, depth: i32 = 0) -> i64 {
     return total;
 }
 fn parse_record() {
-    let name = take_name();
-    if record_index(name) >= 0 { fail("duplicate record type", position); }
+    let name_pos = peek().pos; let name = take_name();
+    if record_index(name) >= 0 || imported_enum_type(name) >= 0 { error(cat(store("duplicate record type "), name), name_pos); }
     var fields = List {}; var has_nested = false; take("{");
     while !eat("}") {
-        let field = take_name(); take(":"); var typ = take_name(); if eat(":") { take(":"); typ = cat(typ, store("::"), take_name()); } let nested = record_index(typ); let imported_enum = imported_enum_type(typ);
-        if !eq(typ, "i64") && !eq(typ, "bool") && !eq(typ, "string") && nested < 0 && imported_enum < 0 { fail("record fields require i64, bool, string, a fieldless imported enum or a previously declared record", position); }
+        let field_pos = peek().pos; let field = take_name(); take(":"); let type_pos = peek().pos; var typ = take_name(); if eat(":") { take(":"); typ = cat(typ, store("::"), take_name()); } let nested = record_index(typ); let imported_enum = imported_enum_type(typ);
+        if !eq(typ, "i64") && !eq(typ, "bool") && !eq(typ, "string") && nested < 0 && imported_enum < 0 { error(cat(store("record fields require i64, bool, string, a fieldless imported enum or a previously declared record; "), name, store("."), field, store(" received "), typ), type_pos); }
         if nested >= 0 && (actions_mode || collection_mode) { fail("nested records are supported only in standalone async/async-view or default synchronous profiles"); }
         if async_view_mode && imported_enum >= 0 && imported_type_is_server_private(imported_enum) { fail("client/shared functions cannot declare a record field using a private server enum; declare or import the enum in the shared functions input, or keep the record server-only", position); }
         if imported_enum >= 0 && (actions_mode || collection_mode) { fail("record fields containing imported enums are supported in synchronous and async profiles, but not actions or collections"); }
         if nested >= 0 { has_nested = true; }
         var p = fields.head;
-        while p >= 0 { if same(nodes[edges[p].value].text, field) { fail("duplicate record field", position); } p = edges[p].next; }
-        append(fields, node(Node { kind: NAME, text: field, a: if nested >= 0 { RECORD_BASE + nested } else if imported_enum >= 0 { imported_enum } else if eq(typ, "bool") { BOOL_TYPE } else if eq(typ, "string") { STRING_TYPE } else { INT_TYPE } }));
+        while p >= 0 { if same(nodes[edges[p].value].text, field) { error(cat(store("duplicate record field "), name, store("."), field), field_pos); } p = edges[p].next; }
+        append(fields, node(Node { kind: NAME, text: field, a: if nested >= 0 { RECORD_BASE + nested } else if imported_enum >= 0 { imported_enum } else if eq(typ, "bool") { BOOL_TYPE } else if eq(typ, "string") { STRING_TYPE } else { INT_TYPE }, pos: field_pos, member_name_pos: field_pos, member_name_end: field_pos + field.len }));
         if eat("}") { break; } take(",");
     }
     if fields.count == 0 { fail("records must have at least one field", position); }
     if records.len >= 128 { fail("record type limit exceeded", position); }
     if (async_mode || async_view_mode) && fields.count > 8 { fail("async records support at most eight scalar fields", position); }
-    let record_type = records.len; records.push(RecordType { name: name, fields: fields });
+    let record_type = records.len; records.push(RecordType { name: name, fields: fields, origin_file: parse_file, name_pos: name_pos });
     if has_nested { record_leaf_count(RECORD_BASE + record_type as i32); if async_mode || async_view_mode { async_record_leaf_count(RECORD_BASE + record_type as i32); } }
     eat(";");
 }
@@ -583,11 +601,11 @@ fn parse() {
         if eat("import") { parse_import_declaration(); continue; }
         if eat("struct") { parse_record(); continue; }
         if eat("resource") { parse_resource(); continue; }
-        take("fn"); let name_gap = space_width(position); let name_pos = position + name_gap; let name = take_name(); var props = List {}; var callback_props = List {};
+        take("fn"); let name_pos = peek().pos; let name = take_name(); var props = List {}; var callback_props = List {};
         if eat("<") {
             if !at(">") {
                 loop {
-                    let callback_name = take_name(); take(":"); take("fn"); take("(");
+                    let callback_name_pos = peek().pos; let callback_name = take_name(); take(":"); take("fn"); take("(");
                     var callback_type_id = RESET_TYPE; var callback_result_type = RESET_TYPE;
                     if !eat(")") {
                         let callback_type = callback_type_name();
@@ -608,9 +626,9 @@ fn parse() {
                         // value or record handle in the child.
                         if callback_type_id != RESET_TYPE && callback_type_id != INT_TYPE && callback_type_id != BOOL_TYPE && callback_type_id != STRING_TYPE && (callback_type_id < RECORD_BASE || (callback_type_id >= LIST_BASE && callback_type_id < ENUM_BASE)) { fail("returning component callbacks support only scalar, imported enum or declared record inputs", position); }
                     }
-                    var duplicate = callback_props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("duplicate callback prop "), callback_name)); } duplicate = edges[duplicate].next; }
-                    duplicate = props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("callback prop duplicates value prop "), callback_name)); } duplicate = edges[duplicate].next; }
-                    append(callback_props, node(Node { kind: NAME, text: callback_name, a: CALLBACK_TYPE, b: callback_type_id, c: callback_result_type }));
+                    var duplicate = callback_props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("duplicate callback prop "), callback_name), callback_name_pos); } duplicate = edges[duplicate].next; }
+                    duplicate = props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("callback prop duplicates value prop "), callback_name), callback_name_pos); } duplicate = edges[duplicate].next; }
+                    append(callback_props, node(Node { kind: NAME, text: callback_name, a: CALLBACK_TYPE, b: callback_type_id, c: callback_result_type, pos: callback_name_pos }));
                     if eat(">") { break; } take(",");
                 }
             } else { take(">"); }
@@ -620,8 +638,9 @@ fn parse() {
         if eq(name, "For") { fail("For is reserved for keyed collection rendering", position); }
         if !eat(")") {
             loop {
-                let prop = take_name(); take(":"); var annotation = take_name();
-                if eat(":") { take(":"); annotation = cat(annotation, store("::"), take_name()); }
+                let prop_pos = peek().pos; let prop = take_name(); take(":");
+                var type_pos = peek().pos; var type_end = type_pos + peek().value.len; var annotation = take_name();
+                if eat(":") { take(":"); type_pos = peek().pos; let member = take_name(); type_end = type_pos + member.len; annotation = cat(annotation, store("::"), member); }
                 let record = record_index(annotation);
                 let imported_record = imported_record_type(annotation);
                 let imported_enum = imported_enum_type(annotation);
@@ -637,9 +656,9 @@ fn parse() {
                 }
                 if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") && record < 0 && imported_record < 0 && imported_enum < 0 && !children && !failure_info && !reset { fail("component parameters require i64, bool, string, Children, FailureInfo or a declared scalar record", position); }
                 var p = props.head;
-                while p >= 0 { if same(nodes[edges[p].value].text, prop) { error(cat(store("duplicate prop "), prop)); } p = edges[p].next; }
-                append(props, node(Node { kind: NAME, text: prop, a: if children { CHILDREN_TYPE } else if reset { RESET_TYPE } else if failure_info { FAILURE_INFO_TYPE } else if record >= 0 { RECORD_BASE + record } else if imported_record >= 0 { imported_record } else if imported_enum >= 0 { imported_enum } else if eq(annotation, "bool") { BOOL_TYPE } else if eq(annotation, "string") { STRING_TYPE } else { INT_TYPE }, b: default_value }));
-                if eat(")") { break; } take(",");
+                while p >= 0 { if same(nodes[edges[p].value].text, prop) { error(cat(store("duplicate prop "), prop), prop_pos); } p = edges[p].next; }
+                append(props, node(Node { kind: NAME, text: prop, a: if children { CHILDREN_TYPE } else if reset { RESET_TYPE } else if failure_info { FAILURE_INFO_TYPE } else if record >= 0 { RECORD_BASE + record } else if imported_record >= 0 { imported_record } else if imported_enum >= 0 { imported_enum } else if eq(annotation, "bool") { BOOL_TYPE } else if eq(annotation, "string") { STRING_TYPE } else { INT_TYPE }, b: default_value, pos: prop_pos, type_name_pos: type_pos, type_name_end: type_end }));
+                if eat(")") { break; } take(","); if eat(")") { break; }
             }
         }
         var context = List {};
@@ -648,7 +667,7 @@ fn parse() {
             take("(");
             if !eat(")") {
                 loop {
-                    let context_name = take_name(); take(":"); var context_type = take_name(); var context_callback = false; var context_callback_type = RESET_TYPE; var context_callback_result = RESET_TYPE;
+                    let context_pos = peek().pos; let context_name = take_name(); take(":"); var context_type = take_name(); var context_callback = false; var context_callback_type = RESET_TYPE; var context_callback_result = RESET_TYPE;
                     if eq(context_type, "fn") {
                         context_callback = true;
                         take("(");
@@ -663,7 +682,7 @@ fn parse() {
                     }
                     var duplicate_context = context.head;
                     while duplicate_context >= 0 { if same(nodes[edges[duplicate_context].value].text, context_name) { error(cat(store("duplicate context value "), context_name)); } duplicate_context = edges[duplicate_context].next; }
-                    append(context, node(Node { kind: NAME, text: context_name, a: if context_callback { CALLBACK_TYPE } else if context_record >= 0 { RECORD_BASE + context_record } else if context_imported_record >= 0 { context_imported_record } else if context_imported_enum >= 0 { context_imported_enum } else if eq(context_type, "bool") { BOOL_TYPE } else if eq(context_type, "string") { STRING_TYPE } else { INT_TYPE }, b: context_callback_type, c: context_callback_result }));
+                    append(context, node(Node { kind: NAME, text: context_name, a: if context_callback { CALLBACK_TYPE } else if context_record >= 0 { RECORD_BASE + context_record } else if context_imported_record >= 0 { context_imported_record } else if context_imported_enum >= 0 { context_imported_enum } else if eq(context_type, "bool") { BOOL_TYPE } else if eq(context_type, "string") { STRING_TYPE } else { INT_TYPE }, b: context_callback_type, c: context_callback_result, pos: context_pos }));
                     if eat(")") { break; } take(",");
                 }
             }
@@ -688,7 +707,7 @@ fn parse() {
         take("{"); var decls = List {}; var callbacks = List {};
         while at("let") || at("signal") || at("effect") || at("fn") || at("ref") {
             if at("fn") {
-                take("fn"); let callback_name = take_name(); take("("); var callback_param = Text {}; var callback_type_id = RESET_TYPE; var callback_result_type = RESET_TYPE;
+                take("fn"); let callback_name_pos = peek().pos; let callback_name = take_name(); take("("); var callback_param = Text {}; var callback_type_id = RESET_TYPE; var callback_result_type = RESET_TYPE;
                 if !eat(")") {
                     callback_param = take_name(); take(":");
                     let callback_type = callback_type_name(); let callback_record = record_index(callback_type); if !eq(callback_type, "i64") && !eq(callback_type, "bool") && !eq(callback_type, "string") && callback_record < 0 && imported_enum_type(callback_type) < 0 { fail("component callbacks currently require fn() or an i64, bool, string or declared record parameter", position); }
@@ -712,12 +731,12 @@ fn parse() {
                 } else {
                     while !eat("}") { append_action(body, parse_action()); eat(";"); }
                 }
-                var duplicate = callbacks.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("duplicate local callback "), callback_name)); } duplicate = edges[duplicate].next; }
-                let callback = node(Node { kind: NAME, text: callback_name, aux: callback_param, b: callback_type_id, c: callback_result_type, list: body }); append(callbacks, callback);
+                var duplicate = callbacks.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("duplicate local callback "), callback_name), callback_name_pos); } duplicate = edges[duplicate].next; }
+                let callback = node(Node { kind: NAME, text: callback_name, aux: callback_param, b: callback_type_id, c: callback_result_type, list: body, pos: callback_name_pos }); append(callbacks, callback);
                 let callback_decl = declarations.len; declarations.push(Decl { kind: CALLBACK, name: callback_name, setter: callback_param, param_type: callback_type_id, expression: -1, body: body }); append(decls, callback_decl);
                 continue;
             }
-            let keyword = token().value; var decl_name = Text {}; var setter = Text {}; var expression: i64 = -1; var kind = SIGNAL;
+            let keyword = token().value; var decl_name = Text {}; var setter = Text {}; var expression: i64 = -1; var kind = SIGNAL; var decl_name_pos: i64 = -1;
             if eq(keyword, "ref") {
                 decl_name = take_name(); take(":");
                 let interface_name = take_name();
@@ -749,7 +768,7 @@ fn parse() {
                     } else {
                         if at("return") { fail("returned cleanup blocks are not supported; use cleanup(handle) { ... }", position); }
                         let call = take_name();
-                        if at("=") || at("+=") || at("-=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
+                        if at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
                         take("("); var args = List {};
                         if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
                         take(";"); if !eq(call, "print") { effects_mode = true; } append(body, node(Node { kind: if eq(call, "print") { PRINT } else { CALL }, text: call, list: args }));
@@ -761,27 +780,45 @@ fn parse() {
             }
             if eq(keyword, "signal") {
                 kind = INFERRED;
-                decl_name = take_name(); var annotation = Text {};
+                decl_name_pos = peek().pos; decl_name = take_name(); var annotation = Text {}; var annotation_label = Text {}; var annotation_pos: i64 = -1; var annotation_end: i64 = -1;
                 if eat(":") {
-                    annotation = take_name();
+                    annotation = callback_type_name(); annotation_label = annotation; annotation_end = position;
+                    var short_start = annotation.len; while short_start > 0 && view(annotation)[short_start - 1] != ':' { short_start--; }
+                    annotation_pos = annotation_end - (annotation.len - short_start);
                     if collection_mode && record_index(annotation) >= 0 {
                         take("["); take(">"); take("."); take("."); take("]"); annotation = cat(annotation, store("[>..]"));
                     } else if record_index(annotation) >= 0 { annotation = type_name(RECORD_BASE + record_index(annotation));
-                    } else if !eq(annotation, "i64") && !eq(annotation, "bool") && !(async_view_mode && eq(annotation, "string")) { fail("signal type must be i64 or bool (or a typed client collection)", position); }
+                    } else if !collection_mode && imported_record_type(annotation) >= 0 { annotation = type_name(imported_record_type(annotation));
+                    } else if !collection_mode && imported_enum_type(annotation) >= 0 { annotation = type_name(imported_enum_type(annotation));
+                    } else if !eq(annotation, "i64") && !eq(annotation, "bool") && !(!collection_mode && eq(annotation, "string")) { fail(if collection_mode { "client collection signal annotations require i64, bool or a declared record collection" } else { "signal type must be i64, bool, string, a declared record or an imported enum" }, annotation_pos); }
                 }
                 take("="); expression = parse_expression();
-                if annotation.len > 0 { expression = node(Node { kind: TYPED, text: annotation, a: expression }); }
+                if annotation.len > 0 { expression = node(Node { kind: TYPED, text: annotation, aux: annotation_label, a: expression, pos: nodes[expression].pos, member_name_pos: annotation_pos, member_name_end: annotation_end }); }
             } else if eat("[") {
                 decl_name = take_name(); take(","); setter = take_name(); take("]"); take("="); take("createSignal"); take("(");
                 expression = parse_expression(); take(")");
             } else {
-                decl_name = take_name(); take("=");
+                decl_name_pos = peek().pos; decl_name = take_name();
+                var annotation = Text {}; var annotation_label = Text {}; var annotation_pos: i64 = -1; var annotation_end: i64 = -1;
+                if eat(":") {
+                    annotation = callback_type_name(); annotation_label = annotation; annotation_end = position;
+                    var short_start = annotation.len; while short_start > 0 && view(annotation)[short_start - 1] != ':' { short_start--; }
+                    annotation_pos = annotation_end - (annotation.len - short_start);
+                    if collection_mode { fail("typed component let bindings are not supported in the client collection profile", annotation_pos); }
+                    if record_index(annotation) >= 0 { annotation = type_name(RECORD_BASE + record_index(annotation)); }
+                    else if imported_record_type(annotation) >= 0 { annotation = type_name(imported_record_type(annotation)); }
+                    else if imported_enum_type(annotation) >= 0 { annotation = type_name(imported_enum_type(annotation)); }
+                    else if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") { fail("let type must be i64, bool, string, a declared record or an imported enum", annotation_pos); }
+                }
+                take("=");
                 if eat("createMemo") {
+                    if annotation.len > 0 { fail("use signal for a typed reactive derivation", position); }
                     take("("); take("("); take(")"); take("=>"); expression = parse_expression(); take(")"); kind = MEMO;
                 } else { expression = parse_expression(); kind = CONSTANT; }
+                if annotation.len > 0 { expression = node(Node { kind: TYPED, text: annotation, aux: annotation_label, a: expression, flag: true, pos: nodes[expression].pos, member_name_pos: annotation_pos, member_name_end: annotation_end }); }
             }
             take(";"); let id = declarations.len;
-            declarations.push(Decl { kind: kind, name: decl_name, setter: setter, expression: expression }); append(decls, id);
+            declarations.push(Decl { kind: kind, name: decl_name, setter: setter, expression: expression, name_pos: decl_name_pos }); append(decls, id);
         }
         take("return"); let parenthesized = eat("("); let tree = parse_element(); if parenthesized { take(")"); } take(";"); take("}");
         if component_index(name) >= 0 { error(cat(store("duplicate component "), name)); }

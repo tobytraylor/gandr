@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-async-records",
+  "title": "Nested async record results",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:nested-async-records"
+  ],
+  "project": "examples/02-concepts/03-async-execution/24-nested-async-records",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_records/NestedViewComponent.gsx",
+      "sha256": "f4b2390cfcdbb9eeae3729fb5f7b229278b9e0f2d26a5b4a4a532a2f0227c2f0",
+      "bytes": 286,
+      "workingPath": "src/tree/examples/async_records/NestedViewComponent.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "nested-async-records",
+  "verificationSuite": "tests/nested_async_view.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d6f45a5220f9a1f9228ad893bac0fbf941e575ab349669a6232c6d9c2703a40b",
+      "bytes": 606
+    },
+    {
+      "path": "src/tree/examples/async_records/NestedViewComponent.gsx",
+      "sha256": "f4b2390cfcdbb9eeae3729fb5f7b229278b9e0f2d26a5b4a4a532a2f0227c2f0",
+      "bytes": 286
+    }
+  ]
+}

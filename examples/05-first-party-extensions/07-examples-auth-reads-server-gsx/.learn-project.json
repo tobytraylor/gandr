@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/auth_reads/Server.gsx",
+  "title": "Examples/Auth_Reads/Server.Gsx",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "source:examples/auth_reads/Server.gsx"
+  ],
+  "project": "examples/05-first-party-extensions/07-examples-auth-reads-server-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/auth_reads/Server.gsx",
+      "sha256": "e9a800f1d0d2609d1f3cc60f29d18de49ad4989e734d72e1f7b01b0317a15494",
+      "bytes": 408,
+      "workingPath": "src/tree/examples/auth_reads/Server.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "2b7633ef11ba3ae589a6ebcdd12a76bbe3a54cb36b807551e79fe69f58e8876a",
+      "bytes": 610
+    },
+    {
+      "path": "src/tree/examples/auth_reads/Server.gsx",
+      "sha256": "e9a800f1d0d2609d1f3cc60f29d18de49ad4989e734d72e1f7b01b0317a15494",
+      "bytes": 408
+    }
+  ]
+}

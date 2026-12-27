@@ -38,14 +38,25 @@ def main() -> None:
         OUT = candidate
     if args.version and (not args.version[0].isdigit() or len(args.version)>96 or '..' in args.version or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-' for c in args.version)):
         raise SystemExit('invalid SDK version')
+    if OUT.exists() and OUT.is_symlink():
+        raise SystemExit("tool-dist must not be a symlink")
+    if OUT.exists() and any(OUT.iterdir()):
+        if args.output:
+            raise SystemExit("explicit SDK output must be empty; retain prior candidates and choose a fresh directory")
+        # Only the conventional, package-owned regenerable output may rebuild
+        # in place. Explicit candidate/evidence paths are never removed.
+        try:
+            previous = json.loads((OUT / 'manifest.json').read_text())
+        except (OSError, ValueError) as error:
+            raise SystemExit('default tool-dist is not a recognized generated SDK') from error
+        if previous.get('platform') != 'linux-x86_64' or previous.get('runtime') != 'goose-native-no-python-node':
+            raise SystemExit('default tool-dist is not a recognized generated SDK')
     dependencies = json.loads((ROOT / "third_party/dependencies.json").read_text())["dependencies"]
     for dependency in dependencies:
         for name, expected in dependency["files"].items():
             source = ROOT / dependency["path"] / name
             if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != expected:
                 raise SystemExit(f"pinned dependency changed: {source}; review/update its pin and hashes before packaging")
-    if OUT.exists() and OUT.is_symlink():
-        raise SystemExit("tool-dist must not be a symlink")
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
@@ -85,6 +96,8 @@ def main() -> None:
         (ROOT / "packages/cli/sdk_exec.c", "framework/packages/cli/sdk_exec.c"),
         (ROOT / "packages/cli/sdk-shim.sh", "framework/packages/cli/sdk-shim.sh"),
         (ROOT / "build/gsxc", "bin/gsxc"),
+        (ROOT / "build/compiler-guides/guide_data.goose", "framework/build/compiler-guides/guide_data.goose"),
+        (ROOT / "build/compiler-guides/manifest.json", "docs/guide/manifest.json"),
         (ROOT / "build/gsxfmt", "bin/gsxfmt"),
         (ROOT / "build/gbind", "bin/gbind"),
         (ROOT / "build/gsroutes", "bin/gsroutes"),
@@ -109,6 +122,7 @@ def main() -> None:
         (ROOT / "packages/routing", "framework/packages/routing"),
         (ROOT / "packages/runtime", "framework/packages/runtime"),
         (ROOT / "packages/cli/third_party", "framework/packages/cli/third_party"),
+        (ROOT / "packages/cli/output", "framework/packages/cli/output"),
         (ROOT / "third_party", "framework/third_party"),
         (ROOT / "packages/server/development", "framework/packages/server/development"),
         (ROOT / "packages/browser/dev-watch.js", "framework/packages/browser/dev-watch.js"),
@@ -126,9 +140,14 @@ def main() -> None:
         # Stable compiler repair guides are referenced by JSON diagnostics via
         # paths relative to the installed framework root.
         (ROOT / "docs/diagnostics", "framework/docs/diagnostics"),
+        (ROOT / "docs/sdk", "docs"),
+        (ROOT / "packages/cli/sdk-agent-instructions.md", "AGENTS.md"),
+        (ROOT / "SECURITY.md", "SECURITY.md"),
+        (ROOT / "examples/release", "examples"),
         (ROOT / "build/config/ports.goose", "framework/build/config/ports.goose"),
         (ROOT / "scripts/goose", "framework/scripts/goose"),
         (ROOT / "packages/cli/scaffolding.goose", "framework/packages/cli/scaffolding.goose"),
+        (ROOT / "packages/cli/example_projects.goose", "framework/packages/cli/example_projects.goose"),
         (ROOT / "packages/cli/scaffold_questions.goose", "framework/packages/cli/scaffold_questions.goose"),
         (ROOT / "packages/cli/notifications.goose", "framework/packages/cli/notifications.goose"),
         (ROOT / "extensions/prompts", "framework/extensions/prompts"),
@@ -148,15 +167,33 @@ def main() -> None:
         (ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64/LICENSE", "licenses/goose-to-wasm/LICENSE"),
         (ROOT / "packages/browser/vendor/LICENSE", "licenses/browser-vendor/LICENSE"),
     ]
+    prepared_guides=json.loads((ROOT/'build/compiler-guides/manifest.json').read_text())
+    for topic in prepared_guides['topics']:
+        files.append((ROOT/'build/compiler-guides/cards'/(topic['id']+'.md'), 'docs/guide/'+topic['id']+'.md'))
     for source, relative in files:
         if not source.exists():
             raise SystemExit(f"missing bundle input: {source}")
         copy(source, OUT / relative)
 
+    # The linked provider is authoritative. Check that the readable card output
+    # and build metadata are from the exact compiler being packaged.
+    guide_metadata = json.loads(subprocess.check_output(
+        [str(OUT/'bin/gsxc'), '--guide', 'list', '--json'], cwd=OUT))
+    guide_manifest = json.loads((OUT/'docs/guide/manifest.json').read_text())
+    for field in ('compilerBuildId', 'guideSetHash'):
+        if guide_metadata[field] != guide_manifest[field]:
+            raise SystemExit('compiler guide metadata differs from linked provider: '+field)
+    if guide_metadata['topics'] != [
+        {key:row[key] for key in ('id','title','summary','profiles','bytes','sha256')}
+        for row in guide_manifest['topics']
+    ]:
+        raise SystemExit('compiler guide topics differ from prepared cards')
+
     launcher = OUT / "gandr"
     launcher.write_text("""#!/usr/bin/env bash
 set -euo pipefail
 bundle_dir=\"$(CDPATH= cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd)\"
+if [[ \"${1:-}\" == guide ]]; then exec \"$bundle_dir/bin/gsxc\" --guide \"${@:2}\"; fi
 IFS= read -r GANDR_SDK_VERSION < \"$bundle_dir/VERSION\"
 export GANDR_SDK_VERSION
 export GANDR_REPO_ROOT=\"$bundle_dir/framework\"
@@ -199,6 +236,14 @@ fi
 set -- \"${normalized_args[@]}\"
 command=\"${1:-}\"
 if [[ \"$command\" == lsp ]]; then exec \"$bundle_dir/bin/gsxc\" --lsp \"${@:2}\"; fi
+if [[ \"$command\" == new-from ]]; then
+  [[ $# == 3 ]] || { printf 'gandr: usage: gandr new PATH --from EXAMPLE_DIR\\n' >&2; exit 2; }
+  target=\"$2\"; source_dir=\"$3\"
+  if [[ \"$target\" != /* ]]; then target=\"$PWD/$target\"; fi
+  if [[ \"$source_dir\" != /* ]]; then source_dir=\"$PWD/$source_dir\"; fi
+  export GANDR_NEW_PATH=\"$target\" GANDR_NEW_SOURCE=\"$source_dir\"
+  exec \"$bundle_dir/bin/gandr\" new-from
+fi
 if [[ \"$command\" == new ]]; then
   [[ $# == 2 || $# == 3 || $# == 4 || ( $# == 5 && \"$5\" == interactive ) ]] || { printf 'gandr: usage: gandr new [PATH] [--interactive] [--template NAME] [--with ui]\\n' >&2; exit 2; }
   target=\"$2\"; if [[ -n \"$target\" && \"$target\" != /* ]]; then target=\"$PWD/$target\"; fi
@@ -210,10 +255,14 @@ if [[ \"$command\" == new ]]; then
   exit 0
 fi
   if [[ \"$command\" == check || \"$command\" == plan || \"$command\" == build || \"$command\" == dev || \"$command\" == export ]]; then
+  unset GANDR_CHECK_DIAGNOSTICS
+  if [[ \"$command\" == check && $# == 4 && \"$3\" == --diagnostics ]]; then export GANDR_CHECK_DIAGNOSTICS=\"$4\"; set -- \"$1\" \"$2\"; fi
   unset GANDR_WATCH
   if [[ \"$command\" == dev && $# == 3 && \"$3\" == --watch ]]; then export GANDR_WATCH=1; set -- \"$1\" \"$2\"; fi
-  [[ $# == 2 ]] || { printf 'gandr: usage: gandr %s PATH\\n' \"$command\" >&2; exit 2; }
-  project=\"$2\"; [[ \"$project\" == /* ]] || project=\"$PWD/$project\"
+  [[ $# == 2 ]] || { printf 'gandr: usage: gandr %s [PATH]\\n' \"$command\" >&2; exit 2; }
+  project=\"$2\"; if [[ \"$project\" != /* ]]; then project=\"$PWD/$project\"; fi
+  [[ -d \"$project\" ]] || { printf 'gandr: project directory does not exist: %s\\n' \"$project\" >&2; exit 1; }
+  project=\"$(cd -- \"$project\" && pwd -P)\"
   export GANDR_PROJECT_ROOT=\"$project\"
   export GANDR_DEV_CSS=\"$project/app.css\"
   if [[ \"$command\" == dev && ( -f \"$project/app.css\" || \"${GANDR_DEV_STATE:-}\" == 1 || \"${GANDR_WATCH:-}\" == 1 ) ]]; then export GANDR_DEV_MODE=1; else unset GANDR_DEV_MODE; fi
@@ -256,6 +305,13 @@ exec \"$bundle_dir/bin/gandr\" \"$@\"
         "format": 1,
         "platform": "linux-x86_64",
         "runtime": "goose-native-no-python-node",
+        "embeddedGuides": {
+            "schemaVersion": guide_metadata['schemaVersion'],
+            "compilerBuildId": guide_metadata['compilerBuildId'],
+            "guideSetHash": guide_metadata['guideSetHash'],
+            "provider": "bin/gsxc",
+            "providerSha256": hashlib.sha256((OUT/'bin/gsxc').read_bytes()).hexdigest(),
+        },
         "components": {
             "gandr": {"version": version, "license": "licenses/gandr/LICENSE"},
             "goose": {"version": "v2026.6", "license": "licenses/goose/LICENSE"},

@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-records",
+  "title": "Nested record values",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:nested-records"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/14-nested-records",
+  "preview": "/demos/nested-records",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/records/NestedProfile.gsx",
+      "sha256": "62658019a89b64fd20dcb9f3ca39ac00eb202bf81adb395257b311828d063a38",
+      "bytes": 792,
+      "workingPath": "src/tree/examples/records/NestedProfile.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-records",
+  "verificationSuite": "tests/application_features_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "a253bc66a1a678c08618615ebf747af2dbb787d9699108ce41bd294754d9c58d",
+      "bytes": 632
+    },
+    {
+      "path": "build.goose",
+      "sha256": "260568bab3f59680f99282a46386c24e9a03658a4f170c0ef9a38a2a1edfd37b",
+      "bytes": 330
+    },
+    {
+      "path": "src/tree/examples/records/NestedProfile.gsx",
+      "sha256": "62658019a89b64fd20dcb9f3ca39ac00eb202bf81adb395257b311828d063a38",
+      "bytes": 792
+    }
+  ]
+}

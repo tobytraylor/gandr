@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:text-inputs",
+  "title": "Text input and textarea",
+  "lessonUrls": [
+    "/learn/concepts/text",
+    "/learn/building/full-stack-boundaries"
+  ],
+  "identities": [
+    "catalog:text-inputs"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/07-text-inputs",
+  "preview": "/text-inputs",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/text/TextInputs.gsx",
+      "sha256": "5950cbc143d8d916278bbb331823f5beaef53dbfbeb139f051ed83cb0c4108f3",
+      "bytes": 641,
+      "workingPath": "src/tree/examples/text/TextInputs.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "text-inputs",
+  "verificationSuite": "tests/text_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "606e5fe126d11289c794a111337efeeb5b992b848e14b74723e9cb43fc10b215",
+      "bytes": 699
+    },
+    {
+      "path": "src/tree/examples/text/TextInputs.gsx",
+      "sha256": "5950cbc143d8d916278bbb331823f5beaef53dbfbeb139f051ed83cb0c4108f3",
+      "bytes": 641
+    }
+  ]
+}

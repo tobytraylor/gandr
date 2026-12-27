@@ -93,6 +93,8 @@ subprocess.run([sys.executable, str(root / 'scripts/build-site.py'), '--jobs', s
                 *(['--rebuild-prerequisites'] if args.rebuild_prerequisites else [])],
                cwd=root, check=True)
 subprocess.run([sys.executable, str(root/'website/buildtools/sdk_downloads.py')], cwd=root, check=True)
+subprocess.run([sys.executable, str(root/'scripts/build-isolated-previews.py'), '--sdk', str(root/'build/tool-dist')], cwd=root, check=True)
+subprocess.run([sys.executable, str(root/'website/buildtools/learn_projects.py'), '--sdk', str(root/'build/tool-dist')], cwd=root, check=True)
 subprocess.run(['pkg-config', '--exists', 'libuv'], check=True)
 (root / 'build').mkdir(parents=True, exist_ok=True)
 tool = root / '.tools/goose-to-wasm-v2026.6-10-linux-x64'

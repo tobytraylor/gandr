@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/apps/todo/App.gsx",
+  "title": "Examples/Apps/Todo/App.Gsx",
+  "lessonUrls": [
+    "/learn/building/todo"
+  ],
+  "identities": [
+    "source:examples/apps/todo/App.gsx"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/15-examples-apps-todo-app-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/apps/todo/App.gsx",
+      "sha256": "fd95e42e986a186ec1d3a524dbcf78ba30f2432508b9968ebc06d0ee6cae03ab",
+      "bytes": 3784,
+      "workingPath": "src/tree/examples/apps/todo/App.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "655e7ee77b9c5c8bfd2fcdd37048c8620593d8b732c1a8cf3034a24651879d91",
+      "bytes": 604
+    },
+    {
+      "path": "src/tree/examples/apps/todo/App.gsx",
+      "sha256": "fd95e42e986a186ec1d3a524dbcf78ba30f2432508b9968ebc06d0ee6cae03ab",
+      "bytes": 3784
+    }
+  ]
+}

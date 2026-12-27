@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:boundary-children",
+  "title": "Direct built-in boundary children",
+  "lessonUrls": [
+    "/learn/concepts/boundary-composition"
+  ],
+  "identities": [
+    "catalog:boundary-children"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/07-boundary-children",
+  "preview": "/boundary-children",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/BoundaryChildren.gsx",
+      "sha256": "cf88692d1702841bf1d42e137bfbd24b30546ff91853e8167199cd5d7b863ebe",
+      "bytes": 1607,
+      "workingPath": "src/tree/examples/async/BoundaryChildren.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "boundary-children",
+  "verificationSuite": "tests/boundaries_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "da326895bbf7c5a218a792f60b173fca67b9aa13d5952da9e84ef29e510b562b",
+      "bytes": 725
+    },
+    {
+      "path": "src/tree/examples/async/BoundaryChildren.gsx",
+      "sha256": "cf88692d1702841bf1d42e137bfbd24b30546ff91853e8167199cd5d7b863ebe",
+      "bytes": 1607
+    }
+  ]
+}

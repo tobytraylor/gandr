@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:forms",
+  "title": "Select, radio and submission",
+  "lessonUrls": [
+    "/learn/building/forms"
+  ],
+  "identities": [
+    "catalog:forms"
+  ],
+  "project": "examples/03-building-apps/03-forms-and-events/02-forms",
+  "preview": "/forms",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/forms/Preferences.gsx",
+      "sha256": "2216351dc176177fa3e804a761b9740a07c20e48ed05268fe25ed6fa526a138a",
+      "bytes": 2794,
+      "workingPath": "src/tree/examples/forms/Preferences.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "forms",
+  "verificationSuite": "tests/forms_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "0d4da4af04b316422cd7af1783fd4b9e2d9bed84e27516e7280e12bd367cb2c0",
+      "bytes": 705
+    },
+    {
+      "path": "src/tree/examples/forms/Preferences.gsx",
+      "sha256": "2216351dc176177fa3e804a761b9740a07c20e48ed05268fe25ed6fa526a138a",
+      "bytes": 2794
+    }
+  ]
+}

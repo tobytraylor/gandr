@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:failure-runtime",
+  "title": "Owned failure and retry state",
+  "lessonUrls": [
+    "/learn/concepts/loading"
+  ],
+  "identities": [
+    "catalog:failure-runtime"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/03-failure-runtime",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/FailureRecovery.goose",
+      "sha256": "363fcf76a5b411a775d27d046a6642f82e3b8f306de4a7296ac4b018024c5330",
+      "bytes": 2087,
+      "workingPath": "src/tree/examples/async/FailureRecovery.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "native-output",
+  "catalogSlug": "failure-runtime",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "6577babcd64cd85b3685c6272a5e43f19d480a753ae1c5bb765396fa4ebefbe8",
+      "bytes": 610
+    },
+    {
+      "path": "src/tree/examples/async/FailureRecovery.goose",
+      "sha256": "363fcf76a5b411a775d27d046a6642f82e3b8f306de4a7296ac4b018024c5330",
+      "bytes": 2087
+    }
+  ]
+}

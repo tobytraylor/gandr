@@ -4,7 +4,7 @@ from pathlib import Path
 import json, os, shutil, subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "build/dec23-release/B013"
+OUT = Path(os.environ.get("GANDR_SELECTED_RECORD_OUT", ROOT / "build/dec23-release/B013"))
 GEN = OUT / "generated"
 SOURCE = ROOT / "examples/records/SelectedRecordProjection.gsx"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -80,6 +80,6 @@ def reject(name, text, needle):
     assert snapshot(GEN) == baseline, name
 
 reject("reject_selected_write", SOURCE.read_text().replace("selectedIndex = 1", "selectedUser = users[1]") , "writable signal")
-reject("reject_selected_field_write", SOURCE.read_text().replace("selectedIndex = 1", "selectedUser.address.city = \"bad\"") , "only supported ref operation")
+reject("reject_selected_field_write", SOURCE.read_text().replace("selectedIndex = 1", "selectedUser.address.city = \"bad\"") , "direct member writes are not supported in event handlers")
 reject("reject_selected_update", SOURCE.read_text().replace("selectedIndex = 1", "update(selectedUser) { draft => draft.address.city = \"bad\"; }") , "writable record or bounded record-list signal")
 print("PASS selected record memo source/native/Wasm artifacts and read-only rejection checks")

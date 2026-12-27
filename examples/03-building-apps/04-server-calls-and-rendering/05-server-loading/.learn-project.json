@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:server-loading",
+  "title": "Loading server functions",
+  "lessonUrls": [
+    "/learn/building/full-stack-boundaries"
+  ],
+  "identities": [
+    "catalog:server-loading"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/05-server-loading",
+  "preview": "/server-loading",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/server_boundaries/LoadingServer.gsx",
+      "sha256": "2974c9c9d4baf79c96f9e6dd9f913bfd5c60fbf188442f40407ca75527808d00",
+      "bytes": 1406,
+      "workingPath": "src/tree/examples/server_boundaries/LoadingServer.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "server-loading",
+  "verificationSuite": "tests/server_boundaries_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "f85a7995d635a2004c153aedd01c2c59a87c4e4dc6a3016e4a9116bf421b7874",
+      "bytes": 717
+    },
+    {
+      "path": "src/tree/examples/server_boundaries/LoadingServer.gsx",
+      "sha256": "2974c9c9d4baf79c96f9e6dd9f913bfd5c60fbf188442f40407ca75527808d00",
+      "bytes": 1406
+    }
+  ]
+}

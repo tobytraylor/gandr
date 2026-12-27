@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:ui-primitives",
+  "title": "Native UI controls",
+  "lessonUrls": [
+    "/extensions/ui/guide"
+  ],
+  "identities": [
+    "catalog:ui-primitives"
+  ],
+  "project": "examples/05-first-party-extensions/13-ui-primitives",
+  "preview": "/ui-primitives",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/ui/examples/Buttons.gsx",
+      "sha256": "c65772d29e6166ec16b47498c426160d8654a905a3591ea40785cfa38c55d327",
+      "bytes": 2528,
+      "workingPath": "src/tree/extensions/ui/examples/Buttons.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "ui-primitives",
+  "verificationSuite": "extensions/ui/tests/browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b97985bb93b83b426eca4301abf2ecbd2b44693ca780162c6f3070fd4338f56c",
+      "bytes": 694
+    },
+    {
+      "path": "src/tree/extensions/ui/examples/Buttons.gsx",
+      "sha256": "c65772d29e6166ec16b47498c426160d8654a905a3591ea40785cfa38c55d327",
+      "bytes": 2528
+    }
+  ]
+}

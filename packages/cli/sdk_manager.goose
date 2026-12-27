@@ -72,7 +72,19 @@ fn main() {
     if argv.len < 2 || (argv.len == 2 && argv[1] == "--help") { print("Usage: gandr sdk install VERSION | use VERSION [DIRECTORY] | update [VERSION] | current | list"); return; }
     if !env("GANDR_HOME", home) || home.len == 0 || home[0] != '/' { fail("launcher must provide an absolute GANDR_HOME"); } no_links(home);
     let command = argv[1];
-    if command == "--resolve" { var start: u8[>..] = []; start.append("."); if argv.len > 3 && (argv[2] == "check" || argv[2] == "build" || argv[2] == "plan" || argv[2] == "export" || argv[2] == "dev") { for i in 3..argv.len { if argv[i] != "--watch" { start.clear(); start.append(argv[i]); break; } } } let version = selected(start); installed(version); print(bundle(version)); return; }
+    if command == "--resolve" {
+        var start: u8[>..] = []; start.append(".");
+        if argv.len > 3 && (argv[2] == "check" || argv[2] == "build" || argv[2] == "plan" || argv[2] == "export" || argv[2] == "dev") {
+            var i: i64 = 3;
+            while i < argv.len {
+                if argv[i] == "--watch" || starts_with(argv[i], "--diagnostics=") { i++; continue; }
+                if argv[i] == "--diagnostics" { i += 2; continue; }
+                if argv[i] == "--" { if i + 1 < argv.len { start.clear(); start.append(argv[i + 1]); } break; }
+                start.clear(); start.append(argv[i]); break;
+            }
+        }
+        let version = selected(start); installed(version); print(bundle(version)); return;
+    }
     if command == "current" && argv.len == 2 { let version = selected("."); installed(version); print(version); return; }
     if command == "list" && argv.len == 2 { var entries: u8[>..] = []; if !list_dir(str(home, "/versions"), entries) { fail("cannot list installed SDKs"); } write_stdout(entries); return; }
     if command == "use" && (argv.len == 3 || argv.len == 4) { installed(argv[2]); let dir = absolute(if argv.len == 4 { argv[3] } else { "." }); if !write_file_atomic(str(dir, "/.gandr-version"), str(argv[2], "\n")) { fail("cannot write project SDK pin"); } print("Selected ", argv[2], " in ", dir); return; }

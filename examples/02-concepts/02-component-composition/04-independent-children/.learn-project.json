@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:independent-children",
+  "title": "Independent async children",
+  "lessonUrls": [
+    "/learn/concepts/components"
+  ],
+  "identities": [
+    "catalog:independent-children"
+  ],
+  "project": "examples/02-concepts/02-component-composition/04-independent-children",
+  "preview": "/independent-children",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/IndependentChildren.gsx",
+      "sha256": "5557cd65c0761975a377682c64670657e969639bb1c3ac81b9581c9df57fd645",
+      "bytes": 871,
+      "workingPath": "src/tree/examples/async/IndependentChildren.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "independent-children",
+  "verificationSuite": "tests/independent_children.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "ddb49cdc03fecce33d6e4828e74e80ae3bc2e623ccd7d3d7b81fe2279af4a70d",
+      "bytes": 708
+    },
+    {
+      "path": "src/tree/examples/async/IndependentChildren.gsx",
+      "sha256": "5557cd65c0761975a377682c64670657e969639bb1c3ac81b9581c9df57fd645",
+      "bytes": 871
+    }
+  ]
+}

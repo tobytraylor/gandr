@@ -2,11 +2,16 @@
 """Installed/offline qualification of the community dependencies and templates."""
 from pathlib import Path
 import hashlib,json,os,shutil,subprocess,tempfile
-ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/community-adoption';OUT.mkdir(parents=True,exist_ok=True)
-work=Path(tempfile.mkdtemp(prefix='gandr community installed '));bundle=work/'tool bundle';shutil.copytree(ROOT/'build/tool-dist',bundle)
+ROOT=Path(__file__).resolve().parents[1]
+selected_sdk=Path(os.environ.get('GANDR_COMMUNITY_TEST_SDK',str(ROOT/'build/tool-dist'))).expanduser().resolve()
+selected_out=Path(os.environ.get('GANDR_COMMUNITY_TEST_OUT',str(ROOT/'build/community-adoption'))).expanduser().resolve()
+selected_out.mkdir(parents=True,exist_ok=True);OUT=selected_out
+work=Path(tempfile.mkdtemp(prefix='gandr community installed '));bundle=work/'tool bundle';shutil.copytree(selected_sdk,bundle)
 manifest=json.loads((bundle/'manifest.json').read_text())
-for path,record in manifest['files'].items():
- assert hashlib.sha256((bundle/path).read_bytes()).hexdigest()==record['sha256'],path
+def verify_bundle():
+ for path,record in manifest['files'].items():
+  assert hashlib.sha256((bundle/path).read_bytes()).hexdigest()==record['sha256'],path
+verify_bundle()
 for name in ['goose-text','goose-argparse']:
  component=manifest['components'][name];assert (bundle/component['license']).is_file()
 # Only existing native prerequisites and shell utilities are available to consumers.
@@ -21,7 +26,7 @@ def run(label,*argv,ok=True):
  (logs/(label+'.stdout')).write_bytes(r.stdout);(logs/(label+'.stderr')).write_bytes(r.stderr)
  assert (r.returncode==0) if ok else (r.returncode==2),(label,r.returncode,r.stdout,r.stderr)
  return r
-run('help','-h');run('version','--version');run('unknown','--unknown',ok=False)
+run('help','-h');version_result=run('version','--version');run('unknown','--unknown',ok=False)
 invalid=work/'must not exist';run('invalid-template','new',invalid,'--template=nope',ok=False);assert not invalid.exists()
 minimal=work/'minimal app';run('minimal-new','new',minimal,'--template=minimal')
 for source in (ROOT/'templates/minimal').rglob('*'):
@@ -39,8 +44,9 @@ upstream=bundle/'framework/packages/runtime/tasks/third_party/goose_text/text.go
 run('dependency-edit','build',utf8)
 changed=json.loads((utf8/'build/gandr/build-report.json').read_text());assert changed['stages'][0]['status']=='built',changed
 upstream.write_bytes(original);run('dependency-restored','build',utf8)
+verify_bundle()
 site=work/'filesystem site';run('site-new','new',site,'--template','filesystem-site');run('site-check','check',site);run('site-build','build',site);run('site-export','export',site)
 assert (site/'build/gandr/static/index.html').is_file()
-summary={'work':str(work),'bundle':str(bundle),'minimal':str(minimal),'utf8':str(utf8),'site':str(site),'noConsumerPythonNode':True,'manifestFiles':len(manifest['files']),'dependencyEditInvalidates':True,'templates':['minimal','filesystem-site'],'fullSuiteRun':False}
+summary={'work':str(work),'bundle':str(bundle),'minimal':str(minimal),'utf8':str(utf8),'site':str(site),'sdkSource':str(selected_sdk),'candidateVersion':version_result.stdout.decode(errors='replace').strip(),'manifestIdentity':hashlib.sha256((bundle/'manifest.json').read_bytes()).hexdigest(),'manifestFormat':manifest.get('format'),'manifestPlatform':manifest.get('platform'),'manifestRuntime':manifest.get('runtime'),'relocatedBundleVerifiedAfterRestore':True,'noConsumerPythonNode':True,'manifestFiles':len(manifest['files']),'dependencyEditInvalidates':True,'templates':['minimal','filesystem-site'],'fullSuiteRun':False}
 (OUT/'installed-checks.json').write_text(json.dumps(summary,indent=2)+'\n')
 print('Installed community dependencies and both templates: new/check/build/export, warm reuse and dependency invalidation passed')

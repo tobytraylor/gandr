@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "identity": "catalog:output",
+  "title": "Progressive component output",
+  "lessonUrls": [
+    "/learn",
+    "/learn/glossary",
+    "/learn/building/rendering"
+  ],
+  "identities": [
+    "catalog:output"
+  ],
+  "project": "examples/01-getting-started/18-output",
+  "preview": "/regions",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "packages/runtime/output/demo.goose",
+      "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7",
+      "bytes": 6092,
+      "workingPath": "src/tree/packages/runtime/output/demo.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "output",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "0869ecaa9a1917fd947529b08dff6d28dfa0070e991356a76d8e54d9c962fa4d",
+      "bytes": 601
+    },
+    {
+      "path": "src/tree/packages/runtime/output/demo.goose",
+      "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7",
+      "bytes": 6092
+    }
+  ]
+}

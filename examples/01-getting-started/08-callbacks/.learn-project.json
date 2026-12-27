@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "identity": "catalog:callbacks",
+  "title": "Typed callback props",
+  "lessonUrls": [
+    "/learn/by-example"
+  ],
+  "identities": [
+    "catalog:callbacks"
+  ],
+  "project": "examples/01-getting-started/08-callbacks",
+  "preview": "/solid/examples/callbacks",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/examples/Callbacks.gsx",
+      "sha256": "c14312c1438feca9981abe5dfab224af33bed0d54efad1151b9166ffd4365647",
+      "bytes": 574,
+      "workingPath": "src/tree/examples/reactivity/examples/Callbacks.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "root": "App"
+  },
+  "siteExecution": "browser-preview",
+  "catalogSlug": "callbacks",
+  "verificationSuite": "tests/component_callbacks.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d5bd2b258d3e75790f50f4335a8d0bf5ed5de5a220ee83123029ef2b6c700706",
+      "bytes": 627
+    },
+    {
+      "path": "build.goose",
+      "sha256": "fa56714b1c6585daa74a7a90fd091a1ed99197c164d901bede8be2f29448b8ca",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/examples/reactivity/examples/Callbacks.gsx",
+      "sha256": "c14312c1438feca9981abe5dfab224af33bed0d54efad1151b9166ffd4365647",
+      "bytes": 574
+    }
+  ]
+}

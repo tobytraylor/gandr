@@ -25,6 +25,8 @@ var out:             u8[>..] = [];
 var public:          u8[>..] = [];
 var public_relative: u8[>..] = [];
 var check_mode:      bool    = false;
+var json_check:      bool    = false;
+var diagnostic_dir:  u8[>..] = [];
 var build_report:    u8[>..] = [];
 var public_source:   u8[>..] = [];
 var public_module:   u8[>..] = [];
@@ -105,10 +107,26 @@ fn prepare_content_links(list: json::Node?) {
     var native: u8[>..] = []; native.append("{\"files\":["); first = true; let inputs = json::member(prepared, "nativeInputs"); if inputs { var item = inputs.first; while item { let file, ok = json::as_string(item); if !ok || !inside(file) || starts_with(file, "build/gandr/") { fail("invalid native compiler input path"); } if !first { native.push(','); } first = false; json::format_string(native, file); item .= item.next; } }
     native.append("]}\n"); if !write_changed(str(out, "/native-inputs.json"), native) { fail("cannot publish native compiler input list"); }
 }
-fn fail(message: const u8[:]) { write_stderr(str("gandr site-build: ", message, "\n")); exit(1); }
+fn fail(message: const u8[:]) { if json_check { gs::diagnostics_mode = 1; gs::fail(message); } write_stderr(str("gandr site-build: ", message, "\n")); exit(1); }
 fn env_required(name: const u8[:]) -> u8[>..] { var value: u8[>..] = []; if !env(name, value) || value.len == 0 { fail(str("missing tool environment ", name)); } return value; }
 fn quote(out: u8[>..]&, value: const u8[:]) { out.push('\''); for c in value { if c == '\'' { out.append("'\\''"); } else { out.push(c); } } out.push('\''); }
-fn command(command: const u8[:]) { let status = gandr_exec(command, command.len); if status != 0 { fail(str("command failed (status ", status, ")")); } }
+fn command(command: const u8[:], compiler: bool = false) {
+    if !json_check { let status = gandr_exec(command, command.len); if status != 0 { fail(str("command failed (status ", status, ")")); } return; }
+    let output = str(diagnostic_dir, "/command.stdout"); let errors = str(diagnostic_dir, "/command.stderr");
+    var captured: u8[>..] = []; captured.append("("); captured.append(command); captured.append(") >"); quote(captured, output); captured.append(" 2>"); quote(captured, errors);
+    let status = gandr_exec(captured, captured.len); if status == 0 { return; }
+    if compiler {
+        var record: u8[>..]         = []; read_file(output, record);
+        var nodes:  json::Node[>..] = []; var scratch: u8[>..] = [];
+        let doc, error = json::parse(record, nodes, scratch);
+        let format, valid = json::as_i64(json::member(doc, "format"));
+        let severity, severity_ok = json::as_string(json::member(doc, "severity"));
+        if error.len == 0 && valid && format == 1 && severity_ok && severity == "error" { write_stdout(record); exit(1); }
+    }
+    var detail: u8[>..] = []; read_file(errors, 0, 16385, detail);
+    if detail.len > 16384 { var end: i64 = 16384; while end > 0 && (detail[end] & 0xc0) == 0x80 { end--; } detail.resize(end); detail.append("\n[truncated]"); }
+    fail(str("filesystem-site command failed (status ", status, "): ", detail));
+}
 fn reject_symlink_segments(path: const u8[:]) {
     if path.len == 0 || path[0] != '/' { fail("path must be absolute"); }
     var i: i64 = 1; while i <= path.len { if i == path.len || path[i] == '/' { if gandr_is_symlink(path[..i], i) != 0 { fail(str("symlink path segment is not allowed: ", path)); } } i++; }
@@ -305,9 +323,10 @@ fn compile_route(item: json::Node?) {
     if suffix(source, ".md") { compiler_argument(c, request, "--content-routes"); compiler_argument(c, request, content_links); }
     if layouts { var layout = layouts.first; while layout { let raw, ok = json::as_string(layout); if !ok || raw.len == 0 { fail("route layout must be a nonempty path"); } var path = absolute(raw); reject_symlink_segments(path); compiler_argument(c, request, "--layout"); compiler_argument(c, request, path); layout .= layout.next; } }
     for value in ["--root", "Page", "--namespace", gs::view(module), "--out", directory] { compiler_argument(c, request, value); }
+    if json_check { compiler_argument(c, request, "--diagnostics"); compiler_argument(c, request, "json"); }
     request.push(']');
     var mode: u8[>..] = []; env("GANDR_COMPILER_MODE", mode);
-    if compiler_is_native && mode != "process" {
+    if compiler_is_native && mode != "process" && !json_check {
         if gandr_compiler_start(gsxc) != 1 { fail("cannot start resident GSX compiler"); }
         var bytes: u8[4096] = [0; 4096]; let n = gandr_compiler_request(request, bytes);
         if n < 0 { fail("resident GSX compiler connection failed; restart development watch"); }
@@ -318,7 +337,7 @@ fn compile_route(item: json::Node?) {
         if error.len > 0 || !valid || status != 0 { fail("resident GSX compilation failed; previous published build is retained"); }
         if !hash_ok || hash != gs::view(compiler_identity) { fail("resident GSX compiler identity changed; restart development watch"); }
         build_report.append("compiler "); build_report.append(bytes[..n]); build_report.push('\n');
-    } else { command(c); }
+    } else { command(c, true); }
     var after:        u8[>..] = []; route_input_fingerprint(item, after); if gs::view(digest_file(shared)) != gs::view(shared_before) || gs::view(compiler_identity) != gs::view(compiler_before) { fail("shared input or compiler changed during GSX compilation"); } if before != after { fail(str("route source or layout changed during compilation: ", gs::view(file))); }
     var input_marker: u8[>..] = []; format(input_marker, directory, "/route-inputs.txt"); if !write_file_atomic(input_marker, before) { fail("cannot publish route input marker"); } write_forwarding(gs::view(module));
     var cache_body:   u8[>..] = []; format(cache_body, gs::view(gsx_key(item, directory)), "\n", gs::view(gsx_outputs(directory, gs::view(module))), "\n"); if !write_file_atomic(marker, cache_body) { fail("cannot publish GSX cache marker"); }
@@ -415,7 +434,9 @@ fn render_policy(list: json::Node?) {
 }
 fn main() {
     let argv = args(); if argv.len == 2 && (argv[1] == "--help" || argv[1] == "-h") { print("Usage: site-build PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR\n       site-build --check PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR"); exit(0); }
-    var check: bool = false; var offset: i64 = 1; if argv.len > 1 && argv[1] == "--check" { check = true; offset = 2; } check_mode = check;
+    var check:           bool    = false; var offset: i64 = 1; if argv.len > 1 && argv[1] == "--check" { check = true; offset = 2; } check_mode = check;
+    var diagnostic_mode: u8[>..] = []; json_check = check && env("GANDR_CHECK_DIAGNOSTICS", diagnostic_mode) && diagnostic_mode == "json";
+    if json_check { diagnostic_dir = env_required("GANDR_CHECK_CAPTURE"); if !starts_with(diagnostic_dir, "/tmp/gandr-check-") || !is_dir(diagnostic_dir) { fail("invalid site diagnostic directory"); } reject_symlink_segments(diagnostic_dir); }
     if argv.len < offset + 5 { write_stderr("Usage: site-build [--check] PROJECT_ROOT ROUTES_DIR SHARED_FILE OUT_DIR PUBLIC_DIR\n"); exit(2); }
     root.clear(); root.append(argv[offset]); if root.len == 0 || root[0] != '/' || root[root.len - 1] == '/' || find(root, "..") >= 0 { fail("PROJECT_ROOT must be a canonical absolute directory"); } reject_symlink_segments(root);
     routes = absolute(argv[offset + 1]); shared = absolute(argv[offset + 2]); out = absolute(argv[offset + 3]); public = absolute(argv[offset + 4]);
@@ -448,7 +469,7 @@ fn main() {
     trace_phase("wasm-targets");
     if !check && native_modules() { item .= list.first; while item { compile_native_module(item); item .= item.next; } }
     trace_phase("native-route-modules");
-    if check { verify_tools(); print("Gandr filesystem-site check passed ", out); exit(0); }
+    if check { verify_tools(); if !json_check { print("Gandr filesystem-site check passed ", out); } exit(0); }
     var emit: u8[>..] = []; emit.append("export GANDR_SOURCE_ROOT="); quote(emit, root); emit.append("; export GANDR_SHARED_SOURCE="); quote(emit, shared); emit.append("; cd "); quote(emit, if host_root { root } else { out }); emit.append(" && "); quote(emit, gsroutes); emit.push(' '); quote(emit, if host_root { argv[offset + 1] } else { routes }); emit.push(' '); quote(emit, if host_root { out } else { "." }); emit.push(' '); quote(emit, public_relative); emit.append(" --emit"); append_mounts(emit); command(emit); trace_phase("route-emission");
     var css:  u8[>..] = []; format(css, root, "/app.css"); var published: u8[>..] = []; format(published, public, "/app.css"); copy_if_present(css, published);
     verify_generation(); verify_tools(); trace_phase("final-tool-validation");

@@ -1,0 +1,65 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-effects",
+  "title": "Effects",
+  "lessonUrls": [
+    "/learn"
+  ],
+  "identities": [
+    "snippet:doc-effects"
+  ],
+  "project": "examples/01-getting-started/05-doc-effects",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/Effect.gsx",
+      "sha256": "b4c04d0093adc6480a4e7224de9c3db3ae19127638819c02e08542c6a6993398",
+      "bytes": 43,
+      "workingPath": "src/tree/website/snippets/Effect.gsx",
+      "contextApplied": true
+    }
+  ],
+  "sourceContext": {
+    "prefix": "fn App() {\n    signal count = 0;\n    signal doubled = count * 2;\n",
+    "suffix": "\n    return (<p>{doubled}</p>);\n}\n",
+    "root": ""
+  },
+  "siteExecution": "documentation-compile",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "2334d6a2193a00536d222a3885a82e747562f7c16b31a7b71178662e808a81d3",
+      "bytes": 603
+    },
+    {
+      "path": "build.goose",
+      "sha256": "038b46fa66301ea99f555ac58234055aa39231683a34d8389d8ef6f0e28ccbe2",
+      "bytes": 323
+    },
+    {
+      "path": "src/tree/website/snippets/Effect.gsx",
+      "sha256": "5d9513a7fbce243de9484f5731963618df509bca4809f54e2bc281b1ca15b890",
+      "bytes": 142
+    }
+  ]
+}

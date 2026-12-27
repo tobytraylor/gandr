@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/async/capabilities.goose",
+  "title": "Examples/Async/Capabilities.Goose",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "source:examples/async/capabilities.goose"
+  ],
+  "project": "examples/02-concepts/03-async-execution/08-examples-async-capabilities-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/capabilities.goose",
+      "sha256": "0a886977b3213cd56a7c24ff5c32a582378c2e1d9ac6cbce82abfc70c5830044",
+      "bytes": 347,
+      "workingPath": "src/tree/examples/async/capabilities.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e9a845d13a6345c55c0975db7b3859a1a30a12037da9360c1e12054dba8798a4",
+      "bytes": 612
+    },
+    {
+      "path": "src/tree/examples/async/capabilities.goose",
+      "sha256": "0a886977b3213cd56a7c24ff5c32a582378c2e1d9ac6cbce82abfc70c5830044",
+      "bytes": 347
+    }
+  ]
+}

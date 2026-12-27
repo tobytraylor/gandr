@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-constants",
+  "title": "Async reads with fixed arguments",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-constants"
+  ],
+  "project": "examples/02-concepts/03-async-execution/19-async-constants",
+  "preview": "/demos/async-constants",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_constants/Component.gsx",
+      "sha256": "798f6da3587989c43977492771f7917343c90d81fc91fec56a10dc45516e666e",
+      "bytes": 353,
+      "workingPath": "src/tree/examples/async_constants/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-constants",
+  "verificationSuite": "tests/async_constants_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "50491404f99f93b90358b2bbafde2884542872db96a62181f6631dbd186bc8ae",
+      "bytes": 709
+    },
+    {
+      "path": "src/tree/examples/async_constants/Component.gsx",
+      "sha256": "798f6da3587989c43977492771f7917343c90d81fc91fec56a10dc45516e666e",
+      "bytes": 353
+    }
+  ]
+}

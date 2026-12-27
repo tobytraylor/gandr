@@ -320,3 +320,41 @@ mode-selection API is not implemented by agreeing to this direction. B334 in
 0.4 tracks measured native release O2-versus-O3 selection, not implementation of
 that future measurement now. First-party tool builds use checked optimized C;
 upstream Goose is the pinned prebuilt release, not rebuilt by Gandr tooling.
+
+
+## December26 installation policy — accepted constraint
+
+Project-local tool binaries are desired under B110. Reuse Goose's pinned source
+fetch/build primitives while keeping installation separate: fetch, verify and
+unpack only; no package-provided install hooks, automatic build/generation or
+executable probes. Explicit build/run operations remain code-execution boundaries,
+including package CMake. This requirement supersedes any earlier suggestion that
+adding a package might immediately run its preparation. A build integration's
+metadata must be readable without evaluating its code. Exact declarations and
+project-bin command resolution remain design work. Existing source-scaffold copy
+already avoids executing its build entry; the SDK bootstrap installer itself is
+a separate trust boundary and should be documented as such.
+
+
+### Restricted build-stage proposal (not yet implemented)
+
+Toby asked whether builds should be restricted too. Proposed defaults:
+
+- Dependencies are fetched separately; ordinary build tasks have no network.
+- Tasks read declared project/dependency inputs and write declared generated
+  directories, with read-only source/dependency trees.
+- Pass named environment values, rather than inherited credentials/secrets.
+- Execute explicitly declared tools, not package lifecycle hooks or implicit
+  arbitrary shell strings; apply process/time limits and owned cancellation.
+- Inspecting metadata or requesting a plan must not evaluate package code.
+- Separate run/deploy permissions from build permissions; deployment credentials
+  are not automatically exposed to compilation.
+
+These need real host/OS enforcement. `--offline` suppresses Goose dependency
+fetching, but is not an OS network/filesystem sandbox for CMake or other tools.
+Current Gandr build.goose is executable trusted code and is evaluated by plan,
+check and build; the current implementation does not satisfy this proposed
+restricted-plan boundary. B110/B082 must choose an inspectable declaration model
+and explicit execution contract before it can be described as restricted.
+This discussion does not authorize a second config format or broad sandbox
+implementation while the terminal-output task is being completed.

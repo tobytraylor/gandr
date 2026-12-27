@@ -47,6 +47,9 @@ async function check(name,type) {
   try { const {page,errors}=await open(browser);
     await page.getByRole('button',{name:'Show details',exact:true}).click(); await page.waitForFunction(()=>pending.length===2);
     assert.match(await page.locator('.pending').textContent(),/static & safe/); assert.match(await page.locator('.pending').textContent(),/Please & hold/);
+    assert.equal(await page.locator('.pending .forwarded').textContent(),'Please & hold…');
+    assert.equal(await page.locator('.pending .forwarded').getAttribute('title'),'Please & hold…');
+    assert.equal(await page.locator('.pending > p').textContent(),'inner','caller text must not capture the callee label');
     await page.evaluate(()=>{ pending[0].resolve(new Response('3')); pending[1].resolve(new Response('4')); }); await page.getByText('Ready result: 14',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Show normal',exact:true}).click(); await page.waitForFunction(()=>pending.length===6);
     assert.equal(await page.locator('.default').count(),2); assert.equal(await page.locator('.pending').filter({hasText:'explicit & safe'}).count(),2);

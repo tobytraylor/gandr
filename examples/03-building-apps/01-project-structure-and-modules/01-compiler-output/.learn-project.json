@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:compiler-output",
+  "title": "From GSX to Goose",
+  "lessonUrls": [
+    "/learn/building/compiler-output"
+  ],
+  "identities": [
+    "catalog:compiler-output"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/01-compiler-output",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "build/compilation/sync/project/src/App.gsx",
+      "sha256": "3163e8a4e5c585c826238447926281d4c6ff69c60ba50528bca784e7f9aacc6d",
+      "bytes": 1378,
+      "workingPath": "src/tree/build/compilation/sync/project/src/App.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "compiler-output",
+  "verificationSuite": "scripts/check-compilation-examples.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "84ddbcd67284448e38549dcb27b9340a9b838b7d3be9d7e0f51514c68718c1a0",
+      "bytes": 638
+    },
+    {
+      "path": "build.goose",
+      "sha256": "10b6650d671e78278c839748d4091c415802ee6d36922fe09e87511f55b5041f",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/build/compilation/sync/project/src/App.gsx",
+      "sha256": "3163e8a4e5c585c826238447926281d4c6ff69c60ba50528bca784e7f9aacc6d",
+      "bytes": 1378
+    }
+  ]
+}

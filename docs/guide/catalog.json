@@ -1,0 +1,121 @@
+{
+  "format": 1,
+  "topics": [
+    {
+      "id": "start",
+      "title": "Start a Gandr project",
+      "summary": "Find the project entry, run the current-directory check/build/dev loop, and understand generated output.",
+      "profiles": [
+        "all"
+      ],
+      "file": "docs/guide/start.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "profiles",
+      "title": "Choose a compiler profile",
+      "summary": "Select the smallest supported profile and its exact inputs before adding async, server, keyed, or collection features.",
+      "profiles": [
+        "all"
+      ],
+      "file": "docs/guide/profiles.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "reactivity",
+      "title": "Use signals and effects",
+      "summary": "Use canonical signals, derived values, committed reads, queued writes, untrack, latest, flush, and effect boundaries.",
+      "profiles": [
+        "default",
+        "async-view"
+      ],
+      "file": "docs/guide/reactivity.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "diagnostics",
+      "title": "Repair compiler diagnostics",
+      "summary": "Run fast checks, read stable source locations, and use supported repairs instead of guessing unsupported syntax.",
+      "profiles": [
+        "all"
+      ],
+      "file": "docs/guide/diagnostics.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GSX001",
+      "title": "GSX001 diagnostic",
+      "summary": "See the source-backed repair card for this GSX diagnostic.",
+      "profiles": [
+        "default"
+      ],
+      "file": "docs/diagnostics/GSX001.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-R001",
+      "title": "GANDR-R001 diagnostic",
+      "summary": "See the source-backed repair card for this reactive scheduling diagnostic.",
+      "profiles": [
+        "default"
+      ],
+      "file": "docs/diagnostics/GANDR-R001.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-R002",
+      "title": "GANDR-R002 diagnostic",
+      "summary": "See the source-backed repair card for this reactive update diagnostic.",
+      "profiles": [
+        "default"
+      ],
+      "file": "docs/diagnostics/GANDR-R002.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GSX002",
+      "title": "Repair an unknown component property",
+      "summary": "Find declared component props and callback names at the authored attribute.",
+      "profiles": [
+        "default"
+      ],
+      "file": "docs/diagnostics/GSX002.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-R003",
+      "title": "Repair a read-only reactive write",
+      "summary": "Write to the owning source or provide an explicit callback instead of mutating a prop or derived value.",
+      "profiles": [
+        "default",
+        "async-view"
+      ],
+      "file": "docs/diagnostics/GANDR-R003.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-M023",
+      "title": "Repair an argument type mismatch",
+      "summary": "Match declared nominal parameter types in imported helpers and async calls.",
+      "profiles": [
+        "default",
+        "async",
+        "async-view"
+      ],
+      "file": "docs/diagnostics/GANDR-M023.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-M024",
+      "title": "Repair an argument count mismatch",
+      "summary": "Pass the exact declared public arguments; server context remains implicit.",
+      "profiles": [
+        "default",
+        "async",
+        "async-view"
+      ],
+      "file": "docs/diagnostics/GANDR-M024.md",
+      "maxBytes": 8192
+    }
+  ]
+}

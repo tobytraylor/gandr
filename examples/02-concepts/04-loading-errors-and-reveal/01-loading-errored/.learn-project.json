@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:loading-errored",
+  "title": "Loading around handled errors",
+  "lessonUrls": [
+    "/learn/concepts/boundaries",
+    "/learn/concepts/boundary-composition"
+  ],
+  "identities": [
+    "catalog:loading-errored"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/01-loading-errored",
+  "preview": "/loading-errored",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/LoadingErrored.gsx",
+      "sha256": "b7c90ec16cd5491b0cf22d5735348c9ac8825b9543f1ae8a6b280f499588f0ea",
+      "bytes": 1717,
+      "workingPath": "src/tree/examples/async/LoadingErrored.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "loading-errored",
+  "verificationSuite": "tests/boundaries_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "70a4e9c698b8b535d7164a883d8b4dfafed700922e4565f20c7abcb47d73e1a5",
+      "bytes": 613
+    },
+    {
+      "path": "src/tree/examples/async/LoadingErrored.gsx",
+      "sha256": "b7c90ec16cd5491b0cf22d5735348c9ac8825b9543f1ae8a6b280f499588f0ea",
+      "bytes": 1717
+    }
+  ]
+}

@@ -5,3 +5,5 @@ fn adjust(value: i64) -> i64 {
 }
 
 struct Profile { count: i64, label: u8[..16] }
+
+enum Mode { cold, warm }

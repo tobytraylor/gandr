@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:static-components",
+  "title": "Static async component composition",
+  "lessonUrls": [
+    "/learn/concepts/components",
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:static-components"
+  ],
+  "project": "examples/02-concepts/02-component-composition/03-static-components",
+  "preview": "/static-components",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/StaticComponents.gsx",
+      "sha256": "f5d74163789b4004207c0b9ae8fcdcb2e3b19431c02a34f9850848f56b612aad",
+      "bytes": 843,
+      "workingPath": "src/tree/examples/async/StaticComponents.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "static-components",
+  "verificationSuite": "tests/static_async_components.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "fdfb1f0049d4c682d24f8ef69e6ce4d8ecf22c4fc04eee7c307617a6c4ae7e36",
+      "bytes": 716
+    },
+    {
+      "path": "src/tree/examples/async/StaticComponents.gsx",
+      "sha256": "f5d74163789b4004207c0b9ae8fcdcb2e3b19431c02a34f9850848f56b612aad",
+      "bytes": 843
+    }
+  ]
+}

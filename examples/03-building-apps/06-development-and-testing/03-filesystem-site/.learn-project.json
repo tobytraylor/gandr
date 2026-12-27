@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:filesystem-site",
+  "title": "Filesystem website",
+  "lessonUrls": [
+    "/learn/building/development"
+  ],
+  "identities": [
+    "catalog:filesystem-site"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/03-filesystem-site",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/apps/filesystem-site/build.goose",
+      "sha256": "0aaae51d5fcaa09b80289f0046a26e210da540722fc33bcf4e58879475101b9e",
+      "bytes": 295,
+      "workingPath": "src/tree/examples/apps/filesystem-site/build.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "filesystem-site",
+  "verificationSuite": "tests/site_filesystem_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "dbe46a2d9864a96aa94d9d4f89a471a16adb9007ecef524e643e1ba8971f1564",
+      "bytes": 603
+    },
+    {
+      "path": "src/tree/examples/apps/filesystem-site/build.goose",
+      "sha256": "0aaae51d5fcaa09b80289f0046a26e210da540722fc33bcf4e58879475101b9e",
+      "bytes": 295
+    }
+  ]
+}

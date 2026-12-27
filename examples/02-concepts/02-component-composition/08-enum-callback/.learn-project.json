@@ -1,0 +1,73 @@
+{
+  "format": 2,
+  "identity": "catalog:enum-callback",
+  "title": "Typed enum callbacks",
+  "lessonUrls": [
+    "/learn/concepts/components"
+  ],
+  "identities": [
+    "catalog:enum-callback"
+  ],
+  "project": "examples/02-concepts/02-component-composition/08-enum-callback",
+  "preview": "/demos/enum-callback",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "build/packages/i18n/messages.goose",
+      "sha256": "ebb9a5eb0ee427356a2e4e7599de6e525218d65bab48df6b5aaa93eacaedbde0",
+      "bytes": 3236,
+      "workingPath": "src/tree/build/packages/i18n/messages.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/components/EnumCallback.gsx",
+      "sha256": "58a461b56dda68c466405e98f61e2cbada3e6133b44a530c7cde55ce9b757554",
+      "bytes": 625,
+      "workingPath": "src/tree/examples/components/EnumCallback.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "enum-callback",
+  "verificationSuite": "tests/application_features_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b34315e8201e29af4a4571e1f8f9fb1bf3cf1645521ef91fa696fe2fd18e3731",
+      "bytes": 636
+    },
+    {
+      "path": "build.goose",
+      "sha256": "4425d991d1310651bdd1c07af0d28c75acc945279745fb54a30aeee506be2582",
+      "bytes": 332
+    },
+    {
+      "path": "src/tree/build/packages/i18n/messages.goose",
+      "sha256": "ebb9a5eb0ee427356a2e4e7599de6e525218d65bab48df6b5aaa93eacaedbde0",
+      "bytes": 3236
+    },
+    {
+      "path": "src/tree/examples/components/EnumCallback.gsx",
+      "sha256": "58a461b56dda68c466405e98f61e2cbada3e6133b44a530c7cde55ce9b757554",
+      "bytes": 625
+    }
+  ]
+}

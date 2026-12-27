@@ -5,6 +5,8 @@ import os
 import subprocess
 import tempfile
 ROOT=Path(__file__).resolve().parents[1]
+COMPILER=ROOT/'scripts/gsxc'
+ENV={**os.environ,'GANDR_PROJECT_ROOT':str(ROOT),'GANDR_REPO_ROOT':str(ROOT)}
 checks=[]
 def checked(name):
     checks.append(name); print('PASS',name,flush=True)
@@ -12,9 +14,12 @@ with tempfile.TemporaryDirectory(prefix='goose-async-') as directory:
     directory=Path(directory); source=directory/'source.gsx'; out=directory/'out'
     def compile(text,*args):
         source.write_text(text)
-        return subprocess.run([str(ROOT/'scripts/gsxc'),str(source),'--async','--support','examples/async/capabilities.goose','--out',str(out),*args],cwd=ROOT,capture_output=True,text=True)
+        return subprocess.run([str(COMPILER),str(source),'--async','--support','examples/async/capabilities.goose','--out',str(out),*args],cwd=ROOT,capture_output=True,text=True,env=ENV)
     valid='extern async fn anotherName(id:i64)->i64; async fn App(id:i64)->i64 { let x=anotherName(id); return x+1; }'
     result=compile(valid); assert result.returncode==0,result.stderr
+    # scripts/gsxc performs compiler bootstrap on every invocation. Keep that
+    # one preparation, then reuse the verified native compiler for the table.
+    COMPILER=ROOT/'build/gsxc'
     assert json.loads((out/'manifest.json').read_text())['capabilities']==['anotherName']
     checked('async calls use declared capability names rather than compiler-special fetch identifiers')
     previous={p.name:p.read_bytes() for p in out.iterdir()}
@@ -54,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='goose-async-') as directory:
         ('branch-local escape','async fn App(id:i64)->i64{if id>0{let a=2;}return a;}','unknown async binding'),
         ('return type','async fn App(id:i64)->i64{return true;}','return type does not match'),
         ('unsupported exception handling','async fn App(id:i64)->i64{try id;return id;}','expected ='),
-        ('unsupported division','async fn App(id:i64)->i64{return id/0;}','division/remainder'),
+        ('literal zero division','async fn App(id:i64)->i64{return id/0;}','division or remainder by literal zero'),
         ('expression capacity','async fn App(id:i64)->i64{'+''.join(f'let v{i}=id+{i};' for i in range(33))+'return id;}','64 value slots'),
     ]
     for name,text,message in cases:
@@ -68,7 +73,7 @@ with tempfile.TemporaryDirectory(prefix='goose-async-') as directory:
 capacity=ROOT/'build/async_capacity'; capacity.mkdir(parents=True,exist_ok=True)
 stress='extern async fn read(id:i64)->i64; async fn App(id:i64)->i64{'+''.join(f'let v{i}=read(id);' for i in range(32))+'return 0;}'
 (capacity/'source.gsx').write_text(stress)
-subprocess.run([str(ROOT/'scripts/gsxc'),str(capacity/'source.gsx'),'--async','--support','examples/async/capabilities.goose','--namespace','compiled_async','--out',str(capacity)],cwd=ROOT,check=True)
+subprocess.run([str(COMPILER),str(capacity/'source.gsx'),'--async','--support','examples/async/capabilities.goose','--namespace','compiled_async','--out',str(capacity)],cwd=ROOT,check=True,env=ENV)
 (capacity/'conformance.goose').write_text('import std; import async_tasks from "../../packages/runtime/tasks"; import compiled_async; fn main(){let m=compiled_async::begin(0); assert(m.outcome.status==async_tasks::FAILED && m.outcome.error.kind==async_tasks::CAPACITY && !m.scope.active); print("PASS task admission exhaustion fails and cancels the owned invocation");}\n')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(capacity/'conformance'),str(capacity/'conformance.goose')],cwd=ROOT,check=True)
 tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'

@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-record-effect",
+  "title": "Nested record effect values",
+  "lessonUrls": [
+    "/learn/concepts/reactivity"
+  ],
+  "identities": [
+    "catalog:nested-record-effect"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/05-nested-record-effect",
+  "preview": "/nested-record-effect",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/NestedRecordEffect.gsx",
+      "sha256": "cb7d9b138426513d34f66240b4e8b3924b80b26e1a575f71991f3a6e917451df",
+      "bytes": 1603,
+      "workingPath": "src/tree/examples/reactivity/NestedRecordEffect.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-record-effect",
+  "verificationSuite": "tests/nested_record_effect_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "62b0d8c74aac3db97a254fdc15333a9bc14c3d45736481f8b8ff3046c0f78eea",
+      "bytes": 643
+    },
+    {
+      "path": "build.goose",
+      "sha256": "65e4febaae274afb86686da8dff13f09eb8d2ed3f74c20c6954a86f9ea6f68b4",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/examples/reactivity/NestedRecordEffect.gsx",
+      "sha256": "cb7d9b138426513d34f66240b4e8b3924b80b26e1a575f71991f3a6e917451df",
+      "bytes": 1603
+    }
+  ]
+}

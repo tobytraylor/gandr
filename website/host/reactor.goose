@@ -13,6 +13,8 @@ import sha256 from "../../packages/compiler";
 import syntax from "../../packages/highlight";
 import docs_navigation from ".";
 import docs_navigation.demo_sources;
+import docs_navigation.learn_examples;
+import docs_navigation.isolated_previews;
 import dev_pages from "./development";
 import ports from "../../build/config";
 import customer_server from "../../examples/legacy/reactive";
@@ -101,7 +103,7 @@ import keyed_model from "../../build/keyed_users";
 import routes from "../../build/site_routes";
 // Ordinary packages are declared in the native Goose composition root.
 import math from "../../examples/modules/helpers";
-import messages from "../../build/packages/i18n";
+import messages from "../../examples/server_enums";
 import benchmark_assets from "../../build/benchmark-site";
 import feature_assets from "../../build/site-capabilities";
 import todo_server from "../../examples/apps/todo";
@@ -166,6 +168,8 @@ fn request(id: i64, port: i32, path: const u8[:]) {
     if auth_reads_page::handle(id, port, path) { return; }
     if editor_downloads::handle(id, path) { return; }
     if sdk_downloads::handle(id, path) { return; }
+    if learn_examples::handle(id, path) { return; }
+    if isolated_previews::handle(id, path) { return; }
     if ui_example_page::handle(id, path) { return; }
     if children_model_page::handle(id, path) { return; }
     if conditional_classes_model_page::handle(id, path) { return; }
@@ -380,6 +384,8 @@ fn main() {
     refresh_async_server::load_assets();
     editor_downloads::load_assets();
     sdk_downloads::load_assets();
+    learn_examples::load_assets();
+    isolated_previews::load_assets();
     sample_downloads::load_assets();
     dashboard_downloads::load_assets();
     filesystem_site_downloads::load_assets();

@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:documentation",
+  "title": "Executable documentation",
+  "lessonUrls": [
+    "/learn",
+    "/learn/building/testing"
+  ],
+  "identities": [
+    "catalog:documentation"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/06-documentation",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/documentation/Samples.goose",
+      "sha256": "2fadb87e6881ee74530f9a7a55c32ede8c561a26e42713dcbd2bf5bad101a8b4",
+      "bytes": 760,
+      "workingPath": "src/tree/examples/documentation/Samples.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "documentation",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "249c583c098b55a6a37b67834d2982cc0554ed097bc8363c556f2915cdd37fd7",
+      "bytes": 605
+    },
+    {
+      "path": "src/tree/examples/documentation/Samples.goose",
+      "sha256": "2fadb87e6881ee74530f9a7a55c32ede8c561a26e42713dcbd2bf5bad101a8b4",
+      "bytes": 760
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-goose-results",
+  "title": "Goose Results",
+  "lessonUrls": [
+    "/learn/goose"
+  ],
+  "identities": [
+    "snippet:doc-goose-results"
+  ],
+  "project": "examples/01-getting-started/12-doc-goose-results",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/GooseResults.goose",
+      "sha256": "b4dfe60191bb765d286bf40f6b0b64daa0e33472a2aa656d6b5f86f6ffca79da",
+      "bytes": 218,
+      "workingPath": "src/tree/website/snippets/GooseResults.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "native-goose",
+  "commands": [
+    "./run.sh"
+  ],
+  "localVerification": "native-exact-stdout-passed",
+  "expectedStdout": "Hello, Ada!\n",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "1c7ea70c76e1d600fc4ff21de71562ed05bd53af82e06ca0e85e2b29f7dfa5f8",
+      "bytes": 570
+    },
+    {
+      "path": "run.sh",
+      "sha256": "e160297726a650444a41121be765bc782f95c80acae32c73a6f760dcc1bbd461",
+      "bytes": 596
+    },
+    {
+      "path": "src/tree/website/snippets/GooseResults.goose",
+      "sha256": "b4dfe60191bb765d286bf40f6b0b64daa0e33472a2aa656d6b5f86f6ffca79da",
+      "bytes": 218
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:interactive-scaffold",
+  "title": "Interactive project creation",
+  "lessonUrls": [
+    "/learn/quick-start",
+    "/extensions/prompts/guide"
+  ],
+  "identities": [
+    "catalog:interactive-scaffold"
+  ],
+  "project": "examples/01-getting-started/13-interactive-scaffold",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "packages/cli/scaffold_questions.goose",
+      "sha256": "eafa2397202505407a7da43c11a2e3fe7e6859aec32ca4e5ee8d11a5a7022ca1",
+      "bytes": 2455,
+      "workingPath": "src/tree/packages/cli/scaffold_questions.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "interactive-scaffold",
+  "verificationSuite": "tests/interactive_scaffold.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "7f670d3dea96cb448dae35e62871325f4ca89df71652178aeb43a81c2d35883d",
+      "bytes": 604
+    },
+    {
+      "path": "src/tree/packages/cli/scaffold_questions.goose",
+      "sha256": "eafa2397202505407a7da43c11a2e3fe7e6859aec32ca4e5ee8d11a5a7022ca1",
+      "bytes": 2455
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "format": 2,
+  "identity": "catalog:transitive-helpers",
+  "title": "Transitive Goose helpers",
+  "lessonUrls": [
+    "/learn/building/shared-helpers"
+  ],
+  "identities": [
+    "catalog:transitive-helpers"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/13-transitive-helpers",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/modules/transitive/App.gsx",
+      "sha256": "dcfd057a6d93d3a7ecf78449932218a57a80fa70efc10c3ce1279a5c0473ddf4",
+      "bytes": 262,
+      "workingPath": "src/tree/examples/modules/transitive/App.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/modules/transitive/helpers/detail/detail.goose",
+      "sha256": "c680f652f611dbbfe6788adcb2405f9864b10e2e526994fb0bc7ef220baa4ac7",
+      "bytes": 74,
+      "workingPath": "src/tree/examples/modules/transitive/helpers/detail/detail.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/modules/transitive/helpers/math.goose",
+      "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb",
+      "bytes": 128,
+      "workingPath": "src/tree/examples/modules/transitive/helpers/math.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "transitive-helpers",
+  "verificationSuite": "tests/module_transitive.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "53d8973583029cc462dd9510bd07e40eb911eba1c3c52b311aa3f84459df91fd",
+      "bytes": 644
+    },
+    {
+      "path": "build.goose",
+      "sha256": "04dac77caa576022a223e0584a3a689374f30f08038d4bcb01d51058c4182463",
+      "bytes": 331
+    },
+    {
+      "path": "src/tree/examples/modules/transitive/App.gsx",
+      "sha256": "dcfd057a6d93d3a7ecf78449932218a57a80fa70efc10c3ce1279a5c0473ddf4",
+      "bytes": 262
+    },
+    {
+      "path": "src/tree/examples/modules/transitive/helpers/detail/detail.goose",
+      "sha256": "c680f652f611dbbfe6788adcb2405f9864b10e2e526994fb0bc7ef220baa4ac7",
+      "bytes": 74
+    },
+    {
+      "path": "src/tree/examples/modules/transitive/helpers/math.goose",
+      "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb",
+      "bytes": 128
+    }
+  ]
+}

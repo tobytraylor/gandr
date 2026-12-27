@@ -1,0 +1,109 @@
+{
+  "format": 2,
+  "identity": "catalog:starter",
+  "title": "Minimal Gandr starter",
+  "lessonUrls": [
+    "/learn/quick-start"
+  ],
+  "identities": [
+    "catalog:starter"
+  ],
+  "project": "examples/01-getting-started/14-starter",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "templates/minimal/.gitignore",
+      "sha256": "181314065df2f2fdaf920b1a8b5311daa216a2d6489a06ada5b49cc514d89417",
+      "bytes": 7,
+      "workingPath": "src/tree/templates/minimal/.gitignore",
+      "contextApplied": false
+    },
+    {
+      "path": "templates/minimal/README.md",
+      "sha256": "9180b13f60df9dc37b1768c9b7b5916654b9f7b7f40e859e234588682f03a5f1",
+      "bytes": 353,
+      "workingPath": "src/tree/templates/minimal/README.md",
+      "contextApplied": false
+    },
+    {
+      "path": "templates/minimal/build.goose",
+      "sha256": "a7229bf8b52ab41a87146962b4474f9d1bb2ea6771a4a80c09761ad7143fa4c9",
+      "bytes": 385,
+      "workingPath": "src/tree/templates/minimal/build.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "templates/minimal/src/App.gsx",
+      "sha256": "61c0e86fe92b0381866b2c5d5db11d6c2e1cac96a9c2f95efffcb80cfbbc2b07",
+      "bytes": 465,
+      "workingPath": "src/tree/templates/minimal/src/App.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "templates/minimal/src/helpers/math.goose",
+      "sha256": "914315aff393352ca17b3e0860b23c45376a619d44a2c030f8fd39979e897b2d",
+      "bytes": 68,
+      "workingPath": "src/tree/templates/minimal/src/helpers/math.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "starter-template",
+  "catalogSlug": "starter",
+  "verificationSuite": "tests/starter-browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "93302b38ed1cc8246b10a8dec9e3a658d913d89a37dd9281166f585ae28df4ff",
+      "bytes": 629
+    },
+    {
+      "path": "build.goose",
+      "sha256": "2f19610e504f6238ded89ad2f8f373b195b6c32d1aa43ead3601d6f79630eba2",
+      "bytes": 325
+    },
+    {
+      "path": "src/tree/templates/minimal/.gitignore",
+      "sha256": "181314065df2f2fdaf920b1a8b5311daa216a2d6489a06ada5b49cc514d89417",
+      "bytes": 7
+    },
+    {
+      "path": "src/tree/templates/minimal/README.md",
+      "sha256": "9180b13f60df9dc37b1768c9b7b5916654b9f7b7f40e859e234588682f03a5f1",
+      "bytes": 353
+    },
+    {
+      "path": "src/tree/templates/minimal/build.goose",
+      "sha256": "a7229bf8b52ab41a87146962b4474f9d1bb2ea6771a4a80c09761ad7143fa4c9",
+      "bytes": 385
+    },
+    {
+      "path": "src/tree/templates/minimal/src/App.gsx",
+      "sha256": "61c0e86fe92b0381866b2c5d5db11d6c2e1cac96a9c2f95efffcb80cfbbc2b07",
+      "bytes": 465
+    },
+    {
+      "path": "src/tree/templates/minimal/src/helpers/math.goose",
+      "sha256": "914315aff393352ca17b3e0860b23c45376a619d44a2c030f8fd39979e897b2d",
+      "bytes": 68
+    }
+  ]
+}

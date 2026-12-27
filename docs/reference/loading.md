@@ -24,8 +24,11 @@ callbacks, refs, context or async work; nested pure components are expanded at
 compile time and create no owner, state field, binding, event, effect or
 resumable metadata. A fallback component may additionally declare `children:
 Children` for one static nested-markup projection (or an explicit markup-valued
-`children` prop); empty `<></>` defaults may remain unused. Caller interpolations
-and forwarding expressions are rejected. There is exactly one child: a component or a direct Show,
+`children` prop); empty `<></>` defaults may remain unused. Pure fallback wrappers
+may forward Children and declared literal props through child text/string
+attributes. These resolve in the caller before callee props enter scope, so
+there is no runtime closure or same-name capture. Incoming owner/runtime
+expressions remain rejected. There is exactly one child: a component or a direct Show,
 Loading, Reveal or Errored boundary. The async-view compiler
 selects the Loading profile automatically; no new compiler flag is needed.
 

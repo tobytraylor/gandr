@@ -45,6 +45,8 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   if(name==='chromium')await page.screenshot({path:out+'/completed.png',fullPage:true});
   await page.getByRole('button',{name:'Stream as ready',exact:true}).click();assert.equal(await phase(),0);await step(4);
   assert.equal(await page.locator('.execution-stream .output-hole:visible').count(),1);
+  assert.equal(await page.locator('.execution-stream .output-hole:visible').innerText(),'Placeholder');
+  assert.equal(await page.locator('.execution-stream .output-filled:visible').innerText(),'Static HTML');
   await step(5);assert(await rows.nth(1).evaluate(n=>n.classList.contains('node-ready')));assert(!await rows.nth(1).evaluate(n=>n.classList.contains('node-patching')),'ready deferred results wait for shell completion');assert(await rows.nth(2).evaluate(n=>n.classList.contains('node-visiting')));
   await step(7);
   assert(await page.locator('.execution-stream .output-block').nth(3).evaluate(n=>n.classList.contains('output-hole')));
@@ -53,6 +55,7 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   await page.evaluate(()=>globalThis.outputShapes=[...document.querySelectorAll('.execution-bottom .output-block')]);
   assert.equal(await page.locator('.execution-stream .output-filled:visible').count(),1,'only static shell sent before the deferred patch phase');
   await step(9);assert(await rows.nth(1).evaluate(n=>n.classList.contains('node-patching')));
+  assert.equal(await page.locator('.execution-stream .output-block').nth(1).innerText(),'','a patch replaces its placeholder label');
   await step(10);assert(await page.locator('.execution-stream .output-block').nth(3).evaluate(n=>n.classList.contains('output-filled')));
   assert(await page.locator('.execution-stream .output-block').nth(2).evaluate(n=>n.classList.contains('output-hole')),'later sibling can patch before earlier sibling');
   if(name==='chromium')await page.screenshot({path:out+'/streaming.png',fullPage:true});

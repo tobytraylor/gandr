@@ -5,6 +5,7 @@ import os;
 import json;
 import text from "../runtime/tasks/third_party/goose_text";
 import common;
+import async;
 import completion_context;
 import completion_projection;
 
@@ -58,7 +59,7 @@ fn deferred_add(request: json::Node?) -> bool {
     if deferred_meta_count >= 16 { return false; }
     let slot = (deferred_meta_head + deferred_meta_count) % 16; var meta = DeferredMeta {}; var stored_id: u8[>..] = [];
     let method = string(request, "method"); let eligible = string(request, "jsonrpc") == "2.0" &&
-        (method == "textDocument/completion" || method == "textDocument/hover" || method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" || method == "textDocument/onTypeFormatting" || method == "textDocument/formatting");
+        (method == "textDocument/completion" || method == "textDocument/signatureHelp" || method == "textDocument/hover" || method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" || method == "textDocument/onTypeFormatting" || method == "textDocument/formatting");
     let id_node = json::member(request, "id");
     if eligible && id_node { match id_node.val { Int => { stored_id.append(id_json(id_node)); meta.has_id = true; }, Str => { stored_id.append(id_json(id_node)); meta.has_id = true; }, _ => {} } }
     if deferred_meta_count == 0 { deferred_id_bytes.clear(); }
@@ -166,19 +167,89 @@ fn definition_json(component_index: i64) -> u8[>..] {
     var end_units = units; let name = gs::view(component.name); for c in name { end_units += 1; }
     out.append("[{\"uri\":"); let origin_text = component.origin_file; let uri = file_uri(gs::view(origin_text)); json::format_string(out, uri); format(out, ",\"range\":{\"start\":{\"line\":", line, ",\"character\":", units, "},\"end\":{\"line\":", line, ",\"character\":", end_units, "}}}]"); return out;
 }
+recursive fn outline_async_body(body: gs::List, container: gs::Text, out: u8[>..]&, first: bool&, depth: i64 = 0) {
+    if depth > 16 { return; }
+    var edge = body.head;
+    while edge >= 0 {
+        let node = gs::nodes[gs::edges[edge].value];
+        if node.kind == async_compiler::LET && node.member_name_pos >= 0 { outline_symbol(out, first, node.text, node.member_name_pos, if node.b == 1 { 13 } else { 14 }, container); }
+        if node.kind == async_compiler::LOOP && !node.flag && node.member_name_pos >= 0 { outline_symbol(out, first, node.text, node.member_name_pos, 13, container); }
+        if node.kind == async_compiler::BRANCH { outline_async_body(node.list, container, out, first, depth + 1); outline_async_body(node.attrs, container, out, first, depth + 1); }
+        else if node.kind == async_compiler::LOOP { outline_async_body(node.list, container, out, first, depth + 1); }
+        edge = gs::edges[edge].next;
+    }
+}
 // Flat SymbolInformation is a standard documentSymbol result. Reuse exact
 // compiler definition locations; imported components belong to their own file.
 fn document_symbols_json() -> u8[>..] {
     var out: u8[>..] = []; out.push('['); var first = true;
     let current = gs::store(gs::filename);
+    for function in async_compiler::functions {
+        if !gs::same(function.file, current) || function.name_pos < 0 { continue; }
+        outline_symbol(out, first, function.name, function.name_pos, 12);
+        for parameter in function.arity {
+            let index = function.parameter_base + parameter;
+            outline_symbol(out, first, async_compiler::parameter_names[index], async_compiler::parameter_name_positions[index], 13, function.name);
+        }
+        outline_async_body(function.body, function.name, out, first);
+    }
     for component, index in gs::components {
         if !gs::same(component.origin_file, current) { continue; }
         let locations = definition_json(index); if locations.len <= 2 { continue; }
         if !first { out.push(','); } first = false;
         out.append("{\"name\":"); json::format_string(out, gs::view(component.name));
         out.append(",\"kind\":12,\"location\":"); out.append(locations[1..locations.len - 1]); out.push('}');
+        var prop = component.props.head;
+        while prop >= 0 {
+            let parameter = gs::nodes[gs::edges[prop].value];
+            outline_symbol(out, first, parameter.text, parameter.pos, 13, component.name);
+            prop = gs::edges[prop].next;
+        }
+        var declaration = component.declarations.head;
+        while declaration >= 0 {
+            let item = gs::declarations[gs::edges[declaration].value];
+            if (item.kind == gs::INFERRED || item.kind == gs::CONSTANT || item.kind == gs::MEMO) && item.name_pos >= 0 {
+                outline_symbol(out, first, item.name, item.name_pos, if item.kind == gs::CONSTANT { 14 } else { 13 }, component.name);
+            }
+            declaration = gs::edges[declaration].next;
+        }
+    }
+    for record in gs::records {
+        if !gs::same(record.origin_file, current) || record.name_pos < 0 { continue; }
+        outline_symbol(out, first, record.name, record.name_pos, 23);
+        var field = record.fields.head;
+        while field >= 0 {
+            let member = gs::nodes[gs::edges[field].value];
+            outline_symbol(out, first, member.text, member.pos, 8, record.name);
+            field = gs::edges[field].next;
+        }
+    }
+    if async_profile_file(current) {
+        for item in gs::imported_enums {
+            if !gs::same(item.origin_file, current) { continue; }
+            var valid = false; let position = document_byte(gs::source, item.origin_line, item.origin_character, valid);
+            if valid { outline_symbol(out, first, item.name, position, 10); }
+            var edge = item.members.head;
+            while edge >= 0 {
+                let member = gs::imported_members[gs::edges[edge].value]; let prefix = item.name.len + 1;
+                if gs::same(member.origin_file, current) && member.name.len > prefix {
+                    let label = gs::Text { start: member.name.start + prefix, len: member.name.len - prefix };
+                    var member_valid = false; let member_position = document_byte(gs::source, member.origin_line, member.origin_character, member_valid);
+                    if member_valid { outline_symbol(out, first, label, member_position, 22, item.name); }
+                }
+                edge = gs::edges[edge].next;
+            }
+        }
     }
     out.push(']'); return out;
+}
+fn outline_symbol(out: u8[>..]&, first: bool&, name: gs::Text, position: i64, kind: i64, container: gs::Text = gs::Text {}) {
+    if position < 0 || position + name.len > gs::source.len || gs::source[position..position + name.len] != gs::view(name) { return; }
+    if !first { out.push(','); } first = false;
+    out.append("{\"name\":"); json::format_string(out, gs::view(name)); format(out, ",\"kind\":", kind);
+    if container.len > 0 { out.append(",\"containerName\":"); json::format_string(out, gs::view(container)); }
+    out.append(",\"location\":{\"uri\":"); let uri = file_uri(gs::filename); json::format_string(out, uri);
+    out.append(",\"range\":"); out.append(completion_edit_range(gs::source, position, position + name.len)); out.append("}}");
 }
 // Completion is deliberately implemented in the compiler, rather than in the
 // editor adapter.  The small tolerant scanner is useful while a document is
@@ -231,7 +302,7 @@ fn completion_prefix_match(name: const u8[:], prefix: const u8[:]) -> bool {
 }
 fn completion_edit_finish(source: const u8[:], ctx: const completion_context::Context) -> i64 {
     var finish = ctx.replace_end;
-    if ctx.mode == completion_context::IMPORTED_MEMBER || ctx.mode == completion_context::IMPORTED_RECORD_FIELD {
+    if ctx.mode == completion_context::IMPORTED_MEMBER || ctx.mode == completion_context::IMPORTED_RECORD_FIELD || ctx.mode == completion_context::LOCAL_RECORD_FIELD || ctx.mode == completion_context::ENUM_MEMBER {
         while finish < source.len && completion_context::member_name_char(source[finish]) { finish++; }
         return finish;
     }
@@ -346,6 +417,34 @@ fn completion_imported_members(out: u8[>..]&, first: bool&, ctx: const completio
             let detail = imported_record_signature(record_index);
             let refreshed = gs::view(record.name); completion_imported_item(out, first, refreshed[alias_prefix.len..], detail, 22);
         }
+        // Enum type names share the qualified imported-member context with
+        // records. Offer only validated, visible, non-empty enums; variants
+        // are completed after the caller types the following dot.
+        for item, enum_index in gs::imported_enums {
+            let qualified = gs::view(item.name);
+            if qualified.len <= alias_prefix.len || qualified[..alias_prefix.len] != gs::view(alias_prefix) { continue; }
+            if item.members.count == 0 || !imported_enum_visible(enum_index) { continue; }
+            let short = qualified[alias_prefix.len..];
+            if !completion_prefix_match(short, ctx.prefix) { continue; }
+            var detail: u8[>..] = []; detail.append("enum "); detail.append(qualified);
+            completion_imported_item(out, first, short, detail, 13);
+        }
+    }
+}
+fn completion_enum_members(out: u8[>..]&, first: bool&, ctx: const completion_context::Context) {
+    let alias = gs::store(ctx.tag);
+    let qualified = if alias.len > 0 { gs::cat(alias, gs::store("::"), gs::store(ctx.record)) } else { gs::store(ctx.record) };
+    var found = -1;
+    for item, index in gs::imported_enums { if gs::same(item.name, qualified) { found = index; break; } }
+    if found < 0 || !imported_enum_visible(found) { return; }
+    let declaration = gs::imported_enums[found]; let prefix = gs::cat(declaration.name, gs::store(".")); var edge = declaration.members.head;
+    while edge >= 0 {
+        let member = gs::imported_members[gs::edges[edge].value]; let full = gs::view(member.name);
+        if full.len > prefix.len && full[..prefix.len] == gs::view(prefix) {
+            let name = full[prefix.len..];
+            if completion_prefix_match(name, ctx.prefix) { completion_imported_item(out, first, name, full, 20); }
+        }
+        edge = gs::edges[edge].next;
     }
 }
 fn completion_imported_record_fields(out: u8[>..]&, first: bool&, ctx: const completion_context::Context) {
@@ -359,13 +458,62 @@ fn completion_imported_record_fields(out: u8[>..]&, first: bool&, ctx: const com
         if record.typ < gs::RECORD_BASE || record.typ >= gs::LIST_BASE { return; }
         var field = gs::records[record.typ - gs::RECORD_BASE].fields.head;
         while field >= 0 {
-            let member = gs::nodes[gs::edges[field].value]; let name = gs::view(member.text);
-            if !completion_context::has_name(ctx, name) && completion_prefix_match(name, ctx.prefix) {
-                var detail: u8[>..] = []; detail.append(gs::view(record.name)); detail.push('.'); detail.append(name); detail.append(": "); detail.append(imported_type_label(member.a as i32));
-                completion_imported_item(out, first, name, detail, 5);
+            let member = gs::nodes[gs::edges[field].value]; let name = member.text;
+            if !completion_context::has_name(ctx, gs::view(name)) && completion_prefix_match(gs::view(name), ctx.prefix) {
+                var detail: u8[>..] = []; detail.append(gs::view(record.name)); detail.push('.'); detail.append(gs::view(name)); detail.append(": "); detail.append(imported_type_label(member.a as i32));
+                completion_imported_item(out, first, gs::view(name), detail, 5);
             }
             field = gs::edges[field].next;
         }
+    }
+}
+fn completion_local_record_fields(out: u8[>..]&, first: bool&, ctx: const completion_context::Context) {
+    let index = gs::record_index(gs::store(ctx.record));
+    if index < 0 || index >= gs::records.len { return; }
+    let typ = gs::RECORD_BASE + index;
+    for imported in gs::imported_records { if imported.typ == typ { return; } }
+    let record = gs::records[index]; var field = record.fields.head;
+    while field >= 0 {
+        let member = gs::nodes[gs::edges[field].value]; let name = member.text;
+        if !completion_context::has_name(ctx, gs::view(name)) && completion_prefix_match(gs::view(name), ctx.prefix) {
+            var detail: u8[>..] = []; detail.append(gs::view(record.name)); detail.push('.'); detail.append(gs::view(name)); detail.append(": "); detail.append(imported_type_label(member.a as i32));
+            completion_imported_item(out, first, gs::view(name), detail, 5);
+        }
+        field = gs::edges[field].next;
+    }
+}
+// A bare receiver shares the lexical shape of an enum name. Resolve only a
+// declared prop of the original containing component; projected bodies cannot
+// establish local variable types or callback scopes.
+fn completion_record_prop_context(ctx: completion_context::Context&, source: const u8[:], cursor: i64) {
+    if ctx.mode != completion_context::ENUM_MEMBER || ctx.tag.len > 0 { return; }
+    if gs::imported_enum_type(gs::store(ctx.record)) >= 0 { return; }
+    var function_name: u8[>..] = [];
+    if !completion_projection::containing_function(source, cursor, function_name) { return; }
+    let current_file = gs::store(gs::filename);
+    for component in gs::components {
+        if !gs::same(component.origin_file, current_file) || gs::view(component.name) != function_name { continue; }
+        var edge = component.props.head;
+        while edge >= 0 {
+            let prop = gs::nodes[gs::edges[edge].value];
+            if gs::view(prop.text) == ctx.record {
+                let local, imported = record_type_origin(prop.a as i32);
+                if local >= 0 {
+                    let name = gs::records[local].name;
+                    if name.len > 128 { return; }
+                    ctx.record.clear(); ctx.record.append(gs::view(name)); ctx.mode = completion_context::LOCAL_RECORD_FIELD;
+                } else if imported >= 0 {
+                    let qualified = gs::view(gs::imported_records[imported].name); var split: i64 = 0;
+                    while split + 1 < qualified.len && !(qualified[split] == ':' && qualified[split + 1] == ':') { split++; }
+                    if split <= 0 || split + 2 >= qualified.len || split > 128 || qualified.len - split - 2 > 128 { return; }
+                    ctx.tag.clear(); ctx.tag.append(qualified[..split]); ctx.record.clear(); ctx.record.append(qualified[split + 2..]);
+                    ctx.mode = completion_context::IMPORTED_RECORD_FIELD;
+                }
+                return;
+            }
+            edge = gs::edges[edge].next;
+        }
+        return;
     }
 }
 fn completion_result(ctx: const completion_context::Context&) -> u8[>..] {
@@ -378,6 +526,8 @@ fn completion_result(ctx: const completion_context::Context&) -> u8[>..] {
     } else if ctx.mode == completion_context::ATTRIBUTE { completion_attrs(out, first, ctx); }
     else if ctx.mode == completion_context::IMPORTED_MEMBER { completion_imported_members(out, first, ctx); }
     else if ctx.mode == completion_context::IMPORTED_RECORD_FIELD { completion_imported_record_fields(out, first, ctx); }
+    else if ctx.mode == completion_context::LOCAL_RECORD_FIELD { completion_local_record_fields(out, first, ctx); }
+    else if ctx.mode == completion_context::ENUM_MEMBER { completion_enum_members(out, first, ctx); }
     out.append(if completion_more { "],\"isIncomplete\":true}" } else { "],\"isIncomplete\":false}" }); return out;
 }
 fn tolerant_completion_json(index: i64, line_number: i64, character: i64) -> u8[>..] {
@@ -385,7 +535,7 @@ fn tolerant_completion_json(index: i64, line_number: i64, character: i64) -> u8[
     if cursor < 0 { return "{\"items\":[],\"isIncomplete\":false}"; }
     var ctx = completion_context::inspect(documents[index].body, cursor);
     let imported = completion_context::imported_member(documents[index].body, cursor);
-    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD { ctx = imported; }
+    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { ctx = imported; }
     completion_edit_json.clear(); completion_edit_json.append(completion_edit_range(documents[index].body, ctx.replace_start, completion_edit_finish(documents[index].body, ctx)));
     return completion_result(ctx);
 }
@@ -397,7 +547,7 @@ fn document_source_offset(index: i64, line_number: i64, character: i64) -> i64 {
 fn prepare_completion_projection(index: i64, line_number: i64, character: i64) -> bool {
     let cursor = document_source_offset(index, line_number, character); if cursor < 0 { return false; }
     var context = completion_context::inspect(documents[index].body, cursor); let imported = completion_context::imported_member(documents[index].body, cursor);
-    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD { context = imported; }
+    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { context = imported; }
     if context.mode == 0 { return false; }
     // Async profile inputs are parsed by the async frontend, not the GSX
     // completion projection. Replacing their function body with markup would
@@ -418,7 +568,7 @@ fn completion_context_available(index: i64, line_number: i64, character: i64) ->
     while line < line_number && line_start < documents[index].body.len { if documents[index].body[line_start] == '\n' { line++; } line_start++; }
     if line != line_number { return false; }
     var line_end = line_start; while line_end < documents[index].body.len && documents[index].body[line_end] != '\n' { line_end++; }
-    let text = documents[index].body[line_start..line_end]; let cursor = line_start + cursor_byte(text, character); var context = completion_context::inspect(documents[index].body, cursor); let imported = completion_context::imported_member(documents[index].body, cursor); if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD { context = imported; }
+    let text = documents[index].body[line_start..line_end]; let cursor = line_start + cursor_byte(text, character); var context = completion_context::inspect(documents[index].body, cursor); let imported = completion_context::imported_member(documents[index].body, cursor); if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { context = imported; }
     return context.mode != 0;
 }
 fn query_source_offset() -> i64 {
@@ -474,6 +624,55 @@ fn imported_record_field_at_offset(source_offset: i64, current_file: gs::Text) -
     }
     return -1, -1;
 }
+fn imported_enum_member_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    if async_profile_file(current_file) {
+        var line: i64 = 0; var character: i64 = 0;
+        if reference_position(gs::source, source_offset, line, character) {
+            for member, index in gs::imported_members { if gs::same(member.origin_file, current_file) && member.origin_line == line && character >= member.origin_character && character < member.origin_character + member.origin_name_units { return index; } }
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || !gs::same(node.file, current_file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos { continue; }
+        if source_offset < node.member_name_pos || source_offset >= node.member_name_end || node.a < 0 || node.a >= gs::nodes.len { continue; }
+        let base = gs::nodes[node.a]; if base.kind != gs::NAME { continue; }
+        let index = gs::imported_member_index(gs::cat(base.text, gs::store("."), node.text));
+        if index >= 0 { return index; }
+    }
+    return -1;
+}
+fn imported_enum_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    let component_type = component_annotation_type_at_offset(source_offset, current_file);
+    if component_type >= gs::ENUM_BASE { return component_type - gs::ENUM_BASE; }
+    let function_type = async_annotation_type_at_offset(source_offset, current_file);
+    if function_type >= gs::ENUM_BASE { return function_type - gs::ENUM_BASE; }
+    if async_profile_file(current_file) {
+        var line: i64 = 0; var character: i64 = 0;
+        if reference_position(gs::source, source_offset, line, character) {
+            for item, index in gs::imported_enums { if gs::same(item.origin_file, current_file) && item.origin_line == line && character >= item.origin_character && character < item.origin_character + item.origin_name_units { return index; } }
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || !gs::same(node.file, current_file) || node.a < 0 || node.a >= gs::nodes.len { continue; }
+        let base = gs::nodes[node.a];
+        if base.kind != gs::NAME || base.member_name_pos < 0 || base.member_name_end <= base.member_name_pos { continue; }
+        if source_offset < base.member_name_pos || source_offset >= base.member_name_end { continue; }
+        if find(gs::view(base.text), "::") < 0 && !async_profile_file(current_file) { continue; }
+        let typ = gs::imported_enum_type(base.text); if typ >= gs::ENUM_BASE { return typ - gs::ENUM_BASE; }
+    }
+    return -1;
+}
+fn imported_enum_visible(index: i64) -> bool {
+    if index < 0 || index >= gs::imported_enums.len { return false; }
+    if gs::async_server_module_start < 0 || (language_server::profile_server.len > 0 && gs::filename == language_server::profile_server) { return true; }
+    let name = gs::view(gs::imported_enums[index].name); var split: i64 = -1; var i: i64 = 0;
+    while i + 1 < name.len { if name[i] == ':' && name[i + 1] == ':' { split = i; break; } i++; }
+    if split < 0 {
+        let item = gs::imported_enums[index];
+        return !item.server_only && item.origin_file.len > 0 && language_server::profile_functions.len > 0 && gs::same(item.origin_file, gs::store(language_server::profile_functions));
+    }
+    let alias = name[..split]; for module, module_index in gs::imported_modules { if gs::view(module.alias) == alias { return module_index < gs::async_server_module_start; } }
+    return false;
+}
 fn imported_record_field_node(index: i64, ordinal: i64) -> i64 {
     if index < 0 || index >= gs::imported_records.len || ordinal < 0 { return -1; }
     let record = gs::imported_records[index];
@@ -489,6 +688,7 @@ fn imported_type_label(typ: i32) -> u8[>..] {
     }
     if typ >= gs::RECORD_BASE && typ < gs::LIST_BASE {
         for item in gs::imported_records { if item.typ == typ { out.append(gs::view(item.name)); return out; } }
+        out.append(gs::view(gs::records[typ - gs::RECORD_BASE].name)); return out;
     }
     out.append(gs::view(gs::type_name(typ))); return out;
 }
@@ -545,6 +745,178 @@ fn imported_record_field_definition_json(index: i64, ordinal: i64) -> u8[>..] {
     var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(record.origin_file)); json::format_string(out, uri);
     format(out, ",\"range\":{\"start\":{\"line\":", origin.line, ",\"character\":", origin.character,
         "},\"end\":{\"line\":", origin.line, ",\"character\":", origin.character + units, "}}}]"); return out;
+}
+fn local_record_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    for record, index in gs::records {
+        if !gs::same(record.origin_file, current_file) || record.name_pos < 0 { continue; }
+        let finish = record.name_pos + record.name.len;
+        if source_offset >= record.name_pos && source_offset < finish && finish <= gs::source.len && gs::source[record.name_pos..finish] == gs::view(record.name) { return index; }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::RECORD || !gs::same(node.file, current_file) || node.pos < 0 { continue; }
+        let index = gs::record_index(node.text); if index < 0 || index >= gs::records.len { continue; }
+        let record = gs::records[index]; if record.origin_file.len == 0 || record.name_pos < 0 { continue; }
+        if source_offset >= node.pos && source_offset < node.pos + node.text.len && node.pos + node.text.len <= gs::source.len && gs::source[node.pos..node.pos + node.text.len] == gs::view(node.text) { return index; }
+    }
+    return -1;
+}
+fn component_annotation_type_at_offset(source_offset: i64, current_file: gs::Text) -> i32 {
+    for component in gs::components {
+        if !gs::same(component.origin_file, current_file) { continue; }
+        var edge = component.props.head;
+        while edge >= 0 {
+            let prop = gs::nodes[gs::edges[edge].value];
+            if prop.type_name_pos >= 0 && source_offset >= prop.type_name_pos && source_offset < prop.type_name_end { return prop.a as i32; }
+            edge = gs::edges[edge].next;
+        }
+    }
+    return -1;
+}
+fn typed_record_at_offset(source_offset: i64, current_file: gs::Text) -> i64, i64 {
+    let component_type = component_annotation_type_at_offset(source_offset, current_file);
+    if component_type >= 0 { return record_type_origin(component_type); }
+    for node in gs::nodes {
+        if node.kind != gs::TYPED || !gs::same(node.file, current_file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos { continue; }
+        if source_offset < node.member_name_pos || source_offset >= node.member_name_end { continue; }
+        let local = gs::record_index(node.aux);
+        if local >= 0 && gs::records[local].origin_file.len > 0 { return local, -1; }
+        let typ = gs::imported_record_type(node.aux);
+        if typ >= 0 { for record, index in gs::imported_records { if record.typ == typ { return -1, index; } } }
+    }
+    return -1, -1;
+}
+fn record_type_origin(typ: i32) -> i64, i64 {
+    if typ < gs::RECORD_BASE || typ >= gs::LIST_BASE { return -1, -1; }
+    let local = typ - gs::RECORD_BASE;
+    if local >= 0 && local < gs::records.len && gs::records[local].origin_file.len > 0 { return local, -1; }
+    for record, index in gs::imported_records { if record.typ == typ { return -1, index; } }
+    return -1, -1;
+}
+fn async_annotation_type_at_offset(source_offset: i64, current_file: gs::Text) -> i32 {
+    if !async_profile_file(current_file) { return -1; }
+    for node in gs::nodes {
+        if node.kind != async_compiler::LET || !gs::same(node.file, current_file) || node.type_name_pos < 0 || node.type_name_end <= node.type_name_pos { continue; }
+        if source_offset >= node.type_name_pos && source_offset < node.type_name_end { return node.c as i32; }
+    }
+    for function in async_compiler::functions {
+        if !gs::same(function.file, current_file) { continue; }
+        for parameter in function.arity {
+            let start = async_compiler::parameter_type_pos(function, parameter); let finish = async_compiler::parameter_type_end(function, parameter);
+            if start >= 0 && source_offset >= start && source_offset < finish { return async_compiler::parameter_type(function, parameter); }
+        }
+        if function.result_type_pos >= 0 && source_offset >= function.result_type_pos && source_offset < function.result_type_end { return function.result_type; }
+    }
+    return -1;
+}
+fn typed_async_record_at_offset(source_offset: i64, current_file: gs::Text) -> i64, i64 {
+    return record_type_origin(async_annotation_type_at_offset(source_offset, current_file));
+}
+fn local_record_field_at_offset(source_offset: i64, current_file: gs::Text) -> i64, i64 {
+    for record, index in gs::records {
+        if !gs::same(record.origin_file, current_file) { continue; }
+        var edge = record.fields.head; var ordinal: i64 = 0;
+        while edge >= 0 {
+            let field = gs::nodes[gs::edges[edge].value]; let finish = field.pos + field.text.len;
+            if field.pos >= 0 && source_offset >= field.pos && source_offset < finish && finish <= gs::source.len && gs::source[field.pos..finish] == gs::view(field.text) { return index, ordinal; }
+            ordinal++; edge = gs::edges[edge].next;
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::RECORD || !gs::same(node.file, current_file) { continue; }
+        let index = gs::record_index(node.text); if index < 0 || index >= gs::records.len { continue; }
+        let record = gs::records[index]; if record.origin_file.len == 0 { continue; }
+        var edge = node.list.head;
+        while edge >= 0 { let attr = gs::nodes[gs::edges[edge].value]; if attr.kind == gs::ATTR && attr.member_name_pos >= 0 && attr.member_name_end > attr.member_name_pos && source_offset >= attr.member_name_pos && source_offset < attr.member_name_end {
+            var field_edge = record.fields.head; var field_ordinal: i64 = 0;
+            while field_edge >= 0 { let field = gs::nodes[gs::edges[field_edge].value]; if gs::same(field.text, attr.text) { return index, field_ordinal; } field_ordinal++; field_edge = gs::edges[field_edge].next; }
+        } edge = gs::edges[edge].next; }
+    }
+    return -1, -1;
+}
+fn typed_record_member_at_offset(source_offset: i64, current_file: gs::Text) -> i64, i64 {
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || !gs::same(node.file, current_file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos || node.resolved_member < 0 || node.resolved_member >= gs::nodes.len { continue; }
+        if source_offset < node.member_name_pos || source_offset >= node.member_name_end { continue; }
+        for record, index in gs::records {
+            var edge = record.fields.head; var ordinal: i64 = 0;
+            while edge >= 0 { if gs::edges[edge].value == node.resolved_member { return index, ordinal; } ordinal++; edge = gs::edges[edge].next; }
+        }
+    }
+    return -1, -1;
+}
+fn typed_record_receiver_hover(source_offset: i64, current_file: gs::Text) -> u8[>..] {
+    var owner: i64 = -1; var name = gs::Text {};
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || !gs::same(node.file, current_file) || node.resolved_member < 0 || node.a < 0 || node.a >= gs::nodes.len { continue; }
+        let base = gs::nodes[node.a]; let finish = base.pos + base.text.len;
+        if base.kind != gs::NAME || !gs::same(base.file, current_file) || base.pos < 0 || source_offset < base.pos || source_offset >= finish || finish > gs::source.len || gs::source[base.pos..finish] != gs::view(base.text) { continue; }
+        for record, index in gs::records {
+            var field = record.fields.head;
+            while field >= 0 {
+                if gs::edges[field].value == node.resolved_member {
+                    // A projected/copied source token must have one nominal owner.
+                    if owner >= 0 && owner != index { return "null"; }
+                    owner = index; name = base.text; break;
+                }
+                field = gs::edges[field].next;
+            }
+        }
+    }
+    if owner < 0 { return "null"; }
+    return declared_value_hover_json("value", name, (gs::RECORD_BASE + owner) as i32);
+}
+fn local_record_signature(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::records.len { return ""; }
+    let record = gs::records[index]; var out: u8[>..] = []; out.append("struct "); out.append(gs::view(record.name)); out.append(" { "); var edge = record.fields.head; var first = true;
+    while edge >= 0 { let field = gs::nodes[gs::edges[edge].value]; if !first { out.append(", "); } first = false; out.append(gs::view(field.text)); out.append(": "); out.append(imported_type_label(field.a as i32)); edge = gs::edges[edge].next; }
+    out.append(" }"); return out;
+}
+fn local_record_hover_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::records.len { return "null"; }
+    var contents: u8[>..] = []; contents.append("**"); contents.append(local_record_signature(index)); contents.append("**"); var out: u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, contents); out.append("}}"); return out;
+}
+fn local_record_definition_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::records.len { return "[]"; }
+    let record = gs::records[index]; if record.origin_file.len == 0 || record.name_pos < 0 { return "[]"; }
+    let field_node = local_record_field_node(index, 0); var source: u8[>..] = [];
+    if gs::same(record.origin_file, gs::store(gs::filename)) { source.append(gs::source); } else if field_node >= 0 { source.append(gs::view(gs::nodes[field_node].source_text)); }
+    if record.name_pos + record.name.len > source.len { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(record.origin_file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(source, record.name_pos, record.name_pos + record.name.len)); out.append("}]"); return out;
+}
+fn local_record_field_node(index: i64, ordinal: i64) -> i64 {
+    if index < 0 || index >= gs::records.len || ordinal < 0 { return -1; }
+    var edge = gs::records[index].fields.head; var at: i64 = 0; while edge >= 0 { if at == ordinal { return gs::edges[edge].value; } at++; edge = gs::edges[edge].next; } return -1;
+}
+fn local_record_field_hover_json(index: i64, ordinal: i64) -> u8[>..] {
+    let field_node = local_record_field_node(index, ordinal); if field_node < 0 { return "null"; }
+    let record = gs::records[index]; let field = gs::nodes[field_node]; var contents: u8[>..] = []; format(contents, "**field ", gs::view(record.name), ".", gs::view(field.text), ": "); contents.append(imported_type_label(field.a as i32)); contents.append("**"); var out: u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, contents); out.append("}}"); return out;
+}
+fn local_record_field_definition_json(index: i64, ordinal: i64) -> u8[>..] {
+    let field_node = local_record_field_node(index, ordinal); if field_node < 0 { return "[]"; }
+    let record = gs::records[index]; let field = gs::nodes[field_node]; if record.origin_file.len == 0 || field.pos < 0 { return "[]"; }
+    var source: u8[>..] = []; if gs::same(record.origin_file, gs::store(gs::filename)) { source.append(gs::source); } else { source.append(gs::view(field.source_text)); }
+    if field.pos + field.text.len > source.len { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(record.origin_file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(source, field.pos, field.pos + field.text.len)); out.append("}]"); return out;
+}
+fn imported_enum_member_hover_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_members.len { return "null"; }
+    let member = gs::imported_members[index]; var text: u8[>..] = []; text.append("**enum member "); text.append(gs::view(member.name)); text.append("**"); var out: u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, text); out.append("}}"); return out;
+}
+fn imported_enum_member_definition_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_members.len { return "[]"; }
+    let member = gs::imported_members[index]; if member.origin_file.len == 0 || member.origin_line < 0 || member.origin_character < 0 { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(member.origin_file)); json::format_string(out, uri);
+    format(out, ",\"range\":{\"start\":{\"line\":", member.origin_line, ",\"character\":", member.origin_character, "},\"end\":{\"line\":", member.origin_line, ",\"character\":", member.origin_character + member.origin_name_units, "}}}]"); return out;
+}
+fn imported_enum_hover_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_enums.len { return "null"; }
+    let item = gs::imported_enums[index]; var text: u8[>..] = []; text.append("**enum "); text.append(gs::view(item.name)); text.append("**"); var out: u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, text); out.append("}}"); return out;
+}
+fn imported_enum_definition_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_enums.len { return "[]"; }
+    let item = gs::imported_enums[index]; if item.origin_file.len == 0 || item.origin_line < 0 || item.origin_character < 0 { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(item.origin_file)); json::format_string(out, uri);
+    format(out, ",\"range\":{\"start\":{\"line\":", item.origin_line, ",\"character\":", item.origin_character, "},\"end\":{\"line\":", item.origin_line, ",\"character\":", item.origin_character + item.origin_name_units, "}}}]"); return out;
 }
 fn reference_position(source: const u8[:], offset: i64, line: i64&, character: i64&) -> bool {
     if offset < 0 || offset > source.len || !text::valid_utf8(source) { return false; }
@@ -621,6 +993,227 @@ fn references_json_for_imported(index: i64) -> u8[>..] {
     }
     var wrapped: u8[>..] = "["; wrapped.append(out); wrapped.push(']'); return wrapped;
 }
+fn references_json_for_enum_member(index: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_members.len { return "[]"; }
+    let member = gs::imported_members[index]; let enum_index = member.typ - gs::ENUM_BASE;
+    if !imported_enum_visible(enum_index) || member.origin_file.len == 0 { return "[]"; }
+    let full = gs::view(member.name); var dot: i64 = full.len; while dot > 0 && full[dot - 1] != '.' { dot--; }
+    if dot >= full.len { return "[]"; }
+    let name = gs::Text { start: member.name.start + dot, len: member.name.len - dot }; var out: u8[>..] = []; var seen: u8[>..] = []; var first = true; var count: i64 = 0;
+    if query_include_declaration && member.origin_line >= 0 && member.origin_character >= 0 && member.origin_name_units > 0 {
+        var declaration: u8[>..] = []; declaration.append("{\"uri\":"); let uri = file_uri(gs::view(member.origin_file)); json::format_string(declaration, uri);
+        format(declaration, ",\"range\":{\"start\":{\"line\":", member.origin_line, ",\"character\":", member.origin_character, "},\"end\":{\"line\":", member.origin_line, ",\"character\":", member.origin_character + member.origin_name_units, "}}}");
+        let declaration_key = str(uri, ":", member.origin_line, ":", member.origin_character, ":", member.origin_name_units);
+        if !reference_seen(seen, declaration_key) {
+            if count >= 512 || declaration.len + out.len + 3 > 65536 { return "{\"referenceLimit\":true}"; }
+            if !first { out.push(','); } first = false; out.append(declaration); count++; seen.append(declaration_key); seen.push(10);
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos || node.a < 0 || node.a >= gs::nodes.len { continue; }
+        let base = gs::nodes[node.a]; if base.kind != gs::NAME { continue; }
+        if gs::imported_member_index(gs::cat(base.text, gs::store("."), node.text)) != index { continue; }
+        if !append_reference(out, seen, first, count, gs::view(node.file), gs::view(node.source_text), node.member_name_pos, node.member_name_end, gs::view(name)) { return "{\"referenceLimit\":true}"; }
+    }
+    var wrapped: u8[>..] = "["; wrapped.append(out); wrapped.push(']'); return wrapped;
+}
+// First field-reference slice: accepted member reads in the current document.
+// A resolved declaration ID, never a matching field spelling, owns each use.
+fn references_json_for_record_field(record_index: i64, ordinal: i64, current_file: gs::Text) -> u8[>..] {
+    let field_id = local_record_field_node(record_index, ordinal); if field_id < 0 { return "[]"; }
+    let name = gs::nodes[field_id].text;
+    var out: u8[>..] = []; var seen: u8[>..] = []; var first = true; var count: i64 = 0;
+    if query_include_declaration {
+        let local, imported = record_type_origin((gs::RECORD_BASE + record_index) as i32);
+        let declaration = if imported >= 0 { imported_record_field_definition_json(imported, ordinal) } else if local >= 0 { local_record_field_definition_json(local, ordinal) } else { str("[]") };
+        if declaration.len > 2 {
+            if declaration.len > 65536 { return "{\"referenceLimit\":true}"; }
+            // Declarations aren't MEMBER nodes; use deduplication below cannot repeat it.
+            out.append(declaration[1..declaration.len - 1]); first = false; count = 1;
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::MEMBER || !gs::same(node.file, current_file) || node.resolved_member != field_id { continue; }
+        if !append_reference(out, seen, first, count, gs::view(node.file), gs::view(node.source_text), node.member_name_pos, node.member_name_end, gs::view(name)) { return "{\"referenceLimit\":true}"; }
+    }
+    var wrapped: u8[>..] = "["; wrapped.append(out); wrapped.push(']'); return wrapped;
+}
+fn signature_call_at_offset(source_offset: i64, current_file: gs::Text) -> i64, i64, bool {
+    var found: i64 = -1; var active: i64 = 0; var local = false; var best_start: i64 = -1;
+    for node in gs::nodes {
+        if node.kind != gs::CALL || !gs::same(node.file, current_file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos { continue; }
+        let function = gs::imported_function_index(node.text); var local_function: i64 = -1;
+        if function < 0 {
+            if !async_profile_file(current_file) { continue; }
+            local_function = async_compiler::find(node.text);
+            if local_function < 0 || !gs::same(async_compiler::functions[local_function].file, current_file) { continue; }
+        }
+        let source = gs::view(node.source_text); var open = node.member_name_end;
+        loop {
+            while open < source.len && gs::is_space(source[open]) { open++; }
+            if open + 1 < source.len && source[open] == '/' && source[open + 1] == '/' { while open < source.len && source[open] != '\n' { open++; } continue; }
+            if open + 1 < source.len && source[open] == '/' && source[open + 1] == '*' {
+                let end = completion_projection::block_comment_end(source, open);
+                if end < 0 { open = source.len; break; } open = end; continue;
+            }
+            break;
+        }
+        if open >= source.len || source[open] != '(' { continue; }
+        var depth: i64 = 1; var braces: i64 = 0; var brackets: i64 = 0; var commas: i64 = 0; var quote: u8 = 0; var line_comment = false; var i = open + 1; var close = -1;
+        while i < source.len {
+            if line_comment { if source[i] == '\n' { line_comment = false; } i++; continue; }
+            if quote != 0 { if source[i] == '\\' { i += 2; continue; } if source[i] == quote { quote = 0; } i++; continue; }
+            if source[i] == '"' || source[i] == '\'' { quote = source[i]; i++; continue; }
+            if i + 1 < source.len && source[i] == '/' && source[i + 1] == '/' { line_comment = true; i += 2; continue; }
+            if i + 1 < source.len && source[i] == '/' && source[i + 1] == '*' { let end = completion_projection::block_comment_end(source, i); if end < 0 { break; } i = end; continue; }
+            if source[i] == '(' { depth++; }
+            else if source[i] == ')' { depth--; if depth == 0 { close = i; break; } }
+            else if source[i] == '{' { braces++; }
+            else if source[i] == '}' && braces > 0 { braces--; }
+            else if source[i] == '[' { brackets++; }
+            else if source[i] == ']' && brackets > 0 { brackets--; }
+            else if source[i] == ',' && depth == 1 && braces == 0 && brackets == 0 && source_offset > i { commas++; }
+            i++;
+        }
+        if close >= 0 && source_offset > open && source_offset <= close && (best_start < 0 || node.pos >= best_start) {
+            if function >= 0 { found = function; local = false; }
+            else { found = local_function; local = true; }
+            active = commas; best_start = node.pos;
+        }
+    }
+    return found, active, local;
+}
+fn signature_help_json(index: i64, var active: i64) -> u8[>..] {
+    if index < 0 || index >= gs::imported_functions.len { return "null"; }
+    if gs::async_server_function_start >= 0 && !(language_server::profile_server.len > 0 && gs::filename == language_server::profile_server) && index >= gs::async_server_function_start { return "null"; }
+    let function = gs::imported_functions[index]; if active >= function.arity { active = function.arity - 1; } if active < 0 { active = 0; }
+    var label: u8[>..] = []; var parameter_start: i64[>..] = []; var parameter_end: i64[>..] = [];
+    label.append(gs::view(function.module)); label.append("::"); label.append(gs::view(function.name)); label.append("(");
+    for parameter in function.arity {
+        if parameter > 0 { label.append(", "); }
+        parameter_start.push(gs::imported_utf16_units(label));
+        label.append(imported_type_label(gs::imported_parameter_type(function, parameter)));
+        parameter_end.push(gs::imported_utf16_units(label));
+    }
+    label.append(") -> "); label.append(imported_type_label(function.result));
+    var out: u8[>..] = []; out.append("{\"signatures\":[{\"label\":"); json::format_string(out, label); out.append(",\"parameters\":[");
+    for parameter in function.arity { if parameter > 0 { out.push(','); } format(out, "{\"label\":[", parameter_start[parameter], ",", parameter_end[parameter], "]}"); }
+    out.append("]"); if function.arity > 0 { format(out, ",\"activeParameter\":", active); }
+    out.append("}],\"activeSignature\":0"); if function.arity > 0 { format(out, ",\"activeParameter\":", active); } out.push('}'); return out;
+}
+fn async_signature_help_json(index: i64, var active: i64) -> u8[>..] {
+    if index < 0 || index >= async_compiler::functions.len { return "null"; }
+    let function = async_compiler::functions[index]; if active >= function.public_arity { active = function.public_arity - 1; } if active < 0 { active = 0; }
+    var label: u8[>..] = []; var parameter_start: i64[>..] = []; var parameter_end: i64[>..] = [];
+    label.append(gs::view(function.name)); label.append("(");
+    for parameter in function.public_arity {
+        if parameter > 0 { label.append(", "); }
+        let actual = async_compiler::parameter_index(function, parameter);
+        parameter_start.push(gs::imported_utf16_units(label)); label.append(gs::view(async_compiler::parameter_name(function, actual))); label.append(": "); label.append(gs::view(async_compiler::source_type_name(async_compiler::parameter_type(function, actual)))); parameter_end.push(gs::imported_utf16_units(label));
+    }
+    label.append(") -> "); label.append(gs::view(async_compiler::source_type_name(function.result_type)));
+    var out: u8[>..] = []; out.append("{\"signatures\":[{\"label\":"); json::format_string(out, label); out.append(",\"parameters\":[");
+    for parameter in function.public_arity { if parameter > 0 { out.push(','); } format(out, "{\"label\":[", parameter_start[parameter], ",", parameter_end[parameter], "]}"); }
+    out.append("]"); if function.public_arity > 0 { format(out, ",\"activeParameter\":", active); }
+    out.append("}],\"activeSignature\":0"); if function.public_arity > 0 { format(out, ",\"activeParameter\":", active); } out.push('}'); return out;
+}
+fn async_profile_file(file: gs::Text) -> bool {
+    if !profile_async && !profile_async_view && !profile_actions { return false; }
+    if profile_async && profile_functions.len == 0 { return true; }
+    if profile_functions.len > 0 && gs::same(file, gs::store(profile_functions)) { return true; }
+    if profile_server.len > 0 && gs::same(file, gs::store(profile_server)) { return true; }
+    return false;
+}
+fn declared_value_hover_json(role: const u8[:], name: gs::Text, typ: i32) -> u8[>..] {
+    let type_label = async_compiler::source_type_name(typ);
+    var contents: u8[>..] = []; format(contents, "**", role, " ", gs::view(name), ": ", gs::view(type_label), "**");
+    var out:      u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, contents); out.append("}}"); return out;
+}
+fn component_parameter_hover(source_offset: i64, current_file: gs::Text) -> u8[>..] {
+    for component in gs::components {
+        if !gs::same(component.origin_file, current_file) { continue; }
+        var edge = component.props.head;
+        while edge >= 0 {
+            let prop = gs::nodes[gs::edges[edge].value]; let finish = prop.pos + prop.text.len;
+            if prop.pos >= 0 && source_offset >= prop.pos && source_offset < finish && finish <= gs::source.len && gs::source[prop.pos..finish] == gs::view(prop.text) {
+                return declared_value_hover_json("parameter", gs::cat(component.name, gs::store("."), prop.text), prop.a as i32);
+            }
+            edge = gs::edges[edge].next;
+        }
+    }
+    return "null";
+}
+fn async_declared_value_hover(source_offset: i64, current_file: gs::Text) -> u8[>..] {
+    if !async_profile_file(current_file) { return "null"; }
+    for function in async_compiler::functions {
+        if !gs::same(function.file, current_file) { continue; }
+        for parameter in function.arity {
+            let index = function.parameter_base + parameter; let position = async_compiler::parameter_name_positions[index]; let name = async_compiler::parameter_names[index];
+            if position >= 0 && source_offset >= position && source_offset < position + name.len && position + name.len <= gs::source.len && gs::source[position..position + name.len] == gs::view(name) {
+                let qualified = gs::cat(function.name, gs::store("."), name);
+                return declared_value_hover_json("parameter", qualified, async_compiler::parameter_type(function, parameter));
+            }
+        }
+    }
+    for node in gs::nodes {
+        if node.kind != async_compiler::LET || node.c < 0 || !gs::same(node.file, current_file) || node.member_name_pos < 0 { continue; }
+        let finish = node.member_name_pos + node.text.len;
+        if source_offset >= node.member_name_pos && source_offset < finish && finish <= gs::source.len && gs::source[node.member_name_pos..finish] == gs::view(node.text) { return declared_value_hover_json(if node.b == 1 { "var" } else { "let" }, node.text, node.c as i32); }
+    }
+    return "null";
+}
+fn async_call_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    if !async_profile_file(current_file) { return -1; }
+    for node in gs::nodes {
+        if node.kind != gs::CALL || !gs::same(node.file, current_file) || node.pos < 0 { continue; }
+        if source_offset < node.pos || source_offset >= node.pos + node.text.len { continue; }
+        let index = async_compiler::find(node.text);
+        if index >= 0 && gs::same(async_compiler::functions[index].file, current_file) { return index; }
+    }
+    return -1;
+}
+fn async_function_hover_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= async_compiler::functions.len { return "null"; }
+    let function = async_compiler::functions[index]; var contents: u8[>..] = []; contents.append("**"); contents.append(if function.async { "async fn " } else { "fn " }); contents.append(gs::view(function.name)); contents.append("(");
+    for parameter in function.public_arity {
+        if parameter > 0 { contents.append(", "); }
+        let actual = async_compiler::parameter_index(function, parameter);
+        contents.append(gs::view(async_compiler::parameter_name(function, actual))); contents.append(": "); contents.append(gs::view(async_compiler::source_type_name(async_compiler::parameter_type(function, actual))));
+    }
+    contents.append(") -> "); contents.append(gs::view(async_compiler::source_type_name(function.result_type))); contents.append("**");
+    var out: u8[>..] = []; out.append("{\"contents\":{\"kind\":\"markdown\",\"value\":"); json::format_string(out, contents); out.append("}}"); return out;
+}
+fn async_function_definition_json(index: i64) -> u8[>..] {
+    if index < 0 || index >= async_compiler::functions.len { return "[]"; }
+    let function = async_compiler::functions[index]; if function.file.len == 0 || function.name_pos < 0 { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(function.file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(gs::view(function.source), function.name_pos, function.name_pos + function.name.len)); out.append("}]"); return out;
+}
+fn async_function_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    if !async_profile_file(current_file) { return -1; }
+    for function, index in async_compiler::functions {
+        if gs::same(function.file, current_file) && function.name_pos >= 0 && source_offset >= function.name_pos && source_offset < function.name_pos + function.name.len { return index; }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::CALL || !gs::same(node.file, current_file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos || gs::imported_function_index(node.text) >= 0 { continue; }
+        if source_offset < node.member_name_pos || source_offset >= node.member_name_end { continue; }
+        let index = async_compiler::find(node.text);
+        if index >= 0 && gs::same(async_compiler::functions[index].file, current_file) { return index; }
+    }
+    return -1;
+}
+fn references_json_for_async(index: i64) -> u8[>..] {
+    if index < 0 || index >= async_compiler::functions.len { return "[]"; }
+    let function = async_compiler::functions[index]; if function.file.len == 0 || function.name_pos < 0 { return "[]"; }
+    var out: u8[>..] = []; var seen: u8[>..] = []; var first = true; var count: i64 = 0; let name = gs::view(function.name);
+    if query_include_declaration {
+        if !append_reference(out, seen, first, count, gs::view(function.file), gs::view(function.source), function.name_pos, function.name_pos + function.name.len, name) { return "{\"referenceLimit\":true}"; }
+    }
+    for node in gs::nodes {
+        if node.kind != gs::CALL || !gs::same(node.file, function.file) || node.member_name_pos < 0 || node.member_name_end <= node.member_name_pos || gs::imported_function_index(node.text) >= 0 || !gs::same(node.text, function.name) { continue; }
+        if !append_reference(out, seen, first, count, gs::view(node.file), gs::view(node.source_text), node.member_name_pos, node.member_name_end, name) { return "{\"referenceLimit\":true}"; }
+    }
+    if first { return "[]"; } var wrapped: u8[>..] = "["; wrapped.append(out); wrapped.push(']'); return wrapped;
+}
 fn query_json() -> u8[>..] {
     if query_kind == 4 { return document_symbols_json(); }
     var out: u8[>..] = [];
@@ -631,7 +1224,8 @@ fn query_json() -> u8[>..] {
         let cursor = query_source_offset();
         var ctx = completion_context::inspect(original, cursor);
         let imported = completion_context::imported_member(original, cursor);
-        if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD { ctx = imported; }
+        if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { ctx = imported; }
+        completion_record_prop_context(ctx, original, cursor);
         completion_edit_json.clear(); completion_edit_json.append(completion_edit_range(original, ctx.replace_start, completion_edit_finish(original, ctx)));
         return completion_result(ctx);
     }
@@ -642,13 +1236,54 @@ fn query_json() -> u8[>..] {
     if query_kind == 5 && !cursor_ok { return "[]"; }
     let source_offset = start + cursor;
     var found: i64 = -1; let current_file = gs::store(gs::filename);
+    if query_kind == 6 { let signature, active, local = signature_call_at_offset(source_offset, current_file); return if local { async_signature_help_json(signature, active) } else { signature_help_json(signature, active) }; }
     let imported_call = imported_call_at_offset(source_offset, current_file);
     if imported_call >= 0 { return if query_kind == 3 { imported_definition_json(imported_call) } else if query_kind == 5 { references_json_for_imported(imported_call) } else { imported_hover_json(imported_call) }; }
     if query_kind == 2 || query_kind == 3 {
+        if query_kind == 2 { let parameter = component_parameter_hover(source_offset, current_file); if parameter != "null" { return parameter; } }
+        if query_kind == 2 { let declared = async_declared_value_hover(source_offset, current_file); if declared != "null" { return declared; } }
+        if query_kind == 2 { let receiver = typed_record_receiver_hover(source_offset, current_file); if receiver != "null" { return receiver; } }
+        let async_call = async_call_at_offset(source_offset, current_file);
+        if async_call >= 0 { return if query_kind == 3 { async_function_definition_json(async_call) } else { async_function_hover_json(async_call) }; }
+        let typed_local, typed_imported = typed_record_at_offset(source_offset, current_file);
+        if typed_local >= 0 { return if query_kind == 3 { local_record_definition_json(typed_local) } else { local_record_hover_json(typed_local) }; }
+        if typed_imported >= 0 { return if query_kind == 3 { imported_record_definition_json(typed_imported) } else { imported_record_hover_json(typed_imported) }; }
+        let async_typed_local, async_typed_imported = typed_async_record_at_offset(source_offset, current_file);
+        if async_typed_local >= 0 { return if query_kind == 3 { local_record_definition_json(async_typed_local) } else { local_record_hover_json(async_typed_local) }; }
+        if async_typed_imported >= 0 { return if query_kind == 3 { imported_record_definition_json(async_typed_imported) } else { imported_record_hover_json(async_typed_imported) }; }
         let imported_record = imported_record_at_offset(source_offset, current_file);
         if imported_record >= 0 { return if query_kind == 3 { imported_record_definition_json(imported_record) } else { imported_record_hover_json(imported_record) }; }
         let field_record, field_ordinal = imported_record_field_at_offset(source_offset, current_file);
         if field_record >= 0 { return if query_kind == 3 { imported_record_field_definition_json(field_record, field_ordinal) } else { imported_record_field_hover_json(field_record, field_ordinal) }; }
+        let local_record = local_record_at_offset(source_offset, current_file);
+        if local_record >= 0 { return if query_kind == 3 { local_record_definition_json(local_record) } else { local_record_hover_json(local_record) }; }
+        let local_field_record, local_field_ordinal = local_record_field_at_offset(source_offset, current_file);
+        if local_field_record >= 0 { return if query_kind == 3 { local_record_field_definition_json(local_field_record, local_field_ordinal) } else { local_record_field_hover_json(local_field_record, local_field_ordinal) }; }
+        let typed_field_record, typed_field_ordinal = typed_record_member_at_offset(source_offset, current_file);
+        if typed_field_record >= 0 {
+            let local, imported = record_type_origin((gs::RECORD_BASE + typed_field_record) as i32);
+            if imported >= 0 { return if query_kind == 3 { imported_record_field_definition_json(imported, typed_field_ordinal) } else { imported_record_field_hover_json(imported, typed_field_ordinal) }; }
+            if local >= 0 { return if query_kind == 3 { local_record_field_definition_json(local, typed_field_ordinal) } else { local_record_field_hover_json(local, typed_field_ordinal) }; }
+        }
+        let enum_member = imported_enum_member_at_offset(source_offset, current_file);
+        if enum_member >= 0 {
+            let enum_index = gs::imported_members[enum_member].typ - gs::ENUM_BASE;
+            if !imported_enum_visible(enum_index) || gs::imported_members[enum_member].origin_file.len == 0 { return if query_kind == 3 { "[]" } else { "null" }; }
+            return if query_kind == 3 { imported_enum_member_definition_json(enum_member) } else { imported_enum_member_hover_json(enum_member) };
+        }
+        let enum_type = imported_enum_at_offset(source_offset, current_file);
+        if enum_type >= 0 {
+            if !imported_enum_visible(enum_type) || gs::imported_enums[enum_type].origin_file.len == 0 { return if query_kind == 3 { "[]" } else { "null" }; }
+            return if query_kind == 3 { imported_enum_definition_json(enum_type) } else { imported_enum_hover_json(enum_type) };
+        }
+    }
+    if query_kind == 5 {
+        let field_record, field_ordinal = typed_record_member_at_offset(source_offset, current_file);
+        if field_record >= 0 { return references_json_for_record_field(field_record, field_ordinal, current_file); }
+        let enum_member = imported_enum_member_at_offset(source_offset, current_file);
+        if enum_member >= 0 { return references_json_for_enum_member(enum_member); }
+        let async_reference = async_function_at_offset(source_offset, current_file);
+        if async_reference >= 0 { return references_json_for_async(async_reference); }
     }
     for component, component_index in gs::components {
         if gs::same(component.origin_file, current_file) && source_offset >= component.name_pos && source_offset < component.name_pos + gs::view(component.name).len { found = component_index; break; }
@@ -895,7 +1530,7 @@ fn run() {
         if method == "exit" { if !stopped { exit(1); } return; }
         if method == "initialize" {
             if initialized { error(id, -32600, "Already initialized"); continue; } initialized = true;
-            answer(id, "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":2},\"completionProvider\":{\"triggerCharacters\":[\"<\",\"/\",\" \"]},\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"documentSymbolProvider\":true,\"documentFormattingProvider\":true,\"documentOnTypeFormattingProvider\":{\"firstTriggerCharacter\":\">\",\"moreTriggerCharacter\":[]}},\"serverInfo\":{\"name\":\"Gandr compiler\",\"version\":\"0.1\"}}"); continue;
+            answer(id, "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":2},\"completionProvider\":{\"triggerCharacters\":[\"<\",\"/\",\" \",\".\",\":\"]},\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"documentSymbolProvider\":true,\"documentFormattingProvider\":true,\"documentOnTypeFormattingProvider\":{\"firstTriggerCharacter\":\">\",\"moreTriggerCharacter\":[]}},\"serverInfo\":{\"name\":\"Gandr compiler\",\"version\":\"0.1\"}}"); continue;
         }
         if !initialized { if id_node { error(id, -32002, "Server not initialized"); } continue; }
         if stopped { if id_node { error(id, -32600, "Server is shutting down"); } continue; }
@@ -925,7 +1560,7 @@ fn run() {
             else { log("Formatting produced no safe edit; document left unchanged"); answer(id, "[]"); }
             continue;
         }
-        if method == "textDocument/completion" || method == "textDocument/hover" || method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" || method == "textDocument/onTypeFormatting" {
+        if method == "textDocument/completion" || method == "textDocument/signatureHelp" || method == "textDocument/hover" || method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" || method == "textDocument/onTypeFormatting" {
             let document = json::member(params, "textDocument"); let uri = string(document, "uri"); let index = find_document(uri);
             if method == "textDocument/references" {
                 let context = json::member(params, "context"); let include, include_ok = json::as_bool(json::member(context, "includeDeclaration"));
@@ -936,7 +1571,7 @@ fn run() {
             let position = json::member(params, "position"); let line, line_ok = json::as_i64(json::member(position, "line")); let character, character_ok = json::as_i64(json::member(position, "character"));
             if method != "textDocument/documentSymbol" && (!line_ok || !character_ok || line < 0 || character < 0) { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue; }
             if method == "textDocument/onTypeFormatting" { let edits: u8[>..] = if string(params, "ch") == ">" { tolerant_on_type_json(index, line, character) } else { "[]" }; answer(id, edits); continue; }
-            set_query(if method == "textDocument/documentSymbol" { 4 } else if method == "textDocument/completion" { 1 } else if method == "textDocument/definition" { 3 } else if method == "textDocument/references" { 5 } else { 2 }, line, character);
+            set_query(if method == "textDocument/documentSymbol" { 4 } else if method == "textDocument/completion" { 1 } else if method == "textDocument/signatureHelp" { 6 } else if method == "textDocument/definition" { 3 } else if method == "textDocument/references" { 5 } else { 2 }, line, character);
             let child = gandr_lsp_fork(); if child == 0 { if method == "textDocument/completion" { prepare_completion_projection(index, line, character); } analyze_document(documents[index].path); gandr_lsp_flush(); exit(0); }
             let completed_kind = query_kind;
             active_request_id.clear(); active_request_id.append(id); var canceled = false;
@@ -947,7 +1582,7 @@ fn run() {
                 let payload = buffer[..size];
                 // The analyzer also emits diagnostic objects on failure.  They
                 // are publishDiagnostics input, never query results.
-                let valid = if completed_kind == 1 { starts_with(payload, "{\"items\":[") } else if completed_kind == 2 { starts_with(payload, "null") || starts_with(payload, "{\"contents\":") } else if completed_kind == 3 { payload == "[]" || starts_with(payload, "[{\"uri\":") } else if completed_kind == 5 { payload == "[]" || starts_with(payload, "[{\"uri\":") || payload == "{\"referenceLimit\":true}" } else { payload == "[]" || starts_with(payload, "[{\"name\":") };
+                let valid = if completed_kind == 1 { starts_with(payload, "{\"items\":[") } else if completed_kind == 2 { starts_with(payload, "null") || starts_with(payload, "{\"contents\":") } else if completed_kind == 3 { payload == "[]" || starts_with(payload, "[{\"uri\":") } else if completed_kind == 5 { payload == "[]" || starts_with(payload, "[{\"uri\":") || payload == "{\"referenceLimit\":true}" } else if completed_kind == 6 { payload == "null" || starts_with(payload, "{\"signatures\":[") } else { payload == "[]" || starts_with(payload, "[{\"name\":") };
                 if completed_kind == 5 && payload == "{\"referenceLimit\":true}" { error(id, -32803, "textDocument/references exceeded the 512-location or 64KiB result limit"); continue; }
                 if size > 0 && valid { answer(id, payload); continue; }
             }

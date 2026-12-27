@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-comparison",
+  "title": "JavaScript and GSX concurrency",
+  "lessonUrls": [
+    "/learn/concepts/async-dispatch"
+  ],
+  "identities": [
+    "catalog:async-comparison"
+  ],
+  "project": "examples/02-concepts/03-async-execution/03-async-comparison",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/compilation/Requests.gsx",
+      "sha256": "bcd28115be06c4ecdfc1b515e09b34aa6bc11a41c33243287e14a55f499a3426",
+      "bytes": 315,
+      "workingPath": "src/tree/examples/compilation/Requests.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-comparison",
+  "verificationSuite": "tests/compilation_requests.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "1d5987ad0cbdcc78a44604b495f5c6be8584946ca827d69509af2cfe42540537",
+      "bytes": 618
+    },
+    {
+      "path": "src/tree/examples/compilation/Requests.gsx",
+      "sha256": "bcd28115be06c4ecdfc1b515e09b34aa6bc11a41c33243287e14a55f499a3426",
+      "bytes": 315
+    }
+  ]
+}

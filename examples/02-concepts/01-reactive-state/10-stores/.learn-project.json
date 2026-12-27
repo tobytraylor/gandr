@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "identity": "catalog:stores",
+  "title": "Owner-controlled draft updates",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:stores"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/10-stores",
+  "preview": "/solid/examples/stores",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/StoreUpdate.gsx",
+      "sha256": "8f2235b0becb29ed7be7d8ba34c541f4e46d6cc66f512e7d8a8af5b69c0606ab",
+      "bytes": 570,
+      "workingPath": "src/tree/examples/reactivity/StoreUpdate.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "root": "App"
+  },
+  "siteExecution": "browser-preview",
+  "catalogSlug": "stores",
+  "verificationSuite": "tests/store_updates_runtime.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "391c1150aee5e95679c8613bb94022b98474585977faea12326f075067070d1e",
+      "bytes": 642
+    },
+    {
+      "path": "build.goose",
+      "sha256": "0f0522101bd6e15bf4dab0602ad1f8ca07456cee1f484ce2e0be4955e71eb42d",
+      "bytes": 331
+    },
+    {
+      "path": "src/tree/examples/reactivity/StoreUpdate.gsx",
+      "sha256": "8f2235b0becb29ed7be7d8ba34c541f4e46d6cc66f512e7d8a8af5b69c0606ab",
+      "bytes": 570
+    }
+  ]
+}

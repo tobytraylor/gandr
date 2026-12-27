@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_records/NestedViewSupport.goose",
+  "title": "Examples/Async_Records/Nestedviewsupport.Goose",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "source:examples/async_records/NestedViewSupport.goose"
+  ],
+  "project": "examples/02-concepts/03-async-execution/26-examples-async-records-nestedviewsupport-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_records/NestedViewSupport.goose",
+      "sha256": "d17c71855047bf2567e59ed7d3466a2ddd74f75034a742315f5779bda25b5858",
+      "bytes": 233,
+      "workingPath": "src/tree/examples/async_records/NestedViewSupport.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "fdcb07017ab6c27a900c32f9b81ffd489b7dc3e3178f8d684abfd4633204f62f",
+      "bytes": 625
+    },
+    {
+      "path": "src/tree/examples/async_records/NestedViewSupport.goose",
+      "sha256": "d17c71855047bf2567e59ed7d3466a2ddd74f75034a742315f5779bda25b5858",
+      "bytes": 233
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:reveal-errored",
+  "title": "Reveal with handled errors",
+  "lessonUrls": [
+    "/learn/concepts/boundary-composition"
+  ],
+  "identities": [
+    "catalog:reveal-errored"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/08-reveal-errored",
+  "preview": "/reveal-errored",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/RevealErrored.gsx",
+      "sha256": "45379e23663024e03c1f0f7760a3abcee07011367be93dc485b7beebd2fc0149",
+      "bytes": 1657,
+      "workingPath": "src/tree/examples/async/RevealErrored.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "reveal-errored",
+  "verificationSuite": "tests/boundaries_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c6e58a532a1108cff890f8615203aaa0ddaab0b7e517067c942d1db062c54fed",
+      "bytes": 620
+    },
+    {
+      "path": "src/tree/examples/async/RevealErrored.gsx",
+      "sha256": "45379e23663024e03c1f0f7760a3abcee07011367be93dc485b7beebd2fc0149",
+      "bytes": 1657
+    }
+  ]
+}

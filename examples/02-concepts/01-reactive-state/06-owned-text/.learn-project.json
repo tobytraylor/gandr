@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "identity": "catalog:owned-text",
+  "title": "Owned text signals",
+  "lessonUrls": [
+    "/learn/concepts/text"
+  ],
+  "identities": [
+    "catalog:owned-text"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/06-owned-text",
+  "preview": "/owned-text",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/text/OwnedText.gsx",
+      "sha256": "33c5270c3b2f711b0f0c0d9cca7f53a8bb9f6ccb8f6c2e01ac3c14823d9ed22d",
+      "bytes": 323,
+      "workingPath": "src/tree/examples/text/OwnedText.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "owned-text",
+  "verificationSuite": "tests/text_browser.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c146594e465cb39c56cb68d4a3936b7bc1cde598af409d7434b4be49097559f1",
+      "bytes": 628
+    },
+    {
+      "path": "build.goose",
+      "sha256": "55791e2451577e3a895ec6a775db31437b61400305242b060285b7037259b36a",
+      "bytes": 324
+    },
+    {
+      "path": "src/tree/examples/text/LearnEntry.gsx",
+      "sha256": "f9396e23533f2d2f4b259aa13221941f6dc59ba978d90f92b37c44e431c35e13",
+      "bytes": 60
+    },
+    {
+      "path": "src/tree/examples/text/OwnedText.gsx",
+      "sha256": "33c5270c3b2f711b0f0c0d9cca7f53a8bb9f6ccb8f6c2e01ac3c14823d9ed22d",
+      "bytes": 323
+    }
+  ]
+}

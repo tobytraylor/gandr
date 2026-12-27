@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:server-actions",
+  "title": "Explicit server actions",
+  "lessonUrls": [
+    "/learn/building/server-functions",
+    "/learn/building/server-actions"
+  ],
+  "identities": [
+    "catalog:server-actions"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/03-server-actions",
+  "preview": "/server-actions",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/actions/Component.gsx",
+      "sha256": "bfd1b94b9207d11511af1a83285bfaf8392c862632afc6760b3b023610981822",
+      "bytes": 2591,
+      "workingPath": "src/tree/examples/actions/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "server-actions",
+  "verificationSuite": "tests/actions_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b5ba96699bfbb65f6f7920172078a4185587d359e4b3f72e376550a0e06a2a24",
+      "bytes": 711
+    },
+    {
+      "path": "src/tree/examples/actions/Component.gsx",
+      "sha256": "bfd1b94b9207d11511af1a83285bfaf8392c862632afc6760b3b023610981822",
+      "bytes": 2591
+    }
+  ]
+}

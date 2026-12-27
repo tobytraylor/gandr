@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-collection-draft",
+  "title": "Nested fields in a collection draft",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:nested-collection-draft"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/15-nested-collection-draft",
+  "preview": "/demos/nested-collection-draft",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/records/NestedCollectionDraft.gsx",
+      "sha256": "5257a5efe4eac3e114ef32b6b011164d1e87550a31d49346bc1c2cdfc19550e1",
+      "bytes": 790,
+      "workingPath": "src/tree/examples/records/NestedCollectionDraft.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-collection-draft",
+  "verificationSuite": "tests/nested_collection_draft.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "12dd075fdcbfe27bc8f7d4993eee75c64f34c2af04658a0fe668b05e81152051",
+      "bytes": 647
+    },
+    {
+      "path": "build.goose",
+      "sha256": "642e7de7c0906b2f7940e56195c6f4a06c8ae1ecdc5e375e7846be52898a5074",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/examples/records/NestedCollectionDraft.gsx",
+      "sha256": "5257a5efe4eac3e114ef32b6b011164d1e87550a31d49346bc1c2cdfc19550e1",
+      "bytes": 790
+    }
+  ]
+}

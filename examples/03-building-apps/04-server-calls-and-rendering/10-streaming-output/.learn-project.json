@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:streaming-output",
+  "title": "Compiler-generated streaming",
+  "lessonUrls": [
+    "/learn/building/streaming"
+  ],
+  "identities": [
+    "catalog:streaming-output"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/10-streaming-output",
+  "preview": "/demos/compiler-streaming",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/streaming/Component.gsx",
+      "sha256": "6b6576490f89ea75eab2439af8d16a40c511c967f3ab4df8405471f83a59972e",
+      "bytes": 511,
+      "workingPath": "src/tree/examples/streaming/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "streaming-output",
+  "verificationSuite": "tests/streaming_http.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "77fd5dae4e3d2e6cb27cdcde635690afed08a5dfb6cb3d8697dba173f517183a",
+      "bytes": 709
+    },
+    {
+      "path": "src/tree/examples/streaming/Component.gsx",
+      "sha256": "6b6576490f89ea75eab2439af8d16a40c511c967f3ab4df8405471f83a59972e",
+      "bytes": 511
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-loading",
+  "title": "Nested async readiness",
+  "lessonUrls": [
+    "/learn/concepts/loading"
+  ],
+  "identities": [
+    "catalog:nested-loading"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/02-nested-loading",
+  "preview": "/nested-loading",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/NestedLoading.gsx",
+      "sha256": "6fc9809c9bad5565c68828893d52f5ffd30cc4694210006cb1260ff0e23154ae",
+      "bytes": 1721,
+      "workingPath": "src/tree/examples/async/NestedLoading.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-loading",
+  "verificationSuite": "tests/nested_loading.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "066980748101640cd13d54fd33b0b9d08056013a7623e136767a996c058ecc0e",
+      "bytes": 701
+    },
+    {
+      "path": "src/tree/examples/async/NestedLoading.gsx",
+      "sha256": "6fc9809c9bad5565c68828893d52f5ffd30cc4694210006cb1260ff0e23154ae",
+      "bytes": 1721
+    }
+  ]
+}

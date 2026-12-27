@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_constants/capabilities.goose",
+  "title": "Examples/Async_Constants/Capabilities.Goose",
+  "lessonUrls": [
+    "/learn/concepts/async",
+    "/learn/building/forms"
+  ],
+  "identities": [
+    "source:examples/async_constants/capabilities.goose"
+  ],
+  "project": "examples/02-concepts/03-async-execution/22-examples-async-constants-capabilities-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_constants/capabilities.goose",
+      "sha256": "0d1da69ad35a3fb86cf708b032d3ba0c9d54c176e66ae0eba74e096f83d36fd0",
+      "bytes": 269,
+      "workingPath": "src/tree/examples/async_constants/capabilities.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "3470829a6b1a81036fa8f9c5905ec63cf6c28b7617258d3c450ffdd91233e2a3",
+      "bytes": 622
+    },
+    {
+      "path": "src/tree/examples/async_constants/capabilities.goose",
+      "sha256": "0d1da69ad35a3fb86cf708b032d3ba0c9d54c176e66ae0eba74e096f83d36fd0",
+      "bytes": 269
+    }
+  ]
+}

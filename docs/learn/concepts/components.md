@@ -14,6 +14,62 @@ A component is authored as a function returning GSX structure. Lowercase tags ar
 ## Props and events
 Scalar components support typed integer and boolean props. Live derived props follow the parent value. Event code stages source writes instead of mutating committed state immediately. The [props example](../../../examples/reactivity/examples/ReactiveProps.gsx) shows the actual supported syntax.
 
+## A counter across component boundaries
+
+The same `x` and `x * 2` counter works when its parts live in separate
+components. `App` owns `x`; `Counter` forwards its live value to `Doubled`,
+which derives `x * 2`. The button sends an increment request through the
+forwarded callback to `App`.
+
+<!-- gandr:example {"ref":"ExampleReactiveCounterPlayer"} -->
+
+**`examples/components/ReactiveCounter.gsx`**
+
+```gsx
+// One owner, live values flowing down, and an increment request flowing back up.
+fn App() {
+    signal x = 0;
+    fn increment() { x++; }
+    return
+    <Counter x={x} onIncrement={increment} />
+    ;
+}
+
+// Forwarding a prop preserves its connection to the parent's signal.
+fn Counter<onIncrement: fn()>(x: i64) {
+    return (
+        <section>
+            <p>x = {x}</p>
+            <Doubled x={x} />
+            <IncrementButton onIncrement={onIncrement} />
+        </section>
+    );
+}
+
+// This derivation updates whenever the live x prop changes.
+fn Doubled(x: i64) {
+    signal doubled = x * 2;
+    return
+    <p>x * 2 = {doubled}</p>
+    ;
+}
+
+// The child requests a change; App still owns and updates x.
+fn IncrementButton<onIncrement: fn()>() {
+    return
+    <button onClick={() => onIncrement()}>Increment</button>
+    ;
+}
+```
+<!-- /gandr:example -->
+
+Click **Increment**: `0 / 0` becomes `1 / 2`, then `2 / 4`.
+Passing `x={x}` keeps the prop live across each component call; no manual
+subscription or copied local state is needed. Props are read-only. The
+`onIncrement` callback preserves the original owner's authority to update `x`.
+This example uses synchronous values; it does not cross async loading or error
+boundaries. [Open the example](/learn/examples/reactive-counter).
+
 ## Composition today
 Static composition is supported. The keyed For slice retains child-local state and DOM across moves. Ordinary components support named children slots, optional empty slots and forwarding; [Children and slots](children.md) demonstrates live caller bindings and retained child state. Markdown templates retain their static layout contract. [Typed inherited requirements](context.md) resolve the nearest rendered ancestor's public prop. Typed synchronous owner callbacks let a child request updates without mutating its props; [the callback reference](../../reference/callbacks.md) describes the supported slice and profile limits.
 
@@ -267,3 +323,8 @@ specific element in its own component instance. Refs identify browser elements;
 use ordinary typed callbacks for changes to application state. Server rendering
 does not perform the browser operation. The current ref slice is static and
 synchronous; the reference lists supported events and lifetime limits.
+
+A standalone checked `field.blur()` can also release focus. The
+[blur source](/learn/examples/ref-blur) observes its deferred focusout update and
+uses the same scoped ref lifetime. Blur handlers currently contain only that
+operation; the focus-and-scalar-write extension does not apply to blur.

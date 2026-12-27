@@ -231,3 +231,18 @@ fn App() {
 
 ## Current tracking limits
 Scalar dependencies use compiler-generated masks. Bounded keyed rows retain identity and whole-record tracking. Supported synchronous conditional memos now use their selected branch at settlement; wrapped/opaque expressions retain conservative masks. General dynamic graphs, fine-grained property subscriptions and nested reactive ownership are outside this profile. See the [scheduling reference](../../reference/flush.md) and [async guide](async.md).
+
+## Explicit value contracts
+
+Optional type annotations can make an intended value contract clear to a reader
+or coding agent without changing reactivity. Compare the
+[typed string and enum signals](/learn/examples/typed-signals) with
+[typed immutable bindings](/learn/examples/typed-bindings). The latter keeps an
+intentional untracked seed while its source changes; using a type annotation
+never makes an ordinary let reactive or writable.
+
+The same optional annotations can name an imported record, such as
+`helpers::Profile`, when that record is already supported by the profile.
+Identity stays nominal: equal fields do not make two declared record types
+interchangeable. The [typed binding example](/learn/examples/typed-bindings)
+uses that check for an immutable value.

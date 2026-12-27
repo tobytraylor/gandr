@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:returning-context-callback",
+  "title": "Returning callbacks through context",
+  "lessonUrls": [
+    "/learn/concepts/context"
+  ],
+  "identities": [
+    "catalog:returning-context-callback"
+  ],
+  "project": "examples/02-concepts/02-component-composition/17-returning-context-callback",
+  "preview": "/demos/returning-context-callback",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/components/ReturningContextCallback.gsx",
+      "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73",
+      "bytes": 632,
+      "workingPath": "src/tree/examples/components/ReturningContextCallback.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "returning-context-callback",
+  "verificationSuite": "tests/returning_context_callbacks.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "89e9d6dec2aff8c99b03df46a5537198103a29b79c95c72e9c46647e537d572c",
+      "bytes": 648
+    },
+    {
+      "path": "build.goose",
+      "sha256": "0c132dcf14f3e1b303f29d5d593396cab843143ecfd4cb4e617a33d582c9a613",
+      "bytes": 344
+    },
+    {
+      "path": "src/tree/examples/components/ReturningContextCallback.gsx",
+      "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73",
+      "bytes": 632
+    }
+  ]
+}

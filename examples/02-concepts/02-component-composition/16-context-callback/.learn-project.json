@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:context-callback",
+  "title": "Call an ancestor operation",
+  "lessonUrls": [
+    "/learn/concepts/context"
+  ],
+  "identities": [
+    "catalog:context-callback"
+  ],
+  "project": "examples/02-concepts/02-component-composition/16-context-callback",
+  "preview": "/demos/context-callback",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/ContextCallback.gsx",
+      "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868",
+      "bytes": 528,
+      "workingPath": "src/tree/examples/reactivity/ContextCallback.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "context-callback",
+  "verificationSuite": "tests/context_callback.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "fe8a88ea27827c2061e9e16f94462dcbe861de61291e70a8a09161453ef59ab4",
+      "bytes": 639
+    },
+    {
+      "path": "build.goose",
+      "sha256": "81f539db77ec6bc314912c0da816a55c771f238d660d0f9fa8bf7ec4c179f6be",
+      "bytes": 335
+    },
+    {
+      "path": "src/tree/examples/reactivity/ContextCallback.gsx",
+      "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868",
+      "bytes": 528
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+fn Page() { return
+    <ExampleTypedBindings />
+    ;
+}

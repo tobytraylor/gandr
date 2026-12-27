@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:ancestor-context",
+  "title": "Typed ancestor context",
+  "lessonUrls": [
+    "/learn/concepts/context"
+  ],
+  "identities": [
+    "catalog:ancestor-context"
+  ],
+  "project": "examples/02-concepts/02-component-composition/15-ancestor-context",
+  "preview": "/demos/ancestor-context",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/AncestorContext.gsx",
+      "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf",
+      "bytes": 2010,
+      "workingPath": "src/tree/examples/reactivity/AncestorContext.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "ancestor-context",
+  "verificationSuite": "tests/ancestor_context.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "db91e6bb22689f999f1594aa33015605ffbee17d38507ff890a0e981a4170936",
+      "bytes": 635
+    },
+    {
+      "path": "build.goose",
+      "sha256": "db61e2fa0701b5ee135cbca9993a9b144a4585e2a05aed6f39473c7bcd564203",
+      "bytes": 335
+    },
+    {
+      "path": "src/tree/examples/reactivity/AncestorContext.gsx",
+      "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf",
+      "bytes": 2010
+    }
+  ]
+}

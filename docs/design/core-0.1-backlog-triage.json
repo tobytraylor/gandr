@@ -1,0 +1,2269 @@
+{
+  "format": 1,
+  "status": "review-ready proposal; not adopted",
+  "authority": "Canonical statuses/phases unchanged; reviewed dispositions are proposals only.",
+  "source": {
+    "generator": "scripts/gscapabilities",
+    "manifestSha256": "9e439e0bf757b7454cdaf1199f0631eb124bc4ac5791dd82d59678ed755c4109",
+    "burndownSha256": "d7e4ca1f347e5d2d96c2428bfcf630cbc5bdb620a99dc7fe9d43944d11d31a83",
+    "catalogSha256": "15b9de20fbe1743fbf2ef17846760ccd39505a2fd7aec4f273e361143bd00761"
+  },
+  "counts": {
+    "records": 355,
+    "implemented": 238,
+    "pending": 116,
+    "phases": {
+      "core": 22,
+      "framework": 21,
+      "extensions": 16,
+      "performance": 18,
+      "one": 9,
+      "proposals": 9,
+      "later": 21
+    }
+  },
+  "scales": {
+    "cost": "S/M/L qualitative total work including integration/qualification; no time promises. CandidateQualification is for the existing slice, RemainingBreadth for the wider parent.",
+    "risk": "L/M/H relative uncertainty and failure impact, not a measured score.",
+    "expectedValue": "Qualitative review hypothesis, not measured LLM productivity.",
+    "queueOrder": "Proposed order 1..5 in core-0.1-release-review.md; null keeps work outside candidate queue.",
+    "evidence": "Review anchors; do not infer every referenced check was freshly rerun.",
+    "dependsOn": "Roadmap coordination between relevant parent slices, not a topologically sorted build dependency graph."
+  },
+  "items": [
+    {
+      "id": "B355",
+      "phase": "core",
+      "status": "in-progress",
+      "proposedDisposition": "scope-decision",
+      "queueOrder": 1,
+      "remainingGap": "Decide bounded cut line/version/support; no feature adoption.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M"
+      },
+      "risk": "H",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B355.md"
+      ]
+    },
+    {
+      "id": "B002",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General suspension, dynamic owners and broader action/collection publication.",
+      "dependsOn": [
+        "B004",
+        "B007"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B002.md",
+        "tests/server_function_flush.py",
+        "tests/async_latest.py"
+      ]
+    },
+    {
+      "id": "B004",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General iterators, dynamic ownership, local recovery and fairness/preemption contracts.",
+      "dependsOn": [
+        "B003",
+        "B007",
+        "B052"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B004.md",
+        "tests/b004_continue_protocol.py",
+        "tests/async_mutable_updates.py"
+      ]
+    },
+    {
+      "id": "B005",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Runtime-sized boundary membership, fallback escalation and wider reset controls.",
+      "dependsOn": [
+        "B007",
+        "B010",
+        "B052"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B005.md",
+        "tests/static_loading_children.py",
+        "tests/loading.py"
+      ]
+    },
+    {
+      "id": "B006",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General dynamic graphs and precise arbitrary collection/field dependencies.",
+      "dependsOn": [
+        "B007",
+        "B013"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B006.md",
+        "tests/logical_conditional_memo.py",
+        "tests/untracked_conditional_memo.py"
+      ]
+    },
+    {
+      "id": "B007",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Generated dynamic GSX membership connected to task, effect and output cleanup.",
+      "dependsOn": [
+        "B004",
+        "B010",
+        "B054"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B007.md",
+        "tests/dynamic_task_children.py"
+      ]
+    },
+    {
+      "id": "B008",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General captures, async cleanup and dynamic effect registration across profiles.",
+      "dependsOn": [
+        "B007",
+        "B050"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B008.md",
+        "tests/async_view_cleanup.py",
+        "tests/async_view_string_effects.py"
+      ]
+    },
+    {
+      "id": "B047",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Richer stream payloads/transforms, independent subscriptions and automatic GSX/host wiring.",
+      "dependsOn": [
+        "B003",
+        "B007",
+        "B054"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B047.md",
+        "packages/runtime/streams/conformance.goose",
+        "tests/streams.mjs"
+      ]
+    },
+    {
+      "id": "B051",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Dynamic wait-graph cycle and contention policy beyond bounded admission/static call checks.",
+      "dependsOn": [
+        "B003",
+        "B004"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B051.md",
+        "packages/runtime/tasks/conformance.goose",
+        "tests/async_cycles.py"
+      ]
+    },
+    {
+      "id": "B052",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Rich typed failures, local recovery syntax and per-item outcomes.",
+      "dependsOn": [
+        "B003",
+        "B004",
+        "B016"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B052.md",
+        "docs/design/failure-runtime.md",
+        "docs/design/errored-boundaries.md"
+      ]
+    },
+    {
+      "id": "B084",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Wider type/ownership classification, source recovery and actionable guidance.",
+      "dependsOn": [
+        "B001",
+        "B312"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B084.md",
+        "tests/reactive_diagnostic_locations.py",
+        "tests/lsp_diagnostic_provenance.py"
+      ]
+    },
+    {
+      "id": "B312",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Workspace indexing, rename, broad expression navigation and semantic recovery.",
+      "dependsOn": [
+        "B084",
+        "B099"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B312.md",
+        "tests/lsp_references_profiles.py",
+        "tests/lsp_closing_references.py"
+      ]
+    },
+    {
+      "id": "B012",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Dynamic options/multi-select/FormData and broader ownership/domain validation.",
+      "dependsOn": [
+        "B007",
+        "B011",
+        "B016"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B012.md",
+        "tests/number_input.py",
+        "tests/number_input_async_browser.mjs"
+      ]
+    },
+    {
+      "id": "B014",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Concurrent settlement, automatic rollback/revalidation and broader typed errors.",
+      "dependsOn": [
+        "B016",
+        "B052"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B014.md",
+        "tests/optimistic_action_reconciliation.py",
+        "tests/action_text_prefix.py"
+      ]
+    },
+    {
+      "id": "B015",
+      "phase": "core",
+      "status": "queued",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Broader official-example/profile coverage; no upstream JavaScript/full-conformance claim.",
+      "dependsOn": [
+        "B001",
+        "B033"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B015.md",
+        "tests/solid_example_catalog.py"
+      ]
+    },
+    {
+      "id": "B050",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Resource borrowing/transfer, escaping lifetimes and asynchronous cleanup contract.",
+      "dependsOn": [
+        "B007",
+        "B008"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B050.md",
+        "tests/resource_shared_dispatch.py",
+        "docs/design/resource-contracts.md"
+      ]
+    },
+    {
+      "id": "B026",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Adversarial fairness/tail latency and broader transport backpressure evidence.",
+      "dependsOn": [
+        "B003",
+        "B004",
+        "B054"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B026.md",
+        "docs/design/server-architecture.md",
+        "tests/stream_transport.py"
+      ]
+    },
+    {
+      "id": "B099",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General export/visibility, arbitrary Goose integration and broader package/layout qualification.",
+      "dependsOn": [
+        "B084",
+        "B082"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B099.md",
+        "tests/module_transitive.py",
+        "tests/async_import_privacy.py"
+      ]
+    },
+    {
+      "id": "B009",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General value collections, variable-size state and broader action/RPC value codecs.",
+      "dependsOn": [
+        "B004",
+        "B019",
+        "B016"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B009.md",
+        "tests/async_mutable_enum_record.py",
+        "tests/async_foreign_enum_view.py"
+      ]
+    },
+    {
+      "id": "B010",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Nested/runtime-sized keyed membership and async row task/output ownership.",
+      "dependsOn": [
+        "B007",
+        "B009"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B010.md",
+        "tests/computed_keyed_keys.py",
+        "docs/design/keyed-rendering.md"
+      ]
+    },
+    {
+      "id": "B011",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Async/keyed/dynamic refs, callbacks and general dynamic child composition.",
+      "dependsOn": [
+        "B007",
+        "B010"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B011.md",
+        "tests/ref_focus_reentry.py",
+        "tests/ref_focus_writes.py"
+      ]
+    },
+    {
+      "id": "B013",
+      "phase": "core",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "General stores/lenses, mutable aliases and precise derived collection tracking.",
+      "dependsOn": [
+        "B006",
+        "B009",
+        "B010"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "authoring/type safety; retain bounded semantics",
+      "evidence": [
+        "docs/roadmap/B013.md",
+        "tests/selected_record_projection.py"
+      ]
+    },
+    {
+      "id": "B092",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Finish colocated CSS, scoping and component styling contracts.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B092.md"
+      ]
+    },
+    {
+      "id": "B098",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Expand typed Markdown collections and content layouts.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B098.md"
+      ]
+    },
+    {
+      "id": "B100",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Extend working static export with dynamic parameter enumeration, regeneration and general host integration.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B100.md"
+      ]
+    },
+    {
+      "id": "B119",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Add component-rich Markdown pages.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B119.md"
+      ]
+    },
+    {
+      "id": "B105",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Finish confirmed mutations and optimistic updates.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B105.md"
+      ]
+    },
+    {
+      "id": "B027",
+      "phase": "framework",
+      "status": "in-progress",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Package the working Cloudflare website host for apps; add storage/auth bindings and broader server-operation contracts.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B027.md"
+      ]
+    },
+    {
+      "id": "B045",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "preserve-existing",
+      "queueOrder": null,
+      "remainingGap": "Keep conservative correct invalidation; require a measured repeated-work target before widening incrementality.",
+      "dependsOn": [
+        "B032"
+      ],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M/H",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B045.md"
+      ]
+    },
+    {
+      "id": "B082",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "narrow-candidate-gate",
+      "queueOrder": 3,
+      "remainingGap": "Qualify one frozen relocatable SDK and project-pin/update/rollback workflow; retain broader public/platform work.",
+      "dependsOn": [
+        "B085",
+        "B031"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B082.md"
+      ]
+    },
+    {
+      "id": "B120",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Extend state-preserving reload beyond scalar roots and CSS.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B120.md"
+      ]
+    },
+    {
+      "id": "B001",
+      "phase": "framework",
+      "status": "in-progress",
+      "proposedDisposition": "selected-claims-gate",
+      "queueOrder": 1,
+      "remainingGap": "Verify advertised source-backed docs/examples; broader offline docs and associations stay partial.",
+      "dependsOn": [
+        "B084"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B001.md"
+      ]
+    },
+    {
+      "id": "B104",
+      "phase": "framework",
+      "status": "in-progress",
+      "proposedDisposition": "selected-claims-gate",
+      "queueOrder": 1,
+      "remainingGap": "Align advertised profile/limits with current candidate; no repository-wide documentation-completeness claim.",
+      "dependsOn": [
+        "B001",
+        "B084"
+      ],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B104.md"
+      ]
+    },
+    {
+      "id": "B018",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Broaden automatic route/page code splitting.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B018.md"
+      ]
+    },
+    {
+      "id": "B019",
+      "phase": "framework",
+      "status": "in-progress",
+      "proposedDisposition": "existing-safety-gate",
+      "queueOrder": 2,
+      "remainingGap": "Qualify existing framed fixed-image validation in candidate; variable-size state remains outside cut.",
+      "dependsOn": [
+        "B009",
+        "B030"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B019.md"
+      ]
+    },
+    {
+      "id": "B020",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Generalize streaming SSR and async client handoff.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B020.md"
+      ]
+    },
+    {
+      "id": "B021",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Broaden event handling before activation.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B021.md"
+      ]
+    },
+    {
+      "id": "B351",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Configure typed routes in code through the same canonical model as filesystem discovery.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B351.md"
+      ]
+    },
+    {
+      "id": "B348",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Generate typed route destinations and reject invalid internal links during builds and watch updates.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B348.md"
+      ]
+    },
+    {
+      "id": "B017",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "preserve-existing",
+      "queueOrder": null,
+      "remainingGap": "Keep checked static routes/query codec used by tooling; broader navigation/dynamic routes stay 0.2.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B017.md"
+      ]
+    },
+    {
+      "id": "B016",
+      "phase": "framework",
+      "status": "partial",
+      "proposedDisposition": "qualify-existing",
+      "queueOrder": 2,
+      "remainingGap": "Qualify selected typed server/code-privacy slices; richer errors/auth/production transport stay outside cut.",
+      "dependsOn": [
+        "B004",
+        "B009",
+        "B052"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B016.md"
+      ]
+    },
+    {
+      "id": "B023",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Complete production HTTP framing, connections and limits.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B023.md"
+      ]
+    },
+    {
+      "id": "B024",
+      "phase": "framework",
+      "status": "queued",
+      "proposedDisposition": "after-cut-proposal",
+      "queueOrder": null,
+      "remainingGap": "Broaden outbound HTTP, TLS, pooling and timeouts.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "workflow/composition; broader 0.2 contract",
+      "evidence": [
+        "docs/roadmap/B024.md"
+      ]
+    },
+    {
+      "id": "B168",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Expand login providers and account lifecycle support.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B168.md"
+      ]
+    },
+    {
+      "id": "B169",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Connect authenticated requests to normal application workflows.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B169.md"
+      ]
+    },
+    {
+      "id": "B170",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Add durable auth storage and review security policy.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B170.md"
+      ]
+    },
+    {
+      "id": "B173",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Extend trusted auth context across server calls and actions.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B173.md"
+      ]
+    },
+    {
+      "id": "B164",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Add locale-aware variants, plurals and formatting.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B164.md"
+      ]
+    },
+    {
+      "id": "B165",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Integrate locale changes with requests, routes and signals.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B165.md"
+      ]
+    },
+    {
+      "id": "B166",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Complete catalog tooling and locale delivery.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B166.md"
+      ]
+    },
+    {
+      "id": "B025",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Complete typed database writes, transactions and migrations.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B025.md"
+      ]
+    },
+    {
+      "id": "B093",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Define supported batteries-included application defaults.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B093.md"
+      ]
+    },
+    {
+      "id": "B106",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Finish ecosystem integration choices.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B106.md"
+      ]
+    },
+    {
+      "id": "B110",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Expose optional packages through Goose build integrations.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B110.md"
+      ]
+    },
+    {
+      "id": "B295",
+      "phase": "extensions",
+      "status": "in-progress",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Expand optional starter extensions beyond the UI Button overlay.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B295.md"
+      ]
+    },
+    {
+      "id": "B296",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Broaden CLI prompt widgets and validation.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B296.md"
+      ]
+    },
+    {
+      "id": "B109",
+      "phase": "extensions",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Add the website search interface to the static search package.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B109.md"
+      ]
+    },
+    {
+      "id": "B089",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Finish the landing redesign and animated hero background.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "M",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B089.md"
+      ]
+    },
+    {
+      "id": "B090",
+      "phase": "extensions",
+      "status": "partial",
+      "proposedDisposition": "artifact-dependent-review",
+      "queueOrder": 4,
+      "remainingGap": "Inspect actual included assets/notices for public artifacts; unresolved website effects do not automatically block unrelated SDK contents.",
+      "dependsOn": [
+        "B085"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "H",
+      "expectedValue": "optional integration; no new core dependency",
+      "evidence": [
+        "docs/roadmap/B090.md"
+      ]
+    },
+    {
+      "id": "B252",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Establish comparable full-stack workloads and correctness gates.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B252.md"
+      ]
+    },
+    {
+      "id": "B253",
+      "phase": "performance",
+      "status": "in-progress",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Add backend/SSR/streaming adapters in benchmark forks.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B253.md"
+      ]
+    },
+    {
+      "id": "B255",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Publish validated backend and browser comparison results.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B255.md"
+      ]
+    },
+    {
+      "id": "B353",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Compare Cloudflare isolate code and memory footprints for Gandr Wasm and SolidStart JavaScript.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B353.md"
+      ]
+    },
+    {
+      "id": "B063",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Extend startup, memory and delivery benchmark coverage.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B063.md"
+      ]
+    },
+    {
+      "id": "B254",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Prepare the upstream browser benchmark adapter and fresh run.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B254.md"
+      ]
+    },
+    {
+      "id": "B335",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Extend native fingerprint reuse and narrow remaining cache/output dependencies.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B335.md"
+      ]
+    },
+    {
+      "id": "B336",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Track the exact native-host dependency closure to avoid unrelated relinks.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B336.md"
+      ]
+    },
+    {
+      "id": "B337",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Separate checked Source snapshots from stable host code.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B337.md"
+      ]
+    },
+    {
+      "id": "B338",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Reduce cold development page-library compilation cost.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B338.md"
+      ]
+    },
+    {
+      "id": "B339",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "optional-resource-review",
+      "queueOrder": null,
+      "remainingGap": "Safe retention/accounting only if disk pressure blocks work; no arbitrary pruning or results changes.",
+      "dependsOn": [
+        "B045"
+      ],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "H",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B339.md"
+      ]
+    },
+    {
+      "id": "B340",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Measure and extend resident parsing, memory bounds and compiler scheduling.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B340.md"
+      ]
+    },
+    {
+      "id": "B341",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Evaluate persistent native modules for the minimal root profile.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B341.md"
+      ]
+    },
+    {
+      "id": "B334",
+      "phase": "performance",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Measure checked application release builds with -O2 versus -O3.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B334.md"
+      ]
+    },
+    {
+      "id": "B032",
+      "phase": "performance",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Measure build speed and iteration costs.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B032.md"
+      ]
+    },
+    {
+      "id": "B029",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Compare per-route, grouped and app-wide browser Wasm delivery.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B029.md"
+      ]
+    },
+    {
+      "id": "B246",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "bounded-release-review",
+      "queueOrder": 5,
+      "remainingGap": "Review existing frame/copy issues; measurements or optimizations need a concrete target and are not blanket gates.",
+      "dependsOn": [
+        "B237"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B246.md"
+      ]
+    },
+    {
+      "id": "B247",
+      "phase": "performance",
+      "status": "queued",
+      "proposedDisposition": "bounded-release-review",
+      "queueOrder": 5,
+      "remainingGap": "Review actual generated native issues/owning layer; no new benchmark campaign or tuning requirement.",
+      "dependsOn": [
+        "B246"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M",
+      "expectedValue": "measurement/iteration hypothesis; no new release speed claim",
+      "evidence": [
+        "docs/roadmap/B247.md"
+      ]
+    },
+    {
+      "id": "B086",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Verify accessibility and progressive enhancement.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B086.md"
+      ]
+    },
+    {
+      "id": "B085",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "narrow-candidate-gate",
+      "queueOrder": 4,
+      "remainingGap": "Candidate identity, compatibility/known limits, notices and rollback policy; publication needs explicit authorization.",
+      "dependsOn": [
+        "B082",
+        "B031"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B085.md"
+      ]
+    },
+    {
+      "id": "B349",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Review string-based contracts for generated types, validated values and compiler checks.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B349.md"
+      ]
+    },
+    {
+      "id": "B030",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "existing-safety-gate",
+      "queueOrder": 2,
+      "remainingGap": "Retain selected native/Wasm/restore/sanitizer checks; comprehensive conformance audit remains 1.0.",
+      "dependsOn": [
+        "B004",
+        "B009"
+      ],
+      "cost": {
+        "candidateQualification": "M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B030.md"
+      ]
+    },
+    {
+      "id": "B031",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "support-decision",
+      "queueOrder": 1,
+      "remainingGap": "Declare only actually qualified candidate host/browser builds; broader platform/device matrix stays later.",
+      "dependsOn": [
+        "B085"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B031.md"
+      ]
+    },
+    {
+      "id": "B022",
+      "phase": "one",
+      "status": "partial",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Add a persistent backend to the ToDo sample.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B022.md"
+      ]
+    },
+    {
+      "id": "B028",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "keep-existing-milestone",
+      "queueOrder": null,
+      "remainingGap": "Complete production failure, load and reliability validation.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B028.md"
+      ]
+    },
+    {
+      "id": "B150",
+      "phase": "one",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Harden edge cases after the functional proof of concept.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B150.md"
+      ]
+    },
+    {
+      "id": "B083",
+      "phase": "one",
+      "status": "queued",
+      "proposedDisposition": "existing-boundary-gate",
+      "queueOrder": 4,
+      "remainingGap": "Preserve current private-code/input/admission boundaries; no production authentication/security certification.",
+      "dependsOn": [
+        "B016"
+      ],
+      "cost": {
+        "candidateQualification": "S/M",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "broader stabilization/security/platform certification",
+      "evidence": [
+        "docs/roadmap/B083.md"
+      ]
+    },
+    {
+      "id": "B034",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Revisit shared request and rendered-output caching.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B034.md"
+      ]
+    },
+    {
+      "id": "B035",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Evaluate shared Wasm libraries and island splitting.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B035.md"
+      ]
+    },
+    {
+      "id": "B114",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Investigate caching precompressed component output.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B114.md"
+      ]
+    },
+    {
+      "id": "B094",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Evaluate an editable browser/server compiler playground.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B094.md"
+      ]
+    },
+    {
+      "id": "B115",
+      "phase": "proposals",
+      "status": "queued",
+      "proposedDisposition": "preserve-proposal",
+      "queueOrder": null,
+      "remainingGap": "Evaluate extracting the native server into a reusable package.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B115.md"
+      ]
+    },
+    {
+      "id": "B036",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Reconsider Svelte-style templates.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B036.md"
+      ]
+    },
+    {
+      "id": "B037",
+      "phase": "proposals",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Evaluate UTF-16 and alternative string representations.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B037.md"
+      ]
+    },
+    {
+      "id": "B118",
+      "phase": "proposals",
+      "status": "queued",
+      "proposedDisposition": "preserve-proposal",
+      "queueOrder": null,
+      "remainingGap": "Discuss a fluent HTML/component builder API.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B118.md"
+      ]
+    },
+    {
+      "id": "B261",
+      "phase": "proposals",
+      "status": "queued",
+      "proposedDisposition": "preserve-proposal",
+      "queueOrder": null,
+      "remainingGap": "Explore function specialization and body rewriting for unresolved async parameters.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "L"
+      },
+      "risk": "H",
+      "expectedValue": "unselected architecture/authoring alternative",
+      "evidence": [
+        "docs/roadmap/B261.md"
+      ]
+    },
+    {
+      "id": "B317",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Discuss Marketplace/Open VSX publishing, signing and cross-platform tool discovery.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B317.md"
+      ]
+    },
+    {
+      "id": "B201",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Propose Goose package support for binary tool installation.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B201.md"
+      ]
+    },
+    {
+      "id": "B343",
+      "phase": "later",
+      "status": "in-progress",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Review dependency issues, contribute fixes and retire local workarounds.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B343.md"
+      ]
+    },
+    {
+      "id": "B344",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Evaluate pinned source-built toolchains with small versioned patch series.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B344.md"
+      ]
+    },
+    {
+      "id": "B299",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Reevaluate community HTTP hosting.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B299.md"
+      ]
+    },
+    {
+      "id": "B300",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Reevaluate the community Markdown parser.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B300.md"
+      ]
+    },
+    {
+      "id": "B301",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Reevaluate development file watching.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B301.md"
+      ]
+    },
+    {
+      "id": "B302",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Reevaluate build subprocess execution.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B302.md"
+      ]
+    },
+    {
+      "id": "B033",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Evaluate agent authoring and framework comparisons.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B033.md"
+      ]
+    },
+    {
+      "id": "B053",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Review adopted and deferred Par ideas against app evidence.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B053.md"
+      ]
+    },
+    {
+      "id": "B248",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Compare debug and release native build configurations.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B248.md"
+      ]
+    },
+    {
+      "id": "B249",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Compare GCC and Clang on representative generated code.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B249.md"
+      ]
+    },
+    {
+      "id": "B322",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Evaluate isolated contributor workspaces and coordinator integration.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B322.md"
+      ]
+    },
+    {
+      "id": "B250",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Investigate remaining bounds-check and loop optimizations.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B250.md"
+      ]
+    },
+    {
+      "id": "B251",
+      "phase": "later",
+      "status": "deferred",
+      "proposedDisposition": "preserve-deferred",
+      "queueOrder": null,
+      "remainingGap": "Evaluate optional profile-guided release optimization.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B251.md"
+      ]
+    },
+    {
+      "id": "B241",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Evaluate compiler-generated typed JSON serialization.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B241.md"
+      ]
+    },
+    {
+      "id": "B242",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Evaluate fast JSON parsing and typed decoding.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B242.md"
+      ]
+    },
+    {
+      "id": "B243",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Investigate portable scanning and Wasm SIMD support.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B243.md"
+      ]
+    },
+    {
+      "id": "B244",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Measure serialization/SSR changes and upstream reuse.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B244.md"
+      ]
+    },
+    {
+      "id": "B245",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Measure browser SIMD size before adding configuration.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B245.md"
+      ]
+    },
+    {
+      "id": "B285",
+      "phase": "later",
+      "status": "queued",
+      "proposedDisposition": "preserve-later",
+      "queueOrder": null,
+      "remainingGap": "Review reusable HTML escaping for upstream Goose.",
+      "dependsOn": [],
+      "cost": {
+        "candidateQualification": "S",
+        "remainingBreadth": "M/L"
+      },
+      "risk": "M/H",
+      "expectedValue": "explicit later investigation; not candidate gate",
+      "evidence": [
+        "docs/roadmap/B285.md"
+      ]
+    }
+  ]
+}

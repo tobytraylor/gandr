@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:streaming-loading",
+  "title": "Loading in a streamed boundary",
+  "lessonUrls": [
+    "/learn/building/streaming"
+  ],
+  "identities": [
+    "catalog:streaming-loading"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/11-streaming-loading",
+  "preview": "/demos/loading-streaming",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/streaming/LoadingComponent.gsx",
+      "sha256": "bf0880672d7daa916fdd58c0809ee788e8ca33ef858a7fef1d5bc1161d5cca76",
+      "bytes": 585,
+      "workingPath": "src/tree/examples/streaming/LoadingComponent.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "streaming-loading",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "cecbcf42067dfc340204a60d99162013c3107ffc4cd8d0d8f8b1b611cf359491",
+      "bytes": 711
+    },
+    {
+      "path": "src/tree/examples/streaming/LoadingComponent.gsx",
+      "sha256": "bf0880672d7daa916fdd58c0809ee788e8ca33ef858a7fef1d5bc1161d5cca76",
+      "bytes": 585
+    }
+  ]
+}

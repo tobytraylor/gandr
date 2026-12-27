@@ -9,19 +9,33 @@ eyebrow: "TOOLING REFERENCE"
 Repository tools for the current source-based developer prototype.
 
 ## gsxc
-scripts/gsxc invokes the Goose-written GSX compiler. It accepts authored input, explicit includes/layouts and profile-specific function/capability inputs. Separate default, collections, async and async-view profiles have explicit supported subsets; mixing them is not an automatic feature union.
+scripts/gsxc invokes the Goose-written GSX compiler. It accepts authored input, explicit includes/layouts and profile-specific function/capability inputs. Separate default, collections, async, async-view and action profiles have explicit supported subsets; mixing them is not an automatic feature union.
+
+Choose the profile before copying an example:
+
+- Default GSX compiles synchronous components with [`signal`](signal.md), [props](components.md) and the admitted synchronous ownership rules.
+- `--async` compiles [async function inputs](async.md) into task frames. Its entry is a function result, not a UI component.
+- `--async-view` connects components to defined async functions, with explicit `--functions` and `--support` inputs. [Server calls](../learn/building/server-functions.md) additionally use `--server-functions`.
+- `--actions` uses the separate [server-action](actions.md) owner profile with shared functions, server functions and backend support.
+- `--collections` selects the experimental client collection backend with helper support. It does not add collection SSR/resumption to the default backend; see [For](for.md).
+
+`--stream-output` is a bounded async-view modifier, not a standalone profile or
+a general union of these capabilities. Match the command and all input files
+to the selected example. `scripts/gsxc --help` lists the actual accepted flags;
+the language-server [profile inputs](editor.md#async-profile-inputs) provide
+analysis context rather than switching the application's build profile.
 
 Use `--diagnostics json` for one structured fatal error on stdout, with normal compiler success messages suppressed. Bootstrap logs stay on stderr. Known parser positions include a file, line and Unicode-codepoint column; errors without a trustworthy position use a null location. Supported errors include repair hints. Unknown component and prop names report the original source location and list supported names. Unknown binding reads point to their authored token, including reads inside imported GSX components; lowercase unsupported elements keep their own diagnostic. This remains a fail-fast CLI slice, separate from the compiler-owned [language-server mode](editor.md). See the [actual diagnostic checks](../../tests/diagnostics.py).
 
 ## Stable repair codes
 
-JSON diagnostics include a code field. Five supported repair cases have stable
-identifiers: GSX001 for an unknown component, GSX002 for an unknown component
+JSON diagnostics include a code field. Stable repair identifiers include
+GSX001 for an unknown component, GSX002 for an unknown component
 property, GANDR-R001 for calling a signal read, GANDR-R002 for a tracked value
 declared with let, and GANDR-R003 for writing a read-only prop or derived signal.
-Located JSON errors also include an `excerpt` containing the original line and a Unicode-codepoint `caretColumn`. If the line cannot be attributed safely, the excerpt is null. These five codes include a `help.path` resolving to an offline guide under the installed framework root (`docs/diagnostics/<code>.md`); the guide contains checked bad and corrected GSX examples.
+Located JSON errors also include an `excerpt` containing the original line and a Unicode-codepoint `caretColumn`. If the line cannot be attributed safely, the excerpt is null. These codes and selected imported-module/async-call codes include a `help.path` resolving to an offline guide under the selected SDK/framework root (`docs/diagnostics/<code>.md`). Use the returned path and hint; the `docs/design/diagnostics.md` contributor diagnostic contract records the broader classified coverage and its checked repairs.
 
-Read the accompanying hint for the supported correction. Other failures emit
+Read the accompanying hint for the supported correction. Unclassified failures emit
 a null code. Text output includes available source locations; the compiler still stops at the first
 fatal error. Automatic repair edits are not supplied; editor diagnostics use
 the separate [compiler-owned LSP mode](editor.md).
@@ -36,12 +50,28 @@ runtime dependency-cycle or deadlock detection. The
 checks against the Goose-written compiler.
 
 ## Formatting and documentation
-scripts/gsxfmt launches the Goose structural formatter. scripts/gsdoc launches selected executable-documentation extraction and verification. Formatting preserves tokens and template text; it is not full type validation. The VS Code extension supplies TextMate highlighting, formatting and a thin client for [compiler-owned synchronous GSX diagnostics](editor.md).
+scripts/gsxfmt launches the Goose structural formatter. scripts/gsdoc launches selected executable-documentation extraction and verification. Formatting preserves tokens and template text; it is not full type validation. The VS Code extension supplies TextMate highlighting, formatting and a thin client for [compiler-owned profile-aware GSX diagnostics](editor.md).
 
 ## Browser bindings
 scripts/gbind launches the Goose-written browser binding generator using pinned Webref inputs and an explicit selection policy. It supports a checked subset of browser definitions rather than complete WebIDL coverage. Existing site and benchmark bridges are separate.
 
 ## Build and check
+`gandr plan` uses the built-in defaults or executes an authored build definition,
+then reports selected inputs and stages without compiling application models, Wasm or a host. The definition
+itself may compile on first use; that build chatter goes to stderr, keeping
+cold and warm plan output identical. The source launcher does not prepare
+unrelated GSX/router/site/module-check tools for planning.
+
+For structured source feedback in a resumable starter or filesystem site, run
+`gandr check --diagnostics json` from its root, or supply an explicit project
+path. Fatal GSX errors keep the compiler's format-1 JSON record, code, authored
+location/excerpt and repair link. Success is quiet; contributor preparation
+logs stay on stderr. Generated Goose validation still runs: its failures report
+their native details with null source metadata. Site checks validate discovered
+pages and shared/layout inputs in temporary output directories, preserving
+published artifacts. Route-discovery and native failures report their available
+details without inventing GSX locations. CLI usage/path errors may still use stderr.
+
 Application developers use the installed [`gandr check`](compiler.md#build-and-check), [`gandr build`](compiler.md#build-and-check), [`gandr dev`](compiler.md#build-and-check) and supported filesystem-site [`gandr export`](compiler.md#build-and-check) commands. Start with [quick start](../learn/quick-start.md) and the [development guide](../learn/building/development.md). Deployment adapters remain planned. Contributors building Gandr itself use `python3 scripts/build-reactor.py` for the native website and examples, or `python3 scripts/build-site.py` for page generation, and `npm test` for correctness suites.
 
 ### Development watch
@@ -66,15 +96,27 @@ add a standalone `gsxc --watch` command or general Wasm hot replacement.
 ### Compiler-owned GSX language server
 
 [`gandr lsp`](editor.md) (or [`gsxc --lsp`](compiler.md#compiler-owned-gsx-language-server)) provides the compiler-owned stdio language
-server. The bounded profile now supports `textDocument/completion` (triggered by
-`<`) for declared GSX component names and `textDocument/hover` when the cursor
-is inside an exact declared component identifier in a `fn Name(...)` declaration
-or `<Name ...>` tag, including compiler-recorded prop types. Comments, strings,
-substrings and unsupported positions return `null` hover; completion is bounded
-to 64 names and marks truncation incomplete. Results use the same
-parser, import loader and lowerer as compilation; definitions, rename,
-references, semantic tokens and async-profile project analysis remain outside
-this profile.
+server. The current source compiler supplies bounded diagnostics, component
+symbols/completion/hover, Go to Definition and Find References for the admitted
+component and imported-helper positions. Selected imported record constructors
+and fields also support compiler-backed navigation; this is not arbitrary
+workspace indexing. Unsupported positions do not receive fabricated targets,
+and completion reports truncation. Async function, async-view and action
+analysis use their explicit [profile inputs](editor.md#async-profile-inputs).
+The [editor reference](editor.md#current-analysis-profile) records exact query,
+version and UTF-16 bounds. Rename, semantic tokens and general recovery remain
+open. Analysis reuses the parser/import loader/lowerer and does not build or run
+the application.
+
+## Build configuration
+
+Without `build.goose` or legacy `gandr.json`, project commands use the built-in
+resumable configuration: `src/App.gsx` as the entry and `build/gandr/` for output.
+An existing configuration remains authoritative, including errors. See
+[Configuring builds](../learn/building/development.md#configuring-builds) for
+overrides, filesystem-site export, deployment environment limits and extension
+integration. `build.goose` selects supported profiles; it does not yet expose a
+generic Cloudflare target or build-plugin task API.
 
 ## Imported Goose library errors
 
@@ -184,3 +226,17 @@ position retain their existing fallback; this is not a promise of spans or
 multiple-error recovery. The [checked example](/learn/examples/async-diagnostic-locations)
 reject the bad file, compile the repair and exercise Unicode/multi-file inputs
 without building a native or Wasm application executable.
+
+## Code comments
+
+GSX/async code accepts `//` line comments and ordinary `/* ... */` block comments,
+including nested block comments up to depth 256. Comments preserve source
+positions and do not become expressions, template text or runtime state.
+Unterminated block comments report the opening delimiter. Raw markup text and
+quoted string contents keep their existing literal rules; an otherwise empty
+`{/* ... */}` container is not introduced as a markup-comment syntax.
+
+The shared lexer and editor trivia scanners use the same nesting behavior.
+Imported Goose function bodies retain their existing M005/M006 diagnostic
+contract. The typed-local model-equivalence/native/Wasm check, reactive rejection
+table and focused imported-body guards cover the bounded increment.

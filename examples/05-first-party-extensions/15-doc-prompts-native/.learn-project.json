@@ -1,0 +1,56 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-prompts-native",
+  "title": "Prompts Native",
+  "lessonUrls": [
+    "/extensions/prompts/guide"
+  ],
+  "identities": [
+    "snippet:doc-prompts-native"
+  ],
+  "project": "examples/05-first-party-extensions/15-doc-prompts-native",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/prompts/examples/Native.goose",
+      "sha256": "f2603a17d2a276d9cf4dc58543aaf3ca2580b09088de8558100f12b82e7f5312",
+      "bytes": 752,
+      "workingPath": "src/tree/extensions/prompts/examples/Native.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-compile",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "33eae84c7d294b727b4883b366fc02b8fb9d321ccf0c935612f9a919b71c3641",
+      "bytes": 597
+    },
+    {
+      "path": "src/tree/extensions/prompts/examples/Native.goose",
+      "sha256": "f2603a17d2a276d9cf4dc58543aaf3ca2580b09088de8558100f12b82e7f5312",
+      "bytes": 752
+    }
+  ]
+}

@@ -7,6 +7,7 @@ Unicode columns and preservation of prior build and authored source bytes.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / "scripts/gsxc"
 FIXTURES = ROOT / "examples/tooling/package-identity"
+ENV = {**os.environ, "GANDR_PROJECT_ROOT": str(ROOT), "GANDR_REPO_ROOT": str(ROOT)}
 
 
 def snapshot(folder: Path):
@@ -26,7 +28,7 @@ def compile_app(app: Path, output: Path, *, expect: str = ""):
     result = subprocess.run(
         [str(COMPILER), str(app), "--namespace", "package_identity_locations",
          "--out", str(output), "--diagnostics", "json"],
-        cwd=ROOT, text=True, capture_output=True,
+        cwd=ROOT, env=ENV, text=True, capture_output=True,
     )
     if not expect:
         assert result.returncode == 0, result.stdout + result.stderr
@@ -68,6 +70,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     controls = work / "controls"
     shutil.copytree(FIXTURES, controls)
     compile_app(controls / "Portable.gsx", work / "portable")
+    COMPILER = ROOT / "build/gsxc"  # Same prepared compiler for the remaining cases.
     compile_app(controls / "Native.gsx", work / "native")
 
     tree = work / "cases"
@@ -76,12 +79,16 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     decoration.write_text("fn Decoration() { return (<span>decoration</span>); }\n")
     decoration_import = "// π 🪿\r\nimport .Decoration;\r\n"
 
+    # Reuse one unchanged valid program for retained-output checks.
+    portable_seed = work / "portable-rejection-seed"
+    compile_app(tree / "Portable.gsx", portable_seed)
+
     # M020: two aliases for one package.  The second import is the location
     # that should be reported, not the first package declaration.
     alias = tree / "Alias.gsx"
     with_crlf(alias, decoration_import)
     alias_before = work / "alias-output"
-    compile_app(tree / "Portable.gsx", alias_before)
+    shutil.copytree(portable_seed, alias_before)
     before = snapshot(alias_before)
     source_before = snapshot(tree)
     alias_diag = compile_app(alias, alias_before, expect="GANDR-M020")
@@ -102,7 +109,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
         '// π 🪿\nimport helper from "./left🪿"; import helper from "./right";\n'
         'fn App() { return <p>ok</p>; }\n')
     same_alias_before = work / "same-alias-output"
-    compile_app(tree / "Portable.gsx", same_alias_before)
+    shutil.copytree(portable_seed, same_alias_before)
     before = snapshot(same_alias_before)
     source_before = snapshot(tree)
     same_alias_diag = compile_app(same_alias, same_alias_before, expect="GANDR-M020")
@@ -115,7 +122,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     mixed = tree / "Mixed.gsx"
     with_crlf(mixed, decoration_import)
     mixed_before = work / "mixed-output"
-    compile_app(tree / "Portable.gsx", mixed_before)
+    shutil.copytree(portable_seed, mixed_before)
     before = snapshot(mixed_before)
     source_before = snapshot(tree)
     mixed_diag = compile_app(mixed, mixed_before, expect="GANDR-M022")
@@ -133,7 +140,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     ))
     with_crlf(reverse, decoration_import)
     reverse_before = work / "reverse-output"
-    compile_app(tree / "Portable.gsx", reverse_before)
+    shutil.copytree(portable_seed, reverse_before)
     before = snapshot(reverse_before)
     source_before = snapshot(tree)
     reverse_diag = compile_app(reverse, reverse_before, expect="GANDR-M022")
@@ -159,7 +166,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     async_args = [str(COMPILER), str(async_source), "--async",
                   "--support", str(ROOT / "examples/async/capabilities.goose"),
                   "--namespace", "package_identity_async_locations", "--out", str(async_out)]
-    valid_async = subprocess.run(async_args, cwd=ROOT, text=True, capture_output=True)
+    valid_async = subprocess.run(async_args, cwd=ROOT, env=ENV, text=True, capture_output=True)
     assert valid_async.returncode == 0, valid_async.stdout + valid_async.stderr
     async_before = snapshot(async_out)
     async_source.write_text(
@@ -170,7 +177,7 @@ with tempfile.TemporaryDirectory(prefix="package-identity-locations-", dir=ROOT 
     )
     async_source_before = snapshot(async_root)
     async_bad = subprocess.run(
-        async_args + ["--diagnostics", "json"], cwd=ROOT, text=True, capture_output=True,
+        async_args + ["--diagnostics", "json"], cwd=ROOT, env=ENV, text=True, capture_output=True,
     )
     assert async_bad.returncode != 0 and async_bad.stderr == "", async_bad.stdout + async_bad.stderr
     async_diag = json.loads(async_bad.stdout)

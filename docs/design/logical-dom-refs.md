@@ -18,8 +18,11 @@ recorded by the bridge in `metrics.refFailures` (the generated client also
 exposes its numeric `ref_diagnostic()` status). Server rendering performs no
 ref operation.
 
-This bounded slice supports only `HTMLElement`, `focus()`, static default GSX,
-and event handlers. Refs in resumable state, props, keyed rows, async owners,
+This bounded slice supports `HTMLElement.focus()` and standalone
+`HTMLElement.blur()` in static default GSX event handlers. Blur uses the pinned
+WebIDL operation, checked scope and existing deferred focusout path; a blur
+handler cannot include writes or another ref operation. Refs in resumable
+state, props, keyed rows, async owners,
 SVG elements, arbitrary method calls, and ref callbacks remain unsupported.
 
 The installed SDK path is verified through an external filesystem app's normal
@@ -65,3 +68,15 @@ covers success, failure, queued writes and disposal in
 `tests/ref_focus_writes.py` and `tests/ref_focus_writes.mjs`.
 
 The actions profile now rejects ref attachments with a source-located diagnostic: its generated client does not activate ref slots. No actions ref support is implied. The [source-backed mixed focus example](/learn/examples/ref-focus-writes) has a live static preview. The Awesome Goose and Goose Index reviews found no compatible GSX ref-ordering adapter; this slice reuses Gandr's existing binding preflight, model queue and focus-event FIFO without a new runtime ABI.
+
+December26 found and repaired the resumable SDK asset handoff: generated
+binding modules alone were insufficient because the native app host serves its
+fixed binding JS names from the app output root. The builder now fingerprints
+the matched closure, stages/repairs both compile and served assets, and retires
+served JS after last-ref removal. `tests/resumable_ref_assets.py` checks exact
+bytes, cached repair without needless native/Wasm rebuild and removal in both
+source and packaged SDK paths. Real HTTP delivery with SDK
+`0.1.0-dev.dba15ad08a16` passes Chromium/Firefox SSR resume and focus/blur checks
+with exact matched asset bytes; see
+`build/dec26-three-hour/sdk-live-ref-fixed.json`. The host allowlist and
+binding ABI are unchanged.

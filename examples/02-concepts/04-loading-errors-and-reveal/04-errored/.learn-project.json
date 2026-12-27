@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:errored",
+  "title": "Typed async failure recovery",
+  "lessonUrls": [
+    "/learn/concepts/errored"
+  ],
+  "identities": [
+    "catalog:errored"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/04-errored",
+  "preview": "/errored-boundaries",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Errored.gsx",
+      "sha256": "654da5354a80e9afc7863c69602a8397d32e395fba77684542763535a80c53ce",
+      "bytes": 2022,
+      "workingPath": "src/tree/examples/async/Errored.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "errored",
+  "verificationSuite": "tests/errored.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "32525d69accf2b2813003fa66a78b77d2fbd8c37a7f0919134c15629d7f1d278",
+      "bytes": 609
+    },
+    {
+      "path": "src/tree/examples/async/Errored.gsx",
+      "sha256": "654da5354a80e9afc7863c69602a8397d32e395fba77684542763535a80c53ce",
+      "bytes": 2022
+    }
+  ]
+}

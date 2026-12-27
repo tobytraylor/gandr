@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:saved-async-loops",
+  "title": "Async loop continuations",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:saved-async-loops"
+  ],
+  "project": "examples/02-concepts/03-async-execution/05-saved-async-loops",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/SavedLoop.gsx",
+      "sha256": "9a05ea6a917d5340cc59a8f24889f28da75994acc3282bacd672f878797453da",
+      "bytes": 2588,
+      "workingPath": "src/tree/examples/async/SavedLoop.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "saved-async-loops",
+  "verificationSuite": "tests/async_saved_loop.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "a9462a5bd44ca8be63ab14bd4a77d7b68f4bc8b34c8ab08950440a485cb89b60",
+      "bytes": 603
+    },
+    {
+      "path": "src/tree/examples/async/SavedLoop.gsx",
+      "sha256": "9a05ea6a917d5340cc59a8f24889f28da75994acc3282bacd672f878797453da",
+      "bytes": 2588
+    }
+  ]
+}

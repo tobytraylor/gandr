@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-route-prerender",
+  "title": "Route Prerender",
+  "lessonUrls": [
+    "/learn/building/configuration",
+    "/learn/building/rendering"
+  ],
+  "identities": [
+    "snippet:doc-route-prerender"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/02-doc-route-prerender",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/routing/prerender/build.goose",
+      "sha256": "de7de8014a343cf8302c0b21c4dcf441063cf64fb3a37f0991653e58de8ad0d9",
+      "bytes": 333,
+      "workingPath": "src/tree/examples/routing/prerender/build.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-compile",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e67082a94fbfa8573d0ec690702d19d63cf4e7f54790dc172e6e0cba23f0ee33",
+      "bytes": 602
+    },
+    {
+      "path": "src/tree/examples/routing/prerender/build.goose",
+      "sha256": "de7de8014a343cf8302c0b21c4dcf441063cf64fb3a37f0991653e58de8ad0d9",
+      "bytes": 333
+    }
+  ]
+}

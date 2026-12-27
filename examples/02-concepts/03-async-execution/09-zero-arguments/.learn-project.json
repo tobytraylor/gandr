@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:zero-arguments",
+  "title": "Async functions without arguments",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:zero-arguments"
+  ],
+  "project": "examples/02-concepts/03-async-execution/09-zero-arguments",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/ZeroArguments.gsx",
+      "sha256": "8a7ee3b07a3fc7e660ca1a26784c5e75a98f6f40754c1ac1c001207d2378b7f5",
+      "bytes": 651,
+      "workingPath": "src/tree/examples/async/ZeroArguments.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "zero-arguments",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "561f2d4007c6cc0171a63e9b28b0b55d9de992e9818c908d6b94a0c572e4210e",
+      "bytes": 612
+    },
+    {
+      "path": "src/tree/examples/async/ZeroArguments.gsx",
+      "sha256": "8a7ee3b07a3fc7e660ca1a26784c5e75a98f6f40754c1ac1c001207d2378b7f5",
+      "bytes": 651
+    }
+  ]
+}

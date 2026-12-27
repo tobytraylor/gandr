@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-focus",
+  "title": "Focus and blur with async data",
+  "lessonUrls": [
+    "/learn/building/forms"
+  ],
+  "identities": [
+    "catalog:async-focus"
+  ],
+  "project": "examples/03-building-apps/03-forms-and-events/04-async-focus",
+  "preview": "/demos/async-focus",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_focus/Component.gsx",
+      "sha256": "a262df8787b577cf80908aff2b3187dc9dbd00dd7dd0b37a8026d4d6eee89209",
+      "bytes": 518,
+      "workingPath": "src/tree/examples/async_focus/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-focus",
+  "verificationSuite": "tests/async_focus_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "aa7125641aac494815da89740ed3293e7bd9a062950d39c48638959309898845",
+      "bytes": 707
+    },
+    {
+      "path": "src/tree/examples/async_focus/Component.gsx",
+      "sha256": "a262df8787b577cf80908aff2b3187dc9dbd00dd7dd0b37a8026d4d6eee89209",
+      "bytes": 518
+    }
+  ]
+}

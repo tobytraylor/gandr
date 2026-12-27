@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:named-children",
+  "title": "Named and optional children",
+  "lessonUrls": [
+    "/learn/concepts/children"
+  ],
+  "identities": [
+    "catalog:named-children"
+  ],
+  "project": "examples/02-concepts/02-component-composition/14-named-children",
+  "preview": "/demos/named-children",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/NamedChildren.gsx",
+      "sha256": "b755738ebe5ab97e69daf038f4a393f121e0122275ff67b5cb3686f4a060ec7d",
+      "bytes": 885,
+      "workingPath": "src/tree/examples/reactivity/NamedChildren.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "named-children",
+  "verificationSuite": "tests/named_children.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "304f7fe26998b3ee9d796ad4cdc4b32faada30be31918f08783ef7f763948514",
+      "bytes": 641
+    },
+    {
+      "path": "build.goose",
+      "sha256": "df2cf6718f12e8d2aeac6955f751b82e4952a9b118513aa6ce23df81d22cdbbc",
+      "bytes": 333
+    },
+    {
+      "path": "src/tree/examples/reactivity/NamedChildren.gsx",
+      "sha256": "b755738ebe5ab97e69daf038f4a393f121e0122275ff67b5cb3686f4a060ec7d",
+      "bytes": 885
+    }
+  ]
+}

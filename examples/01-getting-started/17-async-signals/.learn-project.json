@@ -1,0 +1,56 @@
+{
+  "format": 2,
+  "identity": "catalog:async-signals",
+  "title": "Async signals in a component",
+  "lessonUrls": [
+    "/learn",
+    "/learn/by-example",
+    "/learn/glossary",
+    "/learn/concepts/async-dispatch",
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-signals"
+  ],
+  "project": "examples/01-getting-started/17-async-signals",
+  "preview": "/async-signals",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Signals.gsx",
+      "sha256": "36c19bd21adabd14d1d792db63501db385b2cf3a1098af427b23b0200118b377",
+      "bytes": 1679,
+      "workingPath": "src/tree/examples/async/Signals.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-signals",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "585510d47987092423636df42aec052b6fbbddc90aaa345efdc696ea4f86f0f5",
+      "bytes": 699
+    },
+    {
+      "path": "src/tree/examples/async/Signals.gsx",
+      "sha256": "36c19bd21adabd14d1d792db63501db385b2cf3a1098af427b23b0200118b377",
+      "bytes": 1679
+    }
+  ]
+}

@@ -28,8 +28,12 @@ fn line_comment_end(source: const u8[:], start: i64) -> i64 {
 }
 
 fn block_comment_end(source: const u8[:], start: i64) -> i64 {
-    var i = start + 2;
-    while i + 1 < source.len { if source[i] == '*' && source[i + 1] == '/' { return i + 2; } i++; }
+    var i = start + 2; var depth: i64 = 1;
+    while i + 1 < source.len {
+        if source[i] == '/' && source[i + 1] == '*' { depth++; if depth > 256 { return -1; } i += 2; }
+        else if source[i] == '*' && source[i + 1] == '/' { depth--; i += 2; if depth == 0 { return i; } }
+        else { i++; }
+    }
     return -1;
 }
 
@@ -65,6 +69,49 @@ fn body_end(source: const u8[:], opening: i64) -> i64 {
         i++;
     }
     return -1;
+}
+
+// Return the ordinary named function whose closed body contains cursor. This
+// is intentionally narrower than scope recovery: comments and strings are
+// skipped, nested/overlapping bodies are rejected as ambiguous, and an
+// incomplete body is never guessed as a containing component.
+fn containing_function(source: const u8[:], cursor: i64, name: u8[>..]&) -> bool {
+    name.clear(); if cursor < 0 || cursor > source.len { return false; }
+    var found = 0; var found_name: u8[>..] = [];
+    var i: i64 = 0;
+    while i + 1 < source.len {
+        if source[i] == '"' || source[i] == '\'' { let next = quoted_end(source, i); if next < 0 { return false; } i = next; continue; }
+        if source[i] == '/' && source[i + 1] == '/' { i = line_comment_end(source, i); continue; }
+        if source[i] == '/' && source[i + 1] == '*' { let next = block_comment_end(source, i); if next < 0 { return false; } i = next; continue; }
+        if source[i] != 'f' || i + 1 >= source.len || source[i + 1] != 'n' ||
+            (i > 0 && identifier(source[i - 1])) || (i + 2 < source.len && identifier(source[i + 2])) { i++; continue; }
+        let opening = function_open(source, i); if opening < 0 { i += 2; continue; }
+        let closing = body_end(source, opening); if closing < 0 { i = opening + 1; continue; }
+        // A callback/block can shadow a component prop. Do not guess its
+        // lexical owner until the LSP has a real scope resolver.
+        if cursor > opening && cursor < closing {
+            var scan = opening + 1;
+            while scan + 1 < cursor {
+                if source[scan] == '"' || source[scan] == '\'' { let next = quoted_end(source, scan); if next < 0 { return false; } scan = next; continue; }
+                if source[scan] == '/' && source[scan + 1] == '/' { scan = line_comment_end(source, scan); continue; }
+                if source[scan] == '/' && source[scan + 1] == '*' { let next = block_comment_end(source, scan); if next < 0 { return false; } scan = next; continue; }
+                if source[scan] == '=' && source[scan + 1] == '>' { return false; }
+                scan++;
+            }
+        }
+        var at = i + 2; while at < opening && (source[at] == ' ' || source[at] == '\n' || source[at] == '\r' || source[at] == '\t') { at++; }
+        let start = at; while at < opening && identifier(source[at]) { at++; }
+        if at == start { i += 2; continue; }
+        let name_end = at;
+        while at < opening && (source[at] == ' ' || source[at] == '\n' || source[at] == '\r' || source[at] == '\t') { at++; }
+        if at >= opening || (source[at] != '(' && source[at] != '<') { i += 2; continue; }
+        if cursor > opening && cursor < closing {
+            found++; if found == 1 { found_name.append(source[start..name_end]); }
+        }
+        i += 2;
+    }
+    if found != 1 { name.clear(); return false; }
+    name.append(found_name); return true;
 }
 
 fn project(source: const u8[:], out: u8[>..]&) -> bool {

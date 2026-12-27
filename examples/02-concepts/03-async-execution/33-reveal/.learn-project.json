@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "identity": "catalog:reveal",
+  "title": "Concurrent work and Reveal ordering",
+  "lessonUrls": [
+    "/learn/concepts/conditional-children",
+    "/learn/concepts/reveal",
+    "/learn/concepts/nested-reveal"
+  ],
+  "identities": [
+    "catalog:reveal"
+  ],
+  "project": "examples/02-concepts/03-async-execution/33-reveal",
+  "preview": "/reveal-boundaries",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Reveal.gsx",
+      "sha256": "9fcf45bc71857d46622a728e385966f01f7a9d6b00d93f5b3df6dd22cf0cf1fb",
+      "bytes": 6988,
+      "workingPath": "src/tree/examples/async/Reveal.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "reveal",
+  "verificationSuite": "tests/reveal.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "d826655a71560e7987bdd92a317cc9d99134c70ba0be4c17ba0befc3a06cf6ff",
+      "bytes": 727
+    },
+    {
+      "path": "src/tree/examples/async/Reveal.gsx",
+      "sha256": "9fcf45bc71857d46622a728e385966f01f7a9d6b00d93f5b3df6dd22cf0cf1fb",
+      "bytes": 6988
+    }
+  ]
+}

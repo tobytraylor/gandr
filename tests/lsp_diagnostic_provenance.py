@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+subprocess.run([str(ROOT / "scripts/gsxc"), "--help"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
 def send(stream, message):
@@ -52,7 +53,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-provenance-") as raw:
     env = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT))
 
     cli = subprocess.run(
-        [str(ROOT / "scripts/gsxc"), str(main), "--include", str(shared), "--diagnostics", "json", "--out", str(out / "cli")],
+        [str(ROOT / "build/gsxc"), str(main), "--include", str(shared), "--diagnostics", "json", "--out", str(out / "cli")],
         cwd=ROOT, env=env, text=True, capture_output=True, check=False,
     )
     assert cli.returncode == 1 and cli.stderr == "", cli
@@ -108,16 +109,90 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-provenance-") as raw:
             "excerpt": {"text": unknown_body.rstrip("\n"), "caretColumn": 24, "columnUnit": "unicode-codepoint"},
         }
 
-        null_location = out / "null-location.gsx"
-        null_uri = null_location.as_uri()
-        null_body = "fn App() { signal count = 0; return (<p>{count()}</p>); }\n"
+        getter = out / "getter.gsx"
+        getter_uri = getter.as_uri()
+        getter_body = 'fn App() { signal count = 0; return (<p title="é 🦢">{count()}</p>); }\r\n'
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
-            "textDocument": {"uri": null_uri, "languageId": "gsx", "version": 1, "text": null_body}
+            "textDocument": {"uri": getter_uri, "languageId": "gsx", "version": 1, "text": getter_body}
+        }})
+        getter_diagnostic = wait_diagnostics(process, getter_uri)["diagnostics"][0]
+        getter_prefix = getter_body[:getter_body.index("count()")]
+        getter_utf16 = len(getter_prefix.encode("utf-16-le")) // 2
+        assert getter_diagnostic["code"] == "GANDR-R001"
+        assert getter_diagnostic["range"] == {
+            "start": {"line": 0, "character": getter_utf16},
+            "end": {"line": 0, "character": getter_utf16},
+        }, getter_diagnostic
+        assert "relatedInformation" not in getter_diagnostic
+        assert getter_diagnostic["data"] == {
+            "help": {"path": "docs/diagnostics/GANDR-R001.md"},
+            "excerpt": {"text": getter_body.rstrip("\r\n"), "caretColumn": len(getter_prefix) + 1,
+                        "columnUnit": "unicode-codepoint"},
+        }, getter_diagnostic
+
+        # Unsaved typed component lets and a typed prop mismatch use the same
+        # compiler checks, with UTF-16 ranges after a non-BMP string.
+        prop_uri = (out / "typed-prop.gsx").as_uri()
+        prop_body = 'fn Card(active:bool) { return <p>{active}</p>; } fn App() { let title:string="é 🦢"; return <Card active={1}/>; }\r\n'
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": prop_uri, "languageId": "gsx", "version": 1, "text": prop_body}
+        }})
+        prop_diagnostic = wait_diagnostics(process, prop_uri)["diagnostics"][0]
+        prop_prefix = prop_body[:prop_body.index("1}")]
+        prop_utf16 = len(prop_prefix.encode("utf-16-le")) // 2
+        assert "Card.active expects bool, received i64" in prop_diagnostic["message"], prop_diagnostic
+        assert "code" not in prop_diagnostic, prop_diagnostic
+        assert prop_diagnostic["range"] == {
+            "start": {"line": 0, "character": prop_utf16},
+            "end": {"line": 0, "character": prop_utf16},
+        }, prop_diagnostic
+        assert prop_diagnostic["data"] == {"excerpt": {
+            "text": prop_body.rstrip("\r\n"), "caretColumn": len(prop_prefix) + 1,
+            "columnUnit": "unicode-codepoint",
+        }}, prop_diagnostic
+
+        # Included-file R002 is attached to the caller with the actual helper
+        # location in relatedInformation, not an invented caller range.
+        tracked_body = 'fn Child() { signal count = 0; let title = "é 🦢"; let doubled:i64 = count * 2; return (<p>{doubled}</p>); }\r\n'
+        shared.write_bytes(tracked_body.encode("utf-8"))
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": main_uri, "version": 2},
+            "contentChanges": [{"text": main.read_text()}],
+        }})
+        tracked_diagnostic = wait_diagnostics(process, main_uri)["diagnostics"][0]
+        assert tracked_diagnostic["code"] == "GANDR-R002", tracked_diagnostic
+        tracked_prefix = tracked_body[:tracked_body.index("count * 2")]
+        tracked_utf16 = len(tracked_prefix.encode("utf-16-le")) // 2
+        assert tracked_diagnostic["range"] == {
+            "start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0},
+        }, tracked_diagnostic
+        related = tracked_diagnostic["relatedInformation"]
+        assert len(related) == 1 and related[0]["location"] == {
+            "uri": shared_uri, "range": {
+                "start": {"line": 0, "character": tracked_utf16},
+                "end": {"line": 0, "character": tracked_utf16},
+            },
+        }, tracked_diagnostic
+        assert tracked_diagnostic["data"] == {
+            "help": {"path": "docs/diagnostics/GANDR-R002.md"},
+            "excerpt": {"text": tracked_body.rstrip("\r\n"), "caretColumn": len(tracked_prefix) + 1,
+                        "columnUnit": "unicode-codepoint"},
+        }, tracked_diagnostic
+
+        # Keep the null-position fallback covered with a still-unlocated
+        # literal-range error; do not fabricate provenance for other sites.
+        null_uri = (out / "null-location.gsx").as_uri()
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": null_uri, "languageId": "gsx", "version": 1,
+                             "text": "fn App() { signal count = 9223372036854775808; return (<p>{count}</p>); }\n"}
         }})
         null_diagnostic = wait_diagnostics(process, null_uri)["diagnostics"][0]
-        assert null_diagnostic["code"] == "GANDR-R001"
+        assert "integer literal exceeds i64 range" in null_diagnostic["message"], null_diagnostic
+        assert null_diagnostic["range"] == {
+            "start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0},
+        }, null_diagnostic
         assert "relatedInformation" not in null_diagnostic
-        assert null_diagnostic["data"] == {"help": {"path": "docs/diagnostics/GANDR-R001.md"}}
+        assert "data" not in null_diagnostic, null_diagnostic
 
         send(process.stdin, {"jsonrpc": "2.0", "id": 2, "method": "shutdown"})
         assert receive(process)["id"] == 2

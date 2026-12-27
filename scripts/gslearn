@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+tool_bin="$project_dir/build/gslearn"
+"$project_dir/scripts/gsguide" "$project_dir" "$project_dir/build/compiler-guides" >&2
+python3 "$project_dir/scripts/compiler_bootstrap.py" --output "$tool_bin" \
+    --input "$project_dir/build/compiler-guides/guide_data.goose" \
+  --input "$project_dir/tools/learn_curriculum.goose" \
+  --input "$project_dir/packages/runtime/tasks/third_party/goose_text" \
+  --input "$project_dir/packages/compiler" \
+  --input "$project_dir/packages/formatting" \
+  --input "$project_dir/packages/highlight" \
+  --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gslearn" \
+  --input "$project_dir/scripts/compiler_bootstrap.py" \
+  --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" \
+  --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
+  -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/tools/learn_curriculum.goose" >&2
+cd "$project_dir"
+exec "$tool_bin" "$@"

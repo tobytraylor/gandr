@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/modules/transitive/helpers/math.goose",
+  "title": "Examples/Modules/Transitive/Helpers/Math.Goose",
+  "lessonUrls": [
+    "/learn/building/shared-helpers"
+  ],
+  "identities": [
+    "source:examples/modules/transitive/helpers/math.goose"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/14-examples-modules-transitive-helpers-math-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/modules/transitive/helpers/math.goose",
+      "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb",
+      "bytes": 128,
+      "workingPath": "src/tree/examples/modules/transitive/helpers/math.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "69db6123cbb9493bd1cacd24bab1986557c79741c97a6b27fec833eb4854697e",
+      "bytes": 634
+    },
+    {
+      "path": "src/tree/examples/modules/transitive/helpers/math.goose",
+      "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb",
+      "bytes": 128
+    }
+  ]
+}

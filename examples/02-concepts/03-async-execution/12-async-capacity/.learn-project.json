@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-capacity",
+  "title": "Bounded async signal capacity",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-capacity"
+  ],
+  "project": "examples/02-concepts/03-async-execution/12-async-capacity",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/WideSignals.gsx",
+      "sha256": "90d7d308aa1a8919004eb85cdf5b1c312b721d6bd026aecd6af830ebf0e0b301",
+      "bytes": 768,
+      "workingPath": "src/tree/examples/async/WideSignals.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-capacity",
+  "verificationSuite": "tests/async_capacity_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "ed724b4a9a7516b11379f7ef252e6ea79d0e00b42b9462b117c4720f6b12e66a",
+      "bytes": 706
+    },
+    {
+      "path": "src/tree/examples/async/WideSignals.gsx",
+      "sha256": "90d7d308aa1a8919004eb85cdf5b1c312b721d6bd026aecd6af830ebf0e0b301",
+      "bytes": 768
+    }
+  ]
+}

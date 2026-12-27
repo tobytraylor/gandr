@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+subprocess.run([str(ROOT / "scripts/gsxc"), "--help"], cwd=ROOT,
+               stdout=subprocess.DEVNULL, check=True)
 
 
 def send(stream, message):
@@ -27,6 +29,13 @@ def receive(process):
         key, value = line.decode().split(":", 1)
         headers[key.lower()] = value.strip()
     return json.loads(process.stdout.read(int(headers["content-length"])))
+
+
+def wait_diagnostics(process, uri):
+    while True:
+        message = receive(process)
+        if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == uri:
+            return message["params"]["diagnostics"]
 
 
 with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
@@ -50,9 +59,9 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
         encoding="utf-8",
     )
     uri = main.as_uri()
-    env = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT))
+    env = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT), GANDR_REPO_ROOT=str(ROOT))
     process = subprocess.Popen(
-        [str(ROOT / "scripts/gsxc"), "--lsp", "--include", str(shared)],
+        [str(ROOT / "build/gsxc"), "--lsp", "--include", str(shared)],
         cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=subprocess.PIPE, bufsize=0,
     )
@@ -62,12 +71,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
             "textDocument": {"uri": uri, "languageId": "gsx", "version": 1, "text": main.read_text()}
         }})
-        while True:
-            message = receive(process)
-            if message.get("method") == "textDocument/publishDiagnostics":
-                if message["params"]["uri"] == uri:
-                    diagnostics = message["params"]["diagnostics"]
-                    break
+        diagnostics = wait_diagnostics(process, uri)
         first_lines = [item["message"].split("\n", 1)[0] for item in diagnostics]
         assert first_lines[:2] == [
             "unknown prop wrongLocalA on Child",
@@ -95,11 +99,8 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
             "textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"text": repaired}]
         }})
-        while True:
-            message = receive(process)
-            if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == uri:
-                assert message["params"]["diagnostics"] == [], message
-                break
+        diagnostics = wait_diagnostics(process, uri)
+        assert diagnostics == [], diagnostics
 
         # Built-in boundaries and intrinsic HTML attributes do not use
         # component declaration metadata and must not produce GSX002.
@@ -107,11 +108,60 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
             "textDocument": {"uri": uri, "version": 3}, "contentChanges": [{"text": valid}]
         }})
-        while True:
-            message = receive(process)
-            if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == uri:
-                assert message["params"]["diagnostics"] == [], message
-                break
+        diagnostics = wait_diagnostics(process, uri)
+        assert diagnostics == [], diagnostics
+
+        # One source edit reports both literal mismatches and the reachable
+        # included-file mismatch; an unused declaration must not contribute.
+        shared.write_text('fn Card(label:string) { return <p>{label}</p>; }\n'
+                          'fn SharedTyped() { return <Card label={true} />; }\n')
+        typed_invalid = ('fn Unused() { return <Card label={false} />; }\n'
+                         'fn App() { return <section title="π 🪿"><Card label={123} /><Card label={false} /><SharedTyped /></section>; }\n')
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": uri, "version": 4}, "contentChanges": [{"text": typed_invalid}]
+        }})
+        typed_diagnostics = wait_diagnostics(process, uri)
+        expected = "component prop type does not match its declaration: Card.label expects string, received "
+        assert len(typed_diagnostics) == 3, typed_diagnostics
+        assert [item["message"].split("\n", 1)[0] for item in typed_diagnostics[:2]] == [expected + "i64", expected + "bool"], typed_diagnostics
+        assert typed_diagnostics[2]["message"].startswith(expected + "bool (in "), typed_diagnostics
+        assert all(item.get("code") is None for item in typed_diagnostics), typed_diagnostics
+        line = typed_invalid.splitlines()[1]
+        for item, literal in zip(typed_diagnostics[:2], ("123", "false")):
+            assert item["range"]["start"] == {"line": 1, "character": len(line[:line.index(literal)].encode("utf-16-le")) // 2}, item
+        assert shared.as_uri() == typed_diagnostics[2]["relatedInformation"][0]["location"]["uri"], typed_diagnostics[2]
+
+        shared.write_text('fn Card(label:string) { return <p>{label}</p>; }\n'
+                          'fn SharedTyped() { return <Card label="shared" />; }\n')
+        repaired = 'fn App() { signal label="live"; return <><Card label={label} /><SharedTyped /></>; }\n'
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": uri, "version": 5}, "contentChanges": [{"text": repaired}]
+        }})
+        diagnostics = wait_diagnostics(process, uri)
+        assert diagnostics == [], diagnostics
+
+        with shared.open("a") as handle:
+            handle.write('fn Panel<onSave:fn()>(label:string, children:Children, footer:Children=<></>) { '
+                         'return <section><p>{label}</p>{children}{footer}<button onClick={() => onSave()}>Save</button></section>; }\n')
+        missing_invalid = ('fn App() { return <><Panel />'
+                           '<Panel label="present"><span>body</span></Panel></>; }\n')
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": uri, "version": 6}, "contentChanges": [{"text": missing_invalid}]
+        }})
+        missing_diagnostics = wait_diagnostics(process, uri)
+        missing_message = "Panel expects props matching its declaration; missing "
+        assert [item["message"].split("\n", 1)[0] for item in missing_diagnostics] == [
+            missing_message + "label", missing_message + "children", missing_message + "onSave", missing_message + "onSave"
+        ], missing_diagnostics
+        assert all(item["range"]["start"]["line"] == 0 for item in missing_diagnostics)
+        missing_fixed = ('fn App() { signal saved=0; fn save() { saved++; } return <main><p>{saved}</p>'
+                         '<Panel label="body" onSave={save}><span>body</span></Panel>'
+                         '<Panel label="named" children={<span>named</span>} onSave={save} /></main>; }\n')
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": uri, "version": 7}, "contentChanges": [{"text": missing_fixed}]
+        }})
+        diagnostics = wait_diagnostics(process, uri)
+        assert diagnostics == [], diagnostics
 
         send(process.stdin, {"jsonrpc": "2.0", "id": 2, "method": "shutdown"})
         assert receive(process)["id"] == 2
@@ -123,14 +173,24 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-props-") as raw:
             process.wait()
 
     # The repaired source must also pass the ordinary CLI, not only LSP.
-    # Recreate the valid main because the final editor version is the builtin
-    # smoke case above.
+    # The ordinary CLI still emits one error and preserves a valid output tree.
     main.write_text(repaired, encoding="utf-8")
     cli = subprocess.run(
-        [str(ROOT / "scripts/gsxc"), str(main), "--include", str(shared),
+        [str(ROOT / "build/gsxc"), str(main), "--include", str(shared),
          "--out", str(root / "cli-out"), "--namespace", "lsp_props_model"],
         cwd=root, env=env, text=True, capture_output=True,
     )
     assert cli.returncode == 0, (cli.stdout, cli.stderr)
+    output = root / "cli-out"
+    before = {str(p.relative_to(output)): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+    for invalid_source, first_error in ((typed_invalid, expected + "i64"), (missing_invalid, "component requires nested Children content or a markup-valued Children prop")):
+        main.write_text(invalid_source)
+        rejected = subprocess.run([str(ROOT / "build/gsxc"), str(main), "--include", str(shared),
+                                   "--out", str(output), "--namespace", "lsp_props_model", "--diagnostics", "json"],
+                                  cwd=root, env=env, text=True, capture_output=True)
+        assert rejected.returncode == 1, rejected.stdout + rejected.stderr
+        assert json.loads(rejected.stdout)["message"] == first_error, rejected.stdout
+        assert before == {str(p.relative_to(output)): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+        assert main.read_text() == invalid_source
 
 print("LSP multiple component-prop diagnostics passed")

@@ -598,3 +598,145 @@ rules. Help mappings and tested guide contexts suffice here. Portable and
 resource examples select one role in separate Gandr compilations; Native
 Goose root imports remain ordinary backend linkage. No new library, alias
 syntax, visibility rule or native/browser capability is introduced.
+
+## Blood ideas and LLM-first release review — December25
+
+The complete source review, Goose alternatives and **ranked, review-only**
+candidates now live in [LLM-first release value review and Blood ideas](llm-first-release-review.md).
+[B355](../roadmap/B355.md) records the future review of these ideas and the
+remaining backlog by LLM authoring value, feedback latency, type safety and
+return on effort toward release. Nothing from Blood has been adopted; the
+ranked candidates are not implementation authorization or new release gates.
+
+## December26 — imported record annotations
+
+Rechecked [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index](https://github.com/safdafang/goose-index) before extending the
+existing annotation path. No library replacement is indicated: Gandr already
+registers qualified nominal records for props and values in
+`packages/compiler/modules.goose`. Reuse that lookup for signal/let annotations;
+no external parser, type checker, representation or dependency is added. This
+source integration does not change a third-party API or claim compatibility
+from a directory listing.
+
+## December26 — editor metadata reuse
+
+Rechecked both Goose directories for signature help and record/enum editor
+feedback. Listed editor adapters delegate to upstream Goose LSP; none supplies
+Gandr GSX/async nominal metadata. Keep the existing compiler parser/type registry
+and standard LSP JSON support: reuse that metadata for imported helper parameter
+hints, declared enum variants and local record outlines. No external type checker,
+protocol framework or editor runtime is added.
+
+The later control-flow feedback pass again consulted both directory repositories.
+Reuse the existing nominal type formatter and source-expression positions for
+`if`, `while` and `for` diagnostics; a separate parser or diagnostics library
+would not supply these already-resolved GSX types. No dependency change.
+
+Optional final commas reuse the same expression/parameter parser rather than
+introducing another syntax layer. Pinned Goose v2026.6 accepts the corresponding
+ordinary declaration and call (`build/dec26-continuous/trailing-comma/goose-check.log`).
+No library discovery candidate is a replacement for this compiler grammar rule.
+
+Shared block-comment lexing also reuses existing first-party infrastructure:
+pinned Goose accepts ordinary/nested comments; Gandr's formatter/highlighter
+already preserve them. The existing source-position lexer and editor trivia
+scanner are the adaptation points, with no external parsing dependency. Both
+Goose directories were consulted in this source batch; listed editor clients
+provide no replacement for these GSX/code-trivia contracts.
+
+
+December26 checked async division reuses pinned Goose's built-in `/` and `%`,
+plus Gandr's existing B003/async_frames failure and cancellation path. The native
+stdlib documents truncating `/` and Euclidean `%` separately (`std.rem` provides
+truncating remainder). The previously consulted Awesome Goose and Goose Index
+lists indicate no replacement for compiler operand readiness and task failure;
+no new math or scheduling package is adopted.
+
+
+Async-local type navigation and declared-function hints likewise reuse the
+existing compiler record/function tables and native LSP request path. Both
+reviewed Goose directories list editor clients rather than a GSX semantic
+provider. Two retained AST type-span fields and ordinary CALL name metadata
+avoid a second parser, external type checker or editor-side source model.
+
+
+Inline enum ownership reuses Gandr's existing server-input split and nominal
+private-value guard. Source provenance and a compiler-only ownership bit are
+required here; a Goose utility library cannot infer those compilation roles.
+The earlier Awesome Goose/Goose Index review therefore still recommends the
+existing compiler metadata rather than another export or visibility layer.
+
+
+December26 follow-up: Goose Index also lists Swan/goose-lsp for agent tooling.
+The [ranked review-only note](llm-first-release-review.md#december26--swan-agent-tooling-follow-up-review-only)
+distinguishes documented APIs from unavailable implementation/license-source
+verification. Compatibility with Gandr and pinned Goose is unverified; defer
+adoption, retaining the native compiler LSP rather than importing an indexer stack.
+
+
+## December26 — readable CLI/build output candidates (review only)
+
+Toby asked whether a Goose terminal-color package could give builds a clearer
+Vite-like presentation. Rechecked Awesome Goose and Goose Index, then read the
+actual README/API/license sources of both candidates (no adoption or build yet):
+
+- [rekanalar/goose-ansi v1.0.1](https://github.com/rekanalar/goose-ansi/tree/v1.0.1):
+  MIT; `bold`, color writers, `color_level_stdout/stderr`, per-stream TTY checks,
+  explicit level-zero rendering, stripping/width/wrap and optional OSC8 links.
+  `ansi.build` compiles a small `src/term.c` shim with no added native library.
+  `capability.goose` implements environment/flag detection including NO_COLOR
+  and FORCE_COLOR. Plain color writers emit escapes unconditionally, so Gandr
+  must choose plain/level-aware output itself. Its README names v2026.3/v2026.4
+  testing and still shows a v1.0.0 import example within the v1.0.1 tag; current
+  Gandr v2026.6 compatibility has not been checked.
+- [carabistouflette/goose-terminal](https://github.com/carabistouflette/goose-terminal):
+  Apache-2.0; pure-Goose `resolve(Facts)`, `line`, `table`, `progress`, `spinner`
+  write bounded caller buffers with escaped payload bytes. Terminal facts and
+  output belong to the caller; an optional POSIX adapter is separate. Main's
+  GOOSE_REVISION is eadca409f68210893f366e60d0c2f0dc29a339be, not a Gandr
+  compatibility proof. Its ASCII-escaped rendering is broader/different from
+  simply styling existing Unicode diagnostic text.
+
+Initial color-only recommendation: assess goose-ansi first for one CLI-owned presentation layer;
+retain stage/elapsed/ready output and source diagnostics, ordinary terminal
+scrollback, and plain redirected output. JSON diagnostics and deterministic plan
+stdout must bypass styling regardless of forced color. Styling is native CLI
+presentation, not an app runtime or browser dependency. If implementation is
+picked up, pin source/license and use one compatibility/formatting check plus
+plain/NO_COLOR/machine-output cases; no TUI framework or broad test campaign.
+
+Toby then clarified that live in-place updates, progress bars and other terminal
+UI behavior matter, not just color. For that goal, prefer assessing goose-terminal:
+its `progress` and `spinner` produce bounded redraw frames (CR/erase-line) when
+capabilities permit, with plain fallback. Gandr still owns ticks, serialization
+and writes; tables/status lines are not a full-screen widget/input framework.
+This supersedes the color-only preference above for the current UI goal, but
+remains a source/API recommendation, not adoption or pinned-toolchain evidence.
+
+Goose-terminal itself includes ANSI emphasis/success/warning/failure line
+styles; it is sufficient as the sole initial build-output package. Goose-ansi
+would only be reconsidered for a concrete need such as custom palettes,
+hyperlinks or Unicode layout, not added alongside it by default.
+
+
+## December26 — goose-terminal CLI adoption
+
+Following Toby's explicit instruction, adopted the unmodified pure-Goose core
+from goose-terminal v0.1.0-alpha.1, commit
+`9f00a40fc1f66520f723c28dab27861924ab181c`. The central dependency manifest records
+all shipped file hashes, Apache-2.0 LICENSE and upstream NOTICE. The optional
+POSIX package was not imported: the CLI supplies a two-function isatty/width
+adapter alongside its output module. No dependency installer/hooks were added.
+
+The output module reuses `resolve`, `line`, `progress` and narrow-width spinner
+fallback. CLI-owned phase counters and existing process polling drive updates;
+TTY compiler output is captured while child ownership/cancellation stays in the
+existing process wrapper. NO_COLOR disables SGR, TERM=dumb/redirected output keep
+normal logs, and machine JSON/plan stdout bypass styling. Actual native/Wasm
+consumer build, failing-command retention and plain machine modes pass under a
+PTY, plus one small renderer probe covers terminal policies. Current Linux/
+Goose v2026.6 compatibility is qualified; other platforms and full-screen UI are
+not claimed. Sources are included in the distribution recipe without packaging
+or replacing the installed SDK in this checkpoint. Evidence:
+`build/dec26-continuous/terminal-output/`.

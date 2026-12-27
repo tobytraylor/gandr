@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "identity": "catalog:async-refresh",
+  "title": "Async refresh and retry",
+  "lessonUrls": [
+    "/learn/by-example",
+    "/learn/concepts/async",
+    "/learn/building/rendering"
+  ],
+  "identities": [
+    "catalog:async-refresh"
+  ],
+  "project": "examples/02-concepts/03-async-execution/18-async-refresh",
+  "preview": "/refresh-async",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Refresh.gsx",
+      "sha256": "bc8febb9b95ea919871047efa315628d5d8456f086bfdd826125e67c7e9a94af",
+      "bytes": 761,
+      "workingPath": "src/tree/examples/async/Refresh.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-refresh",
+  "verificationSuite": "tests/refresh_async.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "8ed678c14606a4176bfe7d407edf6e8b1b107b23f15e2999601f78b320717930",
+      "bytes": 700
+    },
+    {
+      "path": "src/tree/examples/async/Refresh.gsx",
+      "sha256": "bc8febb9b95ea919871047efa315628d5d8456f086bfdd826125e67c7e9a94af",
+      "bytes": 761
+    }
+  ]
+}

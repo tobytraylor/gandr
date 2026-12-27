@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-record-leaf-updates",
+  "title": "Nested record field output",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:nested-record-leaf-updates"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/20-nested-record-leaf-updates",
+  "preview": "/demos/nested-record-leaf-updates",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/NestedLeafTracking.gsx",
+      "sha256": "3d46fe0e5a7ddc87b341b74af80263595264a16add43f035c41af2736a7fca72",
+      "bytes": 1661,
+      "workingPath": "src/tree/examples/reactivity/NestedLeafTracking.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-record-leaf-updates",
+  "verificationSuite": "tests/nested_leaf_tracking.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b82a9a1cc8814dd6f884ffd91dd7fe626e51ae2851073b03974770936f51b4ca",
+      "bytes": 638
+    },
+    {
+      "path": "build.goose",
+      "sha256": "03fef4507de734d9fd4c9dba477a3fa62251af9d3ff6cd44d036cb4e5b0d0276",
+      "bytes": 338
+    },
+    {
+      "path": "src/tree/examples/reactivity/NestedLeafTracking.gsx",
+      "sha256": "3d46fe0e5a7ddc87b341b74af80263595264a16add43f035c41af2736a7fca72",
+      "bytes": 1661
+    }
+  ]
+}

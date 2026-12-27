@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:conditional-children",
+  "title": "Conditional async children",
+  "lessonUrls": [
+    "/learn/concepts/conditional-children"
+  ],
+  "identities": [
+    "catalog:conditional-children"
+  ],
+  "project": "examples/02-concepts/03-async-execution/31-conditional-children",
+  "preview": "/conditional-children",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/ConditionalChildren.gsx",
+      "sha256": "aa2b901ce0122e1bfff4ee46a5dc20efb9b5bbe0560168e00238bd241110fa84",
+      "bytes": 1275,
+      "workingPath": "src/tree/examples/async/ConditionalChildren.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "conditional-children",
+  "verificationSuite": "tests/conditional_children.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "aa0f194004c99a616ba393899605a1993c1b925546b628da8a5f7e7d258f45b4",
+      "bytes": 718
+    },
+    {
+      "path": "src/tree/examples/async/ConditionalChildren.gsx",
+      "sha256": "aa2b901ce0122e1bfff4ee46a5dc20efb9b5bbe0560168e00238bd241110fa84",
+      "bytes": 1275
+    }
+  ]
+}

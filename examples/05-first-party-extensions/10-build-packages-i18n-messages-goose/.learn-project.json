@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:build/packages/i18n/messages.goose",
+  "title": "Build/Packages/I18N/Messages.Goose",
+  "lessonUrls": [
+    "/extensions/i18n/guide"
+  ],
+  "identities": [
+    "source:build/packages/i18n/messages.goose"
+  ],
+  "project": "examples/05-first-party-extensions/10-build-packages-i18n-messages-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "build/packages/i18n/messages.goose",
+      "sha256": "ebb9a5eb0ee427356a2e4e7599de6e525218d65bab48df6b5aaa93eacaedbde0",
+      "bytes": 3236,
+      "workingPath": "src/tree/build/packages/i18n/messages.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c36ffbca11848870d984904187fe03cf2c6647a17f4e509bb74424a9b30fc717",
+      "bytes": 614
+    },
+    {
+      "path": "src/tree/build/packages/i18n/messages.goose",
+      "sha256": "ebb9a5eb0ee427356a2e4e7599de6e525218d65bab48df6b5aaa93eacaedbde0",
+      "bytes": 3236
+    }
+  ]
+}

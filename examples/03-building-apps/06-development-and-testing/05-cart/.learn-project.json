@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:cart",
+  "title": "Derived cart and discount",
+  "lessonUrls": [
+    "/learn/building/testing"
+  ],
+  "identities": [
+    "catalog:cart"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/05-cart",
+  "preview": "/solid/examples/cart",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/examples/DerivedCart.gsx",
+      "sha256": "c43ff3cfd08b2e2041e77dce301f409e299290284d2dae2eae4680483b984fd8",
+      "bytes": 901,
+      "workingPath": "src/tree/examples/reactivity/examples/DerivedCart.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "cart",
+  "verificationSuite": "tests/solid_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "084612a0aab8781dd90dc69630046068f8db4dbcfed2ccf732f9aad5e69c79d3",
+      "bytes": 638
+    },
+    {
+      "path": "build.goose",
+      "sha256": "8e51783fcff892f9ee5c31c7c353658a23948cef7c997ef95417c873fbdd37b3",
+      "bytes": 340
+    },
+    {
+      "path": "src/tree/examples/reactivity/examples/DerivedCart.gsx",
+      "sha256": "c43ff3cfd08b2e2041e77dce301f409e299290284d2dae2eae4680483b984fd8",
+      "bytes": 901
+    }
+  ]
+}

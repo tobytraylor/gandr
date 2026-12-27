@@ -1,0 +1,70 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-route-head",
+  "title": "Route Head",
+  "lessonUrls": [
+    "/learn/routing/route-definitions"
+  ],
+  "identities": [
+    "snippet:doc-route-head"
+  ],
+  "project": "examples/03-building-apps/02-router/02-doc-route-head",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/RouteHead.gsx",
+      "sha256": "5a029676c0483cb66922d5c3b3eec33076afeb85f4b39c3bee76a4b56202b0b1",
+      "bytes": 102,
+      "workingPath": "src/tree/website/snippets/RouteHead.gsx",
+      "contextApplied": true
+    }
+  ],
+  "sourceContext": {
+    "prefix": "fn Page() { return (<main>\n",
+    "suffix": "\n<p>Static metadata</p></main>); }\n",
+    "root": "Page"
+  },
+  "siteExecution": "documentation-compile",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "068df33dea6ddf89297f05aa164b45272bb88930d31d5962d30b8ec843eecbc4",
+      "bytes": 632
+    },
+    {
+      "path": "build.goose",
+      "sha256": "03387ab7da3462c4a2f6f53374ccd32e980c2846bb8577bee26bb0b2387e846f",
+      "bytes": 327
+    },
+    {
+      "path": "src/tree/website/snippets/LearnEntry.gsx",
+      "sha256": "9580b1d7960e04ebd83c244147627b535f858b2b8780d48d89e180f13887d0db",
+      "bytes": 51
+    },
+    {
+      "path": "src/tree/website/snippets/RouteHead.gsx",
+      "sha256": "48833d0f884b512d62383c78dcb7d9941fb8dc660c39b94165a7afc53bc92cc0",
+      "bytes": 164
+    }
+  ]
+}

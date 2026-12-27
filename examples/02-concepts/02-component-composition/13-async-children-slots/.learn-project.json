@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-children-slots",
+  "title": "Async work through children slots",
+  "lessonUrls": [
+    "/learn/concepts/children"
+  ],
+  "identities": [
+    "catalog:async-children-slots"
+  ],
+  "project": "examples/02-concepts/02-component-composition/13-async-children-slots",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Children.gsx",
+      "sha256": "b94c29a8e1b83a322704e1ac001746b344a5fd4c84af32b5e856e4cafe4d36a4",
+      "bytes": 700,
+      "workingPath": "src/tree/examples/async/Children.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-children-slots",
+  "verificationSuite": "tests/children_slots.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9e7b4bd7af708bb6c9bf2fc79616e2f3f5ad4fa8b6c2516758311bf752db8c32",
+      "bytes": 713
+    },
+    {
+      "path": "src/tree/examples/async/Children.gsx",
+      "sha256": "b94c29a8e1b83a322704e1ac001746b344a5fd4c84af32b5e856e4cafe4d36a4",
+      "bytes": 700
+    }
+  ]
+}

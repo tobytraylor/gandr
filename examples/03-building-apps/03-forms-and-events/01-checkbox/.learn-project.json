@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:checkbox",
+  "title": "Typed checkbox events",
+  "lessonUrls": [
+    "/learn/building/checkboxes"
+  ],
+  "identities": [
+    "catalog:checkbox"
+  ],
+  "project": "examples/03-building-apps/03-forms-and-events/01-checkbox",
+  "preview": "/solid/examples/checkbox",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/examples/Checkbox.gsx",
+      "sha256": "cffed91e2da45ecc82979d05f78a388c9e30562a03f03ee6d215f90144cfd9f7",
+      "bytes": 652,
+      "workingPath": "src/tree/examples/reactivity/examples/Checkbox.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "checkbox",
+  "verificationSuite": "tests/checkbox_events.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "4a3c5f63ee7d835d71ae461980ad84fd9ebd0f5babec62d95ab894629808d8a8",
+      "bytes": 637
+    },
+    {
+      "path": "build.goose",
+      "sha256": "50f9a03ee1aa1111e1038ac3954b2e741f715d60b7e2ab4f6ae1686c9cd65c5a",
+      "bytes": 337
+    },
+    {
+      "path": "src/tree/examples/reactivity/examples/Checkbox.gsx",
+      "sha256": "cffed91e2da45ecc82979d05f78a388c9e30562a03f03ee6d215f90144cfd9f7",
+      "bytes": 652
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-route-page",
+  "title": "Route Page",
+  "lessonUrls": [
+    "/learn/routing/setup",
+    "/learn/routing/route-definitions"
+  ],
+  "identities": [
+    "snippet:doc-route-page"
+  ],
+  "project": "examples/03-building-apps/02-router/01-doc-route-page",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/RoutePage.gsx",
+      "sha256": "d7f006981f848eb9616eead4c5c2c04329f6e115af8aac4d00f0d79519f50908",
+      "bytes": 106,
+      "workingPath": "src/tree/website/snippets/RoutePage.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "root": "Page",
+    "prefix": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-compile",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e8153c59f4bf933a770a1482bd75c2b55f1bc56ac2b424fe1482e8006fb33e8c",
+      "bytes": 620
+    },
+    {
+      "path": "build.goose",
+      "sha256": "03387ab7da3462c4a2f6f53374ccd32e980c2846bb8577bee26bb0b2387e846f",
+      "bytes": 327
+    },
+    {
+      "path": "src/tree/website/snippets/LearnEntry.gsx",
+      "sha256": "e5bd630781efcf99e793180a6906bff97d06ada0496aebea0d94c3e2212b1d4a",
+      "bytes": 51
+    },
+    {
+      "path": "src/tree/website/snippets/RoutePage.gsx",
+      "sha256": "d7f006981f848eb9616eead4c5c2c04329f6e115af8aac4d00f0d79519f50908",
+      "bytes": 106
+    }
+  ]
+}

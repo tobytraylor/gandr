@@ -41,20 +41,24 @@ assert failed.returncode != 0 and "context callback signature" in failed.stderr.
 bad_result = OUT / "result-signature.gsx"
 bad_result.write_text("fn Provider<format: fn(i64) -> bool>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> i64) { return <p>{format(3)}</p>; }\nfn App() { fn project(value: i64) -> bool { return value > 0; } return <Provider format={project}><Consumer /></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_result), "--out", str(OUT / "result-signature-out")], cwd=ROOT, env=env, text=True, capture_output=True)
-assert failed.returncode != 0 and "context callback result signature" in failed.stderr.lower(), failed.stderr
+assert failed.returncode != 0 and "context callback signature" in failed.stderr.lower(), failed.stderr
+assert "expects fn(i64) -> i64, received fn(i64) -> bool" in failed.stderr, failed.stderr
 bad_async = OUT / "async.gsx"
 bad_async.write_text("fn Provider<format: fn(i64) -> i64>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> i64) { return <p>{format(3)}</p>; }\nfn App() { signal value = 0; return <Provider format={value}><Consumer /></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_async), "--async-view", "--functions", str(ROOT / "examples/async/Parallel.gsx"), "--support", str(ROOT / "examples/async/signal-capabilities.goose"), "--out", str(OUT / "async-out")], cwd=ROOT, env=env, text=True, capture_output=True)
-assert failed.returncode != 0 and "typed component callbacks" in failed.stderr.lower(), failed.stderr
+assert failed.returncode != 0 and "ancestor context is supported only in the default synchronous profile" in failed.stderr.lower(), failed.stderr
 bad_keyed = OUT / "keyed.gsx"
 bad_keyed.write_text("struct User { id: i64 }\nfn key(user: User) -> i64 { return user.id; }\nfn Provider<format: fn(i64) -> i64>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> i64) { return <p>{format(3)}</p>; }\nfn App() { signal users = [User { id: 1 }]; fn project(value: i64) -> i64 { return value + 1; } return <Provider format={project}><For each={users} keyed={key}>{user => <Consumer />}</For></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_keyed), "--out", str(OUT / "keyed-out")], cwd=ROOT, env=env, text=True, capture_output=True)
 assert failed.returncode != 0 and "returning callback context inside keyed rows" in failed.stderr, failed.stderr
-other_enum = OUT / "other_messages.goose"
+other_package = OUT / "other_messages"
+other_package.mkdir(exist_ok=True)
+other_enum = other_package / "other_messages.goose"
 other_enum.write_text("namespace other_messages; enum Locale { en, fr, es }\n")
 bad_enum = OUT / "enum-result.gsx"
 bad_enum.write_text("import messages from \"../../examples/server_enums/messages\"; import other_messages from \"./other_messages\";\nfn Provider<format: fn(i64) -> messages::Locale>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> other_messages::Locale) { return <p>enum</p>; }\nfn App() { fn project(value: i64) -> messages::Locale { return messages::Locale.en; } return <Provider format={project}><Consumer /></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_enum), "--out", str(OUT / "enum-result-out")], cwd=ROOT, env=env, text=True, capture_output=True)
-assert failed.returncode != 0 and "context callback result signature" in failed.stderr.lower(), failed.stderr
+assert failed.returncode != 0 and "context callback signature" in failed.stderr.lower(), failed.stderr
+assert "expects fn(i64) -> other_messages::Locale, received fn(i64) -> messages::Locale" in failed.stderr, failed.stderr
 subprocess.run(["node", str(ROOT / "tests/returning_context_callbacks.mjs")], cwd=ROOT, env=env, check=True)
 print("PASS inherited returning callback context native/Wasm, resume and rejects")

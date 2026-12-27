@@ -30,6 +30,8 @@ that earlier region until the deadline. After the initial traversal, ready
 deferred regions send patches for their slots. A result that arrives during the
 traversal is retained until that patch phase. The lower panels summarize sent
 regions and the resulting page using the same simple shapes.
+Dashed blocks labeled **Placeholder** are empty slots, not completed results.
+The **Static HTML** block can be sent before the async work is ready.
 
 **Wait for all** is a buffered comparison: requests still overlap, but the
 completed result is rendered only after all dependencies are ready. Starting

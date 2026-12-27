@@ -93,3 +93,11 @@ ordinary-Goose runtime foundation with verified terminal output. Generated async
 jobs use those same owned records and generation-checked reset capabilities.
 This is internal lifecycle machinery: Loading still supplies no error view or
 retry button. Use the separate [Errored boundary](errored.md) for the implemented typed fallback and scoped reset UI.
+
+## Reuse static fallback markup
+
+The [static Children fallback source](/learn/examples/static-loading-children)
+passes markup and literal props through pure fallback components. Forwarded
+content resolves in the caller's literal environment before receiving props
+can shadow it. This is compile-time expansion with the existing size/depth
+bounds; it does not capture live caller state or create a runtime child slot.

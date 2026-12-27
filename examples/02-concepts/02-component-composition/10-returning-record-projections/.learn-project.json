@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:returning-record-projections",
+  "title": "Record-input returning projections",
+  "lessonUrls": [
+    "/learn/concepts/components"
+  ],
+  "identities": [
+    "catalog:returning-record-projections"
+  ],
+  "project": "examples/02-concepts/02-component-composition/10-returning-record-projections",
+  "preview": "/demos/returning-record-projections",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/components/ReturningRecordProjection.gsx",
+      "sha256": "a6cb90be093abadf8ecdcb75dd0e4c4db9a1a422d0032af351e38b4b33c116df",
+      "bytes": 1536,
+      "workingPath": "src/tree/examples/components/ReturningRecordProjection.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "returning-record-projections",
+  "verificationSuite": "tests/returning_record_projection.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "999199f307fe587cafd797fbe9e4236cd0c185e164cfe0f5f25b77c661fdd1fe",
+      "bytes": 650
+    },
+    {
+      "path": "build.goose",
+      "sha256": "cfc37765ed024397f95114d6791bc2709fcbd3f252fbacf5eb0b4c160e0b9df5",
+      "bytes": 345
+    },
+    {
+      "path": "src/tree/examples/components/ReturningRecordProjection.gsx",
+      "sha256": "a6cb90be093abadf8ecdcb75dd0e4c4db9a1a422d0032af351e38b4b33c116df",
+      "bytes": 1536
+    }
+  ]
+}

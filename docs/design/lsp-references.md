@@ -13,6 +13,14 @@ source/import closure. A query positioned on either side of a paired component
 tag resolves to that same component reference set. Required
 `context.includeDeclaration` controls whether the trusted declaration is added.
 
+The later record-field slice accepts the field token of a typechecked member
+read. It returns other checked member reads with the same resolved field ID in
+the **current document**, optionally preceded by the declared field location.
+Same-named fields on different nominal records stay separate. Constructor keys,
+draft writes, receiver-variable queries and reads in other documents are outside
+this slice. The existing source validation, physical deduplication and response
+limits apply; this adds no workspace field index.
+
 The compiler reuses component metadata, paired ELEMENT tag-name spans and
 qualified CALL token spans rather than searching text. Strings, comments,
 aliases by themselves and unsupported syntax have no fabricated matches.
@@ -81,3 +89,35 @@ Evidence is under `build/dec21-lsp-references/`. Rebuilding only the compiler
 was sufficient. The small positive example's three generated application files
 remain byte-identical before/after the LSP change. No full site build, SDK
 publication, listener or consumer dependency was needed.
+
+## December26 — imported enum variants
+
+References also recognize exact qualified enum variant expression nodes, with
+optional declaration inclusion using the imported enum origin metadata. The
+same UTF-16 formatter, physical span deduplication and existing response bounds
+apply. Two requests extend the existing references fixture. Ordinary Goose
+helper-body uses and unrelated workspace consumers remain outside this bounded
+closure. Standalone inline enum origins are now retained by the source compiler.
+
+
+## December26 — declared function references
+
+Supported function inputs now resolve same-file declared async/sync functions
+from call/declaration tokens. Results reuse `append_reference` source validation,
+physical deduplication, UTF-16 conversion and 512/64KiB bounds. The declaration
+is included only when requested. Existing profile queries verify both modes and
+a parameter-token negative without emitting application files. Cross-file
+indexing, ordinary helper-body analysis and rename remain pending.
+
+
+Inline async enum member references can now start from a declaration token as
+well as an expression use. Retained source origins identify those tokens;
+`includeDeclaration:false` returns only actual uses. A matching bare variable
+name is not treated as an enum type. Two requests extend the existing standalone
+conversation, preserving its Unicode and source-output checks.
+
+
+Typechecked record reads now retain a declaration-field identity for bounded
+hover/definition, including local and imported nominal records. This metadata
+does not implement field Find References or rename. The same-source LSP tests
+and canonical Records example are recorded under continuous `typed-member-nav/`.

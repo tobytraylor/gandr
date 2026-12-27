@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-errored",
+  "title": "Nested error recovery",
+  "lessonUrls": [
+    "/learn/concepts/nested-errored"
+  ],
+  "identities": [
+    "catalog:nested-errored"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/05-nested-errored",
+  "preview": "/nested-errored",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/NestedErrored.gsx",
+      "sha256": "eae9311a7bcf27e84e6898efaf179ef73e1f28ecb7dbac05c262c6e0f158d7e0",
+      "bytes": 2928,
+      "workingPath": "src/tree/examples/async/NestedErrored.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-errored",
+  "verificationSuite": "tests/nested_errors_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "dc52dc61a125808a4aad4828806fa3410a1c48dfe3f14ab0ffc0215ccb930af1",
+      "bytes": 609
+    },
+    {
+      "path": "src/tree/examples/async/NestedErrored.gsx",
+      "sha256": "eae9311a7bcf27e84e6898efaf179ef73e1f28ecb7dbac05c262c6e0f158d7e0",
+      "bytes": 2928
+    }
+  ]
+}

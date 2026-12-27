@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:keyed-callbacks",
+  "title": "Typed callbacks in keyed rows",
+  "lessonUrls": [
+    "/learn/concepts/components"
+  ],
+  "identities": [
+    "catalog:keyed-callbacks"
+  ],
+  "project": "examples/02-concepts/02-component-composition/09-keyed-callbacks",
+  "preview": "/demos/keyed-callbacks",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/KeyedCallbacks.gsx",
+      "sha256": "6dbae8857fa212082f6d6c3548ce53b97e9a5594a0520364bfaabfa75b440f14",
+      "bytes": 1401,
+      "workingPath": "src/tree/examples/reactivity/KeyedCallbacks.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "keyed-callbacks",
+  "verificationSuite": "tests/keyed_callbacks.py",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "74b221228440dcb8ee0787ae9ce55ce0ecc0b638ad6843c6f8d13510789061d6",
+      "bytes": 645
+    },
+    {
+      "path": "build.goose",
+      "sha256": "876d8c38d706ec6b96e8b833e12c8920c906b0d2823a258b86b2f9f2f32c02b3",
+      "bytes": 334
+    },
+    {
+      "path": "src/tree/examples/reactivity/KeyedCallbacks.gsx",
+      "sha256": "6dbae8857fa212082f6d6c3548ce53b97e9a5594a0520364bfaabfa75b440f14",
+      "bytes": 1401
+    }
+  ]
+}

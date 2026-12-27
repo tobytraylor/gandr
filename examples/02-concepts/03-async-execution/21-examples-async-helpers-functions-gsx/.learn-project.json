@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_helpers/Functions.gsx",
+  "title": "Examples/Async_Helpers/Functions.Gsx",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "source:examples/async_helpers/Functions.gsx"
+  ],
+  "project": "examples/02-concepts/03-async-execution/21-examples-async-helpers-functions-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_helpers/Functions.gsx",
+      "sha256": "f4b6e4f8393272a9a3c17875afd8d5e0de908ed202e0f12e146671618dadc83c",
+      "bytes": 526,
+      "workingPath": "src/tree/examples/async_helpers/Functions.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "ce7c05c2bd49a4599a5a0496ec58368c6aa79ce6d38af49bdfa7b6e9ed07c0be",
+      "bytes": 615
+    },
+    {
+      "path": "src/tree/examples/async_helpers/Functions.gsx",
+      "sha256": "f4b6e4f8393272a9a3c17875afd8d5e0de908ed202e0f12e146671618dadc83c",
+      "bytes": 526
+    }
+  ]
+}

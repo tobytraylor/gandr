@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-record-args",
+  "title": "Flat records as async arguments",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-record-args"
+  ],
+  "project": "examples/02-concepts/03-async-execution/11-async-record-args",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_record_args/Component.gsx",
+      "sha256": "3a2d884102770f2f4b44938a26ac8efb3e73da4decbd7dc59d7cec462ec1aee9",
+      "bytes": 431,
+      "workingPath": "src/tree/examples/async_record_args/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-record-args",
+  "verificationSuite": "scripts/build-async-record-args.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "c65fceaab5dcf6cf14e4081606288d34757a70e23f87fa2a52b7d173dc9b2e95",
+      "bytes": 610
+    },
+    {
+      "path": "src/tree/examples/async_record_args/Component.gsx",
+      "sha256": "3a2d884102770f2f4b44938a26ac8efb3e73da4decbd7dc59d7cec462ec1aee9",
+      "bytes": 431
+    }
+  ]
+}

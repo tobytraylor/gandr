@@ -30,7 +30,8 @@ def prove(root_name: str) -> None:
             shutil.copy2(ROOT / "examples/async_records" / name, source / name)
         if root_name == "Shell":
             view = source / "ScalarEnumView.gsx"
-            view.write_text(view.read_text(encoding="utf-8") + "\nfn Shell() { return <App />; }\n", encoding="utf-8")
+            text = view.read_text(encoding="utf-8").replace("signal mode=", "signal mode: enum_modes::Mode =").replace("signal ready=", "signal ready: enum_modes::Mode =")
+            view.write_text(text + "\nfn Shell() { return <App />; }\n", encoding="utf-8")
         compiled = run(ROOT / "scripts/gsxc", source / "ScalarEnumView.gsx", "--async-view",
                        "--functions", source / "ScalarEnumFunctions.gsx", "--support", SUPPORT,
                        "--support-namespace", "async_support", "--namespace",

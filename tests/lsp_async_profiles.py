@@ -25,13 +25,16 @@ def diagnostics(stream, process, uri):
         if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == uri:
             return message["params"]
 
-def run_profile(functions, support, source, changed_functions=None):
+def run_profile(functions, support, source, changed_functions=None, server_functions=None):
     with tempfile.TemporaryDirectory(prefix="gandr-lsp-profile-") as raw:
         work = Path(raw); main = work / "App.gsx"; main.write_text(source)
         function_path = work / "Functions.gsx"; function_path.write_text(functions)
         support_path = work / "support.goose"; support_path.write_text(support)
+        server_path = work / "Server.gsx"
+        if server_functions is not None: server_path.write_text(server_functions)
         before_files = {p.relative_to(work): p.read_bytes() for p in work.rglob("*") if p.is_file()}
         command = [str(ROOT / "build/gsxc"), "--lsp", "--async-view", "--functions", str(work / "scratch/../Functions.gsx"), "--support", str(work / "./support.goose")]
+        if server_functions is not None: command += ["--server-functions", str(server_path)]
         process = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0, env=dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT)))
         uri = main.as_uri()
         try:
@@ -46,8 +49,25 @@ def run_profile(functions, support, source, changed_functions=None):
             # the profile assertion; the following App analysis must consume
             # the unsaved function body through the shared overlay table.
             function_result = diagnostics(process.stdout, process, furi)
+            if server_functions is not None:
+                assert function_result["diagnostics"] == [], function_result
+                usage_line = next(i for i, line in enumerate(functions.splitlines()) if "Mode.warm" in line)
+                usage = functions.splitlines()[usage_line]
+                for request_id, column, expected in [(4, usage.index("Mode.warm"), "**enum Mode**"), (5, usage.index("Mode.warm")+5, "**enum member Mode.warm**")]:
+                    send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/hover", "params":{"textDocument":{"uri":furi},"position":{"line":usage_line,"character":column}}})
+                    response = receive(process.stdout, process)["result"]
+                    assert response["contents"]["value"] == expected, response
+                send(process.stdin, {"jsonrpc":"2.0", "id":6, "method":"textDocument/definition", "params":{"textDocument":{"uri":furi},"position":{"line":usage_line,"character":usage.index("Mode.warm")}}})
+                assert receive(process.stdout, process)["result"] == [{"uri":furi,"range":{"start":{"line":0,"character":5},"end":{"line":0,"character":9}}}]
+                send(process.stdin, {"jsonrpc":"2.0", "id":7, "method":"textDocument/completion", "params":{"textDocument":{"uri":furi},"position":{"line":usage_line,"character":usage.index("Mode.warm")+len("Mode.wa")}}})
+                completion = receive(process.stdout, process)["result"]
+                assert [(item["label"],item["kind"]) for item in completion["items"]] == [("warm",20)], completion
             send(process.stdin, {"jsonrpc":"2.0", "method":"textDocument/didOpen", "params":{"textDocument":{"uri":uri,"version":1,"text":source}}})
             result = diagnostics(process.stdout, process, uri)
+            if changed_functions is None:
+                send(process.stdin, {"jsonrpc":"2.0", "id":3, "method":"textDocument/documentSymbol", "params":{"textDocument":{"uri":uri}}})
+                main_symbols = receive(process.stdout, process)["result"]
+                assert all(item["name"] not in {"fetchNumber", "twice", "loadPair"} for item in main_symbols), main_symbols
             send(process.stdin, {"jsonrpc":"2.0", "id":2, "method":"shutdown"})
             assert receive(process.stdout, process)["id"] == 2
             send(process.stdin, {"jsonrpc":"2.0", "method":"exit", "params":{}}); assert process.wait(5) == 0
@@ -68,6 +88,150 @@ def run_standalone(functions, support):
             send(process.stdin, {"jsonrpc":"2.0", "method":"textDocument/didOpen", "params":{"textDocument":{"uri":uri,"version":1,"text":functions}}})
             result = diagnostics(process.stdout, process, uri)
             assert result["diagnostics"] == [], result
+            send(process.stdin, {"jsonrpc":"2.0", "id":3, "method":"textDocument/documentSymbol", "params":{"textDocument":{"uri":uri}}})
+            all_symbols = receive(process.stdout, process)["result"]
+            symbols = [item for item in all_symbols if item["kind"] == 12]
+            assert [item["name"] for item in symbols] == ["fetchNumber", "twice", "loadPair", "App", "inspectLocal", "identity", "chooseMode", "chooseAgain", "shadow"], symbols
+            assert [item["kind"] for item in symbols] == [12, 12, 12, 12, 12, 12, 12, 12, 12], symbols
+            local_outline = {(item["name"],item["kind"],item.get("containerName")) for item in all_symbols}
+            assert {("item",14,"inspectLocal"),("local",13,"shadow"),("note",14,"shadow"),("Mode",14,"shadow")} <= local_outline, local_outline
+            parameter_row = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("async fn identity"))
+            parameter_start = functions.splitlines()[parameter_row].index("value:")
+            parameter_symbol = next(item for item in all_symbols if item["name"] == "value" and item.get("containerName") == "identity")
+            assert parameter_symbol["kind"] == 13 and parameter_symbol["location"] == {"uri":uri,"range":{"start":{"line":parameter_row,"character":parameter_start},"end":{"line":parameter_row,"character":parameter_start+5}}}, parameter_symbol
+            shadow_row = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("async fn shadow"))
+            note_start = functions.splitlines()[shadow_row].index("note=")
+            note_symbol = next(item for item in all_symbols if item["name"] == "note" and item.get("containerName") == "shadow")
+            assert note_symbol["location"] == {"uri":uri,"range":{"start":{"line":shadow_row,"character":note_start},"end":{"line":shadow_row,"character":note_start+4}}}, note_symbol
+            loop_column = functions.splitlines()[shadow_row].index("turn in")
+            loop_units = len(functions.splitlines()[shadow_row][:loop_column].encode("utf-16-le")) // 2
+            loop_symbol = next(item for item in all_symbols if item["name"] == "turn" and item.get("containerName") == "shadow")
+            assert loop_symbol["kind"] == 13 and loop_symbol["location"] == {"uri":uri,"range":{"start":{"line":shadow_row,"character":loop_units},"end":{"line":shadow_row,"character":loop_units+4}}}, loop_symbol
+            assert symbols[0]["location"]["range"] == {"start":{"line":1,"character":16},"end":{"line":1,"character":27}}, symbols[0]
+            assert symbols[1]["location"]["range"] == {"start":{"line":3,"character":3},"end":{"line":3,"character":8}}, symbols[1]
+            assert symbols[2]["location"]["range"] == {"start":{"line":7,"character":9},"end":{"line":7,"character":17}}, symbols[2]
+            assert symbols[3]["location"]["range"] == {"start":{"line":13,"character":9},"end":{"line":13,"character":12}}, symbols[3]
+            send(process.stdin, {"jsonrpc":"2.0", "id":4, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":14,"character":15}}})
+            hover = receive(process.stdout, process)["result"]
+            assert hover["contents"]["value"] == "**async fn loadPair(id: i64) -> i64**", hover
+            send(process.stdin, {"jsonrpc":"2.0", "id":5, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":14,"character":15}}})
+            definition = receive(process.stdout, process)["result"]
+            assert len(definition) == 1 and definition[0]["uri"] == uri, definition
+            assert definition[0]["range"] == {"start":{"line":7,"character":9},"end":{"line":7,"character":17}}, definition
+            for request_id, line, column in [(11, 14, 24), (12, 14, 15), (13, 7, 9)]:
+                send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/signatureHelp", "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":column}}})
+                signature = receive(process.stdout, process)["result"]
+                if request_id == 11:
+                    item = signature["signatures"][0]
+                    assert item["label"] == "loadPair(id: i64) -> i64" and signature["activeParameter"] == 0, signature
+                    begin, end = item["parameters"][0]["label"]
+                    assert item["label"][begin:end] == "id: i64", signature
+                else:
+                    assert signature is None
+            send(process.stdin, {"jsonrpc":"2.0", "id":6, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":14,"character":24}}})
+            assert receive(process.stdout, process)["result"] is None
+            type_line = next(i for i, line in enumerate(functions.splitlines()) if "let item: Local" in line)
+            type_column = functions.splitlines()[type_line].index(": Local") + 3
+            for request_id, method in [(7, "hover"), (8, "definition")]:
+                send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/"+method, "params":{"textDocument":{"uri":uri},"position":{"line":type_line,"character":type_column}}})
+                local_result = receive(process.stdout, process)["result"]
+                if method == "hover":
+                    assert local_result["contents"]["value"] == "**struct Local { count: i64, label: string }**", local_result
+                else:
+                    declaration = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("struct Local"))
+                    local_definition_expected = [{"uri":uri,"range":{"start":{"line":declaration,"character":7},"end":{"line":declaration,"character":12}}}]
+                    assert local_result == local_definition_expected, local_result
+            declaration_position = local_definition_expected[0]["range"]["start"]
+            for request_id, method in [(34, "hover"), (35, "definition")]:
+                send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/"+method, "params":{"textDocument":{"uri":uri},"position":declaration_position}})
+                declared = receive(process.stdout, process)["result"]
+                if method == "hover":
+                    assert declared["contents"]["value"] == "**struct Local { count: i64, label: string }**", declared
+                else:
+                    assert declared == local_definition_expected, declared
+            for request_id, column in [(9, functions.splitlines()[type_line].index("item:")), (10, functions.splitlines()[type_line].index("i64"))]:
+                send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":type_line,"character":column}}})
+                declaration_hover = receive(process.stdout, process)["result"]
+                if request_id == 9:
+                    assert declaration_hover["contents"]["value"] == "**let item: Local**", declaration_hover
+                else:
+                    assert declaration_hover is None
+            send(process.stdin, {"jsonrpc":"2.0", "id":37, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":parameter_row,"character":parameter_start}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**parameter identity.value: Local**"
+            member_line = next(i for i, line in enumerate(functions.splitlines()) if "return item.count" in line)
+            member_column = functions.splitlines()[member_line].index("item.count") + len("item.")
+            send(process.stdin, {"jsonrpc":"2.0", "id":31, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":member_line,"character":member_column}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**field Local.count: i64**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":32, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":member_line,"character":member_column}}})
+            field_row = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("struct Local"))
+            field_column = functions.splitlines()[field_row].index("count")
+            assert receive(process.stdout, process)["result"] == [{"uri":uri,"range":{"start":{"line":field_row,"character":field_column},"end":{"line":field_row,"character":field_column+5}}}]
+            send(process.stdin, {"jsonrpc":"2.0", "id":36, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":field_row,"character":field_column}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**field Local.count: i64**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":33, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":member_line,"character":member_column-len("item.")}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**value item: Local**"
+            identity_line = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("async fn identity"))
+            annotation = functions.splitlines()[identity_line]
+            bare_value = annotation.index("return value") + len("return ")
+            send(process.stdin, {"jsonrpc":"2.0", "id":71, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":identity_line,"character":bare_value}}})
+            assert receive(process.stdout, process)["result"] is None
+            for request_id, column in [(14, annotation.index(": Local") + 3), (16, annotation.index("-> Local") + 4)]:
+                for method in ["hover", "definition"]:
+                    send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/"+method, "params":{"textDocument":{"uri":uri},"position":{"line":identity_line,"character":column}}})
+                    typed = receive(process.stdout, process)["result"]
+                    if method == "hover":
+                        assert typed["contents"]["value"] == "**struct Local { count: i64, label: string }**", typed
+                    else:
+                        assert typed == local_definition_expected, typed
+            call = {"uri":uri,"range":{"start":{"line":14,"character":15},"end":{"line":14,"character":23}}}
+            declaration = {"uri":uri,"range":{"start":{"line":7,"character":9},"end":{"line":7,"character":17}}}
+            for request_id, line, column, include, expected in [(18, 7, 10, True, [declaration, call]), (19, 14, 16, False, [call]), (20, 14, 24, True, [])]:
+                send(process.stdin, {"jsonrpc":"2.0", "id":request_id, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":column},"context":{"includeDeclaration":include}}})
+                references = receive(process.stdout, process)["result"]
+                assert references == expected, references
+            enum_line = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("enum "))
+            usage_line = next(i for i, line in enumerate(functions.splitlines()) if "return Mode.cold" in line)
+            usage = functions.splitlines()[usage_line]
+            choose_line = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("async fn chooseMode"))
+            choose_text = functions.splitlines()[choose_line]
+            choose_mode = choose_text.index("-> Mode") + len("-> ")
+            send(process.stdin, {"jsonrpc":"2.0", "id":53, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":choose_line,"character":len(choose_text[:choose_mode].encode("utf-16-le")) // 2 + 2}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**enum Mode**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":54, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":choose_line,"character":len(choose_text[:choose_mode].encode("utf-16-le")) // 2 + 2}}})
+            assert receive(process.stdout, process)["result"] == [{"uri":uri,"range":{"start":{"line":enum_line,"character":len(functions.splitlines()[enum_line][:functions.splitlines()[enum_line].index("Mode")].encode("utf-16-le")) // 2},"end":{"line":enum_line,"character":len(functions.splitlines()[enum_line][:functions.splitlines()[enum_line].index("Mode")].encode("utf-16-le")) // 2 + 4}}}]
+            mode_column = usage.index("Mode.cold")
+            cold_column = usage.index("cold")
+            send(process.stdin, {"jsonrpc":"2.0", "id":21, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":usage_line,"character":mode_column}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**enum Mode**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":22, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":usage_line,"character":mode_column}}})
+            enum_text = functions.splitlines()[enum_line]
+            enum_column = len(enum_text[:enum_text.index("Mode")].encode("utf-16-le")) // 2
+            assert receive(process.stdout, process)["result"] == [{"uri":uri,"range":{"start":{"line":enum_line,"character":enum_column},"end":{"line":enum_line,"character":enum_column+4}}}]
+            send(process.stdin, {"jsonrpc":"2.0", "id":27, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":enum_line,"character":enum_column}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**enum Mode**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":23, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":usage_line,"character":cold_column}}})
+            assert receive(process.stdout, process)["result"]["contents"]["value"] == "**enum member Mode.cold**"
+            send(process.stdin, {"jsonrpc":"2.0", "id":24, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":{"line":usage_line,"character":cold_column},"context":{"includeDeclaration":True}}})
+            cold_declaration = len(enum_text[:enum_text.index("cold")].encode("utf-16-le")) // 2
+            expected_references = [{"uri":uri,"range":{"start":{"line":enum_line,"character":cold_declaration},"end":{"line":enum_line,"character":cold_declaration+4}}}]
+            for line_number, line in enumerate(functions.splitlines()):
+                if "return Mode.cold" in line:
+                    start = line.index("Mode.cold") + len("Mode.")
+                    expected_references.append({"uri":uri,"range":{"start":{"line":line_number,"character":start},"end":{"line":line_number,"character":start+4}}})
+            assert receive(process.stdout, process)["result"] == expected_references
+            send(process.stdin, {"jsonrpc":"2.0", "id":28, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":{"line":enum_line,"character":cold_declaration},"context":{"includeDeclaration":False}}})
+            assert receive(process.stdout, process)["result"] == expected_references[1:]
+            send(process.stdin, {"jsonrpc":"2.0", "id":25, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":usage_line,"character":cold_column}}})
+            assert receive(process.stdout, process)["result"] == expected_references[:1]
+            enum_symbols = [item for item in all_symbols if item["kind"] in (10,22)]
+            assert [(item["name"],item["kind"],item.get("containerName","")) for item in enum_symbols] == [("Mode",10,""),("cold",22,"Mode"),("warm",22,"Mode")], enum_symbols
+            assert enum_symbols[0]["location"] == {"uri":uri,"range":{"start":{"line":enum_line,"character":enum_column},"end":{"line":enum_line,"character":enum_column+4}}}, enum_symbols
+            assert enum_symbols[1]["location"] == expected_references[0], enum_symbols
+            shadow_line = next(i for i, line in enumerate(functions.splitlines()) if line.startswith("async fn shadow"))
+            shadow_column = functions.splitlines()[shadow_line].index("return Mode") + len("return ")
+            shadow_column = len(functions.splitlines()[shadow_line][:shadow_column].encode("utf-16-le")) // 2
+            send(process.stdin, {"jsonrpc":"2.0", "id":29, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":shadow_line,"character":shadow_column}}})
+            assert receive(process.stdout, process)["result"] is None
             send(process.stdin, {"jsonrpc":"2.0", "id":2, "method":"shutdown"}); assert receive(process.stdout, process)["id"] == 2
             send(process.stdin, {"jsonrpc":"2.0", "method":"exit", "params":{}}); assert process.wait(5) == 0
             assert {p.relative_to(work): p.read_bytes() for p in work.rglob("*") if p.is_file()} == before
@@ -183,7 +347,11 @@ assert function_result["diagnostics"] and any("unknown" in item["message"] for i
 broken = "fn App() { signal id = true; signal value = loadPair(id); return (<p>{value}</p>); }\n"
 failure = run_profile(functions, support, broken)[0]["diagnostics"]
 assert failure and any("argument type" in item["message"] for item in failure), failure
-run_standalone(functions, support)
+run_standalone(functions + '\nstruct Local { count: i64, label: string }\nasync fn inspectLocal(id: i64) -> i64 { let item: Local = Local { count: id, label: "x" }; return item.count; }\nasync fn identity(value: Local) -> Local { return value; }\nenum /* π 🪿 */ Mode { cold, warm }\nasync fn chooseMode(id: i64) -> Mode { return Mode.cold; }\nasync fn chooseAgain(id: i64) -> Mode { return Mode.cold; }\nasync fn shadow(id:i64)->i64 { var local=id; if id>0 { let note=local; local=note; } for /* π 🪿 */ turn in 2 { let turnValue=turn; } let Mode=local; return Mode; }\n', support)
+server_enum_result = run_profile(
+    "enum Mode { cold, warm }\nasync fn loadPair(id:i64)->i64 { let mode=Mode.warm; return echo(id); }\n", support, valid,
+    server_functions="enum PrivateMode { hidden }\nserver async fn echo(id:i64)->i64 { let mode=PrivateMode.hidden; return id; }\n")
+assert server_enum_result[0]["diagnostics"] == [], server_enum_result
 run_actions()
 run_missing_inputs()
 run_import_privacy()

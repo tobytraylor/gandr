@@ -142,7 +142,7 @@ fn parse_imported_parameters() -> i32 {
 // validate member names through a sorted ephemeral ID list. The original body
 // is reparsed only after a duplicate is found to report the repeated token's
 // source position.
-fn validate_imported_enum_members(members: List, qualified: Text, body_start: i64) {
+fn validate_imported_enum_members(members: List, qualified: Text, body_start: i64, imported: bool = true) {
     if members.count < 2 { return; }
     var ids: i64[>..] = [];
     var edge = members.head;
@@ -161,7 +161,11 @@ fn validate_imported_enum_members(members: List, qualified: Text, body_start: i6
     let repeated = imported_members[ids[duplicate]].name; let saved = position; position = body_start; take("{"); var ordinal: i64 = 0;
     while !eat("}") {
         let member_pos = peek().pos; let member = take_name();
-        if same(cat(qualified, store("."), member), repeated) && ordinal == imported_members[ids[duplicate]].value { position = saved; module_fail("GANDR-M008", "declare each enum member once; remove or rename the repeated member", "duplicate imported enum member", member_pos); }
+        if same(cat(qualified, store("."), member), repeated) && ordinal == imported_members[ids[duplicate]].value {
+            position = saved;
+            if imported { module_fail("GANDR-M008", "declare each enum member once; remove or rename the repeated member", "duplicate imported enum member", member_pos); }
+            error(cat(store("duplicate enum member "), repeated), member_pos);
+        }
         ordinal++; if eat(",") { continue; }
     }
     position = saved;
@@ -174,7 +178,7 @@ fn imported_type_is_server_private(typ: i32) -> bool {
     if typ >= RECORD_BASE && typ < LIST_BASE {
         for record in imported_records { if record.typ == typ { qualified = record.name; break; } }
     } else if typ >= ENUM_BASE {
-        for enum_type in imported_enums { if enum_type.typ == typ { qualified = enum_type.name; break; } }
+        for enum_type in imported_enums { if enum_type.typ == typ { if enum_type.server_only { return true; } qualified = enum_type.name; break; } }
     }
     if qualified.len == 0 { return false; }
     for module, index in imported_modules {
@@ -239,7 +243,8 @@ fn imported_type(result: bool = false) -> i32 {
 }
 // Goose permits nested block comments. This trivia belongs to the imported
 // body, which is compiled by Goose; do not interpret its contents as GSX names
-// or braces, and do not broaden the GSX expression lexer.
+// or braces. Keep the imported-body M005 diagnostic rather than using the
+// generic code-trivia error from token().
 fn skip_imported_block_comment(opening: i64) {
     position++; var depth: i64 = 1;
     while position < source.len {
@@ -254,7 +259,7 @@ fn skip_imported_block_comment(opening: i64) {
 fn skip_goose_body() {
     take("{"); var depth: i64 = 1;
     while depth > 0 {
-        let t = token();
+        let t = token(false);
         if t.kind == 0 && eq(t.value, "/") && position < source.len && source[position] == '*' { skip_imported_block_comment(t.pos); continue; }
         if t.kind == 0 && eq(t.value, "<eof>") { module_fail("GANDR-M005", "close the imported function body or remove the declaration", "unterminated imported Goose function", t.pos); }
         if t.kind == 1 && (eq(t.value, "embed_file") || eq(t.value, "embed_shader") || eq(t.value, "embed") || eq(t.value, "compile")) { module_fail("GANDR-M006", "move compile-time capabilities to a native-only module", "imported Goose compile-time capability is not allowed in shared GSX", t.pos); }
@@ -391,10 +396,10 @@ recursive fn scan_goose_module(path: Text, alias: Text, owner: Text = Text {}, i
         if eq(keyword.value, "enum") {
             let name_pos = peek().pos; let name = take_name(); let qualified = cat(alias, store("::"), name);
             if imported_enum_type(qualified) >= 0 || imported_record_type(qualified) >= 0 { module_fail("GANDR-M012", "declare the qualified enum or record name once, or rename this declaration", "duplicate imported type declaration", name_pos); }
-            let typ = (ENUM_BASE + imported_enums.len) as i32; let body_start = position; take("{"); var members = List {}; var value: i64 = 0;
-            while !eat("}") { let member = take_name(); imported_members.push(ImportedEnumMember { name: cat(alias, store("::"), name, store("."), member), typ: typ, value: value }); append(members, imported_members.len - 1); value++; if eat(",") { continue; } }
+            let typ = (ENUM_BASE + imported_enums.len) as i32; let body_start = position; var enum_decl_line: i64 = -1; var enum_decl_character: i64 = -1; imported_source_position(name_pos, enum_decl_line, enum_decl_character); var enum_line = enum_decl_line; var enum_character = enum_decl_character; var enum_cursor = name_pos; take("{"); var members = List {}; var value: i64 = 0;
+            while !eat("}") { let member_pos = peek().pos; let member = take_name(); imported_source_advance(member_pos, enum_cursor, enum_line, enum_character); imported_members.push(ImportedEnumMember { name: cat(alias, store("::"), name, store("."), member), typ: typ, value: value, origin_file: path, origin_line: enum_line, origin_character: enum_character, origin_name_units: imported_utf16_units(view(member)) }); append(members, imported_members.len - 1); value++; if eat(",") { continue; } }
             validate_imported_enum_members(members, qualified, body_start);
-            imported_enums.push(ImportedEnum { name: qualified, typ: typ, members: members }); imported_enum_names.push(qualified); imported_enum_short_names.push(name); eat(";"); continue;
+            imported_enums.push(ImportedEnum { name: qualified, typ: typ, members: members, origin_file: path, origin_line: enum_decl_line, origin_character: enum_decl_character, origin_name_units: imported_utf16_units(view(name)) }); imported_enum_names.push(qualified); imported_enum_short_names.push(name); eat(";"); continue;
         }
         if eq(keyword.value, "struct") {
             let name_pos = peek().pos; let name = take_name(); var imported_line: i64 = -1; var imported_character: i64 = -1; imported_source_position(name_pos, imported_line, imported_character); let qualified = cat(alias, store("::"), name);

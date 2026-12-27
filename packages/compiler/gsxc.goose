@@ -1,4 +1,5 @@
 import text from "../runtime/tasks/third_party/goose_text";
+import guide_data from "../../build/compiler-guides";
 import std;
 import syntax from "../highlight";
 import os;
@@ -22,6 +23,7 @@ import resource_analysis;
 import resource_contracts;
 import lsp;
 import service;
+import guides;
 
 fn ensure_directory(path: const u8[:]) {
     for c, i in path {
@@ -134,7 +136,7 @@ fn prepare_lsp_profile(profile_path: const u8[:]) {
 }
 // LSP-only preflight diagnostics are deliberately narrower than parser
 // recovery: once the source parsed, walk only the reachable component trees
-// and collect definite unknown component tags before lowering aborts. The
+// and collect definite component name/prop and literal-type errors. The
 // normal CLI remains fail-fast and continues to use the lowerer's diagnostics.
 var lsp_preflight_records: u8[>..]       = [];
 var lsp_preflight_seen:    gs::Text[>..] = [];
@@ -154,25 +156,28 @@ fn lsp_preflight_hint() -> u8[>..] {
     if count == 0 { out.append("(none)"); }
     return out;
 }
-fn lsp_preflight_record(n: const gs::Node&) {
+fn lsp_preflight_add(message: const u8[:], code: const u8[:], n: const gs::Node&, hint: const u8[:] = "") {
     if lsp_preflight_count >= 64 { return; }
-    var message: u8[>..] = []; format(message, "unknown component ", gs::view(n.text));
-    var record = gs::diagnostic_json_record(message, "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, lsp_preflight_hint());
+    var record = gs::diagnostic_json_record(message, code, gs::view(n.file), gs::view(n.source_text), n.pos, hint);
     let max_bytes: i64 = 48 * 1024 - 16;
-    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record(message, "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
-    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record("diagnostic detail omitted to fit LSP budget", "GSX001", gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record(message, code, gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
+    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record("diagnostic detail omitted to fit LSP budget", code, gs::view(n.file), gs::view(n.source_text), n.pos, "", true); }
     if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { lsp_preflight_count = 64; return; }
     lsp_preflight_count++;
     if !lsp_preflight_first { lsp_preflight_records.push(','); } lsp_preflight_first = false;
     lsp_preflight_records.append(record);
 }
-fn lsp_preflight_prop_known(component: const gs::Component&, name: gs::Text) -> bool {
+fn lsp_preflight_record(n: const gs::Node&) {
+    var message: u8[>..] = []; format(message, "unknown component ", gs::view(n.text));
+    lsp_preflight_add(message, "GSX001", n, lsp_preflight_hint());
+}
+fn lsp_preflight_prop(component: const gs::Component&, name: gs::Text) -> i64 {
     var prop = component.props.head;
     while prop >= 0 {
-        if gs::same(gs::nodes[gs::edges[prop].value].text, name) { return true; }
+        if gs::same(gs::nodes[gs::edges[prop].value].text, name) { return gs::edges[prop].value; }
         prop = gs::edges[prop].next;
     }
-    return false;
+    return -1;
 }
 fn lsp_preflight_prop_record(component: const gs::Component&, attr: const gs::Node&) {
     if lsp_preflight_count >= 64 { return; }
@@ -180,14 +185,35 @@ fn lsp_preflight_prop_record(component: const gs::Component&, attr: const gs::No
     // diagnostics describe the same accepted prop surface.
     gs::prop_name_hint(component);
     var message: u8[>..] = []; format(message, "unknown prop ", gs::view(attr.text), " on ", gs::view(component.name));
-    var record = gs::diagnostic_json_record(message, "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, gs::view(gs::diagnostic_hint));
-    let max_bytes: i64 = 48 * 1024 - 16;
-    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record(message, "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, "", true); }
-    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { record = gs::diagnostic_json_record("diagnostic detail omitted to fit LSP budget", "GSX002", gs::view(attr.file), gs::view(attr.source_text), attr.pos, "", true); }
-    if record.len > max_bytes || lsp_preflight_records.len + record.len + 3 > 48 * 1024 { lsp_preflight_count = 64; return; }
-    lsp_preflight_count++;
-    if !lsp_preflight_first { lsp_preflight_records.push(','); } lsp_preflight_first = false;
-    lsp_preflight_records.append(record);
+    lsp_preflight_add(message, "GSX002", attr, gs::view(gs::diagnostic_hint));
+}
+fn lsp_preflight_prop_type(component: const gs::Component&, attr: const gs::Node&, declaration: i64) {
+    if lsp_preflight_count >= 64 || attr.a < 0 { return; }
+    let expected = gs::nodes[declaration].a as i32;
+    if expected != gs::INT_TYPE && expected != gs::BOOL_TYPE && expected != gs::STRING_TYPE { return; }
+    let value = gs::nodes[attr.a];
+    if value.kind != gs::NUM && value.kind != gs::BOOL && value.kind != gs::STRING { return; }
+    // Invalid/oversized literals still follow normal fail-fast validation.
+    if value.kind == gs::NUM { let number, ok = parse_int(gs::view(value.text)); if !ok || number < 0 { return; } }
+    if value.kind == gs::STRING && gs::async_view_mode && value.text.len > 256 { return; }
+    let env = gs::Env {}; let actual = gs::lower_expression(attr.a, env).typ;
+    if actual == expected { return; }
+    let name = gs::cat(component.name, gs::store("."), attr.text);
+    let message = gs::expected_type_message("component prop type does not match its declaration", name, expected, actual);
+    lsp_preflight_add(gs::view(message), "", value);
+}
+fn lsp_preflight_required_props(component: const gs::Component&, call: const gs::Node&) {
+    var prop = component.props.head;
+    while prop >= 0 {
+        if lsp_preflight_count >= 64 { return; }
+        let declaration = gs::nodes[gs::edges[prop].value]; prop = gs::edges[prop].next;
+        // Children alone support defaults; unnamed nested markup supplies
+        // only the declared `children` slot, just as in normal lowering.
+        if declaration.a == gs::CHILDREN_TYPE && (declaration.b >= 0 || (gs::eq(declaration.text, "children") && call.list.count > 0)) { continue; }
+        var found = false; var attr = call.attrs.head;
+        while attr >= 0 { let node = gs::nodes[gs::edges[attr].value]; if node.kind == gs::ATTR && gs::same(node.text, declaration.text) { found = true; break; } attr = gs::edges[attr].next; }
+        if !found { let message = gs::missing_prop_message(component.name, declaration.text); lsp_preflight_add(gs::view(message), "", call); }
+    }
 }
 recursive fn lsp_preflight_component(name: gs::Text) {
     for prior in lsp_preflight_seen { if gs::same(prior, name) { return; } }
@@ -203,9 +229,14 @@ recursive fn lsp_preflight_node(id: i64) {
             var attr = n.attrs.head;
             while attr >= 0 {
                 let attr_node = gs::nodes[gs::edges[attr].value];
-                if attr_node.kind == gs::ATTR && !lsp_preflight_prop_known(component, attr_node.text) { lsp_preflight_prop_record(component, attr_node); }
+                if attr_node.kind == gs::ATTR {
+                    let prop = lsp_preflight_prop(component, attr_node.text);
+                    if prop < 0 { lsp_preflight_prop_record(component, attr_node); }
+                    else { lsp_preflight_prop_type(component, attr_node, prop); }
+                }
                 attr = gs::edges[attr].next;
             }
+            lsp_preflight_required_props(component, n);
             lsp_preflight_component(n.text);
         }
         else if !gs::allowed_tag(n.text) && gs::component_name_like(n.text) && !lsp_preflight_builtin(n.text) { lsp_preflight_record(n); }
@@ -252,6 +283,7 @@ fn analyze_document(path: const u8[:]) {
     write_stdout(str("{\"ok\":true,\"semantic\":", semantic, "}\n"));
 }
 fn main() {
+    let guide_args = args(); if guide_args.len > 1 && guide_args[1] == "--guide" { compiler_guides::run(guide_args[2..]); return; }
     let startup = args(); if startup.len > 1 && startup[1] == "--lsp" { language_server::run(); return; }
     if startup.len == 3 && startup[1] == "--serve-fd" { let fd, ok = parse_int(startup[2]); if !ok || fd < 3 { gs::fail("invalid compiler service descriptor"); } compiler_service::run(fd); return; }
     compile(startup);
@@ -269,7 +301,7 @@ fn compile<T>(argv: T[:]) {
     var i: i64 = 1;
     while i < argv.len {
         if argv[i] == "--help" || argv[i] == "-h" {
-            print("Usage: gsxc --lsp [--include FILE] [--root NAME] [async profile arguments]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
+            print("Usage: gsxc --guide [TOPIC|list] [--json]\n       gsxc --lsp [--include FILE] [--root NAME] [async profile arguments]\n       gsxc SOURCE --out DIRECTORY [--diagnostics text|json] [--root App] [--namespace solid_model] [--dev-state] [--include SHARED.gsx ...] [--layout LAYOUT.gsx ...] [--collections --support HELPERS.goose] [--async --support CAPABILITIES.goose] [--async-view [--stream-output] --functions FUNCTIONS.gsx --support CAPABILITIES.goose] [--actions --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose] [--support-namespace NAME] [--server-functions SERVER.gsx] [--async-timeout-ms 1..60000] [--native-host]"); return;
         }
         if argv[i] == "--async-timeout-ms" {
             if timeout_seen { gs::fail("--async-timeout-ms may be specified only once"); }

@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "identity": "catalog:async-records",
+  "title": "Async records and strings",
+  "lessonUrls": [
+    "/learn/concepts/async",
+    "/learn/building/server-functions"
+  ],
+  "identities": [
+    "catalog:async-records"
+  ],
+  "project": "examples/02-concepts/03-async-execution/10-async-records",
+  "preview": "/async-records",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_records/Component.gsx",
+      "sha256": "bb1fd36a7fe2fa4ca9940369b2cf43d9f8ede1974fa409c7ac378f039aa66c7d",
+      "bytes": 858,
+      "workingPath": "src/tree/examples/async_records/Component.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "async-records",
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "8aff4394fac91a646dfd8a7c5cf4fcdad9fe1ea9153b9f36f63a6537e0d717f7",
+      "bytes": 604
+    },
+    {
+      "path": "src/tree/examples/async_records/Component.gsx",
+      "sha256": "bb1fd36a7fe2fa4ca9940369b2cf43d9f8ede1974fa409c7ac378f039aa66c7d",
+      "bytes": 858
+    }
+  ]
+}

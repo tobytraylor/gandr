@@ -853,7 +853,7 @@ native snapshot, then changes the numeric backend input through the two buttons.
 It does not perform a fresh async server render on each page request.
 
 ## Explicit limits
-Defined functions accept zero to four integer, boolean or bounded UTF-8 string arguments and scalar, bounded string or flat-record results. External capability adapters still take and return one integer. Multiple static components have compiler-assigned lifetimes and coherent update groups; the original composition slice remains four signals, while the current async-view capacity proof reaches eight. See the [static composition example](../../../examples/async/StaticComponents.gsx) and [wider capacity example](../../../examples/async/WideSignals.gsx). The separate first [Loading slice](../../reference/loading.md) and bounded [Errored slice](../../reference/errored.md) are implemented. Reveal, returned refresh promises, general async iteration and nested dynamic owners are outside this profile.
+Defined functions use signature-sized argument storage under the existing frame and payload bounds; four arguments is not a current authoring limit. Integer, boolean, bounded UTF-8 string and supported record signatures retain their separate [async type contracts](../../reference/async.md). The [many-argument source](/learn/examples/async-many-arguments) exercises eight arguments. External capability adapters still take and return one integer. Multiple static components have compiler-assigned lifetimes and coherent update groups; the original composition slice remains four signals, while the current async-view capacity proof reaches eight. See the [static composition example](../../../examples/async/StaticComponents.gsx) and [wider capacity example](../../../examples/async/WideSignals.gsx). [Loading](../../reference/loading.md), [Errored](../../reference/errored.md) and [Reveal](../../reference/reveal.md) have bounded boundary contracts rather than being implied by every async example. Returned refresh promises, general async iteration and nested dynamic owners remain outside these profiles.
 
 ## Preview ready results during a refresh
 
@@ -1123,3 +1123,11 @@ fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
 ```
 
 <!-- /gandr:example -->
+
+## Explicit local contracts and branch chains
+
+The [typed local source](/learn/examples/async-typed-locals) constrains existing
+scalar, text, enum and record values without inserting an await or conversion.
+The [else-if source](/learn/examples/async-else-if) selects one branch and retains
+its result across a wait; requests in other branches are not started. Both are
+specialized standalone async source bundles, not default-profile starter apps.

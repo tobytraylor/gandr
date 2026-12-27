@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:string-store",
+  "title": "Strings in record stores",
+  "lessonUrls": [
+    "/learn/concepts/stores"
+  ],
+  "identities": [
+    "catalog:string-store"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/11-string-store",
+  "preview": "/string-store",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/StringStore.gsx",
+      "sha256": "25d2ccda3887df5cb7c5c1ab78557c2e9c664de43c2a71f2ce4ddbeb003c9c86",
+      "bytes": 1206,
+      "workingPath": "src/tree/examples/reactivity/StringStore.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "string-store",
+  "verificationSuite": "tests/core_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "37ff7bf1ce567d87de7a4e92e0482dd179b438be52f91fa93d123d3cf912d47d",
+      "bytes": 636
+    },
+    {
+      "path": "build.goose",
+      "sha256": "67b6fa19fb2fb899cd2d6d3f53d627031e22a32f917338ad30ec95cb55100ded",
+      "bytes": 331
+    },
+    {
+      "path": "src/tree/examples/reactivity/StringStore.gsx",
+      "sha256": "25d2ccda3887df5cb7c5c1ab78557c2e9c664de43c2a71f2ce4ddbeb003c9c86",
+      "bytes": 1206
+    }
+  ]
+}

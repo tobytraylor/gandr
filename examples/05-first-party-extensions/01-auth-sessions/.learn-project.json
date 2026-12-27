@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:auth-sessions",
+  "title": "Typed native sessions",
+  "lessonUrls": [
+    "/extensions/auth/guide"
+  ],
+  "identities": [
+    "catalog:auth-sessions"
+  ],
+  "project": "examples/05-first-party-extensions/01-auth-sessions",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/auth/examples/Sessions.goose",
+      "sha256": "51ec0d699d2ba3f5baf1f999a4dfed681cf09fbbf89c596779a9b84935b498bc",
+      "bytes": 983,
+      "workingPath": "src/tree/extensions/auth/examples/Sessions.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "native-output",
+  "catalogSlug": "auth-sessions",
+  "verificationSuite": "extensions/auth/check.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "07436035b34e3a8166d882e0de75476718c2adc51494ffd9a882a16df77c9350",
+      "bytes": 601
+    },
+    {
+      "path": "src/tree/extensions/auth/examples/Sessions.goose",
+      "sha256": "51ec0d699d2ba3f5baf1f999a4dfed681cf09fbbf89c596779a9b84935b498bc",
+      "bytes": 983
+    }
+  ]
+}

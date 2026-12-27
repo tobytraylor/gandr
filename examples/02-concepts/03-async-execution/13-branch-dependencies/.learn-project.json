@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:branch-dependencies",
+  "title": "Selected async dependencies",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:branch-dependencies"
+  ],
+  "project": "examples/02-concepts/03-async-execution/13-branch-dependencies",
+  "preview": "/branch-dependencies",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/branch_dependencies/App.gsx",
+      "sha256": "8cd5378c8208e2413f0c01d3e6635066e560717ba25fe36c4a768d7267c80bb8",
+      "bytes": 782,
+      "workingPath": "src/tree/examples/branch_dependencies/App.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "branch-dependencies",
+  "verificationSuite": "tests/branch_dependencies_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9c7b3589ecddb4d9d2ff6a12ad27740c3494f7da0e9a924c270e4c16d196159f",
+      "bytes": 704
+    },
+    {
+      "path": "src/tree/examples/branch_dependencies/App.gsx",
+      "sha256": "8cd5378c8208e2413f0c01d3e6635066e560717ba25fe36c4a768d7267c80bb8",
+      "bytes": 782
+    }
+  ]
+}

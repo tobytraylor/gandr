@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:nested-reveal",
+  "title": "Nested Reveal groups",
+  "lessonUrls": [
+    "/learn/concepts/nested-reveal"
+  ],
+  "identities": [
+    "catalog:nested-reveal"
+  ],
+  "project": "examples/02-concepts/04-loading-errors-and-reveal/06-nested-reveal",
+  "preview": "/nested-reveal",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/NestedReveal.gsx",
+      "sha256": "1133f7c198608a461cf101889648896471381d18251920a14680fd4f66acf37c",
+      "bytes": 6904,
+      "workingPath": "src/tree/examples/async/NestedReveal.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "nested-reveal",
+  "verificationSuite": "tests/nested_reveal.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b3edd1aa084f2bf7fca1625c46635986defcfe19f60b1da2ef0c98401ce08636",
+      "bytes": 705
+    },
+    {
+      "path": "src/tree/examples/async/NestedReveal.gsx",
+      "sha256": "1133f7c198608a461cf101889648896471381d18251920a14680fd4f66acf37c",
+      "bytes": 6904
+    }
+  ]
+}

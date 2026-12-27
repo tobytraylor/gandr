@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_records/NestedViewFunctions.gsx",
+  "title": "Examples/Async_Records/Nestedviewfunctions.Gsx",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "source:examples/async_records/NestedViewFunctions.gsx"
+  ],
+  "project": "examples/02-concepts/03-async-execution/25-examples-async-records-nestedviewfunctions-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_records/NestedViewFunctions.gsx",
+      "sha256": "60ec0248c6cf7b96c9e6bc920540db03aa6889b2d1e7a1d7b4e5514c6160666c",
+      "bytes": 423,
+      "workingPath": "src/tree/examples/async_records/NestedViewFunctions.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "6b3035718728dea698d1b0d06183073b3da4c2f22e38fe38a4cd24d09aa7bbaa",
+      "bytes": 625
+    },
+    {
+      "path": "src/tree/examples/async_records/NestedViewFunctions.gsx",
+      "sha256": "60ec0248c6cf7b96c9e6bc920540db03aa6889b2d1e7a1d7b4e5514c6160666c",
+      "bytes": 423
+    }
+  ]
+}

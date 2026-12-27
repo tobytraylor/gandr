@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:public-assets",
+  "title": "Public files in a filesystem site",
+  "lessonUrls": [
+    "/learn/building/rendering"
+  ],
+  "identities": [
+    "catalog:public-assets"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/09-public-assets",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/routing/public-assets/build.goose",
+      "sha256": "da99078ccb7718bb43570a940035378f6cb50f23824ecb775e2d8c001d9794c9",
+      "bytes": 232,
+      "workingPath": "src/tree/examples/routing/public-assets/build.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "public-assets",
+  "verificationSuite": "tests/site_public_assets.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "5445aa5651ee863bf81b57085b9e0096c689da57c3098734b89d08e02fddd4a4",
+      "bytes": 616
+    },
+    {
+      "path": "src/tree/examples/routing/public-assets/build.goose",
+      "sha256": "da99078ccb7718bb43570a940035378f6cb50f23824ecb775e2d8c001d9794c9",
+      "bytes": 232
+    }
+  ]
+}

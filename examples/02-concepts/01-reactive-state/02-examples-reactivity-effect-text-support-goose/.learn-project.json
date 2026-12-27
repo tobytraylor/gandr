@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "source:examples/reactivity/effect-text-support.goose",
+  "title": "Examples/Reactivity/Effect Text Support.Goose",
+  "lessonUrls": [
+    "/learn/concepts/reactivity"
+  ],
+  "identities": [
+    "source:examples/reactivity/effect-text-support.goose"
+  ],
+  "project": "examples/02-concepts/01-reactive-state/02-examples-reactivity-effect-text-support-goose",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/effect-text-support.goose",
+      "sha256": "d2277453b3d1a2af4231f62944825c115803919e566e24e9c2b686b0a3b4fe2f",
+      "bytes": 792,
+      "workingPath": "src/tree/examples/reactivity/effect-text-support.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "dca123e368eb584a95bc8447c47c3abcb0b2602227935252b2f858c4a35bb571",
+      "bytes": 629
+    },
+    {
+      "path": "src/tree/examples/reactivity/effect-text-support.goose",
+      "sha256": "d2277453b3d1a2af4231f62944825c115803919e566e24e9c2b686b0a3b4fe2f",
+      "bytes": 792
+    }
+  ]
+}

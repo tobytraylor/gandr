@@ -3,6 +3,11 @@
 Use `signal` for a derived reactive value. Use `untrack(...)` only when an
 intentional independent snapshot is wanted.
 
+The diagnostic points at the beginning of the tracked initializer expression,
+including a multiline initializer or one in an included component. Replace
+`let` with `signal` when the value should keep tracking its inputs. For an
+intentional independent seed, use `let snapshot = untrack(count)` instead.
+
 Bad:
 
 ```gsx {"id":"diagnostic-r002-bad","mode":"reject","diagnostic":"GANDR-R002"}

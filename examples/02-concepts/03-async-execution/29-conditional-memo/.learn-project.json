@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "identity": "catalog:conditional-memo",
+  "title": "Selected memo dependencies",
+  "lessonUrls": [
+    "/learn/concepts/conditional-dependencies"
+  ],
+  "identities": [
+    "catalog:conditional-memo"
+  ],
+  "project": "examples/02-concepts/03-async-execution/29-conditional-memo",
+  "preview": "/conditional-memo",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/ConditionalMemo.gsx",
+      "sha256": "56a88598f5066ec632fb574afbaffa7c8aebc3a5a7fda0d8092253088eabf6ee",
+      "bytes": 597,
+      "workingPath": "src/tree/examples/reactivity/ConditionalMemo.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "conditional-memo",
+  "verificationSuite": "tests/core_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "51101bf2127ad0a2d1fda30e8df476d7df58689fdbbe12ad1dc905046e22b25d",
+      "bytes": 656
+    },
+    {
+      "path": "build.goose",
+      "sha256": "f1f146c12e3c05a1c62bff4e6da3b660951b578a3809d53854547a9cf265959d",
+      "bytes": 335
+    },
+    {
+      "path": "src/tree/examples/reactivity/ConditionalMemo.gsx",
+      "sha256": "56a88598f5066ec632fb574afbaffa7c8aebc3a5a7fda0d8092253088eabf6ee",
+      "bytes": 597
+    }
+  ]
+}

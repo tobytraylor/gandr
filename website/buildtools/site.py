@@ -329,14 +329,12 @@ def extra_includes_for(route):
         extra_includes.append(root/'website/visualizations/async-player.gsx')
     if project_site and route['path']=='/demos/modules':
         extra_includes.append(root/'examples/modules/app.gsx')
-    if project_site and route['path']=='/demos/i18n':
-        extra_includes.append(root/'examples/i18n_gsx/Component.gsx')
     if project_site and route['path']=='/demos/callback-reset':
         extra_includes.append(root/'examples/callbacks/ResetButton.gsx')
+    if project_site and route['path']=='/demos/reactive-counter':
+        extra_includes.append(root/'examples/components/ReactiveCounter.gsx')
     if project_site and route['path']=='/demos/record-callback':
         extra_includes.append(root/'examples/components/RecordCallback.gsx')
-    if project_site and route['path']=='/demos/enum-callback':
-        extra_includes.append(root/'examples/components/EnumCallback.gsx')
     if project_site and route['path']=='/demos/record-effect':
         extra_includes.append(root/'examples/reactivity/RecordEffect.gsx')
     if project_site and route['path']=='/demos/imported-record':

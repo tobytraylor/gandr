@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:i18n",
+  "title": "Typed translated messages",
+  "lessonUrls": [
+    "/extensions/i18n/guide"
+  ],
+  "identities": [
+    "catalog:i18n"
+  ],
+  "project": "examples/05-first-party-extensions/11-i18n",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "extensions/i18n/examples/Messages.goose",
+      "sha256": "e9720c8059a392b909163ac0d8bed0ef882a2fa280b18c9d722a3fe71052457f",
+      "bytes": 427,
+      "workingPath": "src/tree/extensions/i18n/examples/Messages.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "native-output",
+  "catalogSlug": "i18n",
+  "verificationSuite": "extensions/i18n/check.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "32989e92849f1926998c3299093faae9dd276b6f1c47024413889ac6d72cab42",
+      "bytes": 605
+    },
+    {
+      "path": "src/tree/extensions/i18n/examples/Messages.goose",
+      "sha256": "e9720c8059a392b909163ac0d8bed0ef882a2fa280b18c9d722a3fe71052457f",
+      "bytes": 427
+    }
+  ]
+}

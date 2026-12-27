@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:async-mutable-assignment",
+  "title": "Saved async local assignments",
+  "lessonUrls": [
+    "/learn/concepts/async"
+  ],
+  "identities": [
+    "catalog:async-mutable-assignment"
+  ],
+  "project": "examples/02-concepts/03-async-execution/27-async-mutable-assignment",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/MutableAssignment.gsx",
+      "sha256": "b7bb79d844666db6caac36d143858b8a995b6d1f1f0ae6f0233a20076a22347d",
+      "bytes": 969,
+      "workingPath": "src/tree/examples/async/MutableAssignment.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "source-only",
+  "catalogSlug": "async-mutable-assignment",
+  "verificationSuite": "tests/async_mutable_assignment.py",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "5622f5063f3b758e4375274cea98ac91db317c40858946076fbac324c9b7af5f",
+      "bytes": 608
+    },
+    {
+      "path": "src/tree/examples/async/MutableAssignment.gsx",
+      "sha256": "b7bb79d844666db6caac36d143858b8a995b6d1f1f0ae6f0233a20076a22347d",
+      "bytes": 969
+    }
+  ]
+}

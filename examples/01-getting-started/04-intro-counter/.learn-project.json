@@ -1,0 +1,70 @@
+{
+  "format": 2,
+  "identity": "catalog:intro-counter",
+  "title": "The introductory counter",
+  "lessonUrls": [
+    "/learn",
+    "/learn/by-example",
+    "/learn/concepts/reactivity"
+  ],
+  "identities": [
+    "catalog:intro-counter"
+  ],
+  "project": "examples/01-getting-started/04-intro-counter",
+  "preview": "/demos/counter",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "website/snippets/Counter.gsx",
+      "sha256": "94b5328e30847626f5eaf2e755c8d2457268943979073f78b0e7b1ce97e7a5a3",
+      "bytes": 478,
+      "workingPath": "src/tree/website/snippets/Counter.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "root": "Counter"
+  },
+  "siteExecution": "browser-preview",
+  "catalogSlug": "intro-counter",
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "37978163c085cd63d122128f03e4f50ee5da079a3b37856953ce79beb14400cf",
+      "bytes": 620
+    },
+    {
+      "path": "build.goose",
+      "sha256": "03387ab7da3462c4a2f6f53374ccd32e980c2846bb8577bee26bb0b2387e846f",
+      "bytes": 327
+    },
+    {
+      "path": "src/tree/website/snippets/Counter.gsx",
+      "sha256": "94b5328e30847626f5eaf2e755c8d2457268943979073f78b0e7b1ce97e7a5a3",
+      "bytes": 478
+    },
+    {
+      "path": "src/tree/website/snippets/LearnEntry.gsx",
+      "sha256": "86d0ba5d9d4f01271bdaca39133d25e00c97448660d9e6653c397df21f5a14d6",
+      "bytes": 52
+    }
+  ]
+}

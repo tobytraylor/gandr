@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "identity": "source:examples/reactivity/Minimal.gsx",
+  "title": "Examples/Reactivity/Minimal.Gsx",
+  "lessonUrls": [
+    "/learn/by-example",
+    "/learn/building/development"
+  ],
+  "identities": [
+    "source:examples/reactivity/Minimal.gsx"
+  ],
+  "project": "examples/03-building-apps/06-development-and-testing/01-examples-reactivity-minimal-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/Minimal.gsx",
+      "sha256": "b2d304756361968151ddcd23c4a8c46ffe1c2ec89900c6c1756e3a0471ab2c97",
+      "bytes": 379,
+      "workingPath": "src/tree/examples/reactivity/Minimal.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "b129401d50fd5e789b14b482f30eeb26854157c1cf4aac9c7013ff8692bd1b3c",
+      "bytes": 648
+    },
+    {
+      "path": "build.goose",
+      "sha256": "353231622488d75052770862960e83e0d8c4cd49e075ffb77f6208d49fff1839",
+      "bytes": 327
+    },
+    {
+      "path": "src/tree/examples/reactivity/Minimal.gsx",
+      "sha256": "b2d304756361968151ddcd23c4a8c46ffe1c2ec89900c6c1756e3a0471ab2c97",
+      "bytes": 379
+    }
+  ]
+}

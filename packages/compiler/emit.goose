@@ -555,6 +555,9 @@ fn emit_client(module_name: Text) -> u8[>..] {
             format(out, "    let ref_selector", i, ":u8[>..]=[]; ref_selector", i, ".append(\"[data-gs-ref=\\\"", i, "\\\"]\"); let ref_found", i, "=web::Element_call_querySelector(app_root.value,br::text(ref_selector", i, ")); if ref_found", i, ".status != br::OK || !ref_found", i, ".value.has { ref_status=ref_found", i, ".status; br::dispose(ref_scope); return false; } ref_handles[", i, "]=web::HTMLElement { handle: ref_found", i, ".value.value.handle };\n");
         }
         out.append("    ref_ready=true; ref_status=br::OK; return true;\n}\nfn ref_focus(slot:i32)->bool { if !ref_ready || slot<0 || slot>=16 { ref_status=br::FAILED; return false; } let result=web::HTMLElement_call_focus(ref_handles[slot]); ref_status=result.status; return result.status == br::OK; }\nexport fn ref_diagnostic()->i32 { return ref_status; }\n");
+        var uses_blur = false;
+        for instruction in instructions { if instruction.kind == REF_FOCUS_INSTRUCTION && eq(instruction.code, "blur") { uses_blur = true; } }
+        if uses_blur { out.append("fn ref_blur(slot:i32)->bool { if !ref_ready || slot<0 || slot>=16 { ref_status=br::FAILED; return false; } let result=web::HTMLElement_call_blur(ref_handles[slot]); ref_status=result.status; return result.status == br::OK; }\n"); }
     }
     emit_keyed_client_storage(out);
     format(out, "export fn resume() -> bool {\n    if resumed || !restore_state_frame(image) { return false; }\n");
@@ -569,7 +572,7 @@ fn emit_client(module_name: Text) -> u8[>..] {
             var ref_cursor = event.instructions.head;
             while ref_cursor >= 0 {
                 let ref_instruction = instructions[edges[ref_cursor].value];
-                if ref_instruction.kind == REF_FOCUS_INSTRUCTION { format(out, "    if id == ", i, " && !ref_focus(", ref_instruction.field, ") { return 0; }\n"); }
+                if ref_instruction.kind == REF_FOCUS_INSTRUCTION { format(out, "    if id == ", i, " && !ref_", if eq(ref_instruction.code, "blur") { "blur" } else { "focus" }, "(", ref_instruction.field, ") { return 0; }\n"); }
                 ref_cursor = edges[ref_cursor].next;
             }
         }

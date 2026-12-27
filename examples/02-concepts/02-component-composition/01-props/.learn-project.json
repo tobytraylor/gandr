@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "identity": "catalog:props",
+  "title": "Live component props",
+  "lessonUrls": [
+    "/learn/by-example",
+    "/learn/concepts/components",
+    "/learn/building/testing"
+  ],
+  "identities": [
+    "catalog:props"
+  ],
+  "project": "examples/02-concepts/02-component-composition/01-props",
+  "preview": "/solid/examples/props",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/examples/ReactiveProps.gsx",
+      "sha256": "2179bb8242c491b08e5cfb72b659d418b1f77c40fba2042a0c1739ae5bb8240b",
+      "bytes": 815,
+      "workingPath": "src/tree/examples/reactivity/examples/ReactiveProps.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "props",
+  "verificationSuite": "tests/solid_examples.mjs",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "e57d0eba308745c005e86f6e25c2688ee125b247e92d9ddf24dee75242b03866",
+      "bytes": 636
+    },
+    {
+      "path": "build.goose",
+      "sha256": "911091d7c3e509e494e9cbe71ebc61292b58307afec0389a5bcc317ecb52e880",
+      "bytes": 342
+    },
+    {
+      "path": "src/tree/examples/reactivity/examples/ReactiveProps.gsx",
+      "sha256": "2179bb8242c491b08e5cfb72b659d418b1f77c40fba2042a0c1739ae5bb8240b",
+      "bytes": 815
+    }
+  ]
+}

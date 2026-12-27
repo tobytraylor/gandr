@@ -3,7 +3,8 @@ import {readFileSync,writeFileSync,existsSync,readdirSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import path from 'node:path';import os from 'node:os';
 import {chromium,firefox} from 'playwright';
-const proof=JSON.parse(readFileSync('build/community-adoption/installed-checks.json','utf8'));
+const output=path.resolve(process.env.GANDR_COMMUNITY_TEST_OUT||'build/community-adoption');
+const proof=JSON.parse(readFileSync(path.join(output,'installed-checks.json'),'utf8'));
 const config=JSON.parse(readFileSync('config/ports.json','utf8'));const port=config.development.alternate;
 function executable(name,type){if(existsSync(type.executablePath()))return type.executablePath();const cache=path.join(os.homedir(),'.cache/ms-playwright');for(const entry of readdirSync(cache).filter(x=>x.startsWith(name==='chromium'?'chromium_headless_shell-':'firefox-')).sort().reverse()){const file=path.join(cache,entry,name==='chromium'?'chrome-headless-shell-linux64/chrome-headless-shell':'firefox/firefox');if(existsSync(file))return file;}throw Error('Missing browser '+name);}
 const checks=[];
@@ -31,12 +32,12 @@ for(const project of ['minimal','utf8','site']){
      assert.equal(await page.locator('[data-count]').innerText(),'0');await page.getByRole('button',{name:'Increment'}).click();await page.waitForFunction(()=>document.querySelector('[data-count]')?.textContent==='1');
      assert.equal((await page.request.get(`http://127.0.0.1:${port}/learn/article`)).status(),200);
     }
-    assert.deepEqual(errors,[]);checks.push({project,engine:name,status:'passed'});console.log('PASS installed browser',project,name);
+    assert.deepEqual(errors,[]);checks.push({project,engine:name,browserVersion:browser.version(),headless:true,status:'passed'});console.log('PASS installed browser',project,name);
    }finally{await browser.close();}
   }
  }finally{
   if(server.exitCode===null){server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}
  }
 }
-writeFileSync('build/community-adoption/installed-browser-checks.json',JSON.stringify({checks,fullSuiteRun:false},null,2)+'\n');
+writeFileSync(path.join(output,'installed-browser-checks.json'),JSON.stringify({checks,fullSuiteRun:false},null,2)+'\n');
 console.log('Installed CLI dev and real browser controls:',checks.length,'checks passed');

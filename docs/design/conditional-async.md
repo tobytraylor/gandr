@@ -22,12 +22,20 @@ with no implicit branch cache or shared-task ownership contract.
 
 The supported scope is one static component with independent conditional async
 signals (the browser profile retains its eight-signal cap), without
-Loading/Errored/Reveal or dynamic children. Selector/argument dependencies must be
-synchronous source signals or constants; memo/async inputs, nested ternaries,
+Loading/Errored/Reveal or dynamic children. Selectors may use synchronous source
+signals and memo chains whose dependencies resolve to synchronous sources.
+Branch arguments must depend only on source signals or constants; memo/async
+arguments, async-dependent selectors, nested ternaries,
 mixed synchronous branches and general dynamic graphs remain unsupported. Both
 branches must call defined async functions, with their existing argument/result
 bounds. This is separate from eager independently declared async values: ignoring
 such a value is not cancellation authority over its producer.
+
+Unsupported branch arguments report the function, one-based argument number
+and offending derived/async dependency at the authored argument expression.
+The existing `tests/b006_memo_selector.py` retains native/executed-Wasm selector
+coverage and checks those rejections against an unchanged generated baseline.
+This improves feedback without admitting additional argument dependencies.
 
 The schema includes selected-branch-async-v1. Native and Wasm must match. Existing
 nonconditional owner generation retains its prior path. The selected profile's

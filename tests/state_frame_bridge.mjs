@@ -1,10 +1,32 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { createSolid } from '../packages/browser/solid-bridge.js';
+import { pathToFileURL } from 'node:url';
 
-const dir = resolve(process.argv[2] || 'build/state-frames');
-const wasm = new WebAssembly.Module(readFileSync(join(dir, 'client.wasm')));
+const sdk = process.env.GANDR_STATE_FRAME_TEST_SDK ? resolve(process.env.GANDR_STATE_FRAME_TEST_SDK) : null;
+let bridgePath = '../packages/browser/solid-bridge.js';
+if (sdk) {
+  const manifestPath = join(sdk, 'manifest.json');
+  const version = readFileSync(join(sdk, 'VERSION'), 'utf8').trim();
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.components?.gandr?.version, version, 'SDK version/manifest mismatch');
+  const relative = 'framework/packages/browser/solid-bridge.js';
+  const bridgeBytes = readFileSync(join(sdk, relative));
+  assert.equal(createHash('sha256').update(bridgeBytes).digest('hex'), manifest.files?.[relative]?.sha256,
+    'candidate bridge hash is not the manifest hash');
+  bridgePath = pathToFileURL(join(sdk, relative)).href;
+}
+const { createSolid } = await import(bridgePath);
+
+const dir = resolve(process.argv[2] || process.env.GANDR_STATE_FRAME_TEST_OUT || 'build/state-frames');
+const wasmBytes = readFileSync(join(dir, 'client.wasm'));
+if (sdk) {
+  const report = JSON.parse(readFileSync(join(dir, 'sdk-state-frame-report.json'), 'utf8'));
+  assert.equal(report.sdkManifestSha256, createHash('sha256').update(readFileSync(join(sdk, 'manifest.json'))).digest('hex'));
+  assert.equal(report.wasmSha256, createHash('sha256').update(wasmBytes).digest('hex'), 'SDK frame proof Wasm drifted');
+}
+const wasm = new WebAssembly.Module(wasmBytes);
 const manifest = JSON.parse(readFileSync(join(dir, 'cases.json'), 'utf8'));
 assert.equal(manifest.format, 1, 'unsupported state-frame case manifest');
 

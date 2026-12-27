@@ -1,0 +1,56 @@
+{
+  "format": 2,
+  "identity": "snippet:doc-router-query",
+  "title": "Router Query",
+  "lessonUrls": [
+    "/learn/building/url-query"
+  ],
+  "identities": [
+    "snippet:doc-router-query"
+  ],
+  "project": "examples/03-building-apps/02-router/03-doc-router-query",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/routing/query/Basic.goose",
+      "sha256": "6c3dd3bb0cec1851c0b348c53fb54f2dff4c7e3e0185cdb90e85fe516d366844",
+      "bytes": 744,
+      "workingPath": "src/tree/examples/routing/query/Basic.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {
+    "prefix": "",
+    "root": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-run",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "9b7c80ded30d417f3cc2987f2bd03bd619f252b23afcf99837fb23832cf01a05",
+      "bytes": 595
+    },
+    {
+      "path": "src/tree/examples/routing/query/Basic.goose",
+      "sha256": "6c3dd3bb0cec1851c0b348c53fb54f2dff4c7e3e0185cdb90e85fe516d366844",
+      "bytes": 744
+    }
+  ]
+}

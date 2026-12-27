@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "identity": "catalog:server-errored",
+  "title": "Recovering server-function failures",
+  "lessonUrls": [
+    "/learn/building/full-stack-boundaries"
+  ],
+  "identities": [
+    "catalog:server-errored"
+  ],
+  "project": "examples/03-building-apps/04-server-calls-and-rendering/06-server-errored",
+  "preview": "/server-errored",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/server_boundaries/ErroredServer.gsx",
+      "sha256": "50853f35e87e82f1a061d4f4f4fa0321ca15dfedb7e1593e75ebbfef3e07e0ec",
+      "bytes": 1723,
+      "workingPath": "src/tree/examples/server_boundaries/ErroredServer.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "server-errored",
+  "verificationSuite": "tests/server_boundaries_browser.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "eed174df53fb591d9a38393ee873904af413cf0eb1be206e630a1dfda58b20ec",
+      "bytes": 630
+    },
+    {
+      "path": "src/tree/examples/server_boundaries/ErroredServer.gsx",
+      "sha256": "50853f35e87e82f1a061d4f4f4fa0321ca15dfedb7e1593e75ebbfef3e07e0ec",
+      "bytes": 1723
+    }
+  ]
+}

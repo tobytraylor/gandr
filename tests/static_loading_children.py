@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """B005 static Children fallback compile/native/Wasm parity proof."""
 from pathlib import Path
-import hashlib, json, os, subprocess
+import hashlib, json, os, re, subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("GANDR_STATIC_CHILDREN_OUT", ROOT / "build/static-loading-children")).resolve()
@@ -48,10 +48,11 @@ def reject_from_baseline(baseline, key, text, needle):
     source = folder / (key + ".gsx"); source.write_text(text)
     before = {str(p.relative_to(baseline)): p.read_bytes() for p in baseline.rglob("*") if p.is_file()}
     source_before = {str(p): p.read_bytes() for p in (SOURCE, FUNCTIONS, source)}
-    proc = subprocess.run([ROOT / "scripts/gsxc", source, "--async-view", "--functions", FUNCTIONS,
+    proc = subprocess.run([ROOT / "build/gsxc", source, "--async-view", "--functions", FUNCTIONS,
                            "--support", baseline / "capabilities.goose", "--support-namespace", "component_support",
                            "--namespace", "component_model", "--out", baseline, "--diagnostics", "json"],
-                          cwd=ROOT, text=True, capture_output=True)
+                          cwd=ROOT, text=True, capture_output=True,
+                          env=dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT), GANDR_REPO_ROOT=str(ROOT)))
     (folder / (key + ".log")).write_text(proc.stdout + proc.stderr)
     assert proc.returncode != 0 and proc.stderr == "", (key, proc.stdout, proc.stderr)
     diagnostic = json.loads(proc.stdout)
@@ -66,11 +67,26 @@ def reject_from_baseline(baseline, key, text, needle):
     assert after == before, key
     assert {name: Path(name).read_bytes() for name in source_before} == source_before, key
 
+def changed(source, old, new):
+    result = source.replace(old, new)
+    assert result != source, f"test mutation no longer matches: {old}"
+    return result
+
+def replace_call(source, replacement):
+    result, count = re.subn(r'<Pending\s+label="Please & hold…">\s*<strong>static & safe</strong>\s*</Pending>', lambda _: replacement, source)
+    assert count == 1, "expected exactly one original Loading fallback call"
+    return result
+
+def replace_pattern(source, pattern, replacement):
+    result, count = re.subn(pattern, lambda _: replacement, source)
+    assert count == 1, "expected one matching test fragment"
+    return result
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     source = SOURCE.read_text()
-    inline = source.replace('<Pending label="Please & hold…"><strong>static & safe</strong></Pending>',
-        '<section class="pending"><span>leaf:</span><strong>static & safe</strong><p>Please & hold…</p></section>')
+    inline = replace_call(source,
+        '<section class="pending"><span>leaf:</span><span class="forwarded" title="Please & hold…">Please & hold…</span><strong>static & safe</strong><p>inner</p></section>')
     component, control = compile_app("component", source), compile_app("inline", inline)
     cm, im = (json.loads((p / "manifest.json").read_text()) for p in (component, control))
     for key in ("format", "profile", "root", "dependencies", "goosePackages", "ownedFailures", "instances", "branches", "fields", "events", "bindings", "effects", "loading", "head", "componentOwnership"):
@@ -88,35 +104,36 @@ def main():
         assert right[9:17] == int(im["schema"],16).to_bytes(8,"little"), name
         left[9:17] = b"\0" * 8; right[9:17] = b"\0" * 8
         assert left == right, name
-    reject_from_baseline(component, "duplicate", source.replace(
-        '<Pending label="Please & hold…"><strong>static & safe</strong></Pending>',
+    reject_from_baseline(component, "duplicate", replace_call(source,
         '<Pending label="Please" children={<strong>one</strong>}><strong>two</strong></Pending>'),
         "both as nested markup and a prop")
-    reject_from_baseline(component, "forward", source.replace("<strong>static & safe</strong>", "{input}"),
+    reject_from_baseline(component, "forward", changed(source, "<strong>static & safe</strong>", "{input}"),
                          "content must be static markup")
-    reject_from_baseline(component, "named", source.replace("children: Children", "slot: Children"),
+    reject_from_baseline(component, "named", changed(source, "children: Children", "slot: Children"),
                          "must be named children")
-    reject_from_baseline(component, "default", source.replace("children: Children = <></>", "children: Children = <strong>bad</strong>"),
+    reject_from_baseline(component, "default", replace_pattern(source, r"children:\s*Children\s*=\s*<></>", "children: Children = <strong>bad</strong>"),
                          "Children defaults")
-    reject_from_baseline(component, "absent", source.replace('<Pending label="Please & hold…"><strong>static & safe</strong></Pending>', '<Pending label="Please" />'),
+    reject_from_baseline(component, "absent", replace_call(source, '<Pending label="Please" />'),
                          "requires nested Children")
-    reject_from_baseline(component, "unused", source.replace('return <section class="pending"><span>leaf:</span>{children}<p>{label}</p></section>;', 'return <section class="pending">unused</section>;'),
+    reject_from_baseline(component, "unused", replace_pattern(source, r'return\s*<section class="pending">\s*<span>leaf:</span>\s*\{children\}\s*<p>\{label\}</p>\s*</section>\s*;', 'return <section class="pending">unused</section>;'),
                          "placed exactly once")
-    reject_from_baseline(component, "same-name", source.replace('<strong>static & safe</strong>', '<strong>{label}</strong>'),
+    reject_from_baseline(component, "same-name", changed(source, '<strong>static & safe</strong>', '<strong>{label}</strong>'),
                          "content must be static markup")
-    reject_from_baseline(component, "dynamic-attr", source.replace('<strong>static & safe</strong>', '<strong class={input}>static</strong>'),
-                         "literal values")
-    reject_from_baseline(component, "control", source.replace('<strong>static & safe</strong>', '<Show when={true}><strong>x</strong></Show>'),
+    reject_from_baseline(component, "dynamic-attr", changed(source, '<strong>static & safe</strong>', '<strong class={input}>static</strong>'),
+                         "caller runtime captures")
+    reject_from_baseline(component, "forwarded-capture", changed(source, 'title={label}>{label}</span>', 'title={label}>{input}</span>'),
+                         "declared parent props")
+    reject_from_baseline(component, "control", changed(source, '<strong>static & safe</strong>', '<Show when={true}><strong>x</strong></Show>'),
                          "only static intrinsic markup")
-    reject_from_baseline(component, "double-placement", source.replace("{children}<p>{label}", "{children}{children}<p>{label}"), "placed exactly once")
-    reject_from_baseline(component, "callback", source.replace("<strong>static & safe</strong>", "<strong onClick={() => input++}>static</strong>"), "literal i64, bool or string values")
-    cycle = source.replace('<Pending label="Please & hold…"><strong>static & safe</strong></Pending>', '<Loop />') + '\nfn Loop() { return <Loop />; }\n'
+    reject_from_baseline(component, "double-placement", replace_pattern(source, r"\{children\}\s*<p>\{label\}", "{children}{children}<p>{label}"), "placed exactly once")
+    reject_from_baseline(component, "callback", changed(source, "<strong>static & safe</strong>", "<strong onClick={() => input++}>static</strong>"), "literal i64, bool or string values")
+    cycle = replace_call(source, '<Loop />') + '\nfn Loop() { return <Loop />; }\n'
     reject_from_baseline(component, "cycle", cycle, "recursive Loading fallback")
     huge = '<Pending label="x">' + '<span>x</span>' * 4100 + '</Pending>'
-    reject_from_baseline(component, "node-limit", source.replace('<Pending label="Please & hold…"><strong>static & safe</strong></Pending>', huge),
+    reject_from_baseline(component, "node-limit", replace_call(source, huge),
                          "exceeds 4096 nodes")
     run(["node", ROOT / "tests/static_loading_children.mjs"], env=dict(os.environ, GANDR_STATIC_CHILDREN_OUT=str(OUT)))
-    (OUT / "qualification.json").write_text(json.dumps({"status":"passed", "native":True, "wasmO2":True, "browsers":["chromium","firefox"], "fullMetadataParity":True, "stateParity":"only manifest-verified schema bytes9:17 masked", "htmlParity":["initial","pending","ready"], "sourceSha256":hashlib.sha256(SOURCE.read_bytes()).hexdigest(), "negativeCases":len(list((OUT / "negative-sources").glob("*.log"))), "limits":["literal static Children only", "no forwarding/dynamic owner/stream/Errored change"]}, indent=2)+"\n")
+    (OUT / "qualification.json").write_text(json.dumps({"status":"passed", "native":True, "wasmO2":True, "browsers":["chromium","firefox"], "fullMetadataParity":True, "stateParity":"only manifest-verified schema bytes9:17 masked", "htmlParity":["initial","pending","ready"], "sourceSha256":hashlib.sha256(SOURCE.read_bytes()).hexdigest(), "negativeCases":len(list((OUT / "negative-sources").glob("*.log"))), "literalForwarding":True, "limits":["literal static Children only", "no caller runtime capture/dynamic owner/stream/Errored change"]}, indent=2)+"\n")
     print("PASS static Loading Children native/O2 Wasm/Chromium/Firefox projection parity")
 
 if __name__ == "__main__": main()

@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "identity": "doc-inline:first-counter",
+  "title": "First Counter",
+  "lessonUrls": [
+    "/learn/first-component"
+  ],
+  "identities": [
+    "doc-inline:first-counter"
+  ],
+  "project": "examples/01-getting-started/15-first-counter",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "docs/learn/first-component.md",
+      "sha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
+      "bytes": 725,
+      "workingPath": "src/tree/docs/learn/first-component.gsx",
+      "contextApplied": true
+    }
+  ],
+  "sourceContext": {
+    "body": "fn App() {\n    signal count = 0;\n    return (\n        <button onClick={() => count++}>\n            Clicked {count} times\n        </button>\n    );\n}\n",
+    "include": false,
+    "line": 15,
+    "prefix": "",
+    "suffix": ""
+  },
+  "siteExecution": "documentation-preview",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "0871dc694627365764f3a606723f87a5b98a04d733f4749967062feacd9c4dcd",
+      "bytes": 625
+    },
+    {
+      "path": "build.goose",
+      "sha256": "5082c2a74b416485c2c8e26f6d3d8f75ac689ea1a62199c9bd49d9a224628482",
+      "bytes": 326
+    },
+    {
+      "path": "src/tree/docs/learn/first-component.gsx",
+      "sha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
+      "bytes": 148
+    }
+  ]
+}

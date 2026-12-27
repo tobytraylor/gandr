@@ -1,0 +1,342 @@
+{
+  "format": 2,
+  "identity": "source:examples/async_imports/NestedResultsPage.gsx",
+  "title": "Examples/Async_Imports/Nestedresultspage.Gsx",
+  "lessonUrls": [
+    "/learn/building/modules"
+  ],
+  "identities": [
+    "source:examples/async_imports/NestedResultsPage.gsx"
+  ],
+  "project": "examples/03-building-apps/01-project-structure-and-modules/08-examples-async-imports-nestedresultspage-gsx",
+  "preview": "",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async_imports/AsyncView.gsx",
+      "sha256": "86842b0594711a9c8d3307b632114055b0fe32e14f57814a2b3259cb9dfc32a5",
+      "bytes": 188,
+      "workingPath": "src/tree/examples/async_imports/AsyncView.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/EnumRecord.gsx",
+      "sha256": "3ea4cdc10df0867612232f91293f0c15c86f6c4f45c408e67faea785ecc5c33a",
+      "bytes": 386,
+      "workingPath": "src/tree/examples/async_imports/EnumRecord.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/ForeignEnumRecords.gsx",
+      "sha256": "693f213d5027f862a9fe4bf6d96ac3a838106923fa1e10b690970bfd67a5adbb",
+      "bytes": 836,
+      "workingPath": "src/tree/examples/async_imports/ForeignEnumRecords.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/ForeignEnumView.gsx",
+      "sha256": "ee93584c3a242cfcce03ce2c7f6dcdff17b9f25f06bc916bbc780aab71612286",
+      "bytes": 552,
+      "workingPath": "src/tree/examples/async_imports/ForeignEnumView.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/ForeignEnumViewFunctions.gsx",
+      "sha256": "01382e7ac4e2faeaf1316627ff194676b0ac0410487ae4e6a8959f1666661ed2",
+      "bytes": 444,
+      "workingPath": "src/tree/examples/async_imports/ForeignEnumViewFunctions.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/Functions.gsx",
+      "sha256": "2edb1b0c555cb286c18230e968390a9d893d7329bbb1d414e083a28062e24941",
+      "bytes": 192,
+      "workingPath": "src/tree/examples/async_imports/Functions.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/Main.gsx",
+      "sha256": "ec1c0ce42bf9c8d87363f5161b5044ce0117c82784fd6ce2985b76a3a91e66db",
+      "bytes": 917,
+      "workingPath": "src/tree/examples/async_imports/Main.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/ManyArguments.gsx",
+      "sha256": "3afcc264d390f7465eaa3478fd6358388b6f1e6188735057f5a85018d4fdf844",
+      "bytes": 217,
+      "workingPath": "src/tree/examples/async_imports/ManyArguments.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/NestedArguments.gsx",
+      "sha256": "7a2e24b48bb06a005be816333dd35d9d2f135db7b3fc2e666a0b9c787abb5cb0",
+      "bytes": 762,
+      "workingPath": "src/tree/examples/async_imports/NestedArguments.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/NestedResults.gsx",
+      "sha256": "c72ce7eb5f7f466f59428b97cf079cc6a7af69500ece171ac84ab1d7b6627a3c",
+      "bytes": 524,
+      "workingPath": "src/tree/examples/async_imports/NestedResults.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/NestedResultsFunctions.gsx",
+      "sha256": "baee62ff70ef44fedaff33b315e2e888a5948908d5101aa7d059a2dc2423c017",
+      "bytes": 260,
+      "workingPath": "src/tree/examples/async_imports/NestedResultsFunctions.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/NestedResultsPage.gsx",
+      "sha256": "67af3ee44b7356c852d891d2160b22226ee14e647dd9d5b01b8dee66662a01f0",
+      "bytes": 186,
+      "workingPath": "src/tree/examples/async_imports/NestedResultsPage.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/NestedResultsView.gsx",
+      "sha256": "2b7dec36a02621323e8dd3927ec581f335adda3c91740661060bf188dce1b43b",
+      "bytes": 299,
+      "workingPath": "src/tree/examples/async_imports/NestedResultsView.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/SyncEnum.gsx",
+      "sha256": "3f9fbe7b611c819057600b3f4f3ee710c96d53040363f81a782a2bcf9a598d38",
+      "bytes": 1367,
+      "workingPath": "src/tree/examples/async_imports/SyncEnum.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/SyncEnumView.gsx",
+      "sha256": "4cb36526e68dd0e04172cbda8b9d0f33051954fe793828a471d194edfa32a6d0",
+      "bytes": 437,
+      "workingPath": "src/tree/examples/async_imports/SyncEnumView.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/SyncScalar.gsx",
+      "sha256": "3fd91486a1e9e23144feb48f7736de8c54da81b1c62cc5511fbabe1c0a0b294d",
+      "bytes": 687,
+      "workingPath": "src/tree/examples/async_imports/SyncScalar.gsx",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/enum_record_bridge.goose",
+      "sha256": "5c9d5f70dab68a1563d5b189ef49a4ace00cc994b1dd6dec42e9b4559d38bf21",
+      "bytes": 982,
+      "workingPath": "src/tree/examples/async_imports/enum_record_bridge.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/enum_record_helpers.goose",
+      "sha256": "8a3e6021aa4fced65fe12dd6b2c4920d0e5322ee0b6c198d236cd38ee1e9f770",
+      "bytes": 451,
+      "workingPath": "src/tree/examples/async_imports/enum_record_helpers.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/helpers.goose",
+      "sha256": "5b12d1cad394a62752b2febd93d05a79e215fc088e578964cfce6da69d537e50",
+      "bytes": 938,
+      "workingPath": "src/tree/examples/async_imports/helpers.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/many_helpers.goose",
+      "sha256": "35c0d522c329580272e63bdcdc096f5f5e74ef1ef4125539e1f2ffc0ae0fe145",
+      "bytes": 128,
+      "workingPath": "src/tree/examples/async_imports/many_helpers.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/nested_helpers.goose",
+      "sha256": "3b1715e27f738f27f55cdf8447c2fa60b04b7391256d35c8c401742a6509949b",
+      "bytes": 709,
+      "workingPath": "src/tree/examples/async_imports/nested_helpers.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/nested_result_helpers.goose",
+      "sha256": "9a8d69f5253f3762a27ea949144c61d705645c4899ed375d4b1eb4aa9d7a1aef",
+      "bytes": 418,
+      "workingPath": "src/tree/examples/async_imports/nested_result_helpers.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/sync_enum_modes.goose",
+      "sha256": "f41bb0f49590a249e9ec1a360cb2a5e205aba582b13bdfb193301d468da3d889",
+      "bytes": 331,
+      "workingPath": "src/tree/examples/async_imports/sync_enum_modes.goose",
+      "contextApplied": false
+    },
+    {
+      "path": "examples/async_imports/sync_scalar_helpers.goose",
+      "sha256": "c01880df81c049c1cdbf6d80224d0e82816354497024735165db0f0ceb485bd8",
+      "bytes": 206,
+      "workingPath": "src/tree/examples/async_imports/sync_scalar_helpers.goose",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "code-only",
+  "catalogSlug": null,
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "743fb2b9ae7be1e0fe7bc6c8db395de11b9205a5dfe29d526847c3ccb339d761",
+      "bytes": 657
+    },
+    {
+      "path": "build.goose",
+      "sha256": "4a574dda8392ed6bb11a81168ced0321413ad8575221ed5c0761c174d81f6be9",
+      "bytes": 333
+    },
+    {
+      "path": "src/tree/examples/async_imports/AsyncView.gsx",
+      "sha256": "86842b0594711a9c8d3307b632114055b0fe32e14f57814a2b3259cb9dfc32a5",
+      "bytes": 188
+    },
+    {
+      "path": "src/tree/examples/async_imports/EnumRecord.gsx",
+      "sha256": "3ea4cdc10df0867612232f91293f0c15c86f6c4f45c408e67faea785ecc5c33a",
+      "bytes": 386
+    },
+    {
+      "path": "src/tree/examples/async_imports/ForeignEnumRecords.gsx",
+      "sha256": "693f213d5027f862a9fe4bf6d96ac3a838106923fa1e10b690970bfd67a5adbb",
+      "bytes": 836
+    },
+    {
+      "path": "src/tree/examples/async_imports/ForeignEnumView.gsx",
+      "sha256": "ee93584c3a242cfcce03ce2c7f6dcdff17b9f25f06bc916bbc780aab71612286",
+      "bytes": 552
+    },
+    {
+      "path": "src/tree/examples/async_imports/ForeignEnumViewFunctions.gsx",
+      "sha256": "01382e7ac4e2faeaf1316627ff194676b0ac0410487ae4e6a8959f1666661ed2",
+      "bytes": 444
+    },
+    {
+      "path": "src/tree/examples/async_imports/Functions.gsx",
+      "sha256": "2edb1b0c555cb286c18230e968390a9d893d7329bbb1d414e083a28062e24941",
+      "bytes": 192
+    },
+    {
+      "path": "src/tree/examples/async_imports/LearnEntry.gsx",
+      "sha256": "51b81045b95b196e09f63d1b996985e3131d209c69dbe981ecaa904466595993",
+      "bytes": 59
+    },
+    {
+      "path": "src/tree/examples/async_imports/Main.gsx",
+      "sha256": "ec1c0ce42bf9c8d87363f5161b5044ce0117c82784fd6ce2985b76a3a91e66db",
+      "bytes": 917
+    },
+    {
+      "path": "src/tree/examples/async_imports/ManyArguments.gsx",
+      "sha256": "3afcc264d390f7465eaa3478fd6358388b6f1e6188735057f5a85018d4fdf844",
+      "bytes": 217
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedArguments.gsx",
+      "sha256": "7a2e24b48bb06a005be816333dd35d9d2f135db7b3fc2e666a0b9c787abb5cb0",
+      "bytes": 762
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedResults.gsx",
+      "sha256": "c72ce7eb5f7f466f59428b97cf079cc6a7af69500ece171ac84ab1d7b6627a3c",
+      "bytes": 524
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedResultsFunctions.gsx",
+      "sha256": "baee62ff70ef44fedaff33b315e2e888a5948908d5101aa7d059a2dc2423c017",
+      "bytes": 260
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedResultsPage.gsx",
+      "sha256": "67af3ee44b7356c852d891d2160b22226ee14e647dd9d5b01b8dee66662a01f0",
+      "bytes": 186
+    },
+    {
+      "path": "src/tree/examples/async_imports/NestedResultsView.gsx",
+      "sha256": "2b7dec36a02621323e8dd3927ec581f335adda3c91740661060bf188dce1b43b",
+      "bytes": 299
+    },
+    {
+      "path": "src/tree/examples/async_imports/SyncEnum.gsx",
+      "sha256": "3f9fbe7b611c819057600b3f4f3ee710c96d53040363f81a782a2bcf9a598d38",
+      "bytes": 1367
+    },
+    {
+      "path": "src/tree/examples/async_imports/SyncEnumView.gsx",
+      "sha256": "4cb36526e68dd0e04172cbda8b9d0f33051954fe793828a471d194edfa32a6d0",
+      "bytes": 437
+    },
+    {
+      "path": "src/tree/examples/async_imports/SyncScalar.gsx",
+      "sha256": "3fd91486a1e9e23144feb48f7736de8c54da81b1c62cc5511fbabe1c0a0b294d",
+      "bytes": 687
+    },
+    {
+      "path": "src/tree/examples/async_imports/enum_record_bridge.goose",
+      "sha256": "5c9d5f70dab68a1563d5b189ef49a4ace00cc994b1dd6dec42e9b4559d38bf21",
+      "bytes": 982
+    },
+    {
+      "path": "src/tree/examples/async_imports/enum_record_helpers.goose",
+      "sha256": "8a3e6021aa4fced65fe12dd6b2c4920d0e5322ee0b6c198d236cd38ee1e9f770",
+      "bytes": 451
+    },
+    {
+      "path": "src/tree/examples/async_imports/helpers.goose",
+      "sha256": "5b12d1cad394a62752b2febd93d05a79e215fc088e578964cfce6da69d537e50",
+      "bytes": 938
+    },
+    {
+      "path": "src/tree/examples/async_imports/many_helpers.goose",
+      "sha256": "35c0d522c329580272e63bdcdc096f5f5e74ef1ef4125539e1f2ffc0ae0fe145",
+      "bytes": 128
+    },
+    {
+      "path": "src/tree/examples/async_imports/nested_helpers.goose",
+      "sha256": "3b1715e27f738f27f55cdf8447c2fa60b04b7391256d35c8c401742a6509949b",
+      "bytes": 709
+    },
+    {
+      "path": "src/tree/examples/async_imports/nested_result_helpers.goose",
+      "sha256": "9a8d69f5253f3762a27ea949144c61d705645c4899ed375d4b1eb4aa9d7a1aef",
+      "bytes": 418
+    },
+    {
+      "path": "src/tree/examples/async_imports/sync_enum_modes.goose",
+      "sha256": "f41bb0f49590a249e9ec1a360cb2a5e205aba582b13bdfb193301d468da3d889",
+      "bytes": 331
+    },
+    {
+      "path": "src/tree/examples/async_imports/sync_scalar_helpers.goose",
+      "sha256": "c01880df81c049c1cdbf6d80224d0e82816354497024735165db0f0ceb485bd8",
+      "bytes": 206
+    }
+  ]
+}

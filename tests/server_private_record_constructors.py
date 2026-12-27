@@ -11,7 +11,7 @@ COMPILER = ROOT / "scripts/gsxc"
 SUPPORT = ROOT / "examples/server_functions/capabilities.goose"
 
 def compile_project(root, app, functions, server, out):
-    env = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT))
+    env = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT), GANDR_REPO_ROOT=str(ROOT))
     return subprocess.run([
         str(COMPILER), str(app), "--async-view", "--functions", str(functions),
         "--server-functions", str(server), "--support", str(SUPPORT),
@@ -41,6 +41,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-private-record-constructor-", dir
     )
     accepted = compile_project(root, app, root / "Functions.gsx", root / "Server.gsx", out)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
+    COMPILER = ROOT / "build/gsxc"
     browser_check = subprocess.run(
         [str(ROOT / "scripts/goose"), "check", str(out / "client.goose")],
         cwd=ROOT, text=True, capture_output=True,

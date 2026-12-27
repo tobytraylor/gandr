@@ -1,5 +1,20 @@
 # Compiler diagnostics
 
+The resumable and filesystem-site project CLI exposes the same source records through
+`gandr check [PATH] --diagnostics json`. Success is quiet; native generated-code
+validation is still performed, with bounded native error details and null
+source/code metadata when no GSX provenance is available. Configuration errors
+use the same unclassified format, with bounded native compilation/trap details
+when a build command fails. Successful command output stays on stderr, keeping
+JSON success quiet. The shared log reader avoids cutting UTF-8 sequences.
+Filesystem checks forward GSX page/shared-source records unchanged, use isolated
+temporary page outputs and preserve published artifacts. Discovery/native-tool
+failures use the existing unclassified record with null GSX provenance. Ordinary
+text checks retain their behavior. Focused proof:
+`tests/project_json_diagnostics.py`, with SDK argument/pin routing in
+`tests/native_watch_cli.py`. This reuses the compiler formatter, argument parser
+and existing native checks, without another diagnostic schema or dependency.
+
 Gandr's compiler keeps its historical fail-fast text diagnostics by default.
 An opt-in machine-readable mode is available with:
 
@@ -53,6 +68,32 @@ The actual bad/correct guide bodies run under the async profile in
 skip the default synchronous compiler. Four positive profiles retain identical
 generated application bytes. Broader classifications remain pending.
 
+Callback argument, owner-signal assignment, flush-result and returning-result
+mismatches also include authored expected/received types and retain the actual
+argument/assignment/result source location. These callback sites keep `code:
+null` rather than assigning an unrelated repair classification. Focused checks:
+`tests/callback_diagnostics.py`, including CRLF/Unicode and included source.
+
+The same focused lane now checks callback names/argument counts, component
+value and fn-signature mismatches, missing props, and inherited context type,
+signature and missing-provider errors. Component errors point at arguments or
+the invocation; context errors use the authored `from(...)` requirement.
+Existing codes remain unclassified at these sites. Runtime/admission rules
+are unchanged; the nearest-ancestor lookup is not a new context model.
+
+December26 extends M023/M024 to imported Goose helpers in ordinary GSX. Type
+errors name the qualified helper, one-based argument, expected type and received
+type, preserving nominal enum/record names; arity errors report both counts.
+The existing authored argument/call locations and shared repair links remain.
+`tests/imported_helper_call_locations.py` covers scalar/text/nominal mismatches,
+included CRLF/Unicode source and retention of prior generated outputs.
+
+Reuse review: [Awesome Goose](https://github.com/carabistouflette/awesome-goose)
+and [Goose Index](https://github.com/safdafang/goose-index) were consulted for
+this increment. Reuse Gandr's existing async type-name formatter, diagnostic
+registry and AST provenance; a generic logger or command runner would not
+replace compiler-owned type information. No additional dependency is needed.
+
 `location` is `null` when the compiler does not have a trustworthy position.
 When `location` is known, `excerpt` contains the normalized authored source
 line and a one-based Unicode-codepoint caret column. When the position or
@@ -101,6 +142,22 @@ including actions in an included component with CRLF and non-BMP text before
 the handler. The focused check also verifies that a rejected compile preserves
 the preceding valid output tree. This is source provenance only; it does not
 widen assignment typing or add recovery.
+
+R001 called-signal repairs and R002 tracked-let repairs now carry their existing
+AST source snapshots as well: R001 points at the called name, R002 at the start
+of the initializer expression. Their stable codes, messages, hints and offline
+guide paths stay unchanged. CLI text/JSON checks cover included components,
+multiline expressions, CRLF and non-BMP characters, preserving all previous
+generated files and authored sources on rejection. The LSP verifies UTF-16
+ranges and included-file related information; unrelated unlocated failures
+retain their conservative null fallback. The actual guide corrections compile
+and execute natively. Run `npm test -- --reactive-diagnostics-only`.
+
+For this B084 increment, Awesome Goose and Goose Index were rechecked. The
+listed command-fixture/editor tools do not supply GSX binding provenance;
+reuse `Node.file`/`source_text`/`pos`, `error_node` and the existing compiler/LSP
+diagnostic path. No additional library, parser or diagnostic representation is
+needed. This is a bounded feedback repair, not a measured authoring speedup.
 
 The contract is covered by `tests/diagnostics.py` and the focused B225 checks
 in `tests/diagnostic_hints.py`; generated fixtures and
@@ -315,3 +372,155 @@ claims. See `tests/direct_helper_import_diagnostics.py`,
 This reuses the existing module resolver, parser offsets and common guide
 registry. No second diagnostic engine, package resolver or runtime/state ABI
 was introduced; the library-reuse assessment above still applies.
+
+## Direct event member writes — December26
+
+The shared action parser distinguishes a dotted assignment/increment from a
+method call before applying the ref-operation gate. It reports the actual
+root target position, explains that direct writes are unsupported, and qualifies
+the owner/draft repair by profile support. Props and derived values remain
+read-only. This diagnostic stays unclassified because parsing has not resolved
+the target's type/authority. Focus/blur parsing and unsupported-method feedback
+keep their existing behavior.
+
+The existing event-assignment location proof covers included CRLF/Unicode,
+flat/nested paths, compound/increment forms and unchanged output. Native/actual
+Wasm selected-record checks retain valid owner updates and reject alias writes.
+Reuse the current token cursor/source positions: Awesome Goose and Goose Index
+were consulted, with no external parser or diagnostic engine indicated for this
+frontend branch. No library, runtime, state ABI or direct-write admission changes.
+
+## Prop/context value calls — December26
+
+Prop/context values are not signal getters. Their existing rejection now
+reports the authored call/read position through the same AST provenance helper
+used by other reactive errors. The existing message, null code and absent repair
+card/hint remain unchanged. Typed callbacks still take their separate callable
+path; bare values retain normal read behavior.
+
+`tests/reactive_diagnostic_locations.py` covers text/JSON parity, included
+CRLF/Unicode and retained source/output bytes, with positive bare-read/callback
+controls. Rechecked Awesome Goose and Goose Index; reuse the existing node and
+error helper rather than adding a parser, diagnostic engine or dependency.
+This qualifies CLI provenance, not a fresh editor/browser/SDK campaign.
+
+## Record and expression type feedback — December26
+
+Record construction reuses the existing expected-type formatter to report
+`Record.field`, expected type and received type at the initializer. Cardinality
+failures keep their established prefix with record/count context; duplicate
+fields use the parser's trusted member-name offset and source snapshot. No
+field is inferred, defaulted, coerced or admitted by this reporting change.
+
+Existing unary/binary/record-operator/conditional failures use expression-node
+provenance. The caret is the expression start, not an invented operator-token
+span. Unary failures include the received source type; binary type names remain
+nominal. Existing test lanes check exact JSON/text positions and rejection
+without modifying generated outputs. Awesome Goose and Goose Index were
+consulted; reuse the compiler type table and error-node helper, with no added
+library, diagnostic engine or runtime ABI.
+
+## Unknown record members — December26
+
+Record lookup failure identifies `Record.field` and enumerates declared fields
+in declaration order. Imported records use the authored qualified type name.
+The shared parser preserves a member token offset separately from the expression
+start, so ordinary/nested/async reads point at the missing member without
+changing the expression location used by other diagnostics. Record initializer
+names reuse their existing offsets. Internal lookups without a source node retain
+the context message but do not invent a location. Draft/mutable path token
+provenance is not extended by this slice.
+
+The reused callback/type-feedback test covers exact messages and source-backed
+locations, valid reads, text/JSON agreement and retained generated output. No
+new code/card, fuzzy name matcher, runtime behavior or schema is introduced.
+
+## Draft/index and mutation feedback — December26
+
+Owner-update source/authority errors carry the target token. Parsed draft paths
+preserve each member's authored position; shared record lookup uses those
+positions for missing fields and invalid scalar intermediates. Draft RHS and
+index mismatches report received types at the erroneous expression.
+
+Ordinary indexing validates both ends of the bounded-list type range before
+looking up record metadata. This closes the reproduced enum-index compiler
+bounds error; enum/scalar indexing now rejects as a normal source diagnostic.
+A noninteger index is reported separately at the index expression. Existing
+valid indices, range behavior and draft authority are unchanged.
+
+Async scalar/record mutation errors identify the target path and authored
+expected/received types. The change reuses `source_type_name` and function
+provenance; no new conversion or mutation category is admitted. Unknown guide
+IDs list available IDs in the existing `unknown-topic` error. Reuse existing
+Goose token/type/error metadata after checking both ecosystem directories;
+no external matcher or diagnostic framework is added.
+
+## Async declaration and record-initializer feedback — December26
+
+Mutable async paths carry individual source nodes, so missing fields and
+non-record intermediates retain their member positions even with spacing and
+Unicode before the statement. Duplicate parameters are diagnosed while parsing
+the signature; duplicate locals retain the declaration name position. Unknown
+mutable targets identify the missing binding without inventing a repair outside
+the existing `var` contract.
+
+Async record literals report authored record/field names and expected/received
+types/counts, with member-token duplicate/unknown errors. A name-only preflight
+preserves the existing declared-field ordering of value lowering. The existing
+async feedback table and affected native/O2 mutation trace cover the increment;
+no new runtime/type admission or generalized recovery is claimed.
+
+Default literal-zero division/remainder failures now retain the divisor's source
+node after normal operand-type validation. The narrow check recognizes direct
+`0` and unary `-0`; it does not evaluate arbitrary constant expressions or alter
+dynamic arithmetic. Existing Goose checks already reject these literals, even
+inside short-circuit expressions. Misspelled enum variants similarly list the
+registered qualified members without bypassing server-private type checks.
+
+December26 scope hints: an unknown value binding includes up to sixteen current
+binding names in declaration order, while preserving its unclassified code and
+source location. Default scopes omit setter-only names and include updater
+parameters; async scopes include declared parameters and locals. This is an
+actual-scope inventory, not fuzzy correction or workspace name inference.
+Unreachable async statements use their own trusted AST position.
+
+Tag and attribute provenance uses the actual name token after trivia, including
+Unicode comments. The B225 check now expects the authored prop identifier rather
+than its preceding separator. CLI and LSP continue sharing the same AST origins.
+
+Unsupported intrinsic attributes use the trusted ATTR source span. A common
+`className` mistake retains its error and adds `use class for CSS class names`.
+User-declared component props keep their ordinary prop rules; this is an error
+repair hint, not an additional HTML attribute spelling.
+
+
+Async operand feedback names the operator and expected/received types. Conditional test errors identify the bool requirement; branch errors name both types. Type labels are allocated before borrowing shared text-arena views. The existing async feedback table covers these diagnostics; codes and type gates stay unchanged.
+
+
+Unknown async-profile calls retain their message/code/location and add a
+bounded declared-function hint. The inventory follows declaration order and
+omits the current recursive function, private server helpers and calls excluded
+by synchronous/mutation context. Imported helper names are not guessed. The
+existing feedback table and private-boundary check assert exact hints and
+unchanged prior output.
+
+
+Inline enums declared in the server input now use the same private-value error
+as imported server enums. The compiler records ownership while parsing instead
+of guessing from an unqualified name. Rejected shared reads retain source
+locations and previous output; moving a deliberately shared enum to the shared
+functions input is the supported repair.
+
+
+December26 built-in property diagnostics now identify the member token for
+unsupported bounded-string/list properties in default GSX and bounded strings
+in async functions. For example, `label . length` reports the existing `.len`
+rule at `length`, retaining included-file provenance. The current reactive and
+async feedback tables cover the error, Unicode/CRLF coordinates, valid `.len`
+and retained generated output. No property alias or runtime behavior is added.
+
+Default GSX conditional errors distinguish the boolean test from incompatible
+branch types. Conditional class errors identify the class and its received
+type, and invalid array items point at their own expressions. These use existing
+nominal type labels and the same text/JSON/source-output preservation checks;
+they do not change conditional evaluation, class updates or dependency masks.

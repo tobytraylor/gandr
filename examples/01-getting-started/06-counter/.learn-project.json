@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "identity": "catalog:counter",
+  "title": "Signals and derived values",
+  "lessonUrls": [
+    "/learn",
+    "/learn/by-example"
+  ],
+  "identities": [
+    "catalog:counter"
+  ],
+  "project": "examples/01-getting-started/06-counter",
+  "preview": "/solid",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/reactivity/Counter.gsx",
+      "sha256": "3163e8a4e5c585c826238447926281d4c6ff69c60ba50528bca784e7f9aacc6d",
+      "bytes": 1378,
+      "workingPath": "src/tree/examples/reactivity/Counter.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "counter",
+  "verificationSuite": "",
+  "executionClass": "gandr-project",
+  "commands": [
+    "gandr check .",
+    "gandr build .",
+    "gandr dev --watch ."
+  ],
+  "localVerification": "check-and-build-passed",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "53568c01ce4eab9ecf5cb8e2cb710871bcbdf8b813e9918704f40762490fca1f",
+      "bytes": 622
+    },
+    {
+      "path": "build.goose",
+      "sha256": "82fc36ad148fb43171b01ac425cf683c804f69cd68442518e5161d34b5940662",
+      "bytes": 327
+    },
+    {
+      "path": "src/tree/examples/reactivity/Counter.gsx",
+      "sha256": "3163e8a4e5c585c826238447926281d4c6ff69c60ba50528bca784e7f9aacc6d",
+      "bytes": 1378
+    }
+  ]
+}

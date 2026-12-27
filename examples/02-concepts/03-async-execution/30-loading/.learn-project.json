@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "identity": "catalog:loading",
+  "title": "First readiness and retained refresh",
+  "lessonUrls": [
+    "/learn/concepts/ownership",
+    "/learn/concepts/conditional-children",
+    "/learn/concepts/loading"
+  ],
+  "identities": [
+    "catalog:loading"
+  ],
+  "project": "examples/02-concepts/03-async-execution/30-loading",
+  "preview": "/loading-boundaries",
+  "sdkVersion": "0.1.0-dev.fe676fa1dd61",
+  "sourceFiles": [
+    {
+      "path": "examples/async/Loading.gsx",
+      "sha256": "dcc26f467eb466a1aa4a3ee8abbdf721b786e3d6d905b6b4157da06afb36dc25",
+      "bytes": 1615,
+      "workingPath": "src/tree/examples/async/Loading.gsx",
+      "contextApplied": false
+    }
+  ],
+  "sourceContext": {},
+  "siteExecution": "browser-preview",
+  "catalogSlug": "loading",
+  "verificationSuite": "tests/loading.mjs",
+  "executionClass": "source-only",
+  "commands": [],
+  "localVerification": "not-applicable",
+  "workingFiles": [
+    {
+      "path": ".gandr-version",
+      "sha256": "00e453351f56faf22bfdf9ac948fc0af3c3b7e516875be19ca8ab48c0eff0702",
+      "bytes": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "bytes": 8
+    },
+    {
+      "path": "README.md",
+      "sha256": "8bc3805ed49e49cdba4f96d2fc2d7cf03f73d1f645992e672cb600e04c02c126",
+      "bytes": 717
+    },
+    {
+      "path": "src/tree/examples/async/Loading.gsx",
+      "sha256": "dcc26f467eb466a1aa4a3ee8abbdf721b786e3d6d905b6b4157da06afb36dc25",
+      "bytes": 1615
+    }
+  ]
+}
