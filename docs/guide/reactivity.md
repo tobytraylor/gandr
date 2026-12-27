@@ -54,7 +54,12 @@ components. Use `signal count = untrack(user.start)` for an independent seed and
 reorder and prop replacement; reinsertion starts a fresh generation. A row
 `effect(doubled) { value => print(value); }` runs after DOM publication and only
 when the local scalar trigger changes. One synchronous helper call is also
-supported. Row cleanup, async work and nested lists remain unsupported.
+supported. Row effects may instead use scalar helper handles with the existing
+`let subscription = subscribe(value); cleanup(subscription) { handle =>
+unsubscribe(handle, value); }` form. Scalar cleanup arguments are copied at setup;
+cleanup runs before rerun, removal and disposal. Handles default to i64; annotate
+bool handles explicitly. Cleanup cannot suspend or capture borrowed/text values.
+Async row work and nested lists remain unsupported.
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

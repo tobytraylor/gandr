@@ -15,7 +15,10 @@ disposal are exercised by `tests/row_state.py` with actual O2 Wasm and decoded
 host packets. Unsupported derived writes reject without replacing existing
 output. Existing zero-local generated code is unchanged. The same source/test
 now verifies generation-owned synchronous scalar effects, exact equality
-suppression and complete DOM-before-effect observations. Row cleanup/lifecycle,
+suppression and complete DOM-before-effect observations. Scalar helper cleanup
+now retains copied arguments, releases before rerun/removal, and balances handles
+under reentrant disposal during setup. This is client-only O2 Wasm evidence,
+without a native renderer or browser-engine claim. Dynamic lifecycle callbacks,
 async frames and the remaining full B002 contract are still open.
 
 **B002 static lifecycle scheduling — qualified foundation:** implementation and

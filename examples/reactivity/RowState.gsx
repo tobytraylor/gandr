@@ -4,7 +4,11 @@ fn userKey(user: User) -> i64 { return user.id; }
 fn Counter(user: User) {
     signal count = untrack(user.start);
     signal doubled = count * 2;
-    effect(doubled) { value => print(value); }
+    effect(doubled) {
+        value =>
+        let subscription = subscribe(value);
+        cleanup(subscription) { handle => unsubscribe(handle, value); }
+    }
     return
     <li title={user.id}>
         <span>{count}</span>

@@ -517,7 +517,6 @@ fn compile<T>(argv: T[:]) {
     var schema = gs::store(digest[..16]);
     if gs::collection_mode {
         if includes.len > 0 { gs::fail("client collections currently use explicit source/support files, not --include"); }
-        if gs::effect_requires_owned_body() { gs::fail("effect cleanup locals, including owned UTF-8 cleanup captures, are not supported in the client collection profile; use a synchronous helper effect"); }
         var support: u8[>..] = [];
         if support_path.len > 0 && !read_file(gs::view(support_path), support) { gs::fail("cannot read collection helper file"); }
         let client = gs::emit_collections(root, gs::store(support));

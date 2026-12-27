@@ -731,9 +731,10 @@ fn load() {
     add("row-state", "ExampleRowState", "Local state in runtime-sized rows", "Reactivity",
         "examples/reactivity/RowState.gsx", "",
         "Seed independent counters, derive local values and observe changes in keyed collection children.",
-        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals use the existing generation and host protocol. Local scalar effects run after all DOM bindings publish, with equality suppression and generation ownership. Cleanup, async tasks, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
-    entries[entries.len - 1].file_count = 1;
+        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals use the existing generation and host protocol. Local scalar effects run after all DOM bindings publish, with equality suppression and generation ownership. Scalar helper handles clean up before rerun/removal and during disposal, including reentrant disposal while setup returns. The supporting helper traces lifetimes; real async tasks, stream subscriptions, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
+    entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("RowState.gsx");
+    entries[entries.len - 1].files[1] = gs::store("row-state-effects.goose");
     add("collection-flush-scopes", "ExampleCollectionFlushScopes", "Flush staged collection updates", "Async and safety",
         "examples/reactivity/CollectionFlushScopes.gsx", "",
         "Drain staged drafts and capture scalar results before publication using the canonical flush block.",
