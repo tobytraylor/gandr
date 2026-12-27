@@ -50,7 +50,9 @@ across a still-borrowed raw draft are not supported there.
 
 Runtime-sized collection rows support local i64/bool signals in static child
 components. Use `signal count = untrack(user.start)` for an independent seed and
-`signal doubled = count * 2` for a read-only memo. Keys retain local state across
+`signal doubled = count * 2` for a read-only memo. Named row-local scalar values
+can flow through readonly child props; child memos track the original value
+without copying its state. Keys retain local state across
 reorder and prop replacement; reinsertion starts a fresh generation. A row
 `effect(doubled) { value => print(value); }` runs after DOM publication and only
 when the local scalar trigger changes. One synchronous helper call is also

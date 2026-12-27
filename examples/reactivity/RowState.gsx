@@ -1,8 +1,7 @@
 // B002 collection row state: each runtime row owns a counter seeded once.
 struct User { id: i64, start: i64 }
 fn userKey(user: User) -> i64 { return user.id; }
-fn Counter(user: User) {
-    signal count = untrack(user.start);
+fn Doubled(count: i64) {
     signal doubled = count * 2;
     effect(doubled) {
         value =>
@@ -10,9 +9,19 @@ fn Counter(user: User) {
         cleanup(subscription) { handle => unsubscribe(handle, value); }
     }
     return
+    <span>{doubled}</span>
+    ;
+}
+fn Forward(value: i64) { return
+    <Doubled count={value} />
+    ;
+}
+fn Counter(user: User) {
+    signal count = untrack(user.start);
+    return
     <li title={user.id}>
         <span>{count}</span>
-        <span>{doubled}</span>
+        <Forward value={count} />
         <button id="inc" onClick={() => count++}>Increment</button>
     </li>
     ;

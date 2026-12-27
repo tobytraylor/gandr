@@ -143,6 +143,13 @@ The default component profile reuses components and record declarations through 
 
 Synchronous components support zero-argument, scalar, bounded-text, bounded flat/nested-record and imported-enum owner callbacks, plus bounded nested record values with whole-member or nested-field draft updates. Local bounded nested async results are supported; nested RPC and keyed collection values remain separate. Static async-view checkboxes can update a boolean input and its dependent async result; static async-view selects and radio groups can similarly update bounded text inputs. Dynamic form controls remain separate work. Default bounded lists additionally allow indexed flat-record draft edits while retaining keyed row state, and keyed rows can receive typed checkbox changes. These are separate from runtime-sized experimental collections.
 
+The experimental client-collection profile also supports keyed row-local i64/bool
+sources, readonly memos and explicit scalar props through static children.
+Generation-owned scalar effects publish after DOM bindings and release helper
+handles on rerun, removal and disposal. The [source-backed row example](examples/reactivity/RowState.gsx)
+has an executed O2 Wasm trace. Collection SSR, async row frames and general dynamic
+lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
+
 ## Components as scoped asynchronous composition
 
 The new component model treats components as async-capable functions constructing renderer-neutral structure. Invocation immediately establishes an **`OutputHandle`** and starts eligible work. A **`ComponentInstance`** owns the state, pending work and live output stream; parent structure can reference children before their content is ready.

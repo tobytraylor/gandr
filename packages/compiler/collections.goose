@@ -33,7 +33,8 @@ fn collection_effect_has_cleanup(decl: const Decl) -> bool {
     while at >= 0 { let kind = nodes[edges[at].value].kind; if kind == EFFECT_LET || kind == EFFECT_CLEANUP { return true; } at = edges[at].next; }
     return false;
 }
-fn collection_is_local(b: const Binding&) -> bool { return b.field < 0 && (b.kind == SIGNAL || b.kind == MEMO); }
+fn collection_is_local(b: const Binding&) -> bool { return b.field < 0 && (b.kind == SIGNAL || b.kind == MEMO || (b.kind == PROP && (b.value.typ == INT_TYPE || b.value.typ == BOOL_TYPE))); }
+fn collection_is_writable_local(b: const Binding&) -> bool { return b.field < 0 && b.kind == SIGNAL; }
 fn collection_type(id: i64, env: const Env&) -> i32 {
     var values = env;
     for &b in values.entries[..values.count] { if b.kind == SIGNAL || b.kind == MEMO { b.kind = PROP; } }
@@ -195,7 +196,7 @@ fn collection_write_local(out: u8[>..]&, b: const Binding&, value: Text) {
 }
 
 fn collection_assign(out: u8[>..]&, b: const Binding&, name: Text, code: Text) {
-    if collection_is_local(b) { collection_write_local(out, b, code); }
+    if collection_is_local(b) { if !collection_is_writable_local(b) { fail("row-local props and derived values are read-only"); } collection_write_local(out, b, code); }
     else { format(out, "        next_", view(name), " = ", view(code), "; pending_", view(name), " = true;\n"); }
 }
 fn collection_replace(out: u8[>..]&, needle: const u8[:], replacement: const u8[:], required: bool = true) {
@@ -371,11 +372,11 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
             let attr = nodes[edges[p].value]; let value = nodes[attr.a];
             if value.kind != NAME || lookup(env, value.text) < 0 { fail("collection component props currently forward the item binding"); }
             let original = env.entries[lookup(env, value.text)];
-            if original.kind != PROP { fail("collection component props currently forward the item binding"); }
+            if original.kind != PROP && !collection_is_local(original) { error_node(store("collection component props forward the item or a row-local scalar binding"), value); }
             var found = false; var q = child.props.head;
             while q >= 0 { let prop = nodes[edges[q].value]; if same(prop.text, attr.text) { if prop.a != original.value.typ { fail("collection component prop type mismatch"); } found = true; } q = edges[q].next; }
             if !found || lookup(child_env, attr.text) >= 0 { fail("unknown or shadowed component prop"); }
-            bind(child_env, Binding { name: attr.text, kind: PROP, value: original.value }); p = edges[p].next;
+            bind(child_env, Binding { name: attr.text, kind: PROP, field: if collection_is_local(original) { original.field } else { -1 }, value: original.value }); p = edges[p].next;
         }
         collection_bind_locals(child, child_env, row, n);
         collection_markup(out, child.tree, child_env, row, depth + 1, row_root, path); return;
@@ -529,7 +530,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 // view ends with this block, before a later draft can reset it.
                 if !same(action.aux, items) { format(header, "            let ", view(items), ": const ", view(record), "[:] = collection_buffer(committed_buffer)[..];\n"); }
                 // Bind the source-level row parameter in the synchronous draft block.
-                for binding in event.env.entries[..event.env.count] { if binding.kind == PROP { format(header, "            let ", view(binding.name), " = row;\n"); } }
+                for binding in event.env.entries[..event.env.count] { if binding.kind == PROP && !collection_is_local(binding) { format(header, "            let ", view(binding.name), " = row;\n"); } }
                 for b in event.env.entries[..event.env.count] {
                     if collection_is_local(b) && !same(b.name, action.aux) { format(header, "            let ", view(b.name), "=__gsx_row_local_states[slot].v", -b.field - 1, ";\n"); }
                 }

@@ -21,6 +21,11 @@ under reentrant disposal during setup. This is client-only O2 Wasm evidence,
 without a native renderer or browser-engine claim. Dynamic lifecycle callbacks,
 async frames and the remaining full B002 contract are still open.
 
+Named local scalar values also traverse readonly props through two static child
+components. The same row trace verifies downstream memo/effect updates and
+cleanup retention; attempts to write either the child memo or forwarded prop
+reject with source locations and preserve previous generated output.
+
 **B002 static lifecycle scheduling — qualified foundation:** implementation and
 focused proof use separate Git worktrees. One-shot `onFlush`/`onSettled`
 callbacks preserve ordering, held async lanes, settled prewrite reads, disposal

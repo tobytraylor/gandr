@@ -20,7 +20,7 @@ Compile with `scripts/gsxc App.gsx --collections --support helpers.goose --out O
 
 ## Implemented contract
 
-- One typed record collection source, initialized by an empty array or an ordinary synchronous helper, and one non-nested keyed `For`. Initial helper results undergo the same capacity/key validation as updates. Records contain `i64`, `bool` and bounded stored UTF-8 `string` fields. Scalar owner signals have literal integer/boolean seeds. Render expressions support bare reads, fields, collection `.len`, synchronous helper calls, arithmetic/comparisons and conditionals. Stateless child components can receive an explicit typed item prop; they cannot implicitly capture parent signals.
+- One typed record collection source, initialized by an empty array or an ordinary synchronous helper, and one non-nested keyed `For`. Initial helper results undergo the same capacity/key validation as updates. Records contain `i64`, `bool` and bounded stored UTF-8 `string` fields. Scalar owner signals have literal integer/boolean seeds. Render expressions support bare reads, fields, collection `.len`, synchronous helper calls, arithmetic/comparisons and conditionals. Child components receive an explicit typed item prop or named row-local scalar props; they cannot implicitly capture parent signals.
 - One reusable row template, regardless of row count. Runtime arrays admit actual rows up to 20,000; items do not consume the default backend's 63 page-field bits. Integer keys include zero/negative values and must be unique. Bounded hash tables provide matching/duplicate checks; a longest increasing subsequence minimizes DOM moves during reorder. A swap moves two rows and retains their identities.
 - `update(rows) { draft => ... }` copies the latest queued collection, or committed collection if none is pending. Synchronous helpers mutate that draft. Three owned buffers rotate through committed/staged/scratch roles; final key/capacity validation precedes staging, avoiding a second accepted-draft copy and a commit copy. Invalid drafts are discarded, prior valid queued work is preserved, remaining event statements stop and diagnostic code `1` is exposed. This is an internal prototype diagnostic, **not typed recovery**. Valid updates clear the diagnostic.
 - Scalar writes stage separately. Ordinary reads see committed values; compound assignment targets use queued values. A browser microtask commits collection/scalars before publishing bindings. Statement `flush()` and trailing `flush() { ... }` scopes explicitly publish. Nested scopes drain at their own closing boundary. A scalar `target = flush() { ... expression }` copies its final i64/bool result before publication, then queues the receiving assignment afterward; ordinary reads use the committed snapshot. Disposal and a removed row generation stop the event tail. `latest`, held async frames, lifecycle hooks and active raw-draft borrow reentrancy remain outside this profile. The shared write/draft semantics are unchanged; these scopes surround staged updates rather than suspending a borrowed draft. Focused proof: `tests/collection_flush_scopes.py` (executed O2 Wasm, client-only).
@@ -68,6 +68,13 @@ local state; removal clears it and reinsertion seeds a fresh generation. Stale
 row events cannot write into a replacement. The existing slot/generation and
 cached-template host protocol are reused without a new browser ABI.
 
+Named local i64/bool values can pass through explicit readonly scalar props,
+including another forwarding component. A child memo tracks the original local
+field; it does not create a copied source. Prop assignments and derived writes
+remain rejected. These are static component expansions within one keyed row's
+lifetime, with no additional task or async owner. Call-site computed expressions,
+implicit parent capture and general render props are still unsupported.
+
 The source-backed [RowState.gsx](../../examples/reactivity/RowState.gsx) and
 `tests/row_state.py` exercise the actual O2 Wasm client with a packet-decoding
 host. This is client-only evidence, without native SSR or a browser-engine claim.
@@ -96,8 +103,7 @@ rerun, before removed-row reconciliation and on disposal. Flags clear before
 calling helpers; disposal during acquisition also releases the returned handle.
 Whole-collection cleanup, borrowed/text captures and async cleanup remain rejected.
 
-Effects
-run in row order after all row and root DOM bindings have published. They run
+Effects run in row order after all row and root DOM bindings have published. They run
 once for a fresh generation and then only when the trigger value changes;
 reorder and unchanged values preserve the existing effect state. Removal and
 disposal suppress later runs. The same focused test checks exact effect values,
