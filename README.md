@@ -150,7 +150,8 @@ handles on rerun, removal and disposal. Component-level row `onSettled` setup
 runs once per generation and can own scalar handles through existing cleanup
 pairs. Direct row event lifecycle callbacks preserve call
 order across owners, publish scalar continuations before drain return, and reject
-queue overflow before event writes. The [source-backed row example](examples/reactivity/RowState.gsx)
+queue overflow before event writes. Named void row functions can group those
+actions while keeping the same ownership checks. The [source-backed row example](examples/reactivity/RowState.gsx)
 has an executed O2 Wasm trace. Collection SSR, async row frames and general dynamic
 lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
 

@@ -75,8 +75,11 @@ can register `onFlush`/`onSettled` with scalar assignment bodies. Registrations
 preserve call order across rows; each flush callback publishes separately,
 while settled writes share one continuation and committed reads. Each row
 generation allows 16 pending registrations; overflow rejects the whole event
-before any writes, and removal cancels pending work. Named local callbacks,
-root collection setup, async row work and nested lists remain unsupported.
+before any writes, and removal cancels pending work. Named local `fn change()`
+callbacks may group row event/setup actions, including nested calls; repeated
+calls register distinct callbacks. They are void and zero-argument, with no
+escaping function values or recursion. Root collection setup, async row work
+and nested lists remain unsupported.
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

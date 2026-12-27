@@ -160,12 +160,20 @@ call order across rows. Each `onFlush` callback publishes its own update after
 DOM/effects; settled callbacks read one committed snapshot and publish their
 writes together before the drain returns. Neither phase uses another host turn.
 
+Named local `fn change() { ... }` callbacks may group these actions in a row.
+Calls expand under that component's declared scalar locals and explicit props;
+they are not escaping function values. Nested calls and repeated calls retain
+ordinary staged writes and distinct lifecycle registrations. Event preflight
+counts the expanded actions before any write. Component setup may call a local
+function too, while retaining its protected-phase rules. Recursion rejects at
+the call token; expansion allows at most 32 call levels and 4096 actions.
+Parameters, return values and root collection callbacks remain unsupported.
+
 There are at most 16 compiled lifecycle sites per template and 16 pending
 registrations per row generation, including initial setup. An event that would
 exceed this capacity rejects before any event writes or registrations, reports
 diagnostic 2, and retains earlier queued work. Removed-generation entries are
-skipped; reinsertion cannot inherit them. Root collection setup, named local
-callback functions and async-row readiness remain open. `tests/row_state.py`
+skipped; reinsertion cannot inherit them. Root collection setup and async-row readiness remain open. `tests/row_state.py`
 checks setup and event ordering, cross-row FIFO, settled reads, atomic capacity
 rejection and generation/disposal cancellation in one executed O2 trace.
 

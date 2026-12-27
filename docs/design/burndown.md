@@ -5265,3 +5265,14 @@ handle and suppresses the remaining body. The evolving row-state O2 trace covers
 two handles, copied values, reorder/refresh retention, removal and interrupted
 acquisition; event cleanup remains rejected. Wider captures, asynchronous child
 frames and full B002 remain open. Evidence: `tests/row_state.py`.
+
+
+**B002 named row callbacks — qualified synchronous increment, December27:**
+void zero-argument local functions expand under the row's scalar/prop environment
+into event or component setup actions. Nested/repeated calls retain distinct
+lifecycle registrations, ordinary queued writes and event capacity preflight.
+Recursion reports at its call token with generated output preserved. The evolving
+row-state O2 trace covers two-level calls, repeated registration and setup's
+protected flush diagnostic. Function values, typed invocation captures, root
+collection lifecycle and full B002 remain open. Existing callback/parser/queue
+machinery is reused; no library replacement or new syntax is introduced.

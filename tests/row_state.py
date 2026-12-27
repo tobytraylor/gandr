@@ -31,5 +31,8 @@ assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert di
 event_cleanup_bad=OUT/'event-on-settled-cleanup.gsx'; event_cleanup_bad.write_text(SOURCE.read_text().replace('onSettled() { afterSettled = afterFlush; afterFlush += 1; }', 'onSettled() { cleanup(queued) { handle => unsubscribe(handle, handle); } afterSettled = afterFlush; afterFlush += 1; }'))
 rejected=subprocess.run([str(GSXC),str(event_cleanup_bad),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
 assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['location']['file']==str(event_cleanup_bad); assert tree(GEN)==before
+recursive_bad=OUT/'recursive-callback.gsx'; recursive_bad.write_text(SOURCE.read_text().replace('fn lifecycleTail() {', 'fn lifecycleTail() { lifecycleTail();'))
+rejected=subprocess.run([str(GSXC),str(recursive_bad),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
+assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['location']['file']==str(recursive_bad); assert diagnostic['location']['line']==recursive_bad.read_text().split('lifecycleTail();')[0].count('\n')+1; assert 'recursive' in diagnostic['message'].lower() or 'cycle' in diagnostic['message'].lower(); assert tree(GEN)==before
 subprocess.run(['node',str(ROOT/'tests/row_state.mjs')],cwd=ROOT,env={**ENV,'GANDR_ROW_STATE_OUT':str(OUT)},check=True)
 print('PASS runtime-collection row-state source/manifest, rejection preservation and O2 trace')

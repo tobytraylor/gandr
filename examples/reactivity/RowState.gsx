@@ -24,13 +24,34 @@ fn Counter(user: User) {
     signal afterFlush = 0;
     signal afterSettled = 0;
     effect(afterFlush) { value => tracePhase(value); }
+    fn lifecycleTail() {
+        onSettled() { afterSettled = afterFlush; afterFlush += 1; }
+    }
+    fn lifecycle() {
+        queued += 1;
+        onFlush() { afterFlush = afterFlush * 10 + 1; }
+        onFlush() { afterFlush = afterFlush * 10 + 2; }
+        lifecycleTail();
+    }
+    fn queueOne() {
+        queued += 1;
+        onFlush() { afterFlush += 1; }
+    }
+    fn queueTwo() {
+        queued = 999;
+        queueOne();
+        queueOne();
+    }
+    fn finishSetup() {
+        setupRuns += 1;
+        seen = setupRuns;
+    }
     onSettled() {
         let setupFirst = setupSubscribe(count);
         cleanup(setupFirst) { handle => setupUnsubscribe(handle, count); }
         let setupSecond = setupSubscribe(setupRuns);
         cleanup(setupSecond) { handle => setupUnsubscribe(handle, setupRuns); }
-        setupRuns += 1;
-        seen = setupRuns;
+        finishSetup();
     }
     return
     <li title={user.id}>
@@ -42,34 +63,9 @@ fn Counter(user: User) {
         <p>{afterFlush}</p>
         <p>{afterSettled}</p>
         <button id="inc" onClick={() => count++}>Increment</button>
-        <button
-            id="lifecycle"
-            onClick={
-                () => {
-                    queued += 1;
-                    onFlush() { afterFlush = afterFlush * 10 + 1; }
-                    onFlush() { afterFlush = afterFlush * 10 + 2; }
-                    onSettled() { afterSettled = afterFlush; afterFlush += 1; }
-                }
-            }
-        >Lifecycle</button>
-        <button
-            id="queue-one"
-            onClick={() => {
-                queued += 1;
-                onFlush() { afterFlush += 1; }
-            }}
-        >Queue one</button>
-        <button
-            id="queue-two"
-            onClick={
-                () => {
-                    queued = 999;
-                    onFlush() { afterFlush += 1; }
-                    onFlush() { afterFlush += 10; }
-                }
-            }
-        >Queue two</button>
+        <button id="lifecycle" onClick={() => lifecycle()}>Lifecycle</button>
+        <button id="queue-one" onClick={() => queueOne()}>Queue one</button>
+        <button id="queue-two" onClick={() => queueTwo()}>Queue two</button>
     </li>
     ;
 }

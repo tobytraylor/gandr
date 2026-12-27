@@ -49,8 +49,9 @@ across rows. Each flush callback publishes separately; settled callbacks share
 the prewrite snapshot and one continuation. It accepts row-local scalar
 assignments. Component row setup additionally accepts existing scalar handle
 cleanup pairs, released on removal/disposal; event bodies cannot acquire them.
-Arbitrary helper calls, escaping function returns and named local callback
-functions remain unsupported.
+Named void zero-argument row functions expand into event/setup bodies before
+validation and queue preflight. Arbitrary helper calls, function values, typed
+parameters and returned callback values remain unsupported.
 There are 16 static sites per template and 16 pending registrations per row
 generation; event preflight rejects overflow before any event writes. Retained
 keys run setup once; removal/disposal cancels their pending registrations. See [client collections](client-collections.md).

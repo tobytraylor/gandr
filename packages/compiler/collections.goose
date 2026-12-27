@@ -5,18 +5,22 @@ import std;
 import common;
 import lower;
 
-struct CollectionEvent { handler: i64, env: Env, row: bool, node: i64 = -1 }
+struct CollectionEvent { handler: i64, env: Env, row: bool, node: i64 = -1, actions: List = List {} }
 struct CollectionEventHook { event: i64, edge: i64, hook: i64 }
+struct CollectionCallback { name: Text, body: List, param_type: i32, result_type: i32, pos: i64 = -1 }
 struct CollectionBinding { expression: i64, env: Env, row: bool, node: i64, attribute: Text, path: Text, tag: Text }
-var collection_events:      CollectionEvent[>..]     = [];
-var collection_event_hooks: CollectionEventHook[>..] = [];
-var collection_bindings:    CollectionBinding[>..]   = [];
-var collection_node:        i64                      = 0;
-var collection_for:         i64                      = -1;
-var collection_decl:        i64                      = -1;
-var collection_record:      i32                      = -1;
-var collection_key:         Text                     = Text {};
-var collection_row:         i64                      = -1;
+var collection_events:          CollectionEvent[>..]     = [];
+var collection_event_hooks:     CollectionEventHook[>..] = [];
+var collection_callbacks:       CollectionCallback[>..]  = [];
+var collection_callback_stack:  i64[>..]                 = [];
+var collection_callback_budget: i64                      = 0;
+var collection_bindings:        CollectionBinding[>..]   = [];
+var collection_node:            i64                      = 0;
+var collection_for:             i64                      = -1;
+var collection_decl:            i64                      = -1;
+var collection_record:          i32                      = -1;
+var collection_key:             Text                     = Text {};
+var collection_row:             i64                      = -1;
 var collection_env = Env {};
 var collection_sources:    List = List {};
 var collection_input_node: i64  = -1;
@@ -37,6 +41,38 @@ var collection_row_effects:        CollectionRowEffect[>..]       = [];
 var collection_row_cleanups:       CollectionRowCleanup[>..]      = [];
 var collection_row_setup_cleanups: CollectionRowSetupCleanup[>..] = [];
 var collection_row_hooks:          CollectionRowHook[>..]         = [];
+
+fn collection_actions_have_callback(body: List, env: const Env&) -> bool {
+    var edge = body.head;
+    while edge >= 0 { let n = nodes[edges[edge].value]; if n.kind == ACTION && n.flag { let binding = lookup(env, n.text); if binding >= 0 && env.entries[binding].value.typ == CALLBACK_TYPE { return true; } } edge = edges[edge].next; }
+    return false;
+}
+recursive fn collection_expand_actions(out: List&, body: List, env: const Env&, depth: i64 = 0) {
+    if depth > 32 && body.head >= 0 { error_node(store("row callback expansion depth exceeded"), nodes[edges[body.head].value]); }
+    var edge = body.head;
+    while edge >= 0 {
+        let action = edges[edge].value; let n = nodes[action];
+        if n.kind == ACTION && n.flag {
+            let binding = lookup(env, n.text);
+            if binding >= 0 && env.entries[binding].value.typ == CALLBACK_TYPE {
+                let callback_id = env.entries[binding].value.callback;
+                if callback_id < 0 || callback_id >= collection_callbacks.len { error_node(store("unknown row callback"), n); }
+                if n.a >= 0 { error_node(store("row callbacks currently support only zero arguments"), n); }
+                for active in collection_callback_stack { if active == callback_id { error_node(store("recursive row callbacks are not supported"), n); } }
+                let callback = collection_callbacks[callback_id];
+                if callback.param_type != RESET_TYPE || callback.result_type != RESET_TYPE { error_node(store("row callbacks currently support only void zero-argument functions"), n); }
+                if depth >= 32 { error_node(store("row callback expansion depth exceeded"), n); }
+                collection_callback_stack.push(callback_id);
+                collection_expand_actions(out, callback.body, env, depth + 1);
+                collection_callback_stack.pop();
+                edge = edges[edge].next; continue;
+            }
+        }
+        collection_callback_budget++;
+        if collection_callback_budget > 4096 { error_node(store("row callback expansion exceeds 4096 actions"), n); }
+        append(out, action); edge = edges[edge].next;
+    }
+}
 
 fn collection_hook_body(body: List, env: const Env&, site: const Node&, message: Text, setup: bool = false) -> Text {
     var out:     u8[>..] = []; var action = body.head;
@@ -147,14 +183,35 @@ recursive fn collection_local_deps(id: i64, env: const Env&, track: bool = true,
     error_node(store("row-local expressions require pure scalar reads and operators; helpers, resources and async calls are not supported"), n); return 0, false;
 }
 fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin: const Node&) {
+    if row {
+        var callbacks = child.declarations.head;
+        while callbacks >= 0 {
+            let callback_decl = declarations[edges[callbacks].value];
+            if callback_decl.kind == CALLBACK {
+                var callback_node: i64 = -1; var known = child.callbacks.head;
+                while known >= 0 { let candidate = nodes[edges[known].value]; if same(candidate.text, callback_decl.name) { callback_node = edges[known].value; break; } known = edges[known].next; }
+                let callback_pos = if callback_node >= 0 { nodes[callback_node].pos } else { origin.pos };
+                let result_type = if callback_node >= 0 { nodes[callback_node].c as i32 } else { RESET_TYPE };
+                if callback_decl.param_type != RESET_TYPE || result_type != RESET_TYPE { error_node(store("row callbacks currently support only void zero-argument functions"), if callback_node >= 0 { nodes[callback_node] } else { origin }); }
+                if lookup(env, callback_decl.name) >= 0 { error_node(store("row callback shadows an existing binding"), if callback_node >= 0 { nodes[callback_node] } else { origin }); }
+                let callback_id = collection_callbacks.len;
+                collection_callbacks.push(CollectionCallback { name: callback_decl.name, body: callback_decl.body, param_type: callback_decl.param_type, result_type: result_type, pos: callback_pos });
+                bind(env, Binding { name: callback_decl.name, kind: CONSTANT, value: Value { typ: CALLBACK_TYPE, callback: callback_id } });
+            }
+            callbacks = edges[callbacks].next;
+        }
+    }
     var at = child.declarations.head;
     while at >= 0 {
         let d = declarations[edges[at].value];
+        if d.kind == CALLBACK { if !row { error_node(store("local row callbacks are only supported inside a For row component"), origin); } at = edges[at].next; continue; }
         if d.kind == ON_SETTLED {
             var site = nodes[child.tree]; if d.name_pos >= 0 { site.pos = d.name_pos; }
             if !row { error_node(store("collection onSettled is only supported inside a For row component"), site); }
             if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
-            let body = collection_hook_body(d.body, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true);
+            var expanded = d.body;
+            if collection_actions_have_callback(d.body, env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, d.body, env); }
+            let body = collection_hook_body(expanded, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true);
             collection_row_hooks.push(CollectionRowHook { body: body, kind: ON_SETTLED, initial: true }); at = edges[at].next; continue;
         }
         if d.kind == ON_FLUSH { error_node(store("collection onFlush is only supported as a row event handler"), nodes[child.tree]); at = edges[at].next; continue; }
@@ -615,7 +672,10 @@ fn emit_collections(root: Text, support: Text) -> Text {
     // Collect event lifecycle sites before local runtime emission: queue and
     // drain helpers are emitted only when this metadata is known.
     for event, event_index in collection_events {
-        var edge = nodes[event.handler].list.head;
+        var expanded = nodes[event.handler].list;
+        if collection_actions_have_callback(expanded, event.env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, nodes[event.handler].list, event.env); }
+        collection_events[event_index].actions = expanded;
+        var edge = expanded.head;
         while edge >= 0 {
             let action = nodes[edges[edge].value];
             if action.kind == ON_FLUSH || action.kind == ON_SETTLED {
@@ -649,7 +709,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
         if hook_count > 0 { format(header, "        if !__gsx_preflight_row_hooks(slot,generation,", hook_count, ") { return; }\n"); }
         if hook_count > 0 { header.append("        if diagnostic_code==2 { diagnostic_code=0; }\n"); }
         format(header, "        collection_input_slot = slot; collection_input_node = ", event.node, ";\n");
-        var q = nodes[event.handler].list.head;
+        var q = collection_events[i].actions.head;
         while q >= 0 {
             let action = nodes[edges[q].value];
             var hook_id: i64 = -1;
