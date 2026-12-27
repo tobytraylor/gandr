@@ -3,13 +3,16 @@ namespace collection_async;
 import std;
 import common;
 
-fn runtime(function: i64, record: gs::Text, key: gs::Text) -> gs::Text {
+fn runtime(function: i64, record: gs::Text, key: gs::Text, handled: bool, reset_events: const i64[:]) -> gs::Text {
     var out: u8[>..] = [];
     out.append("""
 struct __GsxAsyncRow {
     generation:i64=0, owner:i64=0, phase:i32=0,
     result:i64=0, candidate:i64=0, ready:bool=false,
     previous_result:i64=0, previous_ready:bool=false, refresh_requested:bool=false,
+""");
+    if handled { out.append("error_visible:bool=false,previous_error_visible:bool=false,error_epoch:i64=0,previous_error_epoch:i64=0,error_info:failures::FailureInfo=failures::FailureInfo{},previous_error_info:failures::FailureInfo=failures::FailureInfo{},candidate_error:failures::FailureInfo=failures::FailureInfo{},\n"); }
+    out.append("""
     program:tasks::Program=tasks::empty(),
 }
 var __gsx_async_rows:__GsxAsyncRow[>..]=[];
@@ -98,7 +101,8 @@ fn __gsx_async_progress()->bool {
         } else if status==q::CANCELLED {__gsx_async_stop_one(index);}
         else if status!=q::PENDING {
             let failure=__gsx_async_rows[index].program.outcome.error;
-            __gsx_async_fail(index,failure); __gsx_async_busy=false; return false;
+            if __gsx_async_handle_failure(index,failure) {changed=true;}
+            else {__gsx_async_busy=false; return false;}
         }
     }
     __gsx_async_busy=false; return changed;
@@ -120,7 +124,7 @@ fn __gsx_async_retire(keys:const i64[:]) {
     format(out, "fn __gsx_async_prepare_and_publish(items:const ", gs::view(record), "[:])->bool {\n");
     out.append("if disposed {return false;} assert(plan.slots.len<=32); __gsx_async_rows.resize(plan.slots.len,__GsxAsyncRow{}); __gsx_async_busy=true;\nfor index,position in plan.order {\nlet fresh=__gsx_async_rows[index].generation!=plan.slots[index].generation;\nif fresh || __gsx_async_rows[index].refresh_requested {\n__gsx_async_stop_one(index); if disposed {break;}\nif fresh { __gsx_async_rows[index]=__GsxAsyncRow{generation:plan.slots[index].generation}; }\n__gsx_async_rows[index].phase=1; __gsx_async_rows[index].refresh_requested=false;\n");
     format(out, "__gsx_async_rows[index].program=tasks::begin_arguments(", function, ",[items[position].", gs::view(key), "],__gsx_async_now);\n");
-    out.append("__gsx_async_rows[index].owner=__gsx_async_rows[index].program.scope.owner; if disposed {__gsx_async_stop_one(index); break;}\n}\n}\n__gsx_async_busy=false; if disposed {return false;} __gsx_async_progress(); if disposed {return false;}\nvar changed=false; for index in plan.order {\n__gsx_async_rows[index].previous_ready=__gsx_async_rows[index].ready; __gsx_async_rows[index].previous_result=__gsx_async_rows[index].result;\nif __gsx_async_rows[index].phase==2 {__gsx_async_rows[index].ready=true; __gsx_async_rows[index].result=__gsx_async_rows[index].candidate;}\nif __gsx_async_rows[index].ready!=__gsx_async_rows[index].previous_ready || __gsx_async_rows[index].result!=__gsx_async_rows[index].previous_result {changed=true;}\n}\nreturn changed;\n}\n");
+    out.append("__gsx_async_rows[index].owner=__gsx_async_rows[index].program.scope.owner; if disposed {__gsx_async_stop_one(index); break;}\n}\n}\n__gsx_async_busy=false; if disposed {return false;} __gsx_async_progress(); if disposed {return false;}\nvar changed=false; for index in plan.order {\n__gsx_async_rows[index].previous_ready=__gsx_async_rows[index].ready; __gsx_async_rows[index].previous_result=__gsx_async_rows[index].result;\nif __gsx_async_rows[index].phase==2 {__gsx_async_rows[index].ready=true; __gsx_async_rows[index].result=__gsx_async_rows[index].candidate;}\nif __gsx_async_publish_error(index) || __gsx_async_rows[index].ready!=__gsx_async_rows[index].previous_ready || __gsx_async_rows[index].result!=__gsx_async_rows[index].previous_result {changed=true;}\n}\nreturn changed;\n}\n");
     out.append("""
 export fn completed(owner:i64,slot:i32,generation:i64,store:i32,status:i32)->bool {
     if disposed || __gsx_async_busy {return false;}
@@ -166,5 +170,54 @@ export fn continue_work(owner:i64)->bool {
     return false;
 }
 """);
+    if handled { error_runtime(out, reset_events); }
+    else { out.append("fn __gsx_async_handle_failure(index:i64,error:q::Error)->bool {__gsx_async_fail(index,error);return false;}\nfn __gsx_async_publish_error(index:i64)->bool {return false;}\n"); }
     return gs::store(out);
+}
+
+fn error_runtime(out: u8[>..]&, reset_events: const i64[:]) {
+    out.append("""
+fn __gsx_async_handle_failure(index:i64,error:q::Error)->bool {
+    let info,projectable=failures::default_projection(error);
+    if !projectable {__gsx_async_fail(index,error);return false;}
+    assert(failures::valid_info(info));
+    __gsx_async_rows[index].candidate_error=info;
+    __gsx_async_rows[index].phase=4; return true;
+}
+fn __gsx_async_error_changed(index:i64)->bool {
+    return __gsx_async_rows[index].error_visible!=__gsx_async_rows[index].previous_error_visible ||
+        __gsx_async_rows[index].error_epoch!=__gsx_async_rows[index].previous_error_epoch;
+}
+fn __gsx_async_publish_error(index:i64)->bool {
+    __gsx_async_rows[index].previous_error_visible=__gsx_async_rows[index].error_visible;
+    __gsx_async_rows[index].previous_error_epoch=__gsx_async_rows[index].error_epoch;
+    __gsx_async_rows[index].previous_error_info=__gsx_async_rows[index].error_info;
+    if __gsx_async_rows[index].phase==4 {
+        __gsx_async_rows[index].error_visible=true;
+        __gsx_async_rows[index].error_epoch=__gsx_async_rows[index].owner;
+        __gsx_async_rows[index].error_info=__gsx_async_rows[index].candidate_error;
+    } else if __gsx_async_rows[index].phase==2 {
+        __gsx_async_rows[index].error_visible=false;
+        __gsx_async_rows[index].error_epoch=0;
+        __gsx_async_rows[index].error_info=failures::FailureInfo{};
+    }
+    return __gsx_async_error_changed(index);
+}
+export fn event_error(id:i32,slot:i32,generation:i64,epoch:i64)->bool {
+    var allowed=false;
+""");
+    for id in reset_events { format(out, "if id==", id, " {allowed=true;}\n"); }
+    out.append("""
+    let index=slot as i64;
+    if !allowed || disposed || __gsx_async_busy || !__gsx_async_live(index) ||
+        __gsx_async_rows[index].generation!=generation ||
+        __gsx_async_rows[index].phase!=4 || !__gsx_async_rows[index].error_visible ||
+        __gsx_async_rows[index].error_epoch!=epoch || __gsx_async_rows[index].owner!=epoch ||
+        __gsx_async_rows[index].refresh_requested {return false;}
+    // Consume this failed attempt before the queued flush starts replacement
+    // work. A repeated click cannot enqueue a second retry of the same cap.
+    __gsx_async_rows[index].refresh_requested=true;
+    gx_collection::host_schedule_flush(); return true;
+}
+""");
 }

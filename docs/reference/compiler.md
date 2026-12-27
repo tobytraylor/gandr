@@ -17,7 +17,7 @@ Choose the profile before copying an example:
 - `--async` compiles [async function inputs](async.md) into task frames. Its entry is a function result, not a UI component.
 - `--async-view` connects components to defined async functions, with explicit `--functions` and `--support` inputs. [Server calls](../learn/building/server-functions.md) additionally use `--server-functions`.
 - `--actions` uses the separate [server-action](actions.md) owner profile with shared functions, server functions and backend support.
-- `--collections` selects the experimental client collection backend with helper support. It does not add collection SSR/resumption to the default backend; see [For](for.md).
+- `--collections` selects the experimental client collection backend with helper support. It does not add collection SSR/resumption to the default backend; see [For](for.md). Adding `--functions` and async capability support selects the separate [stable-key async-row shape](../design/async-collection-rows.md), with Loading, refresh and scoped Errored/retry. It does not combine the async-view publisher with collections.
 
 `--stream-output` is a bounded async-view modifier, not a standalone profile or
 a general union of these capabilities. Match the command and all input files

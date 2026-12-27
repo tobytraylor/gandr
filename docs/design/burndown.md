@@ -5323,3 +5323,17 @@ Row-scoped Errored/retry is the active next increment: reuse canonical safe
 FailureInfo projection and row/task generations, without a second scheduler.
 Other closure tasks remain open; the full scope is not reduced to the existing
 bounded profiles. Only focused checks for changed behavior are planned.
+
+
+**B002 row-scoped Errored/retry — qualified bounded increment, December27:**
+one lexical Errored boundary in each stable-key async row handles projectable
+failures using the canonical safe FailureInfo projection. Unrelated Programs
+continue; retry retains its fallback until recovery and binds reset authority to
+both the row generation and current failed Program attempt. Plain row events
+cannot invoke reset; duplicate, recovered, superseded and remounted caps reject.
+The existing generated O2/Chromium fixture checks guarded isolation/retry and
+keeps an unguarded failure control, plus source-located fallback rejection and
+output preservation. The synchronous row-state regression passes. No new
+scheduler, callback values or error codec is introduced. Nested row errors,
+escalation, async lifecycle composition and the remaining B002 checklist stay
+open. Evidence: `tests/async_collection_rows.py` and `.mjs`.

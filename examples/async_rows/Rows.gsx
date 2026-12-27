@@ -2,10 +2,21 @@ struct RowUser { id: i64, label: i64 }
 
 fn rowKey(user: RowUser) -> i64 { return user.id; }
 
-fn Row(user: RowUser) {
+fn Failure(error: FailureInfo, reset: fn()) {
+    return
+    <div class="row-error" role="alert">
+        <p class="message">{error.message}</p>
+        <span class="category">{error.category}</span>
+        <span class="code">{error.code}</span>
+        <button class="retry" onClick={() => reset()}>Retry</button>
+    </div>
+    ;
+}
+
+fn Panel(user: RowUser) {
     signal result = load(user.id);
     return
-    <li title={user.id}>
+    <section>
         <span>{user.label}</span>
         <Loading fallback={
             <span class="loading">Loading...</span>
@@ -13,6 +24,16 @@ fn Row(user: RowUser) {
             <span class="result">{result}</span>
         </Loading>
         <button class="refresh" onClick={() => refresh(result)}>Refresh</button>
+    </section>
+    ;
+}
+
+fn Row(user: RowUser) {
+    return
+    <li title={user.id}>
+        <Errored fallback={Failure}>
+            <Panel user={user} />
+        </Errored>
     </li>
     ;
 }

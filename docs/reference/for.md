@@ -102,3 +102,10 @@ generation-checked identity rules to row-owned boolean checkbox state.
 
 ## Separate collection backend
 The benchmark collection profile is an experimental alternative with runtime-sized rows, not a full superset of this ownership model. See [collections and identity](../learn/concepts/collections.md).
+
+
+The private client-collection profile additionally has a stable-key async-row
+shape with one i64 result, Loading, retained-content refresh and one lexical
+Errored/retry boundary per row. This is separate from default resumable keyed
+For; see [async collection rows](../design/async-collection-rows.md) for the
+32-row bound and remaining lifecycle/store/SSR restrictions.

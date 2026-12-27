@@ -261,7 +261,13 @@ export async function createCollection(source, root = globalThis.document?.getEl
     const owner = action.closest('[data-gx-slot]');
     const id = Number(action.dataset.gxClick), slot = owner ? Number(owner.dataset.gxSlot) : -1;
     const generation = owner ? BigInt(owner.dataset.gxGeneration) : 0n;
-    if (tasks) tasks.run(() => api.event(id,slot,generation)); else api.event(id,slot,generation);
+    const errorEpoch = action.getAttribute('data-gx-error-generation');
+    if (errorEpoch !== null) {
+      if (!owner || typeof api.event_error !== 'function' || !/^[0-9]+$/.test(errorEpoch)) return;
+      const epoch = BigInt(errorEpoch);
+      if (epoch > 0x7fffffffffffffffn) return;
+      if (tasks) tasks.run(() => api.event_error(id,slot,generation,epoch)); else api.event_error(id,slot,generation,epoch);
+    } else if (tasks) tasks.run(() => api.event(id,slot,generation)); else api.event(id,slot,generation);
   }, { signal: abort.signal });
   root.addEventListener('input', event => {
     const action = event.target.closest?.('[data-gx-input]');

@@ -234,8 +234,10 @@ fallback/content elements. Pending text stays empty, including when the eventual
 valid result is zero. Row `refresh(result)` retains ready content while replacement
 work runs, coalesces queued refreshes and cancels superseded requests.
 Removal/disposal drains cancellation before reuse and rejects late completions.
-Without an Errored boundary, unhandled failure closes the containing collection
-owner and reports to the host.
+A lexical Errored boundary handles projectable row failures with safe
+FailureInfo and generation/attempt-checked retry while siblings continue.
+Without it, unhandled failure closes the containing collection owner and reports
+to the host. Nested row errors and fallback escalation remain open.
 
 This uses the existing generated task Programs, task bridge and collection
 publisher. It does not combine async results with row effects/lifecycle, provide

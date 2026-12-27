@@ -105,3 +105,15 @@ preserves independent child failures; explicit parent reset retries unfinished
 or failed descendants. Pure fallback limits remain. Fallback-thrown escalation,
 dynamic membership, rich errors and streaming stay open. Existing single-error
 layouts and server-function profiles retain their contracts.
+
+
+## Client-collection rows
+
+The separate client-only async collection profile now supports one lexical
+Errored per row, wrapping the component that declares its stable-key async
+result. Its pure named FailureInfo/reset fallback uses the canonical safe
+projection; siblings continue and retries retain the fallback with checked
+row/attempt authority. The source and focused O2/Chromium trace are linked in
+[async collection rows](async-collection-rows.md). This does not provide nested
+dynamic error trees, escalation, native collection rendering or SSR/resumption.
+The static-owner contracts above keep their existing image formats and limits.
