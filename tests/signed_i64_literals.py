@@ -99,12 +99,11 @@ def negative_proof():
         assert result.returncode != 0, name
         diagnostic = json.loads(result.stdout)
         assert diagnostic["message"] in {"integer literal exceeds i64 range", "async integer literal exceeds i64 range"}, diagnostic
-        if name in {"above-max", "oversized"}:
-            assert diagnostic["location"] is None
-        else:
-            assert diagnostic["location"]["line"] == 1 and diagnostic["location"]["column"] > 0
-            assert diagnostic["location"]["columnUnit"] == "unicode-codepoint"
-            assert diagnostic["excerpt"]["text"] == text.rstrip("\n")
+        assert diagnostic["location"]["file"] == str(source.resolve()), diagnostic
+        assert diagnostic["location"]["line"] == 1, diagnostic
+        assert diagnostic["location"]["column"] == text.index("{", text.index("<p>")) + 2, diagnostic
+        assert diagnostic["location"]["columnUnit"] == "unicode-codepoint"
+        assert diagnostic["excerpt"]["text"] == text.rstrip("\n")
         assert source.read_bytes() == before_source and snapshot(output) == before_output
         reports[name] = diagnostic
     async_source = folder / "async-below-min.gsx"

@@ -6,9 +6,11 @@ import os, shutil, subprocess, tempfile
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 OUT = Path(tempfile.mkdtemp(prefix='async-mutable-record-', dir=ROOT / 'build'))
+COMPILER = ROOT / 'scripts/gsxc'
+REJECTION_ENV = {**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT), 'GANDR_REPO_ROOT': str(ROOT)}
 
 def compile_source(source, name):
-    result = subprocess.run([str(ROOT / 'scripts/gsxc'), str(source), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / f'{name}-generated')], cwd=ROOT, text=True, capture_output=True)
+    result = subprocess.run([str(COMPILER), str(source), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / f'{name}-generated')], cwd=ROOT, env=REJECTION_ENV if COMPILER == ROOT / 'build/gsxc' else None, text=True, capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
     model = OUT / f'{name}.goose'
     shutil.copy2(OUT / f'{name}-generated/{name}.goose', model)
@@ -16,12 +18,13 @@ def compile_source(source, name):
 
 def reject(source, needle, name):
     path = OUT / f'{name}.gsx'; path.write_text(source)
-    result = subprocess.run([str(ROOT / 'scripts/gsxc'), str(path), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / f'{name}-generated')], cwd=ROOT, text=True, capture_output=True)
+    result = subprocess.run([str(COMPILER), str(path), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / f'{name}-generated')], cwd=ROOT, env=REJECTION_ENV, text=True, capture_output=True)
     assert result.returncode != 0 and needle in result.stdout + result.stderr, result.stdout + result.stderr
 
+compile_source(ROOT / 'examples/async/MutableRecord.gsx', 'mutable_record')
+COMPILER = ROOT / 'build/gsxc'
 reject('struct A { x: i64 } struct B { x: i64 } async fn Bad() -> i64 { var a = A { x: 1 }; a = B { x: 2 }; return 0; }\n', 'mutable local assignment type mismatch', 'reject_record_type')
 reject('struct A { x: i64 } extern async fn child(id: i64) -> A; async fn Bad(id: i64) -> i64 { var a = A { x: 1 }; a = child(id); return 0; }\n', 'mutable local async assignments require await', 'reject_record_await')
-compile_source(ROOT / 'examples/async/MutableRecord.gsx', 'mutable_record')
 shutil.copy2(ROOT / 'examples/async/capabilities.goose', OUT / 'async_support.goose')
 
 (OUT / 'conformance.goose').write_text(r'''import std;

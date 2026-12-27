@@ -5,16 +5,19 @@ import os, shutil, subprocess, tempfile
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64'
 OUT = Path(tempfile.mkdtemp(prefix='async-mutable-assignment-', dir=ROOT / 'build'))
+COMPILER = ROOT / 'scripts/gsxc'
+REJECTION_ENV = {**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT), 'GANDR_REPO_ROOT': str(ROOT)}
 def rejected(source, needle, name):
     path = OUT / (name + '.gsx'); path.write_text(source)
-    result = subprocess.run([str(ROOT / 'scripts/gsxc'), str(path), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / (name + '-generated'))], cwd=ROOT, text=True, capture_output=True)
+    result = subprocess.run([str(COMPILER), str(path), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', name, '--out', str(OUT / (name + '-generated'))], cwd=ROOT, env=REJECTION_ENV, text=True, capture_output=True)
     assert result.returncode != 0 and needle in result.stdout + result.stderr, result.stdout + result.stderr
+subprocess.run([str(ROOT / 'scripts/gsxc'), str(ROOT / 'examples/async/MutableAssignment.gsx'), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', 'mutable_assignment', '--out', str(OUT / 'generated')], cwd=ROOT, check=True)
+COMPILER = ROOT / 'build/gsxc'
 rejected('extern async fn fetchNumber(id: i64) -> i64; async fn Bad(id: i64) -> i64 { var value = 0; value = fetchNumber(id); return value; }\n', 'mutable local async assignments require await', 'reject_unawaited_assignment')
 rejected('async fn Bad(id: i64) -> i64 { let value = 0; value = 1; return value; }\n', 'only var locals may be reassigned', 'reject_immutable_assignment')
 rejected('async fn Bad(id: i64) -> i64 { var value = false; value += 1; return 0; }\n', '+= supports i64 accumulators only', 'reject_bool_plus_assignment')
 rejected('async fn Bad(id: i64) -> i64 { var value = 0; value = false; return value; }\n', 'mutable local assignment type mismatch', 'reject_assignment_type_mismatch')
 rejected('async fn Bad(id: i64) -> i64 { var value = "old"; value += "new"; return 0; }\n', '+= supports i64 accumulators only', 'reject_text_plus_assignment')
-subprocess.run([str(ROOT / 'scripts/gsxc'), str(ROOT / 'examples/async/MutableAssignment.gsx'), '--async', '--support', str(ROOT / 'examples/async/capabilities.goose'), '--namespace', 'mutable_assignment', '--out', str(OUT / 'generated')], cwd=ROOT, check=True)
 model = OUT / 'mutable_assignment.goose'; shutil.copy2(OUT / 'generated/mutable_assignment.goose', model)
 model.write_text(model.read_text().replace(str(ROOT / 'packages/runtime/tasks'), '../../packages/runtime/tasks'))
 shutil.copy2(ROOT / 'examples/async/capabilities.goose', OUT / 'async_support.goose')

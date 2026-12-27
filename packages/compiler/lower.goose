@@ -626,7 +626,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
     }
     if n.kind == NUM {
         let value, ok = parse_int(view(n.text));
-        if !ok || value < 0 { fail("integer literal exceeds i64 range"); }
+        if !ok || value < 0 { error_node(store("integer literal exceeds i64 range"), n); }
         return Value { code: number(value) };
     }
     if n.kind == BOOL { return Value { code: store(if n.a == 1 { "true" } else { "false" }), typ: BOOL_TYPE }; }
@@ -1911,7 +1911,7 @@ recursive fn lower_show(n: Node, env: const Env&, instance: i64, component_depth
     // statically allocated; Loading owns only the fields of the currently
     // mounted branch, while conditional_compiler::sync_branches handles
     // cancellation/remount and generation invalidation.
-    if !async_view_mode { fail("Show currently requires the async-view profile"); }
+    if !async_view_mode { error_node(store("Show currently requires the async-view profile"), n); }
     if current_owner >= 0 { fail("Show inside keyed rows is not supported in this conditional slice"); }
     if conditional_branches.len >= 8 { fail("conditional async-view supports at most eight Show branches"); }
     if n.list.count != 1 || n.attrs.count < 1 || n.attrs.count > 2 { fail("Show requires when and exactly one component child; optional keyed must be literal true"); }
@@ -2158,7 +2158,7 @@ recursive fn stream_fallback(id: i64, out: u8[>..]&, depth: i64 = 0) {
 }
 recursive fn lower_errored(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
     if keyed_groups.len > 0 { fail("For and Errored cannot share a page in this bounded profile"); }
-    if !async_view_mode { fail("Errored currently requires the async-view profile"); }
+    if !async_view_mode { error_node(store("Errored currently requires the async-view profile"), n); }
     if error_boundaries.len >= 8 { fail("async-view supports at most eight static Errored boundaries"); }
     if n.attrs.count != 1 || n.list.count != 1 { fail("Errored requires fallback={Failure} and exactly one component child or direct Loading/Reveal boundary"); }
     let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") || nodes[attr.a].kind != NAME { fail("Errored fallback must name a typed Failure(error: FailureInfo, reset: fn()) component"); }
@@ -2286,7 +2286,7 @@ recursive fn lower_loading(n: Node, env: const Env&, instance: i64, component_de
         stream_nodes[marker].deps = stream_boundary_deps(marker);
         stream_add(StreamNode { kind: STREAM_CLOSE, tag: store("Loading"), instance: instance, pos: n.pos }); return;
     }
-    if !async_view_mode { fail("Loading currently requires the async-view profile"); }
+    if !async_view_mode { error_node(store("Loading currently requires the async-view profile"), n); }
     if current_owner >= 0 { fail("Loading inside keyed rows is not supported in the first Loading slice"); }
     if loading_boundaries.len >= 16 { fail("async-view supports at most sixteen Loading boundaries"); }
     if n.attrs.count != 1 || n.list.count != 1 { fail("Loading requires fallback={<p>Loading...</p>} and exactly one component child or direct Loading/Reveal/Errored boundary; on/reset props are not supported yet"); }

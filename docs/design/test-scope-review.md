@@ -5,6 +5,19 @@ review of tests that may have grown verbose during release preparation.
 
 ## Concrete reductions
 
+- `loading_cli.py` now prepares only its small canonical capability fixture,
+  so running the compiler table does not require a prior application build.
+  Its positive control prepares the compiler once; later rows reuse it unless
+  an explicit compiler override is supplied. The location assertion strengthens
+  the existing Loading rejection instead of compiling an identical extra case.
+
+- Parallel worktree lane: `async_mutable_assignment.py` now prepares once before
+  its five rejection rows (six launcher preparations become one).
+  `async_mutable_record.py` does the same for two rejection rows (three become
+  one). Seven preparations are avoided; native/Wasm/JavaScript checks and every
+  rejection remain and pass through the standard test commands. The worktree
+  uses the same pinned toolchain bytes with independent build/cache outputs.
+
 - `tests/b006_memo_selector.py`: accepted/rejected conditional argument cases
   and the compound-selector compile reuse the initial control's compiler.
   Three existing launcher preparations fall to one while two new source-located

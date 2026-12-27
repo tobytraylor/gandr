@@ -8,6 +8,27 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December26 — example trial cleanup
 
+**B084 Show/Loading/Errored profile provenance — qualified bounded increment:**
+the parallel Git lane anchors existing default-profile rejections at their
+authored tags without changing accepted profiles or error wording. The Loading
+CLI table now prepares its own tiny support fixture, reuses one compiler and
+checks exact tag columns without duplicating the existing Loading case. All
+17 checks pass after integration in `build/dec26-continuous/profile-provenance/`.
+
+**B045 isolated async-test preparation reuse — qualified bounded increment:**
+the Git worktree lane removes seven repeated launcher preparations across the
+existing mutable-assignment/record tests. Their standard native/Wasm/JavaScript
+and rejection checks pass without removing coverage. Compact lane logs and
+source identities are retained in `build/dec26-continuous/worktree-integration/`.
+
+**B084 integer overflow provenance — qualified bounded increment:** rejected
+positive oversized integers now point to their authored literal, matching the
+existing negative-literal path. Existing boundary cases assert exact locations
+and retained output; the editor's separate null-location guard remains covered.
+Native/O2 integer/async/Loading controls and editor provenance pass in
+`build/dec26-continuous/integer-provenance/`. No accepted numeric range or runtime
+arithmetic behavior changes.
+
 **B084/B312 missing required-prop collection — qualified bounded increment:**
 the editor preflight collects missing declared values/callbacks using the
 lowerer's message and declaration metadata. Nested/named Children and optional

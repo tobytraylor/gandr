@@ -179,15 +179,15 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-provenance-") as raw:
                         "columnUnit": "unicode-codepoint"},
         }, tracked_diagnostic
 
-        # Keep the null-position fallback covered with a still-unlocated
-        # literal-range error; do not fabricate provenance for other sites.
+        # Keep the null-position fallback covered where the existing whole-
+        # record-render guard still has no authored span.
         null_uri = (out / "null-location.gsx").as_uri()
         send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
             "textDocument": {"uri": null_uri, "languageId": "gsx", "version": 1,
-                             "text": "fn App() { signal count = 9223372036854775808; return (<p>{count}</p>); }\n"}
+                             "text": "struct Profile { count:i64 } fn App() { signal profile=Profile { count:1 }; return <p>{profile}</p>; }\n"}
         }})
         null_diagnostic = wait_diagnostics(process, null_uri)["diagnostics"][0]
-        assert "integer literal exceeds i64 range" in null_diagnostic["message"], null_diagnostic
+        assert "render a scalar record field" in null_diagnostic["message"], null_diagnostic
         assert null_diagnostic["range"] == {
             "start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0},
         }, null_diagnostic

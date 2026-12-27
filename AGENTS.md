@@ -64,6 +64,14 @@ modify `.git` merely to create isolation. The integration owner brokers shared
 compiler interfaces and merges reviewed hunks; agents must not concurrently
 rewrite shared `common`, parser, lowerer or LSP files in the main workspace.
 
+Toby's December26 direction: use separate Git worktrees for parallel lanes.
+When committing a checkpoint is authorized, base those worktrees on that reviewed
+commit rather than stale HEAD or a stash of the main tree. Each lane keeps its
+own build/cache output. The bootstrap verifier rejects symlink tool paths;
+where supported, hard-link pinned toolchain files into ignored `.tools/`
+directories to reuse their bytes, and treat every linked file strictly read-only.
+Do not weaken validation or share mutable build/cache directories to bypass this.
+
 Integrate coherent batches, freeze their source for combined checks, and let
 other lanes continue in isolation during validation. Batch website/SDK
 preparation after several completed slices or a requested checkpoint instead

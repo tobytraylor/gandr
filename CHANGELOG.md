@@ -34,7 +34,7 @@ not a fresh full-suite or release-publication pass.
 - Mutable async locals support same-type scalar, text, enum and record replacement across waits. Integer locals and declared integer record leaves support `+=` and `-=`; copy-on-write replacement preserves immutable snapshots and rolls back failed allocation.
 - Saved count/range and while loops support bounded suspension, nesting, break/continue and cancellation. Count/range bounds resolve once, including when the original mutable limit changes later.
 - Cooperative continuation turns now have matched standalone, async-view, action and server-owner adapters. Stale/wrong continuation wakes, deadlines and cancellation retain owner authority; this is not general CPU preemption or a fairness guarantee.
-- Full signed `i64` literal boundaries work in the qualified GSX, async and static-fallback paths, including the minimum negative value.
+- Full signed `i64` literal boundaries work in the qualified GSX, async and static-fallback paths, including the minimum negative value. Oversized positive and negative literal errors retain authored locations.
 
 ### Reactivity, values and composition
 

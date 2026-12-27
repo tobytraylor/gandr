@@ -2,10 +2,15 @@
 """Acceptance, ABI and explicit unsupported-surface checks for Loading."""
 from pathlib import Path
 import json
+import os
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/loading/cli';OUT.mkdir(parents=True,exist_ok=True)
+SUPPORT=OUT/'capabilities.input.goose'
+SUPPORT.write_text((ROOT/'examples/async/signal-capabilities.goose').read_text().replace(
+    'namespace async_signal_model_support;', 'namespace loading_support;', 1))
+COMPILER=Path(os.environ.get('GANDR_GSXC', ROOT/'scripts/gsxc'))
 checks=[]
 base='''fn Panel(input:i64) { signal result=loadPair(input); return (<p>{result}</p>); }
 fn App() { signal input=3; return (<Loading fallback={<p role="status">Waiting</p>}><Panel input={input} /></Loading>); }
@@ -14,11 +19,11 @@ fn App() { signal input=3; return (<Loading fallback={<p role="status">Waiting</
 
 def compile_source(name,source,extra=None):
     file=OUT/(name+'.gsx');file.write_text(source)
-    cmd=[str(ROOT/'scripts/gsxc'),str(file),'--out',str(OUT/name),'--namespace','loading_check']
+    cmd=[str(COMPILER),str(file),'--out',str(OUT/name),'--namespace','loading_check']
     if extra is None:
-        cmd+=['--async-view','--functions','examples/async/Parallel.gsx','--support','build/loading/capabilities.input.goose','--support-namespace','loading_support']
+        cmd+=['--async-view','--functions','examples/async/Parallel.gsx','--support',str(SUPPORT),'--support-namespace','loading_support']
     else:cmd+=extra
-    result=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True)
+    result=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,env={**os.environ,'GANDR_PROJECT_ROOT':str(ROOT),'GANDR_REPO_ROOT':str(ROOT)})
     (OUT/(name+'.log')).write_text(result.stdout+result.stderr)
     return result
 
@@ -26,14 +31,21 @@ def compile_source(name,source,extra=None):
 def reject(name,source,expected,extra=None):
     result=compile_source(name,source,extra);assert result.returncode!=0 and expected in result.stderr,(name,result.stdout,result.stderr)
     checks.append(name)
+    return result
 
 
 result=compile_source('static-loading',base);assert result.returncode==0,result.stderr
+if COMPILER == ROOT/'scripts/gsxc': COMPILER = ROOT/'build/gsxc'
 manifest=json.loads((OUT/'static-loading/manifest.json').read_text())
 assert manifest['format']==7 and manifest['componentOwnership']==3 and manifest['profile']=='async-view-loading-v1'
 assert len(manifest['loading'])==1 and manifest['loading'][0]['range']==0 and manifest['loading'][0]['fields']==2
 checks.append('static Loading produces versioned ownership metadata and range identities')
-reject('default-profile','fn Panel(){return(<p>Ready</p>);} fn App(){return(<Loading fallback={<p>Wait</p>}><Panel /></Loading>);}','Loading currently requires',[])
+default_loading = reject('default-profile','fn Panel(){return(<p>Ready</p>);} fn App(){return(<Loading fallback={<p>Wait</p>}><Panel /></Loading>);}','Loading currently requires',[])
+assert 'default-profile.gsx:1:52:' in default_loading.stderr, default_loading.stderr
+checks.append('default-profile Loading rejection keeps authored tag location')
+default_show = compile_source('show-profile-location', 'fn Panel(){return(<p>Ready</p>);} fn App(){return(<Show when={true}><Panel /></Show>);}', [])
+assert default_show.returncode != 0 and 'show-profile-location.gsx:1:52:' in default_show.stderr and 'Show currently requires' in default_show.stderr, default_show.stderr
+checks.append('default-profile Show rejection keeps authored tag location')
 reject('missing-fallback',base.replace(' fallback={<p role="status">Waiting</p>}',''),'Loading requires')
 reject('reset-api',base.replace('<Loading fallback=','<Loading on={input} fallback='),'Loading requires')
 reject('fallback-expression',base.replace('<p role="status">Waiting</p>','<p>{input}</p>'),'static intrinsic HTML')
