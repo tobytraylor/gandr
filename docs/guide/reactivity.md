@@ -29,6 +29,15 @@ writes; a preview is not a publication. Effects use the trailing-block form:
 effect(doubled) { value => print(value); }
 ```
 
+Private static async-view owners also allow direct `latest(signal)` or
+`latest(memo)` for supported input string values, checkbox/radio checked values,
+and control disabled values. Readonly scalar props may forward that preview.
+Only those controls update early; ordinary content and effects retain their
+coherent frame. Use a named scalar directly, without mixed expressions. Initial
+SSR still waits for ready data. UI/keyed boundaries, refs, Children, server
+functions/actions, collections and streaming are excluded from this slice.
+See [latest](../reference/latest.md) for the exact control and profile limits.
+
 For one static component in the default, private async-view or action profile,
 `onFlush() { count += 1; }` schedules one callback after publication and ordinary
 effects, without waiting for held requests. `onSettled() { ready = true; }` waits

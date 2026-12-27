@@ -4,18 +4,46 @@ import {createSolid} from '../packages/browser/solid-bridge.js';
 
 const out = process.env.GANDR_ASYNC_LATEST_OUT;
 const initial = JSON.parse(readFileSync(`${out}/initial.json`, 'utf8'));
-const nodes = new Map(Object.entries(initial).map(([id, textContent]) => [id, {textContent}]));
+const initialTexts = initial.texts ?? initial;
+const nodes = new Map(Object.entries(initialTexts).map(([id, textContent]) => [id, {textContent}]));
+class FakeInput extends EventTarget {
+  constructor(value, disabled) {
+    super();
+    this.type = 'text';
+    this.value = value;
+    this.disabled = disabled;
+    this.attributes = new Map();
+    this.setAttribute('value', value);
+    if (disabled) this.setAttribute('disabled', '');
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+    if (name === 'value') this.value = String(value);
+    if (name === 'disabled') this.disabled = true;
+  }
+  removeAttribute(name) {
+    this.attributes.delete(name);
+    if (name === 'disabled') this.disabled = false;
+  }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+}
+const controls = new Map(Object.entries(initial.controls ?? {})
+  .map(([id, item]) => [id, new FakeInput(item.value, item.disabled)]));
+const firstControl = controls.values().next().value;
 const held = [];
 const root = {
   querySelector(selector) {
     const match = /data-gs-text="(\d+)"/.exec(selector);
-    return match ? nodes.get(match[1]) : null;
+    if (match) return nodes.get(match[1]);
+    const control = /data-gs-node="(\d+)"/.exec(selector);
+    return control ? controls.get(control[1]) : null;
   },
   remove() {},
 };
+const defaultView = {HTMLInputElement: FakeInput};
 const app = await createSolid(new WebAssembly.Module(readFileSync(`${out}/client.wasm`)),
   readFileSync(`${out}/state.bin`), {
-    document: {querySelector: selector => selector === '#solid-view' ? root : null},
+    document: {defaultView, querySelector: selector => selector === '#solid-view' ? root : null},
     fetch: (url, options) => new Promise(resolve => held.push({url, options, resolve})),
   });
 const texts = () => {
@@ -25,6 +53,7 @@ const texts = () => {
   assert(values.slice(3).every(value => value === '0'), 'sibling preview remains unchanged');
   return values.slice(0, 3);
 };
+const controlValues = () => [...controls.values()].map(node => ({value: node.value, disabled: node.disabled}));
 const waitFor = async (predicate, label) => {
   for (let i = 0; i < 200 && !predicate(); i++) await new Promise(resolve => setTimeout(resolve, 5));
   assert(predicate(), label);
@@ -35,6 +64,8 @@ assert(app.accepted);
 assert.equal(held.length, 0, 'SSR resumes without refetch');
 assert.equal(app.metrics.textWrites.length, 0, 'SSR resumes without rewriting text');
 assert.deepEqual(texts(), ['0', '0', '0']);
+assert(controlValues().length > 0, 'SSR rendered the input control');
+assert(controlValues().every(item => item.value === 'seed' && item.disabled), 'SSR control seed');
 
 click(0);
 await waitFor(() => held.length === 4, 'both authored refreshes start');
@@ -62,6 +93,8 @@ assert.deepEqual(texts(), ['470', '74', '0'], 'latest sees ready fast and retain
 click(1); click(1);
 await waitFor(() => held.length === 12, 'queued input starts one coherent replacement');
 assert.deepEqual(texts(), ['470', '74', '0'], 'queued preview remains held with async input');
+assert.equal(firstControl.value, 'next', 'queued text preview publishes without fast result');
+assert(firstControl.disabled, 'queued bool preview retains true while fast result is pending');
 assert.deepEqual(held.slice(8, 12).map(work => Number(work.url.split('/').at(-1))), [19, 20, 20, 21]);
 for (const work of held.slice(8, 12)) answer(work);
 await waitFor(() => app.tasks.pending() === 0 && texts()[2] === '38', 'queued memo preview publishes');
@@ -70,14 +103,20 @@ assert.deepEqual(texts(), ['70', '74', '38']);
 click(0);
 await waitFor(() => held.length === 16, 'last refresh starts before disposal');
 const beforeDispose = texts();
+answer(held[12], -100); answer(held[13], -100);
+await waitFor(() => !firstControl.disabled, 'latest bool preview flips while sibling remains pending');
+assert([...controls.values()].slice(1).every(node => node.value === 'seed' && node.disabled), 'sibling controls remain unchanged');
 app.dispose();
+const controlWrites = app.metrics.attributeWrites.length + app.metrics.propertyWrites.length;
 const disposedWrites = app.metrics.textWrites.length;
-for (const work of held.slice(12)) {
+for (const work of held.slice(14)) {
   assert(work.options.signal.aborted);
   answer(work, 900);
 }
 await new Promise(resolve => setTimeout(resolve, 20));
 assert.deepEqual(texts(), beforeDispose);
 assert.equal(app.metrics.textWrites.length, disposedWrites, 'disposed responses cannot publish');
+assert.equal(app.metrics.attributeWrites.length + app.metrics.propertyWrites.length, controlWrites,
+  'disposed responses cannot rewrite controls');
 assert.equal(app.tasks.pending(), 0);
 console.log('PASS generated async latest client: ready/retained preview, queued memo, supersession, disposal');

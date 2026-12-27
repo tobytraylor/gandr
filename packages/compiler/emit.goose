@@ -650,6 +650,7 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
     loading_compiler::client_publish(out);
     emit_keyed_publish(out, module_name);
     for binding, i in bindings {
+        if binding.value.latest_field >= 0 { continue; }
         if binding.value.deps == 0 { continue; }
         // Preserve safety for older or opaque Value constructors that carry
         // deps without classifying every source. Classified leaf/unfiltered
@@ -757,6 +758,43 @@ fn jvalue(out: u8[>..]&, value: Value) {
     out.push(',');
     jkey(out, "deps"); format(out, value.deps);
 }
+fn has_latest_controls() -> bool { for binding in bindings { if binding.value.latest_field >= 0 { return true; } } return false; }
+
+// Control previews own transient caches; ordinary content/effects retain their
+// coherent published image. No JavaScript application state is introduced.
+fn emit_latest_controls(out: u8[>..]&, module_name: Text) {
+    if !has_latest_controls() { return; }
+    for binding, i in bindings {
+        if binding.value.latest_field < 0 { continue; }
+        let text = binding.value.typ == OWNED_TEXT_TYPE || binding.value.typ == STRING_TYPE;
+        format(out, "var __gsx_control_ready", i, "=false;var __gsx_control_previous", i, ":", if text { "av::Text=av::Text{}" } else if binding.value.typ == BOOL_TYPE { "bool=false" } else { "i64=0" }, ";\n");
+    }
+    format(out, "fn seed_latest_controls() { let s:const ", view(module_name), "::State& = image[0];\n");
+    for binding, i in bindings {
+        if binding.value.latest_field < 0 { continue; }
+        let bit = (1 as u64) << binding.value.latest_field;
+        format(out, "if (s.ready&", bit, ")==", bit);
+        if instances.len > 1 { format(out, " && owner::visible(state,", binding.instance, ")"); }
+        format(out, " {__gsx_control_previous", i, "=", view(binding.value.code), ";__gsx_control_ready", i, "=true;}\n");
+    }
+    format(out, "}\nfn publish_latest_controls() { if !resumed || state.closed { return; } let projected=owner::latest_state(state);let s:const ", view(module_name), "::State& = projected;var text:u8[>..]=[];\n");
+    for binding, i in bindings {
+        if binding.value.latest_field < 0 { continue; }
+        let bit = (1 as u64) << binding.value.latest_field;
+        let text = binding.value.typ == OWNED_TEXT_TYPE || binding.value.typ == STRING_TYPE;
+        format(out, "if (s.ready&", bit, ")==", bit);
+        if instances.len > 1 { format(out, " && owner::visible(state,", binding.instance, ")"); }
+        format(out, " {let next=", view(binding.value.code), ";if !__gsx_control_ready", i, " || ");
+        if text { format(out, "!av::same(__gsx_control_previous", i, ",next)"); }
+        else { format(out, "__gsx_control_previous", i, "!=next"); }
+        format(out, " {__gsx_control_previous", i, "=next;__gsx_control_ready", i, "=true;");
+        if binding.kind == 2 { format(out, "host_property(", binding.node, ",", view(quoted(binding.name)), ",next);"); }
+        else { out.append("text.clear();"); if text { out.append("av::display(text,next);"); } else { out.append("format(text,next);"); } format(out, if binding.kind == 3 { "host_text_property(" } else { "host_attribute(" }, binding.node, ",", view(quoted(binding.name)), ",text);"); }
+        out.append("if state.closed {return;}}}\n");
+    }
+    out.append("}\n");
+}
+
 fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
     var out: u8[>..] = [];
     // Action manifests have a distinct wire/profile marker. The general

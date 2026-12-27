@@ -21,6 +21,12 @@ the exact inputs shown above. `gandr check` validates the current project, but
 it is not a substitute for selecting a specialized `gsxc` profile and its
 required files. Keep server/native capability files out of browser inputs.
 
+Private static async-view owners may use direct scalar `latest` previews in
+supported input value/checked and control disabled bindings, including readonly
+prop forwarding. This control publisher keeps ordinary content/effects coherent;
+it excludes UI/keyed boundaries, refs, Children, server functions/actions and
+streaming. See [latest](../reference/latest.md).
+
 Server actions are a separate profile: do not combine them with `--async` or
 `--async-view`. The current slice does not provide concurrent optimistic
 transactions, automatic rollback/revalidation, or unrestricted action syntax.

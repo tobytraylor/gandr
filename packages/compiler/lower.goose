@@ -10,7 +10,7 @@ import async;
 // used only when a value can select one of several dependency sets (currently
 // synchronous conditional expressions). Keeping both lets unsupported or
 // opaque expressions retain the established conservative behavior.
-struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
+struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, latest_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
 struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {} }
 struct Env { entries: Binding[128] = [Binding {}; 128], count: i64 = 0 }
 // Compile-time composition handles capture lexical bindings, never runtime pointers.
@@ -212,10 +212,17 @@ var previews:            Value[>..] = [];
 var event_preview_start: i64        = 0;
 var in_event:            bool       = false;
 var in_draft:            bool       = false;
-var update_index_active: bool       = false;
-var update_draft_name:   Text       = Text {};
-var update_index_node:   i64        = -1;
-var html_code:           u8[>..]    = [];
+// UI latest is deliberately narrower than event preview: it marks a direct
+// scalar control binding for the async owner publisher.  The touch counter
+// prevents the marker from being silently discarded by mixed expressions.
+var ui_latest_allowed:   bool    = false;
+var ui_latest_touches:   i64     = 0;
+var ui_latest_seen:      bool    = false;
+var ui_latest_site:      Node    = Node {};
+var update_index_active: bool    = false;
+var update_draft_name:   Text    = Text {};
+var update_index_node:   i64     = -1;
+var html_code:           u8[>..] = [];
 // Literal bytes accumulate until a dynamic statement or captured subtree boundary.
 var html_static:     u8[>..]  = [];
 var next_node_id:    i64      = 0;
@@ -605,8 +612,29 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
     }
     if n.kind == LATEST {
         if in_draft { fail("latest(...) inside update is not supported; read the draft for queued target values"); }
-        if !in_event { fail("latest(...) currently requires an event expression; async views are not implemented"); }
+        if !in_event {
+            if !ui_latest_allowed { error_node(store("latest(...) is only supported as a direct value of an async control"), n); }
+            if !async_view_mode || collection_mode || actions_mode || stream_output_mode { error_node(store("latest(...) controls require the async-view profile outside collections, actions and stream output"), n); }
+            if n.a < 0 || (nodes[n.a].kind != NAME && nodes[n.a].kind != READ) { error_node(store("latest(...) controls require a direct scalar signal or memo"), n); }
+            let value = lower_expression(n.a, env, local_name, local);
+            let field = if value.latest_field >= 0 { value.latest_field } else { value.root };
+            if field < 0 || field >= fields.len || (fields[field].kind != SIGNAL && fields[field].kind != MEMO && fields[field].kind != ASYNC_SIGNAL) {
+                error_node(store("latest(...) controls require a field-backed signal or memo"), nodes[n.a]);
+            }
+            if value.typ != INT_TYPE && value.typ != BOOL_TYPE && value.typ != STRING_TYPE && value.typ != OWNED_TEXT_TYPE {
+                error_node(store("latest(...) controls require an i64, bool or string value"), nodes[n.a]);
+            }
+            let field_type = fields[field].value.typ;
+            if !same(value.code, field_read(field, value.typ)) || !(field_type == value.typ || (field_type == STRING_TYPE && value.typ == OWNED_TEXT_TYPE)) {
+                error_node(store("latest(...) controls require a direct field-backed scalar"), nodes[n.a]);
+            }
+            if !ui_latest_seen { ui_latest_seen = true; ui_latest_site = n; }
+            ui_latest_touches++;
+            return Value { code: value.code, typ: value.typ, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps, leaf_complete: value.leaf_complete, leaf_root_type: value.leaf_root_type, leaf_path: value.leaf_path, active_deps: value.active_deps, root: value.root, latest_field: field };
+        }
+        let previous_ui_latest = ui_latest_allowed; ui_latest_allowed = true;
         let value = lower_expression(n.a, env, local_name, local);
+        ui_latest_allowed = previous_ui_latest;
         let index = previews.len; previews.push(value);
         return Value { code: cat(store("preview"), number(index), store("(s, q, latest)")), typ: value.typ, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps };
     }
@@ -661,6 +689,10 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         }
         if entry.kind == PROP || entry.kind == CONTEXT {
             if entry.value.typ == CALLBACK_TYPE { fail("callback values may only be forwarded or invoked from an event"); }
+            if entry.value.latest_field >= 0 {
+                if !ui_latest_allowed { error_node(store("a latest(...) control value may only be used by a supported control or forwarded prop"), n); }
+                ui_latest_touches++;
+            }
             if n.kind == READ { error_node(cat(store("prop "), n.text, store(" is a value, not a signal getter")), n); }
             return entry.value;
         }
@@ -735,6 +767,16 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             typ: yes.typ, deps: deps, leaf_deps: if complete { condition.leaf_deps | yes.leaf_deps | no.leaf_deps } else { 0 }, leaf_sources: if complete { condition.leaf_sources | yes.leaf_sources | no.leaf_sources } else { 0 }, unfiltered_deps: if complete { condition.unfiltered_deps | yes.unfiltered_deps | no.unfiltered_deps } else { deps }, leaf_complete: complete, active_deps: active, literal_bytes: if yes.literal_bytes >= 0 && no.literal_bytes >= 0 { max(yes.literal_bytes, no.literal_bytes) } else { -1 } };
     }
     fail("unsupported expression"); return Value {};
+}
+fn lower_ui_value(id: i64, env: const Env&) -> Value {
+    let previous = ui_latest_allowed; let before = ui_latest_touches;
+    ui_latest_allowed = true;
+    let value = lower_expression(id, env);
+    ui_latest_allowed = previous;
+    if ui_latest_touches != before && nodes[id].kind != LATEST && nodes[id].kind != NAME && nodes[id].kind != READ {
+        error_node(store("latest(...) must be the direct value of a supported control or forwarded prop"), nodes[id]);
+    }
+    return value;
 }
 fn async_target(id: i64) -> i64 {
     let n = nodes[id]; if n.kind != CALL { return -1; }
@@ -1654,7 +1696,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     prop_name_hint(child);
                     error_node(cat(store("unknown prop "), attr.text, store(" on "), n.text), attr);
                 }
-                value = lower_expression(attr.a, env);
+                value = lower_ui_value(attr.a, env);
                 if value.typ != INT_TYPE && value.typ != BOOL_TYPE && value.typ < ENUM_BASE && !text_value(value) && (value.typ < RECORD_BASE || value.typ >= LIST_BASE) { fail("component props currently require i64, bool, enum, text or scalar records"); }
                 let expected = nodes[declaration].a as i32;
                 if value.typ != expected && !(expected == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { expected_type_error("component prop type does not match its declaration", cat(n.text, store("."), attr.text), expected, value.typ, nodes[attr.a]); }
@@ -1826,7 +1868,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 cursor = edges[cursor].next; continue;
             }
             if eq(attr.text, "value") && (text_element(n) || eq(n.text, "select")) {
-                let value = lower_expression(attr.a, env); if !text_value(value) { error_node(store("text control value requires string"), val); }
+                let value = if eq(n.text, "input") { lower_ui_value(attr.a, env) } else { lower_expression(attr.a, env) }; if !text_value(value) { error_node(store("text control value requires string"), val); }
                 if eq(n.text, "textarea") { textarea_value = attr.a; }
                 else if eq(n.text, "select") { select_value = attr.a; }
                 else { html_text(store(" value=\"")); formatted(value); html_text(store("\"")); }
@@ -1837,7 +1879,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 if eq(attr.text, "checked") { fail("checked requires a boolean expression on input type=\"checkbox\""); }
                 html_text(cat(store(" "), attr.text, store("=\""), html_escape(val.text, true), store("\"")));
             } else {
-                let value = lower_expression(attr.a, env);
+                let value = if eq(attr.text, "checked") || (eq(attr.text, "disabled") && focusable_element(n)) { lower_ui_value(attr.a, env) } else { lower_expression(attr.a, env) };
                 if eq(attr.text, "checked") {
                     if (!checkbox_element(n) && !radio_element(n)) || value.typ != BOOL_TYPE { fail("checked requires a boolean on checkbox or radio input"); }
                     html_flush();

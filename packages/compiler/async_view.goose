@@ -96,6 +96,7 @@ fn queued_matches(m:const Owner&,s:const model::State&,mask:u64=model::READY) ->
         }
     }
     out.append("    return result;\n}\n");
+    out.append("fn latest_state(m:const Owner&) -> model::State {\n    var result=model::State{};\n    if m.closed { result.ready=0; result.active=0; return result; }\n    var latest=m.current; var pending=m.writes; model::commit(latest,pending);\n    return fallback_latest(m,latest);\n}\n");
     out.append("""
 fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&) -> u64 {
     if m.closed || !m.has_view { return 0; }
@@ -115,7 +116,7 @@ fn restore(state:model::State) -> Owner {
 }
 fn stage_with_publish<Publish>(m:Owner&,event:i32,input:const u8[:],text_input:bool,checked:i32) -> u64 {
     if m.closed || !m.has_view { return 0; }
-    var latest=m.current;var pending=m.writes;model::commit(latest,pending);latest=fallback_latest(m,latest);
+    let latest=latest_state(m);
     if !HAS_INLINE_FLUSH { return model::stage_projected(m.published,m.writes,event,latest,0,checked,input,text_input,model::commit); }
     var projected=m.published; var event_writes=m.writes;
     let result=model::stage_projected(projected,event_writes,event,latest,0,checked,input,text_input) { s,q => event_flush(s,q,m) { ignored => Publish(ignored) } };
@@ -359,10 +360,20 @@ fn drain() {
     }
 }
 fn diagnostics() { var text:u8[>..]=[]; format(text,"{\"status\":",state.status,",\"error\":",state.error.kind,",\"heldWrites\":",state.writes.mask,"}"); task_host_result(text); }
+""");
+    if gs::has_latest_controls() { out.append("""
+fn update() -> u64 { drain(); let dirty=owner::published(state); if dirty!=0 {image[0]=state.published;} publish_latest_controls();if state.closed {return dirty;}if dirty!=0 {publish(dirty);} diagnostics();return dirty;}
+"""); } else { out.append("""
 fn update() -> u64 { drain(); let dirty=owner::published(state); if dirty!=0 { image[0]=state.published; publish(dirty); } diagnostics(); return dirty; }
+"""); }
+    out.append("""
 export fn resume() -> bool {
     if resumed || !restore_state_frame(image) { return false; }
-    state=owner::restore(image[0]); resumed=true; restore_branches(); restore_loading(); restore_errored(); run_effects(0); diagnostics(); return true;
+    state=owner::restore(image[0]); resumed=true;
+""");
+    if gs::has_latest_controls() { out.append("seed_latest_controls();"); }
+    out.append("""
+    restore_branches(); restore_loading(); restore_errored(); run_effects(0); diagnostics(); return true;
 }
 export fn event(id:i32) -> u64 {
     if !resumed || state.closed { return 0; } let mask=owner::stage_with_publish(state,id,[],false,-1) { ignored => update() };
@@ -421,5 +432,5 @@ export fn dispose_child(index:i32,generation:i64) -> bool {
         else { out.append("    if generation!=0 {return 0;}let mask=owner::stage_with_publish(state,id,bytes[..size],true,-1) { ignored => update() };\n"); }
         out.append("    if owner::flush_pending(state) {return mask|update();}if state.writes.mask!=0 {host_schedule_flush();}return mask;}\n");
     }
-    gs::emit_publication(out, module); out.append("fn main() {}\n"); lifecycle_compiler::extend_async_client(out); return out;
+    gs::emit_publication(out, module); gs::emit_latest_controls(out, module); out.append("fn main() {}\n"); lifecycle_compiler::extend_async_client(out); return out;
 }

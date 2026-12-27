@@ -211,6 +211,7 @@ fn initialize_children(m:Owner&) {
         }
     }
     out.append("    return result;\n}\n");
+    out.append("fn latest_state(m:const Owner&) -> model::State {\n    var result=model::State{};\n    if m.closed { result.ready=0; result.active=0; return result; }\n    var latest=m.current; var pending=m.writes; model::commit(latest,pending);\n    return fallback_latest(m,latest);\n}\n");
     out.append("""
 fn begin(now:i64=0) -> Owner {
     var m=empty(); if now<0 { m.status=q::FAILED; m.error=q::Error{kind:q::INVALID}; m.closed=true; return m; }
@@ -235,7 +236,7 @@ fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&,event:i32,hand
 fn stage_scoped_with_publish<Publish>(m:Owner&,event:i32,handle:life::Handle,input:const u8[:],text_input:bool,checked:i32) -> u64 {
     if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
     if !visible(m,handle.slot) { return 0; }
-    var latest=m.current;var pending=m.writes;model::commit(latest,pending);latest=fallback_latest(m,latest);
+    let latest=latest_state(m);
     if !HAS_INLINE_FLUSH { return model::stage_projected(m.published,m.writes,event,latest,0,checked,input,text_input,model::commit); }
     var projected=m.published; var event_writes=m.writes;
     let result=model::stage_projected(projected,event_writes,event,latest,0,checked,input,text_input) { s,q => event_flush(s,q,m,event,handle) { ignored => Publish(ignored) } };

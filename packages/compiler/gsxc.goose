@@ -458,6 +458,9 @@ fn compile<T>(argv: T[:]) {
             if gs::actions_mode || server_path.len > 0 || gs::stream_output_mode { gs::error_node(gs::store("effect helpers and cleanup, including owned UTF-8 cleanup captures, require a private non-streaming async-view; actions and server functions are not supported"), helper_effect_source); }
         }
         let async_props = gs::Env {}; gs::lower_component(root, async_props); lifecycle_compiler::validate();
+        if gs::ui_latest_seen && (server_path.len > 0 || gs::actions_mode || gs::stream_output_mode || gs::conditional_branches.len > 0 || gs::keyed_groups.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::child_slots.len > 0 || gs::ref_slots.len > 0) {
+            gs::error_node(gs::store("latest control previews require private static async-view owners without UI/keyed boundaries, Children or refs"), gs::ui_latest_site);
+        }
         if gs::effects_mode && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }
         if gs::actions_mode {
             gs::validate_actions();
@@ -472,6 +475,7 @@ fn compile<T>(argv: T[:]) {
         if gs::reveal_groups.len == 0 && gs::loading_boundaries.len > 8 { gs::fail("async-view supports at most eight Loading boundaries without Reveal"); }
         if gs::instances.len > 64 { gs::fail("async-view supports at most 64 static component lifetimes"); }
         var inputs: u8[>..] = [];
+        if gs::ui_latest_seen { inputs.append("latest-controls-v1\n"); }
         if async_compiler::default_timeout_ms != 1000 { format(inputs, "async-timeout-ms:", async_compiler::default_timeout_ms, "\n"); }
         inputs.append(if gs::actions_mode { "server-actions-v1\n" } else { "owned-failure-state-v1\n" });
         if async_compiler::contextual() && !gs::actions_mode { inputs.append("request-context-reads-v1\n"); }

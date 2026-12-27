@@ -5375,3 +5375,15 @@ stale callbacks across reinsertion. A refresh token now also retains its source
 position for relocated handler diagnostics. This advances the composition
 subtask; wider ownership/streams, transaction lanes, latest and mutation/store
 work remain in B002.
+
+
+**B002 direct latest controls — bounded increment, December27:** private static
+async-view input values/checked and control disabled bindings can preview a named
+scalar signal/memo through readonly component props. A separate equality-checked
+publisher leaves ordinary content/effects coherent. Pending replacements retain
+usable values; first native rendering still waits for a valid image. The existing
+async-latest fixture passes native/O2 owner parity and generated single/multiple
+owner clients with a mocked DOM host, including queued text, async-derived boolean
+updates, cancellation and disposal. No browser-engine or general suspension claim.
+Broader consumers/status queries and mutation/store transactions remain open;
+B002 remains partial.

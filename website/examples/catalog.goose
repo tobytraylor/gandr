@@ -707,7 +707,7 @@ fn load() {
     add("async-latest", "ExampleAsyncLatest", "Preview ready async results", "Async and safety",
         "examples/async_latest/Component.gsx", "",
         "Preview a current ready async value and retain a published sibling while coherent refresh is pending.",
-        "Event-only bounded async-view preview. Native/Wasm and generated-client checks cover cancellation draining, queued sources and independent static siblings; the JavaScript comparison is an explicit snapshot helper, not a reactive runtime. Code-only.", "B002", "", "examples", "tests/async_latest.py");
+        "Bounded private static async-view event and direct control previews, including readonly scalar prop forwarding. Native/O2 and generated clients with a mocked DOM host check queued text, ready/retained boolean values, cancellation and independent static siblings. No browser-engine, UI-boundary or general suspension claim; the JavaScript comparison remains an explicit snapshot helper. Code-only.", "B002", "", "examples", "tests/async_latest.py");
     entries[entries.len - 1].file_count = 4;
     entries[entries.len - 1].files[0] = gs::store("async_latest/Component.gsx");
     entries[entries.len - 1].files[1] = gs::store("async/Parallel.gsx");

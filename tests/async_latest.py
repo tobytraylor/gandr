@@ -7,10 +7,14 @@ import subprocess
 import tempfile
 from contextlib import contextmanager
 from html.parser import HTMLParser
+import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
+GSXC = Path(os.environ.get("GANDR_GSXC", ROOT / "scripts/gsxc"))
+ENV = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT), GANDR_REPO_ROOT=str(ROOT))
 APP = (ROOT / "examples/async_latest/Component.gsx").read_text()
+INLINE_APP = APP.replace('<Control value={latest(text)} disabled={latest(fastPositive)} />', '<input type="text" value={latest(text)} disabled={latest(fastPositive)} />')
 MULTI_APP = APP.replace("fn App()", "fn Child()", 1) + "\nfn App(){return (<><Child/><Child/></>);}\n"
 PROBE = r'''import std;
 import async_signal_model;
@@ -21,7 +25,7 @@ fn gather(m:owner::Owner&,out:q::Work[>..]&) { out.clear();loop{let work,ok=owne
 fn answer(m:owner::Owner&,work:q::Work){var bytes:u8[>..]=[];format(bytes,work.request.key);assert(owner::complete(m,work.ticket,200,bytes));}
 fn answer_delta(m:owner::Owner&,work:q::Work,delta:i64){var bytes:u8[>..]=[];format(bytes,work.request.key+delta);assert(owner::complete(m,work.ticket,200,bytes));}
 fn main(){
-    var missing=owner::begin(); missing.writes.mask=1; missing.writes.p0=23; let queued=missing.writes; assert(owner::stage(missing,0)==0 && missing.writes.mask==queued.mask && missing.writes.p0==23);
+    var missing=owner::begin(); let preview=owner::latest_state(missing); assert((preview.ready & ((1 as u64)<<1))==0 && (preview.ready & ((1 as u64)<<2))==0 && (preview.ready & ((1 as u64)<<8))==0); missing.writes.mask=1; missing.writes.p0=23; let queued=missing.writes; assert(owner::stage(missing,0)==0 && missing.writes.mask==queued.mask && missing.writes.p0==23);
     var m=owner::begin();var work:q::Work[>..]=[];assert(owner::stage(m,0)==0&&m.writes.mask==0);gather(m,work);assert(work.len==4);for i in work.len{answer(m,work[i]);}assert(m.has_view&&m.published.v1==70&&m.published.v2==74);
     owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4);let stale=work[0].ticket;owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4&&!owner::complete(m,stale,200,"999"));answer_delta(m,work[0],100);answer_delta(m,work[1],100);
     assert(m.status==q::PENDING&&m.current.ready & (1 as u64)<<1 != 0&&m.current.ready & (1 as u64)<<2 == 0);
@@ -54,18 +58,25 @@ def client_proof(out, children=1):
 }}
 ''')
     binary = out / "image"
-    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(binary), str(image_probe)], cwd=ROOT, check=True)
-    subprocess.run([str(binary)], cwd=ROOT, check=True)
+    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(binary), str(image_probe)], cwd=ROOT, env=ENV, check=True)
+    subprocess.run([str(binary)], cwd=ROOT, env=ENV, check=True)
 
     class TextSpans(HTMLParser):
         def __init__(self):
             super().__init__()
             self.values = {}
+            self.controls = {}
             self.current = None
 
         def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
             if tag == "span":
-                self.current = dict(attrs).get("data-gs-text")
+                self.current = attrs.get("data-gs-text")
+            if tag == "input" and attrs.get("data-gs-node") is not None:
+                self.controls[attrs["data-gs-node"]] = {
+                    "value": attrs.get("value", ""),
+                    "disabled": "disabled" in attrs,
+                }
 
         def handle_data(self, data):
             if self.current is not None:
@@ -78,46 +89,65 @@ def client_proof(out, children=1):
     parsed = TextSpans()
     parsed.feed((out / "initial.html").read_text())
     assert list(parsed.values.values()) == ["0"] * (3 * children), parsed.values
-    (out / "initial.json").write_text(json.dumps(parsed.values))
-    subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(out / "client.wasm")], cwd=ROOT, check=True)
+    assert parsed.controls and all(item == {"value": "seed", "disabled": True}
+                                   for item in parsed.controls.values()), parsed.controls
+    (out / "initial.json").write_text(json.dumps({"texts": parsed.values, "controls": parsed.controls}))
+    subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(out / "client.wasm")], cwd=ROOT, env=ENV, check=True)
     subprocess.run(["node", str(ROOT / "tests/async_latest_client.mjs")], cwd=ROOT,
-                   env={**os.environ, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
+                   env={**ENV, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
+
+def output_snapshot(root):
+    return sorted((str(path.relative_to(root)), hashlib.sha256(path.read_bytes()).hexdigest())
+                  for path in root.rglob("*") if path.is_file())
 
 @contextmanager
 def proof_directory():
-    name = tempfile.mkdtemp(prefix="gandr-async-latest-", dir=ROOT / "build")
+    requested = os.environ.get("GANDR_ASYNC_LATEST_OUT")
+    name = Path(requested) if requested else Path(tempfile.mkdtemp(prefix="gandr-async-latest-", dir=ROOT / "build"))
+    name.mkdir(parents=True, exist_ok=True)
     try:
         yield name
     except BaseException:
         print(f"Retained failed async latest artifacts: {name}", flush=True)
         raise
     else:
-        shutil.rmtree(name)
+        if requested is None:
+            shutil.rmtree(name)
 
 
 with proof_directory() as name:
     out = Path(name)
     functions = ROOT / "examples/async/Parallel.gsx"
     support = ROOT / "examples/async/signal-capabilities.goose"
-    source = Path(name) / "App.gsx"; source.write_text(APP)
-    subprocess.run([str(ROOT / "scripts/gsxc"), str(source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(out)], cwd=ROOT, check=True)
-    probe = out / "conformance.goose"; probe.write_text(PROBE)
+    source = Path(name) / "App.gsx"; source.write_text(INLINE_APP)
+    subprocess.run([str(GSXC), str(source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(out)], cwd=ROOT, env=ENV, check=True)
+    bad_source = Path(name) / "latest-text-negative.gsx"
+    bad_source.write_text(APP.replace('<Control value={latest(text)} disabled={latest(fastPositive)} />', '<p>{latest(text)}</p>'))
+    before_negative = output_snapshot(out)
+    bad = subprocess.run([str(GSXC), str(bad_source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(out), "--diagnostics", "json"], cwd=ROOT, env=ENV, text=True, capture_output=True)
+    assert bad.returncode != 0, bad.stdout + bad.stderr
+    diagnostic = json.loads(bad.stdout)
+    assert diagnostic["message"] == "latest(...) is only supported as a direct value of an async control", diagnostic
+    assert diagnostic["location"]["file"].endswith("latest-text-negative.gsx"), diagnostic
+    assert "latest(text)" in diagnostic["excerpt"]["text"], diagnostic
+    assert output_snapshot(out) == before_negative
+    probe = out / "conformance.goose"; probe.write_text(PROBE.replace('../../packages/runtime/tasks', str(ROOT / 'packages/runtime/tasks')))
     native = out / "conformance"
-    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(probe)], cwd=ROOT, check=True)
+    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(probe)], cwd=ROOT, env=ENV, check=True)
     run = subprocess.run([str(native)], cwd=ROOT, text=True, capture_output=True)
     assert run.returncode == 0, run.stderr + run.stdout
     assert "PASS async-dependent latest" in run.stdout
     (out / "native.txt").write_text(run.stdout)
     wasm = out / "conformance.wasm"
-    subprocess.run([str(TOOL / "bin/goosew"), str(probe), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
+    subprocess.run([str(TOOL / "bin/goosew"), str(probe), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, env=ENV, check=True)
     assert wasm.read_bytes()[:4] == b"\0asm"
-    subprocess.run(["node", str(ROOT / "tests/async_latest.mjs")], cwd=ROOT, env={**__import__('os').environ, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
+    subprocess.run(["node", str(ROOT / "tests/async_latest.mjs")], cwd=ROOT, env={**ENV, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
     client_proof(out)
     multi = Path(name) / "multi"; multi.mkdir()
     multi_source = multi / "App.gsx"; multi_source.write_text(MULTI_APP)
-    subprocess.run([str(ROOT / "scripts/gsxc"), str(multi_source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(multi)], cwd=ROOT, check=True)
+    subprocess.run([str(GSXC), str(multi_source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(multi)], cwd=ROOT, env=ENV, check=True)
     assert "stage_projected" in (multi / "async_signal_model_owner.goose").read_text()
-    subprocess.run([str(ROOT / "scripts/goose"), "check", str(multi / "async_signal_model_owner.goose")], cwd=ROOT, check=True)
+    subprocess.run([str(ROOT / "scripts/goose"), "check", str(multi / "async_signal_model_owner.goose")], cwd=ROOT, env=ENV, check=True)
     client_proof(multi, children=2)
 subprocess.run(["node", str(ROOT / "tests/async_latest_js.mjs")], cwd=ROOT, check=True)
 print("PASS async-dependent latest native/Wasm owner parity and generated single/multi-instance clients")
