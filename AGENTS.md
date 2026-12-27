@@ -30,6 +30,15 @@ compiler once and reuse it unless launcher/preparation behavior is the subject
 of the test. Do not build an artifact that is overwritten before its first
 consumer. Review distinct coverage and execution cost rather than line count.
 
+Use `set -e` for dependent check batches, or inspect every exit status; a passing
+formatter does not establish a passing typecheck. For compiler edits, use
+`scripts/goose check --debug packages/compiler/gsxc.goose` for fast parse/type
+feedback without building a native executable. Check the entry file so shared
+module imports are present. If guide data is missing in a new worktree, prepare
+it with `scripts/gsguide "$PWD" "$PWD/build/compiler-guides"`. Rebuild `gsxc`
+when ready to exercise generated artifacts; this fast check does not replace
+the focused runtime check for changed code generation.
+
 When shell commands include verification, stop on a failing check; a later
 format/diff check must not mask its exit status.
 
