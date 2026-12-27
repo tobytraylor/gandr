@@ -51,8 +51,10 @@ across a still-borrowed raw draft are not supported there.
 Runtime-sized collection rows support local i64/bool signals in static child
 components. Use `signal count = untrack(user.start)` for an independent seed and
 `signal doubled = count * 2` for a read-only memo. Keys retain local state across
-reorder and prop replacement; reinsertion starts a fresh generation. Local
-effects, async work and nested lists remain unsupported in this profile.
+reorder and prop replacement; reinsertion starts a fresh generation. A row
+`effect(doubled) { value => print(value); }` runs after DOM publication and only
+when the local scalar trigger changes. One synchronous helper call is also
+supported. Row cleanup, async work and nested lists remain unsupported.
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

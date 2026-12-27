@@ -730,8 +730,8 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("KeyedMembership.goose");
     add("row-state", "ExampleRowState", "Local state in runtime-sized rows", "Reactivity",
         "examples/reactivity/RowState.gsx", "",
-        "Seed independent counters and derive local values in keyed collection children.",
-        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals use the existing generation and host protocol. Row effects, async tasks, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
+        "Seed independent counters, derive local values and observe changes in keyed collection children.",
+        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals use the existing generation and host protocol. Local scalar effects run after all DOM bindings publish, with equality suppression and generation ownership. Cleanup, async tasks, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
     entries[entries.len - 1].file_count = 1;
     entries[entries.len - 1].files[0] = gs::store("RowState.gsx");
     add("collection-flush-scopes", "ExampleCollectionFlushScopes", "Flush staged collection updates", "Async and safety",

@@ -13,7 +13,9 @@ child components now own scalar sources and readonly memos. Committed/queued
 reads, keyed retention, prop replacement, fresh-generation reinsertion and
 disposal are exercised by `tests/row_state.py` with actual O2 Wasm and decoded
 host packets. Unsupported derived writes reject without replacing existing
-output. Existing zero-local generated code is unchanged. Row effects/lifecycle,
+output. Existing zero-local generated code is unchanged. The same source/test
+now verifies generation-owned synchronous scalar effects, exact equality
+suppression and complete DOM-before-effect observations. Row cleanup/lifecycle,
 async frames and the remaining full B002 contract are still open.
 
 **B002 static lifecycle scheduling — qualified foundation:** implementation and

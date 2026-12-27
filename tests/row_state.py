@@ -15,5 +15,8 @@ def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).
 before=tree(GEN); bad=OUT/'readonly-derived.gsx'; bad.write_text(SOURCE.read_text().replace('count++', 'doubled = 9'))
 rejected=subprocess.run([str(GSXC),str(bad),'--collections','--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
 assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='collection assignments require a writable source signal; props and derived signals are read-only'; assert diagnostic['location']['file']==str(bad); assert diagnostic['location']['line']==bad.read_text().split('doubled = 9')[0].count('\n')+1; assert tree(GEN)==before
+prop_bad=OUT/'prop-effect-trigger.gsx'; prop_bad.write_text(SOURCE.read_text().replace('effect(doubled)', 'effect(user.start)'))
+rejected=subprocess.run([str(GSXC),str(prop_bad),'--collections','--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
+assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='row effects require a direct local scalar trigger'; assert diagnostic['location']['file']==str(prop_bad); assert tree(GEN)==before
 subprocess.run(['node',str(ROOT/'tests/row_state.mjs')],cwd=ROOT,env={**ENV,'GANDR_ROW_STATE_OUT':str(OUT)},check=True)
 print('PASS runtime-collection row-state source/manifest, rejection preservation and O2 trace')

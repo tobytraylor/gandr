@@ -49,7 +49,7 @@ The [removal contract and experiment](collection-removal.md) describe the new ge
 
 ## Deliberate limits
 
-This is **client-only rendering**: no native HTML renderer, snapshot/resumption, SSR handoff, row effects/tasks, nested lists or arbitrary dynamic mounting. The default backend remains available for its bounded resumable/local-state demonstrations; this profile does not replace that evidence or remove its bounds.
+This is **client-only rendering**: no native HTML renderer, snapshot/resumption, SSR handoff, row tasks, nested lists or arbitrary dynamic mounting. The default backend remains available for its bounded resumable/local-state demonstrations; this profile does not replace that evidence or remove its bounds.
 
 ## Row-local signals — B002
 
@@ -57,8 +57,8 @@ Static row components may declare i64/bool signals. `signal count = untrack(user
 seeds an independent writable value once per row generation; `signal doubled = count * 2`
 is a read-only memo. Pure scalar operators and direct scalar record-prop reads are
 supported. Tracked prop reads refresh a memo when the retained record changes;
-an untracked seed keeps its local value. Helpers, async calls, effects and context
-remain rejected in these declarations.
+an untracked seed keeps its local value. Helpers, async calls and context remain
+rejected in signal initializers.
 
 Queued source writes commit after collection reconciliation and before memo/DOM
 publication. Compound targets read the queued value while explicit RHS reads stay
@@ -74,6 +74,17 @@ host. This is client-only evidence, without native SSR or a browser-engine claim
 The zero-local generated client remains byte-identical to the prior emitter.
 Awesome Goose and Goose Index supplied no compatible reactive ownership adapter;
 this increment extends the existing collection Plan and staged-write machinery.
+
+Row effects use the existing syntax, for example
+`effect(doubled) { value => print(value); }`. The trigger must name a local
+i64/bool source or memo, and the body contains one synchronous `helper(value)`
+or `print(value)` call. At most 63 static effects belong to a template. Effects
+run in row order after all row and root DOM bindings have published. They run
+once for a fresh generation and then only when the trigger value changes;
+reorder and unchanged values preserve the existing effect state. Removal and
+disposal suppress later runs. Cleanup and captures are the next ownership
+increment. The same focused test checks exact effect values and complete row
+binding snapshots at each observation; zero-effect generated code is unchanged.
 
 Draft bodies support simple synchronous Goose statements/helper calls through limited lexical capture. Nested update, `flush`, suspension and nonlocal return inside a draft are rejected. General capture/alias analysis, helper-hidden mutation restrictions, rollback of external side effects, typed recovery and agreed `return … from` behavior remain unimplemented. Support files are ordinary Goose and must respect owner-controlled mutation; this profile does not prove arbitrary helpers pure or prevent access to generated globals. Prefer helpers receiving only the supplied draft. These prototype escape hatches are not a final language contract.
 

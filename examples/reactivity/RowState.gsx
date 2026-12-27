@@ -4,6 +4,7 @@ fn userKey(user: User) -> i64 { return user.id; }
 fn Counter(user: User) {
     signal count = untrack(user.start);
     signal doubled = count * 2;
+    effect(doubled) { value => print(value); }
     return
     <li title={user.id}>
         <span>{count}</span>

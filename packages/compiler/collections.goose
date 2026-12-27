@@ -24,6 +24,8 @@ var collection_input_slot: i64  = -1;
 // declaration ids remain nonnegative and are never used as local mask bits.
 struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool }
 var collection_locals: CollectionLocal[>..] = [];
+struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text }
+var collection_row_effects: CollectionRowEffect[>..] = [];
 fn collection_is_local(b: const Binding&) -> bool { return b.field < 0 && (b.kind == SIGNAL || b.kind == MEMO); }
 fn collection_type(id: i64, env: const Env&) -> i32 {
     var values = env;
@@ -69,6 +71,19 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
     var at = child.declarations.head;
     while at >= 0 {
         let d = declarations[edges[at].value];
+        if d.kind == EFFECT {
+            if !row { error_node(store("collection row effects are only supported inside a For row component"), origin); at = edges[at].next; continue; }
+            if d.body.count != 1 || nodes[d.expression].kind != NAME { error_node(store("row effects require a direct local scalar trigger"), nodes[d.expression]); at = edges[at].next; continue; }
+            let trigger_type = collection_type(d.expression, env);
+            if trigger_type != INT_TYPE && trigger_type != BOOL_TYPE { error_node(store("row effects support only i64 or bool local triggers"), nodes[d.expression]); at = edges[at].next; continue; }
+            let deps, props = collection_local_deps(d.expression, env);
+            if deps == 0 { error_node(store("row effects require a row-local signal or memo trigger"), nodes[d.expression]); at = edges[at].next; continue; }
+            if collection_row_effects.len >= 63 { error_node(store("at most 63 row effects are supported per collection template"), nodes[d.expression]); at = edges[at].next; continue; }
+            let call = nodes[edges[d.body.head].value];
+            if (call.kind != CALL && call.kind != PRINT) || call.list.count != 1 || nodes[edges[call.list.head].value].kind != NAME || !same(nodes[edges[call.list.head].value].text, d.name) { error_node(store("row effects require one synchronous helper(value) call or print(value)"), nodes[edges[d.body.head].value]); at = edges[at].next; continue; }
+            collection_row_effects.push(CollectionRowEffect { expression: d.expression, env: env, typ: trigger_type, helper: call.text });
+            at = edges[at].next; continue;
+        }
         if !row || d.kind != INFERRED { error_node(store("collection row components currently support scalar signals without callbacks, effects or context"), origin); at = edges[at].next; continue; }
         let n = nodes[d.expression];
         if lookup(env, d.name) >= 0 { error_node(store("row-local declaration shadows an existing prop or signal"), n); }
@@ -96,6 +111,20 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     format(out, "fn __gsx_settle_row_locals(slot:i64,row:const ", view(record), "&,input_dirty:u64,props_changed:bool) {\nvar dirty=input_dirty;\n");
     for f, i in collection_locals { if f.derived { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } }
     out.append("}\n");
+    if collection_row_effects.len > 0 {
+        out.append("struct __GsxRowEffectState { generation:i64=0, ready:u64=0,\n");
+        for effect, i in collection_row_effects { format(out, "v", i, ":", if effect.typ == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",\n"); }
+        out.append("}\nvar __gsx_row_effects:__GsxRowEffectState[>..]=[];\n");
+        out.append("fn __gsx_sync_row_effects() { __gsx_row_effects.resize(plan.slots.len,__GsxRowEffectState{}); for slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_effects[slot]=__GsxRowEffectState{}; } } }\n");
+        out.append("fn __gsx_run_row_effects() { if disposed { return; } __gsx_sync_row_effects(); for slot,position in plan.order { if disposed { return; } if !plan.slots[slot].active { continue; } let row:const ");
+        out.append(view(record)); out.append("& = cells[slot]; if __gsx_row_effects[slot].generation!=plan.slots[slot].generation { __gsx_row_effects[slot]=__GsxRowEffectState{generation:plan.slots[slot].generation}; }\n");
+        for effect, i in collection_row_effects {
+            let trigger = collection_expr(effect.expression, effect.env);
+            let invoke = if same(effect.helper, store("print")) { cat(store("print(__gsx_row_effect_value_"), number(i), store(");")) } else { cat(effect.helper, store("(__gsx_row_effect_value_"), number(i), store(");")) };
+            format(out, "let __gsx_row_effect_value_", i, " = ", view(trigger), "; if (__gsx_row_effects[slot].ready&", (1 as u64) << i, ") == 0 || __gsx_row_effects[slot].v", i, " != __gsx_row_effect_value_", i, " { __gsx_row_effects[slot].v", i, "=__gsx_row_effect_value_", i, "; __gsx_row_effects[slot].ready|=", (1 as u64) << i, "; ", view(invoke), " if disposed { return; } }\n");
+        }
+        out.append("} }\n");
+    }
 }
 fn collection_write_local(out: u8[>..]&, b: const Binding&, value: Text) {
     let id = -b.field - 1;
@@ -523,6 +552,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
         format(header, "    if ", view(next), " != ", view(previous), " { out.clear(); gx_collection::raw_value(out,", view(next), "); ");
         format(header, "gx_collection::host_collection_binding(-1,", i, " as i32,out); if disposed { return; } }\n");
     }
+    if collection_row_effects.len > 0 { header.append("    __gsx_run_row_effects(); if disposed { return; }\n"); }
     if collection_effect.len > 0 { format(header, "    if semantic_items_changed || !collection_effect_initialized { run_collection_effect(); collection_effect_initialized = true; }\n"); }
     header.append("}\nexport fn diagnostic() -> i32 { return diagnostic_code; }\nexport fn row_count() -> i64 { return plan.order.len; }\nexport fn dispose() { disposed = true; }\nfn main() { ");
     if nodes[seed_expr].kind == CALL { header.append("load_initial_collection(); if diagnostic_code == 0 { pending_items = true; } "); }
