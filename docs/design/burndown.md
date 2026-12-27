@@ -5314,3 +5314,12 @@ This reuses the canonical task scope/cancellation and collection publisher;
 Awesome Goose and Goose Index were revisited, with no reactive ownership adapter
 selected. Reactive argument refresh, async-row lifecycle/error composition,
 store transactions and full B002 remain open.
+
+
+**B002 closure tracking and row errors — in progress, December27:** the
+[current checklist](../roadmap/B002.md#current-closure-checklist--december27)
+separates seven implemented foundations from six remaining integration tasks.
+Row-scoped Errored/retry is the active next increment: reuse canonical safe
+FailureInfo projection and row/task generations, without a second scheduler.
+Other closure tasks remain open; the full scope is not reduced to the existing
+bounded profiles. Only focused checks for changed behavior are planned.
