@@ -15,4 +15,16 @@ fn unsubscribe(handle: i64, value: i64) {
     print("RELEASE ", handle, " ", value);
 }
 
+fn setupSubscribe(value: i64) -> i64 {
+    assert(next_handle > 0);
+    let handle = next_handle; next_handle += 1;
+    print("SETUP_ACQUIRE ", handle, " ", value);
+    return handle;
+}
+
+fn setupUnsubscribe(handle: i64, value: i64) {
+    assert(handle > 0);
+    print("SETUP_RELEASE ", handle, " ", value);
+}
+
 fn tracePhase(value: i64) { print("PHASE ", value); }

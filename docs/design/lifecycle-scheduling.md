@@ -47,7 +47,10 @@ open. The client-collection profile now separately supports component-level
 synchronous row children. Separate global phase FIFOs retain registration order
 across rows. Each flush callback publishes separately; settled callbacks share
 the prewrite snapshot and one continuation. It accepts row-local scalar
-assignments, not helper calls, returned cleanup or named local callback functions.
+assignments. Component row setup additionally accepts existing scalar handle
+cleanup pairs, released on removal/disposal; event bodies cannot acquire them.
+Arbitrary helper calls, escaping function returns and named local callback
+functions remain unsupported.
 There are 16 static sites per template and 16 pending registrations per row
 generation; event preflight rejects overflow before any event writes. Retained
 keys run setup once; removal/disposal cancels their pending registrations. See [client collections](client-collections.md).
@@ -59,8 +62,9 @@ checks default/actions execution and atomic capacity rejection. These use a
 controlled host, with no browser-engine or production-service claim.
 
 The row setup slice is checked by `tests/row_state.py` with executed O2 Wasm;
-client collection SSR/native rendering is not claimed. Owner-returned setup
-cleanup, root collection lifecycle and asynchronous row settlement remain B002 work.
+client collection SSR/native rendering is not claimed. Scalar row setup cleanup
+is covered, including disposal during acquisition. Wider owned captures/cleanup,
+root collection lifecycle and asynchronous row settlement remain B002 work.
 
 The implementation is a static-owner foundation.
 Toby selected full B002 completion, including runtime-sized membership,

@@ -220,6 +220,32 @@ fn flush_result_candidate(id: i64) -> bool {
     // this keeps legacy `flush() { setter(1); }` void scopes unchanged.
     return id >= 0 && nodes[id].kind != CALL;
 }
+fn parse_cleanup_body(body: List&, mark_effect: bool) {
+    while !eat("}") {
+        let statement_pos = peek().pos;
+        if eat("let") {
+            if mark_effect { effects_mode = true; }
+            let local = take_name(); var annotation = -1; if eat(":") { let annotation_name = take_name(); if eq(annotation_name, "bool") { annotation = BOOL_TYPE; } else if eq(annotation_name, "i64") { annotation = INT_TYPE; } else { fail("effect cleanup handles support only i64 or bool; owned UTF-8 is available only as an additional cleanup argument", position); } } take("="); let expression = parse_expression(); take(";");
+            if nodes[expression].kind != CALL { fail("effect locals must be initialized by a helper call", position); }
+            append(body, node(Node { kind: EFFECT_LET, text: local, a: expression, b: annotation, pos: statement_pos }));
+        } else if eat("cleanup") {
+            if mark_effect { effects_mode = true; }
+            take("("); let captured = take_name(); take(")"); take("{"); let cleanup_param = take_name(); take("=>");
+            let call = take_name(); take("("); var args = List {};
+            if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
+            take(";"); take("}");
+            if args.count < 1 || nodes[edges[args.head].value].kind != NAME || !same(nodes[edges[args.head].value].text, cleanup_param) { fail("cleanup blocks must contain one helper call whose first argument is their handle parameter", position); }
+            append(body, node(Node { kind: EFFECT_CLEANUP, text: captured, aux: call, list: args, pos: statement_pos }));
+        } else {
+            if !mark_effect { append_action(body, parse_action()); eat(";"); continue; }
+            if at("return") { fail("returned cleanup blocks are not supported; use cleanup(handle) { ... }", position); }
+            let call = take_name(); if at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
+            take("("); var args = List {};
+            if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
+            take(";"); if mark_effect && !eq(call, "print") { effects_mode = true; } append(body, node(Node { kind: if eq(call, "print") { PRINT } else { CALL }, text: call, list: args }));
+        }
+    }
+}
 recursive fn parse_action() -> i64 {
     let name_token = peek();
     let name = take_name();
@@ -715,7 +741,7 @@ fn parse() {
             if at("onFlush") { fail("onFlush belongs in an event handler; use onSettled for component setup", peek().pos); }
             if at("onSettled") {
                 let hook_pos = peek().pos; take("onSettled"); take("("); take(")"); take("{"); var hook_body = List {};
-                while !eat("}") { append_action(hook_body, parse_action()); eat(";"); }
+                parse_cleanup_body(hook_body, false);
                 let hook_node = node(Node { kind: ON_SETTLED, list: hook_body, pos: hook_pos }); let hook_decl = declarations.len; declarations.push(Decl { kind: ON_SETTLED, name: store("onSettled"), expression: hook_node, body: hook_body, name_pos: hook_pos }); append(decls, hook_decl); continue;
             }
             if at("fn") {
@@ -760,32 +786,7 @@ fn parse() {
             } else if eq(keyword, "effect") {
                 take("("); let trigger = parse_expression(); take(")"); take("{");
                 let param = take_name(); take("=>"); var body = List {};
-                while !eat("}") {
-                    if eat("let") {
-                        effects_mode = true;
-                        let local = take_name(); var annotation = -1; if eat(":") { let annotation_name = take_name(); if eq(annotation_name, "bool") { annotation = BOOL_TYPE; } else if eq(annotation_name, "i64") { annotation = INT_TYPE; } else { fail("effect cleanup handles support only i64 or bool; owned UTF-8 is available only as an additional cleanup argument", position); } } take("="); let expression = parse_expression(); take(";");
-                        if nodes[expression].kind != CALL { fail("effect locals must be initialized by a helper call", position); }
-                        append(body, node(Node { kind: EFFECT_LET, text: local, a: expression, b: annotation }));
-                    } else if eat("cleanup") {
-                        effects_mode = true;
-                        take("("); let captured = take_name(); take(")"); take("{");
-                        let cleanup_param = take_name(); take("=>");
-                        let call = take_name(); take("("); var args = List {};
-                        if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
-                        take(";"); take("}");
-                        if args.count < 1 || nodes[edges[args.head].value].kind != NAME || !same(nodes[edges[args.head].value].text, cleanup_param) {
-                            fail("cleanup blocks must contain one helper call whose first argument is their handle parameter", position);
-                        }
-                        append(body, node(Node { kind: EFFECT_CLEANUP, text: captured, aux: call, list: args }));
-                    } else {
-                        if at("return") { fail("returned cleanup blocks are not supported; use cleanup(handle) { ... }", position); }
-                        let call = take_name();
-                        if at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
-                        take("("); var args = List {};
-                        if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
-                        take(";"); if !eq(call, "print") { effects_mode = true; } append(body, node(Node { kind: if eq(call, "print") { PRINT } else { CALL }, text: call, list: args }));
-                    }
-                }
+                parse_cleanup_body(body, true);
                 eat(";"); let id = declarations.len;
                 declarations.push(Decl { kind: EFFECT, name: param, expression: trigger, body: body }); append(decls, id);
                 continue;

@@ -25,6 +25,10 @@ fn Counter(user: User) {
     signal afterSettled = 0;
     effect(afterFlush) { value => tracePhase(value); }
     onSettled() {
+        let setupFirst = setupSubscribe(count);
+        cleanup(setupFirst) { handle => setupUnsubscribe(handle, count); }
+        let setupSecond = setupSubscribe(setupRuns);
+        cleanup(setupSecond) { handle => setupUnsubscribe(handle, setupRuns); }
         setupRuns += 1;
         seen = setupRuns;
     }

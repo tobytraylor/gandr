@@ -65,7 +65,11 @@ bool handles explicitly. Cleanup cannot suspend or capture borrowed/text values.
 Component-level `onSettled() { ready = true; }` is also available in synchronous
 row children. It runs once per fresh generation after DOM/effects; scalar writes
 publish as one continuation before `flush()` returns, with committed RHS reads.
-Retained keys do not rerun setup, and disposal cancels it. There are at most 16
+Setup may acquire scalar handles with the same `let`/`cleanup` pairs as effects;
+their copied scalar arguments remain owned until row removal/disposal. Cleanup
+runs in reverse order and a handle returned after disposal is released immediately.
+Event callback bodies cannot acquire handles. Retained keys do not rerun setup,
+and disposal cancels pending callbacks. There are at most 16
 static lifecycle sites per template, without a 16-row limit. Direct row events
 can register `onFlush`/`onSettled` with scalar assignment bodies. Registrations
 preserve call order across rows; each flush callback publishes separately,

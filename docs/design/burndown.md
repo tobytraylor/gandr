@@ -5254,3 +5254,14 @@ completion rejects. The existing native/O2 Wasm membership trace checks retained
 sibling success, replacement pending/success and result preservation. Compiled
 GSX child async frames and reactive refresh remain open; this adds no syntax,
 transport or separate scheduler. Evidence: `tests/keyed_membership.py`.
+
+
+**B002 row setup owns scalar cleanup — qualified synchronous increment, December27:**
+component onSettled reuses let-handle/cleanup syntax for generation-owned
+resources. Scalar arguments copy from the setup snapshot; retained keys do not
+reacquire. Normal removal/disposal releases pairs in reverse order before effect
+cleanup, while disposal during acquisition immediately releases the returned
+handle and suppresses the remaining body. The evolving row-state O2 trace covers
+two handles, copied values, reorder/refresh retention, removal and interrupted
+acquisition; event cleanup remains rejected. Wider captures, asynchronous child
+frames and full B002 remain open. Evidence: `tests/row_state.py`.

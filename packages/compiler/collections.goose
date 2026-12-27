@@ -28,19 +28,58 @@ struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, dep
 var collection_locals: CollectionLocal[>..] = [];
 struct CollectionRowCleanup { fields: Text, setup: Text, call: Text }
 struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64 }
+struct CollectionRowSetupCleanup { fields: Text, call: Text }
 // Row lifecycle hooks are lowered once per static template site.  Queue
 // entries emitted below carry only this id plus the row slot/generation; the
 // callback body itself is pure generated code and never captures a row value.
 struct CollectionRowHook { body: Text, kind: i32, initial: bool }
-var collection_row_effects:  CollectionRowEffect[>..]  = [];
-var collection_row_cleanups: CollectionRowCleanup[>..] = [];
-var collection_row_hooks:    CollectionRowHook[>..]    = [];
+var collection_row_effects:        CollectionRowEffect[>..]       = [];
+var collection_row_cleanups:       CollectionRowCleanup[>..]      = [];
+var collection_row_setup_cleanups: CollectionRowSetupCleanup[>..] = [];
+var collection_row_hooks:          CollectionRowHook[>..]         = [];
 
-fn collection_hook_body(body: List, env: const Env&, site: const Node&, message: Text) -> Text {
-    var out: u8[>..] = []; var action = body.head;
+fn collection_hook_body(body: List, env: const Env&, site: const Node&, message: Text, setup: bool = false) -> Text {
+    var out:     u8[>..] = []; var action = body.head;
+    var capture: Text    = Text {}; var capture_code: Text = Text {}; var capture_type: i32 = INT_TYPE;
     while action >= 0 {
         let statement = nodes[edges[action].value];
         let at_node = if statement.pos >= 0 { statement } else { site };
+        if setup && statement.kind == EFFECT_LET {
+            if capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), at_node); }
+            if lookup(env, statement.text) >= 0 { error_node(store("row onSettled cleanup local shadows a binding"), at_node); }
+            let value_node = nodes[statement.a]; var value_type = if statement.b >= 0 { statement.b as i32 } else { INT_TYPE };
+            if value_node.kind != CALL { error_node(store("row onSettled cleanup locals must be initialized by a helper call"), at_node); }
+            if value_node.list.count > 4 { error_node(store("row onSettled cleanup helper calls support at most four scalar arguments"), at_node); }
+            var args: u8[>..] = []; var arg = value_node.list.head; var first = true;
+            while arg >= 0 { if !first { args.append(","); } first = false; let arg_node = nodes[edges[arg].value]; let arg_type = collection_type(edges[arg].value, env); if arg_type != INT_TYPE && arg_type != BOOL_TYPE { error_node(store("row onSettled cleanup helper arguments support only i64 or bool"), arg_node); } let ignored_deps, ignored_props = collection_local_deps(edges[arg].value, env); args.append(view(collection_expr(edges[arg].value, env))); arg = edges[arg].next; }
+            if value_type != INT_TYPE && value_type != BOOL_TYPE { error_node(store("row onSettled cleanup handles support only i64 or bool"), at_node); }
+            capture = statement.text; capture_type = value_type; capture_code = cat(value_node.text, store("("), store(args), store(")"));
+            format(out, "let __gsx_row_setup_capture_", collection_row_setup_cleanups.len, " = ", view(capture_code), ";\n");
+            action = edges[action].next; continue;
+        }
+        if setup && statement.kind == EFFECT_CLEANUP {
+            if capture.len == 0 || !same(capture, statement.text) { error_node(store("row onSettled cleanup must register the preceding local"), at_node); }
+            if collection_row_setup_cleanups.len >= 63 { error_node(store("at most 63 row onSettled cleanup registrations are supported per template"), at_node); }
+            let cleanup_id = collection_row_setup_cleanups.len; var fields: u8[>..] = [];
+            format(fields, "h", cleanup_id, ":", if capture_type == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",active", cleanup_id, ":bool=false,");
+            var call_args: u8[>..] = []; var arg = statement.list.head; var first = true; var arg_index: i64 = 0;
+            while arg >= 0 {
+                if first { first = false; arg = edges[arg].next; continue; }
+                let argument_node = nodes[edges[arg].value]; let argument_type = collection_type(edges[arg].value, env);
+                if arg_index >= 4 { error_node(store("row onSettled cleanup supports at most four scalar arguments"), argument_node); }
+                if argument_type != INT_TYPE && argument_type != BOOL_TYPE { error_node(store("row onSettled cleanup arguments support only i64 or bool"), argument_node); }
+                let ignored_deps, ignored_props = collection_local_deps(edges[arg].value, env);
+                if call_args.len > 0 { call_args.append(","); }
+                format(fields, "a", cleanup_id, "_", arg_index, ":", if argument_type == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",");
+                format(out, "__gsx_row_setup[slot].a", cleanup_id, "_", arg_index, "=", view(collection_expr(edges[arg].value, env)), ";\n");
+                format(call_args, "__gsx_setup_saved.a", cleanup_id, "_", arg_index); arg_index++; arg = edges[arg].next;
+            }
+            let call = cat(statement.aux, store("(__gsx_setup_saved.h"), number(cleanup_id), if call_args.len > 0 { store(",") } else { Text {} }, store(call_args), store(");"));
+            collection_row_setup_cleanups.push(CollectionRowSetupCleanup { fields: store(fields), call: call });
+            format(out, "__gsx_row_setup[slot].h", cleanup_id, "=__gsx_row_setup_capture_", cleanup_id, "; __gsx_row_setup[slot].active", cleanup_id, "=true; if disposed { __gsx_cleanup_row_setup(slot); return false; }\n");
+            capture = Text {}; capture_code = Text {}; action = edges[action].next; continue;
+        }
+        if setup && capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), at_node); }
         if statement.kind == FLUSH || statement.kind == FLUSH_SCOPE || (statement.kind == ACTION && statement.a >= 0 && nodes[statement.a].kind == FLUSH_SCOPE) {
             error_node(message, at_node);
         }
@@ -57,6 +96,7 @@ fn collection_hook_body(body: List, env: const Env&, site: const Node&, message:
         collection_assign(out, binding, statement.text, collection_expr(statement.a, env));
         action = edges[action].next;
     }
+    if capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), site); }
     return store(out);
 }
 fn collection_effect_has_cleanup(decl: const Decl) -> bool {
@@ -114,7 +154,7 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             var site = nodes[child.tree]; if d.name_pos >= 0 { site.pos = d.name_pos; }
             if !row { error_node(store("collection onSettled is only supported inside a For row component"), site); }
             if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
-            let body = collection_hook_body(d.body, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"));
+            let body = collection_hook_body(d.body, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true);
             collection_row_hooks.push(CollectionRowHook { body: body, kind: ON_SETTLED, initial: true }); at = edges[at].next; continue;
         }
         if d.kind == ON_FLUSH { error_node(store("collection onFlush is only supported as a row event handler"), nodes[child.tree]); at = edges[at].next; continue; }
@@ -201,6 +241,14 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     format(out, "fn __gsx_settle_row_locals(slot:i64,row:const ", view(record), "&,input_dirty:u64,props_changed:bool) {\nvar dirty=input_dirty;\n");
     for f, i in collection_locals { if f.derived { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } }
     out.append("}\n");
+    if collection_row_setup_cleanups.len > 0 {
+        out.append("struct __GsxRowSetupState { generation:i64=0,\n");
+        for cleanup in collection_row_setup_cleanups { out.append(view(cleanup.fields)); }
+        out.append("}\nvar __gsx_row_setup:__GsxRowSetupState[>..]=[];\nfn __gsx_sync_row_setup() { __gsx_row_setup.resize(plan.slots.len,__GsxRowSetupState{}); }\nfn __gsx_cleanup_row_setup(slot:i64) { if slot<0 || slot>=__gsx_row_setup.len { return; }\n");
+        out.append("let __gsx_setup_saved=__gsx_row_setup[slot];\n");
+        for reverse in collection_row_setup_cleanups.len { let i = collection_row_setup_cleanups.len - 1 - reverse; let cleanup = collection_row_setup_cleanups[i]; format(out, "if __gsx_row_setup[slot].active", i, " { __gsx_row_setup[slot].active", i, "=false; ", view(cleanup.call), " }\n"); }
+        out.append("}\nvar __gsx_row_setup_retained:bool[>..]=[];\nfn __gsx_cleanup_row_setup_removed(keys:const i64[:]) { __gsx_row_setup_retained.resize(plan.slots.len,false); for slot in plan.order { __gsx_row_setup_retained[slot]=false; } for key in keys { let slot=gx_collection::find_slot(plan,key); if slot>=0 { __gsx_row_setup_retained[slot]=true; } } for slot in plan.order { if !__gsx_row_setup_retained[slot] { __gsx_cleanup_row_setup(slot); } } }\n");
+    }
     if collection_row_hooks.len > 0 {
         out.append("struct __GsxRowHookEntry { id:i64=0, slot:i64=0, generation:i64=0 }\nvar __gsx_row_flush_queue:__GsxRowHookEntry[>..]=[]; var __gsx_row_flush_head:i64=0;\nvar __gsx_row_settled_queue:__GsxRowHookEntry[>..]=[]; var __gsx_row_settled_head:i64=0;\nvar __gsx_row_hook_counts:i64[>..]=[]; var __gsx_row_hook_generations:i64[>..]=[];\nfn __gsx_sync_row_hooks() { __gsx_row_hook_counts.resize(plan.slots.len,0); __gsx_row_hook_generations.resize(plan.slots.len,0); for slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_hook_counts[slot]=0; __gsx_row_hook_generations[slot]=0; } } }\nfn __gsx_preflight_row_hooks(slot:i64,generation:i64,needed:i64)->bool { if disposed || slot<0 || slot>=plan.slots.len || slot>=__gsx_row_hook_counts.len || !plan.slots[slot].active || plan.slots[slot].generation!=generation { return false; } if __gsx_row_hook_generations[slot]!=generation { diagnostic_code=2; return false; } if __gsx_row_hook_counts[slot]+needed>16 { diagnostic_code=2; return false; } return true; }\nfn __gsx_register_row_hook(kind:i64,id:i64,slot:i64,generation:i64)->bool { if !__gsx_preflight_row_hooks(slot,generation,1) { return false; } let entry=__GsxRowHookEntry{id:id,slot:slot,generation:generation}; if kind==1 { __gsx_row_flush_queue.push(entry); } else { __gsx_row_settled_queue.push(entry); } __gsx_row_hook_counts[slot]++; return true; }\nfn __gsx_clear_row_hook_queue() { __gsx_row_flush_queue.clear(); __gsx_row_flush_head=0; __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; for &count in __gsx_row_hook_counts { count=0; } }\n");
     }
@@ -262,7 +310,10 @@ fn collection_extend_locals(out: u8[>..]&, record: Text, items: Text) {
     var helpers: u8[>..] = [];
     format(helpers, "fn __gsx_publish_row_local_state(items:const ", view(record), "[:])->bool {\n__gsx_sync_row_locals();");
     if collection_row_hooks.len > 0 { helpers.append("__gsx_sync_row_hooks();"); }
-    format(helpers, "var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n__gsx_init_row_locals(slot,plan.slots[slot].generation,row);");
+    if collection_row_setup_cleanups.len > 0 { helpers.append("__gsx_sync_row_setup();"); }
+    format(helpers, "var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n");
+    if collection_row_setup_cleanups.len > 0 { helpers.append("__gsx_cleanup_row_setup(slot); __gsx_row_setup[slot]=__GsxRowSetupState{generation:plan.slots[slot].generation};"); }
+    helpers.append("__gsx_init_row_locals(slot,plan.slots[slot].generation,row);");
     if collection_row_hooks.len > 0 { helpers.append("__gsx_row_hook_generations[slot]=plan.slots[slot].generation; __gsx_row_hook_counts[slot]=0;"); }
     for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } }
     helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
@@ -708,10 +759,17 @@ fn emit_collections(root: Text, support: Text) -> Text {
     if nodes[seed_expr].kind == CALL || collection_effect.len > 0 { header.append("    flush();\n"); }
     header.append("}\n");
     collection_extend_locals(header, record, items);
-    if collection_row_cleanups.len > 0 { collection_replace(header, "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys);", "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { __gsx_cleanup_removed(keys); if disposed { return; } gx_collection::reconcile(plan,keys);"); }
+    if collection_row_cleanups.len > 0 || collection_row_setup_cleanups.len > 0 {
+        var reconcile_replacement: u8[>..] = []; reconcile_replacement.append("structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { ");
+        if collection_row_setup_cleanups.len > 0 { reconcile_replacement.append("__gsx_cleanup_row_setup_removed(keys); "); }
+        if collection_row_cleanups.len > 0 { reconcile_replacement.append("__gsx_cleanup_removed(keys); "); }
+        reconcile_replacement.append("if disposed { return; } gx_collection::reconcile(plan,keys);");
+        collection_replace(header, "structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys);", reconcile_replacement);
+    }
     if collection_row_cleanups.len > 0 || collection_row_hooks.len > 0 {
         var disposal: u8[>..] = []; disposal.append("export fn dispose() { if disposed { return; } disposed = true; ");
         if collection_row_hooks.len > 0 { disposal.append("__gsx_clear_row_hook_queue(); "); }
+        if collection_row_setup_cleanups.len > 0 { disposal.append("for slot in plan.order { __gsx_cleanup_row_setup(slot); } "); }
         if collection_row_cleanups.len > 0 { disposal.append("__gsx_dispose_row_effects(); "); }
         disposal.append("}"); collection_replace(header, "export fn dispose() { disposed = true; }", disposal);
     }

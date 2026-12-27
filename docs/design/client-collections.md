@@ -132,9 +132,29 @@ are at most 16 static sites per template, stored dynamically per row rather than
 limiting the collection to 16 rows. Empty setup bodies also compile without
 requiring local signal fields.
 
-Bodies assign only writable row-local i64/bool signals. Helpers, resources,
-borrowed captures, returned cleanup, nested lifecycle registration, updates and
-explicit flush are rejected. Row events may also register `onFlush` and
+Component setup may also acquire scalar handles with the existing effect
+cleanup syntax:
+
+```gsx
+onSettled() {
+    let subscription = subscribe(count);
+    cleanup(subscription) { handle => unsubscribe(handle, count); }
+}
+```
+
+Each cleanup retains its handle and copied i64/bool arguments from the committed
+setup snapshot. Handles default to i64; annotate bool handles explicitly. At
+most 63 setup cleanup pairs are compiled per template, with up to four scalar
+helper arguments. Retained keys do not reacquire. Removal/disposal releases
+pairs in reverse acquisition order before effect cleanup and host removal.
+Cleanup is disarmed before calling its helper. If acquisition disposes the owner,
+the newly returned handle is released immediately and the remaining setup body
+stops. Registration state is transient and generation-qualified.
+
+Other setup statements assign only writable row-local i64/bool signals. Arbitrary
+helper calls, borrowed/text captures, escaping function returns, nested lifecycle
+registration, updates and explicit flush are rejected. Event lifecycle bodies
+remain scalar assignments and do not own cleanup pairs. Row events may also register `onFlush` and
 `onSettled` with those scalar assignment bodies. Registrations retain global
 call order across rows. Each `onFlush` callback publishes its own update after
 DOM/effects; settled callbacks read one committed snapshot and publish their
