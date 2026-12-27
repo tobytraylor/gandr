@@ -13,6 +13,7 @@ fn Row(user: User) {
         <Loading fallback={<span>Loading…</span>}>
             <span>{result}</span>
         </Loading>
+        <button onClick={() => refresh(result)}>Refresh</button>
     </li>;
 }
 ```
@@ -27,7 +28,8 @@ The first admitted shape is one i64 async result per row, called with its direct
 integer key field. A retained key therefore retains its request and result through
 reorder and unrelated prop replacement. Other row-local signals, row callbacks,
 effects, nested lists, server functions and reactive argument refresh are not
-part of this first integration. Root collection controls remain synchronous.
+part of this first integration. Root collection controls remain synchronous;
+row event handlers may only call `refresh(result)` on their own async result.
 Admission is bounded to 32 live rows; unsupported shapes must reject at source.
 
 Each live generation owns a generated Program with its own canonical task scope.
@@ -38,10 +40,28 @@ consume newer staged collection edits inline. Retirement closes authority before
 draining CANCEL work, and storage is reused only after the canonical work queue
 has drained. CONTINUE uses the existing task host and checks the Program owner.
 
+## Per-row refresh
+
+The existing `refresh(result)` statement queues invalidation until the normal
+collection flush. Repeated requests in one checkpoint coalesce. The row keeps
+its last ready content and DOM while replacement work is pending; a row without
+a ready value keeps its Loading fallback. Siblings keep their own work/results.
+A second refresh cancels and drains the first request before starting a new
+Program scope. Late completions cannot replace the newer result. Removing or
+reinserting a key invalidates the old row's refresh authority as well as its
+completion tokens.
+
+This is a statement-only re-ask using the stable key, without an awaitable return,
+reactive argument refresh, row lifecycle/effect composition or broader action
+transaction support. Invalid refresh targets and other row actions reject at
+source. It reuses Gandr's existing task cancellation and queued publication,
+consistent with the re-ask/retained-content behavior in
+[Solid's refresh reference](https://docs.solidjs.com/reference/solid-js/lifecycle-actions/refresh/).
+
 An unready result is not a zero. Async-dependent text stays empty until ready,
 and must appear inside its Loading content, including reads forwarded through
-pure child props. Async-dependent attributes are rejected in this shape. The first Loading shape has one
-intrinsic fallback element and one intrinsic content element, inside the row's
+pure child props. Async-dependent attributes are rejected in this shape. The
+first Loading shape has one intrinsic fallback element and one intrinsic content element, inside the row's
 existing root element. Compiler-owned hidden bindings toggle those elements;
 they add no structural wrapper or independent JavaScript application state.
 Completion with a valid zero must still replace the empty pending text.
@@ -61,10 +81,10 @@ and same-checkpoint collection publication with matching Wasm/assets.
 The focused `tests/async_collection_rows.py` / `.mjs` generated O2/Chromium
 trace checks two pending rows, independent out-of-order completion, Loading
 visibility, a valid zero, retained reorder, removal/reinsertion generation
-rejection, continuation and disposal, plus unhandled failure reporting and
-sibling cancellation. Negative compiles check unsupported arguments, attributes
-and escaped Loading reads, with preserved prior output. This is a client-only
-profile; native frame/runtime evidence does not establish native
+rejection, retained-content refresh, supersession, continuation and disposal,
+plus unhandled failure reporting and sibling cancellation. Negative compiles
+check unsupported arguments, attributes, escaped Loading reads and invalid
+refresh targets, with preserved prior output. This is a client-only profile; native frame/runtime evidence does not establish native
 collection rendering, SSR, resumption or production HTTP support.
 
 Both Goose library directories were consulted during the ownership review.

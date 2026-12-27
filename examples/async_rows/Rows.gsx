@@ -12,6 +12,7 @@ fn Row(user: RowUser) {
         }>
             <span class="result">{result}</span>
         </Loading>
+        <button class="refresh" onClick={() => refresh(result)}>Refresh</button>
     </li>
     ;
 }

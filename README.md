@@ -156,7 +156,8 @@ has an executed O2 Wasm trace. Collection SSR, reactive async-row refresh and ge
 lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
 
 A separate private async collection shape supports one i64 result per stable-key
-row, with Loading, cancellation and stale-generation rejection. Retained keys
+row, with Loading, per-row refresh, cancellation and stale-generation rejection.
+Refresh retains ready content until its replacement settles. Retained keys
 keep requests through reorder and unrelated prop changes. It is limited to 32
 rows without row lifecycle composition or SSR; unhandled failure closes the
 collection owner. See [async collection rows](docs/design/async-collection-rows.md)

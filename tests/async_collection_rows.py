@@ -20,6 +20,7 @@ cases = [
     ('wrong-key-argument', SOURCE.read_text().replace('load(user.id)', 'load(user.label)'), 'async row arguments must read the keyed i64 field'),
     ('result-attribute', SOURCE.read_text().replace('<li title={user.id}>', '<li title={result}>'), 'async collection results support Loading text content, not attributes'),
     ('forwarded-result-outside-loading', 'fn Read(value: i64) { return <span>{value}</span>; }\n' + SOURCE.read_text().replace('<span>{user.label}</span>', '<Read value={result} />'), 'async collection result reads must stay inside Loading content'),
+    ('invalid-refresh-target', SOURCE.read_text().replace('refresh(result)', 'refresh(user)'), 'async collection row handlers support only refresh(result)'),
 ]
 for name, source, message in cases:
     bad = OUT / (name + '.gsx'); bad.write_text(source)

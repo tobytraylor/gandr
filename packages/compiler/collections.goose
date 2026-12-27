@@ -665,7 +665,17 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
     while p >= 0 {
         let attr = nodes[edges[p].value]; let value = nodes[attr.a];
         if eq(attr.text, "onClick") || eq(attr.text, "onInput") {
-            if collection_async_mode && row { error_node(store("async collection rows reject row event handlers"), attr); }
+            if collection_async_mode && row {
+                if value.kind != HANDLER || value.list.count == 0 { error_node(store("async collection row handlers support only refresh(result)"), attr); }
+                var action_edge = value.list.head;
+                while action_edge >= 0 {
+                    let action = nodes[edges[action_edge].value]; let target = lookup(env, action.text);
+                    if action.kind != REFRESH || target < 0 || !collection_is_local(env.entries[target]) || env.entries[target].field != -collection_async_local - 1 {
+                        error_node(store("async collection row handlers support only refresh(result)"), attr);
+                    }
+                    action_edge = edges[action_edge].next;
+                }
+            }
             let event = collection_events.len; collection_events.push(CollectionEvent { handler: attr.a, env: env, row: row, node: node_id });
             collection_literal(out, cat(store(if eq(attr.text, "onInput") { " data-gx-input=\"" } else { " data-gx-click=\"" }), number(event), store("\"")));
         } else {
@@ -832,6 +842,8 @@ fn emit_collections(root: Text, support: Text) -> Text {
             if hook_id >= 0 {
                 let hook = collection_row_hooks[hook_id];
                 format(header, "        if !__gsx_register_row_hook(", if hook.kind == ON_FLUSH { 1 } else { 2 }, ",", hook_id, ",slot,generation) { return; }\n");
+            } else if collection_async_mode && event.row && action.kind == REFRESH {
+                header.append("        if !__gsx_async_request_refresh(slot,generation) { return; }\n");
             } else if action.kind == UPDATE {
                 if !same(action.text, items) { fail("update target must be the owner collection"); }
                 format(header, "        {\n            var ", view(action.aux), " .= collection_buffer(scratch_buffer);\n            ", view(action.aux), ".clear();\n            if pending_items { ", view(action.aux), ".append(collection_buffer(staged_buffer)); } else { ", view(action.aux), ".append(collection_buffer(committed_buffer)); }\n");

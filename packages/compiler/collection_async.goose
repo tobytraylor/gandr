@@ -9,7 +9,7 @@ fn runtime(function: i64, record: gs::Text, key: gs::Text) -> gs::Text {
 struct __GsxAsyncRow {
     generation:i64=0, owner:i64=0, phase:i32=0,
     result:i64=0, candidate:i64=0, ready:bool=false,
-    previous_result:i64=0, previous_ready:bool=false,
+    previous_result:i64=0, previous_ready:bool=false, refresh_requested:bool=false,
     program:tasks::Program=tasks::empty(),
 }
 var __gsx_async_rows:__GsxAsyncRow[>..]=[];
@@ -26,6 +26,12 @@ fn __gsx_async_live(index:i64)->bool {
     index>=0 && index<__gsx_async_rows.len && index<plan.slots.len &&
     plan.slots[index].active && __gsx_async_rows[index].owner!=0 &&
     __gsx_async_rows[index].generation==plan.slots[index].generation
+}
+fn __gsx_async_request_refresh(index:i64,generation:i64)->bool {
+    if disposed || __gsx_async_busy || !__gsx_async_live(index) ||
+        __gsx_async_rows[index].generation!=generation ||
+        (__gsx_async_rows[index].phase!=1 && __gsx_async_rows[index].phase!=2) {return false;}
+    __gsx_async_rows[index].refresh_requested=true; return true;
 }
 fn __gsx_async_drain_one(index:i64) {
     loop {
@@ -112,7 +118,7 @@ fn __gsx_async_retire(keys:const i64[:]) {
 }
 """);
     format(out, "fn __gsx_async_prepare_and_publish(items:const ", gs::view(record), "[:])->bool {\n");
-    out.append("if disposed {return false;} assert(plan.slots.len<=32); __gsx_async_rows.resize(plan.slots.len,__GsxAsyncRow{}); __gsx_async_busy=true;\nfor index,position in plan.order {\nif __gsx_async_rows[index].generation!=plan.slots[index].generation {\n__gsx_async_stop_one(index); if disposed {break;}\n__gsx_async_rows[index]=__GsxAsyncRow{generation:plan.slots[index].generation,phase:1};\n");
+    out.append("if disposed {return false;} assert(plan.slots.len<=32); __gsx_async_rows.resize(plan.slots.len,__GsxAsyncRow{}); __gsx_async_busy=true;\nfor index,position in plan.order {\nlet fresh=__gsx_async_rows[index].generation!=plan.slots[index].generation;\nif fresh || __gsx_async_rows[index].refresh_requested {\n__gsx_async_stop_one(index); if disposed {break;}\nif fresh { __gsx_async_rows[index]=__GsxAsyncRow{generation:plan.slots[index].generation}; }\n__gsx_async_rows[index].phase=1; __gsx_async_rows[index].refresh_requested=false;\n");
     format(out, "__gsx_async_rows[index].program=tasks::begin_arguments(", function, ",[items[position].", gs::view(key), "],__gsx_async_now);\n");
     out.append("__gsx_async_rows[index].owner=__gsx_async_rows[index].program.scope.owner; if disposed {__gsx_async_stop_one(index); break;}\n}\n}\n__gsx_async_busy=false; if disposed {return false;} __gsx_async_progress(); if disposed {return false;}\nvar changed=false; for index in plan.order {\n__gsx_async_rows[index].previous_ready=__gsx_async_rows[index].ready; __gsx_async_rows[index].previous_result=__gsx_async_rows[index].result;\nif __gsx_async_rows[index].phase==2 {__gsx_async_rows[index].ready=true; __gsx_async_rows[index].result=__gsx_async_rows[index].candidate;}\nif __gsx_async_rows[index].ready!=__gsx_async_rows[index].previous_ready || __gsx_async_rows[index].result!=__gsx_async_rows[index].previous_result {changed=true;}\n}\nreturn changed;\n}\n");
     out.append("""

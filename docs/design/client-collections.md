@@ -231,9 +231,11 @@ connects one private async `fn(i64) -> i64` result to each keyed row generation.
 Its argument is the direct integer key field; retained keys keep their request
 and result. The first shape supports 32 live rows and intrinsic Loading
 fallback/content elements. Pending text stays empty, including when the eventual
-valid result is zero. Removal/disposal drains cancellation before reuse and
-rejects late completions. Without an Errored boundary, unhandled failure closes
-the containing collection owner and reports to the host.
+valid result is zero. Row `refresh(result)` retains ready content while replacement
+work runs, coalesces queued refreshes and cancels superseded requests.
+Removal/disposal drains cancellation before reuse and rejects late completions.
+Without an Errored boundary, unhandled failure closes the containing collection
+owner and reports to the host.
 
 This uses the existing generated task Programs, task bridge and collection
 publisher. It does not combine async results with row effects/lifecycle, provide

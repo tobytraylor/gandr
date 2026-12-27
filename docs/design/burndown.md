@@ -5300,3 +5300,17 @@ resource syntax is introduced. Reactive refresh, async-row lifecycle/Errored,
 streams, stores/async mutation transactions and full B002 remain open.
 Evidence: `tests/async_collection_rows.py`; contract:
 [async-collection-rows.md](async-collection-rows.md).
+
+
+**B002 per-row async refresh — qualified bounded increment, December27:**
+row event handlers can call the existing statement `refresh(result)`. Invalidation
+waits for the normal collection flush; ready content remains visible while
+replacement work runs. Repeated queued requests coalesce and superseded Programs
+cancel/drain before reuse. The existing O2/Chromium trace checks retained content,
+sibling isolation, supersession, late-response suppression, zero replacement and
+stale refresh after reinsertion. Invalid targets reject with source locations
+and prior output preserved. The synchronous row-state regression also passes.
+This reuses the canonical task scope/cancellation and collection publisher;
+Awesome Goose and Goose Index were revisited, with no reactive ownership adapter
+selected. Reactive argument refresh, async-row lifecycle/error composition,
+store transactions and full B002 remain open.

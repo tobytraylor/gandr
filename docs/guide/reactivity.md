@@ -87,6 +87,8 @@ A separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose
 shape admits one async i64 result per row, called with the direct integer key.
 Use Loading with intrinsic fallback/content elements; pending results are not
 zeros. Retained keys retain requests, while removed generations cancel them.
+A direct row event may call `refresh(result)`: the previous ready value stays
+visible until the replacement settles, and superseded requests are cancelled.
 This shape allows at most 32 rows, without other row locals/effects/lifecycle,
 reactive argument refresh or SSR. Unhandled failure closes the collection owner.
 See [async collection rows](../design/async-collection-rows.md).
