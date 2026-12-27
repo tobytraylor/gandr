@@ -224,12 +224,13 @@ Separate upstream keyed and CPU trace checks are retained in [benchmark runs](..
 
 Performance investigation and before/after evidence: [collection-performance.md](collection-performance.md). Diagnostic host profiling is separate from the upstream measurements.
 
-## Async rows with stable-key arguments
+## Async rows with reactive member arguments
 
 `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose` now
 connects one private async `fn(i64) -> i64` result to each keyed row generation.
-Its argument is the direct integer key field; retained keys keep their request
-and result. The first shape supports 32 live rows and intrinsic Loading
+Its argument is one direct i64 item member; the key can be a different field.
+Retained keys keep requests while the argument is unchanged. Argument changes
+cancel superseded work and publish new props/results as one row snapshot. The first shape supports 32 live rows and intrinsic Loading
 fallback/content elements. Pending text stays empty, including when the eventual
 valid result is zero. Row `refresh(result)` retains ready content while replacement
 work runs, coalesces queued refreshes and cancels superseded requests.
@@ -241,7 +242,7 @@ to the host. Nested row errors and fallback escalation remain open.
 
 This uses the existing generated task Programs, task bridge and collection
 publisher. It does not combine async results with row effects/lifecycle, provide
-reactive argument refresh, nested lists, native rendering or SSR/resumption.
+shared mutation transactions, nested lists, native rendering or SSR/resumption.
 See [the contract](async-collection-rows.md),
 [the actual source](../../examples/async_rows/Rows.gsx) and
 `tests/async_collection_rows.py` for the focused O2/Chromium trace.

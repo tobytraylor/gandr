@@ -22,7 +22,7 @@ tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'; subprocess.run([str(tool/
 def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
 before=tree(GEN)
 cases = [
-    ('wrong-key-argument', CONTROL_TEXT.replace('load(user.id)', 'load(user.label)'), 'async row arguments must read the keyed i64 field'),
+    ('wrong-key-argument', CONTROL_TEXT.replace('load(user.input)', 'load(user.input + 1)'), 'async row arguments must be a direct i64 field of the keyed item'),
     ('result-attribute', CONTROL_TEXT.replace('<section>', '<section title={result}>', 1), 'async collection results support Loading text content, not attributes'),
     ('forwarded-result-outside-loading', 'fn Read(value: i64) { return <span>{value}</span>; }\n' + CONTROL_TEXT.replace('<span>{user.label}</span>', '<Read value={result} />'), 'async collection result reads must stay inside Loading content'),
     ('invalid-refresh-target', CONTROL_TEXT.replace('refresh(result)', 'refresh(user)'), 'async collection row handlers support only refresh(result)'),

@@ -84,13 +84,14 @@ functions are void and zero-argument, with no
 escaping function values or recursion. Root collection setup and nested lists remain unsupported.
 
 A separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
-shape admits one async i64 result per row, called with the direct integer key.
+shape admits one async i64 result per row, called with one direct i64 item member. Keys retain row identity; changed
+arguments restart work while visible props/results stay one coherent snapshot.
 Use Loading with intrinsic fallback/content elements; pending results are not
 zeros. Retained keys retain requests, while removed generations cancel them.
 A direct row event may call `refresh(result)`: the previous ready value stays
 visible until the replacement settles, and superseded requests are cancelled.
 This shape allows at most 32 rows, without other row locals/effects/lifecycle,
-reactive argument refresh or SSR. A row may wrap the async-declaring component
+shared mutation transactions or SSR. A row may wrap the async-declaring component
 in `Errored fallback={Failure}`; its pure intrinsic Failure component takes
 `error: FailureInfo, reset: fn()`, renders direct error members and calls only
 `reset()` from click handlers. Retry retains the fallback; stale attempts and

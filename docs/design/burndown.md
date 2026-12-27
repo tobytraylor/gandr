@@ -5337,3 +5337,16 @@ output preservation. The synchronous row-state regression passes. No new
 scheduler, callback values or error codec is introduced. Nested row errors,
 escalation, async lifecycle composition and the remaining B002 checklist stay
 open. Evidence: `tests/async_collection_rows.py` and `.mjs`.
+
+
+**B002 per-row reactive arguments — qualified bounded increment, December27:**
+one direct i64 item member drives each keyed row Program. A changed argument
+cancels superseded work while props/results remain one published row snapshot.
+Newer queued arguments cannot flash an old candidate; equal results still
+publish changed props. Handled failures invalidate readiness for a different
+argument, and input repair retains error output until recovery. Async-only
+publication advances cached row reads; same-input refresh does not rewrite
+unchanged prop DOM. The existing O2/Chromium fixture and synchronous row-state
+regression pass. Source buffers/draft rollback retain their existing roles.
+Shared cross-row transactions, wider expressions and remaining B002 closure
+work stay open.

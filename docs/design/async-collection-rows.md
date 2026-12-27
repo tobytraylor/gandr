@@ -8,7 +8,7 @@ The first integration uses existing syntax:
 
 ```gsx
 fn Row(user: User) {
-    signal result = load(user.id);
+    signal result = load(user.input);
     return <li>
         <Loading fallback={<span>Loading…</span>}>
             <span>{result}</span>
@@ -24,11 +24,13 @@ keep their current support-file behavior. This private async form uses the
 ordinary async capability module and canonical generated task/frame packages.
 It does not combine the collections and async-view publishers.
 
-The first admitted shape is one i64 async result per row, called with its direct
-integer key field. A retained key therefore retains its request and result through
-reorder and unrelated prop replacement. Other row-local signals, row callbacks,
-effects, nested lists, server functions and reactive argument refresh are not
-part of this first integration. Root collection controls remain synchronous;
+The admitted shape is one i64 async result per keyed row, called with one direct
+i64 item member. The key and request argument may be different fields. Reorder
+and unrelated prop replacement retain requests; changing the argument restarts
+that row. Other row-local signals, callbacks, effects, nested lists and server
+functions remain outside this integration. Argument arithmetic/helper calls are
+rejected; put the computation in the called async function instead.
+Root collection controls remain synchronous;
 row event handlers may only call `refresh(result)` on their own async result.
 Admission is bounded to 32 live rows; unsupported shapes must reject at source.
 
@@ -51,12 +53,33 @@ Program scope. Late completions cannot replace the newer result. Removing or
 reinserting a key invalidates the old row's refresh authority as well as its
 completion tokens.
 
-This is a statement-only re-ask using the stable key, without an awaitable return,
-reactive argument refresh, row lifecycle/effect composition or broader action
-transaction support. Invalid refresh targets and other row actions reject at
+This is a statement-only re-ask using the current committed argument, without an
+awaitable return, row lifecycle/effect composition or broader action transaction
+support. Invalid refresh targets and other row actions reject at
 source. It reuses Gandr's existing task cancellation and queued publication,
 consistent with the re-ask/retained-content behavior in
 [Solid's refresh reference](https://docs.solidjs.com/reference/solid-js/lifecycle-actions/refresh/).
+
+## Changing arguments and coherent row output
+
+Each Program owns its captured i64 argument. A changed member cancels/drains the
+superseded scope before starting replacement work. The row keeps an owned
+published record alongside its result; rendering and row reads use that
+snapshot, while ordinary root/draft reads keep using the committed source.
+The existing three source-buffer roles and transactional draft rejection remain
+unchanged.
+
+The row's new props and result publish together on success, including an equal
+numeric result. A handled failure publishes new props with safe failure output;
+an old result for a different argument is not marked ready. Unrelated props may
+still publish while the argument is unchanged. Newer queued arguments supersede
+an old candidate before it can flash. Published cell caches advance even when
+no new source write accompanies async completion. Sibling Programs stay
+independent, including requests with the same URL.
+
+This is per-row coherent replacement for one direct i64 argument, not shared
+cross-row mutation transactions, arbitrary dependency expressions or full store
+propagation. Those remain explicit B002 closure work.
 
 An unready result is not a zero. Async-dependent text stays empty until ready,
 and must appear inside its Loading content, including reads forwarded through
@@ -79,7 +102,8 @@ bridge must implement boolean hidden semantics, cancellation, clock attachment
 and same-checkpoint collection publication with matching Wasm/assets.
 
 The focused `tests/async_collection_rows.py` / `.mjs` generated O2/Chromium
-trace checks two pending rows, independent out-of-order completion, Loading
+trace checks two pending rows, direct-member argument replacement, coherent
+props/result snapshots, independent out-of-order completion, Loading
 visibility, a valid zero, retained reorder, removal/reinsertion generation
 rejection, retained-content refresh, supersession, continuation and disposal,
 plus unhandled failure reporting and sibling cancellation. Negative compiles
@@ -91,8 +115,8 @@ Both Goose library directories were consulted during the ownership review.
 The existing Gandr task, frame, collection and browser host modules remain the
 reuse choice; transport libraries and task-DAG schedulers do not provide this
 reactive ownership/publication contract. Full B002 remains open beyond this
-integration, including coherent refresh, independent lanes, wider lifecycle,
-stream ownership, store/draft work and async mutation transactions.
+integration, including shared transaction lanes, wider lifecycle, stream
+ownership, store/draft work and async mutation transactions.
 
 
 ## Row-scoped Errored and retry

@@ -1,4 +1,4 @@
-struct RowUser { id: i64, label: i64 }
+struct RowUser { id: i64, input: i64, label: i64 }
 
 fn rowKey(user: RowUser) -> i64 { return user.id; }
 
@@ -14,10 +14,11 @@ fn Failure(error: FailureInfo, reset: fn()) {
 }
 
 fn Panel(user: RowUser) {
-    signal result = load(user.id);
+    signal result = load(user.input);
     return
     <section>
         <span>{user.label}</span>
+        <span class="request-input">{user.input}</span>
         <Loading fallback={
             <span class="loading">Loading...</span>
         }>
@@ -47,8 +48,8 @@ fn App() {
             onClick={
                 () => update(users) {
                     draft => {
-                        draft.push(RowUser { id: 1, label: 10 });
-                        draft.push(RowUser { id: 2, label: 20 });
+                        draft.push(RowUser { id: 1, input: 1, label: 10 });
+                        draft.push(RowUser { id: 2, input: 2, label: 20 });
                     }
                 }
             }
@@ -72,7 +73,11 @@ fn App() {
                     draft => {
                         for i in draft.len {
                             if draft[i].id == 2 {
-                                draft[i] = RowUser { id: 2, label: 22 };
+                                draft[i] = RowUser {
+                                    id: 2,
+                                    input: draft[i].input,
+                                    label: 22
+                                };
                             }
                         }
                     }
@@ -96,7 +101,7 @@ fn App() {
             onClick={
                 () => update(users) {
                     draft => {
-                        draft.push(RowUser { id: 1, label: 11 });
+                        draft.push(RowUser { id: 1, input: 1, label: 11 });
                     }
                 }
             }
@@ -106,11 +111,35 @@ fn App() {
             onClick={
                 () => update(users) {
                     draft => {
-                        draft.push(RowUser { id: 3, label: 30 });
+                        draft.push(RowUser { id: 3, input: 3, label: 30 });
                     }
                 }
             }
         >Add third</button>
+        <button
+            id="input1"
+            onClick={
+                () => update(users) {
+                    draft => {
+                        for i in draft.len {
+                            if draft[i].id == 1 { draft[i].input += 1; }
+                        }
+                    }
+                }
+            }
+        >Change input 1</button>
+        <button
+            id="input2"
+            onClick={
+                () => update(users) {
+                    draft => {
+                        for i in draft.len {
+                            if draft[i].id == 2 { draft[i].input += 1; }
+                        }
+                    }
+                }
+            }
+        >Change input 2</button>
         <For each={users} keyed={rowKey}>
             {user =>
                 <Row user={user} />

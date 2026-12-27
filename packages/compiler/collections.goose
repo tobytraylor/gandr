@@ -35,6 +35,7 @@ var collection_locals:              CollectionLocal[>..] = [];
 var collection_async_function:      i64                  = -1;
 var collection_async_local:         i64                  = -1;
 var collection_async_name:          Text                 = Text {};
+var collection_async_argument:      Text                 = Text {};
 var collection_async_loading_depth: i64                  = 0;
 var collection_error_depth:         i64                  = 0;
 var collection_error_fallback:      bool                 = false;
@@ -373,9 +374,10 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             if !f.async || f.external || f.public_arity != 1 || f.result_type != INT_TYPE || async_compiler::parameter_type(f, 0) != INT_TYPE { error_node(store("async collection row functions must be async fn(i64) -> i64"), n); }
             if n.list.count != 1 { error_node(store("async collection row calls require one direct integer key argument"), n); }
             let arg = nodes[edges[n.list.head].value];
-            if arg.kind != MEMBER || nodes[arg.a].kind != NAME { error_node(store("async row arguments must be a direct integer field of the keyed item"), arg); }
+            if arg.kind != MEMBER || nodes[arg.a].kind != NAME { error_node(store("async row arguments must be a direct i64 field of the keyed item"), arg); }
             let prop = lookup(env, nodes[arg.a].text);
-            if prop < 0 || env.entries[prop].kind != PROP || !same(arg.text, collection_key) || collection_type(edges[n.list.head].value, env) != INT_TYPE { error_node(store("async row arguments must read the keyed i64 field"), arg); }
+            if prop < 0 || env.entries[prop].kind != PROP || env.entries[prop].value.typ != RECORD_BASE + collection_record || collection_type(edges[n.list.head].value, env) != INT_TYPE { error_node(store("async row arguments must be a direct i64 field of the keyed item"), arg); }
+            collection_async_argument = arg.text;
             collection_async_local = collection_locals.len; collection_async_name = d.name;
             collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: INT_TYPE, derived: true, deps: 0, props: true, async: true });
             bind(env, Binding { name: d.name, kind: MEMO, field: -collection_async_local - 1, value: Value { typ: INT_TYPE } });
@@ -796,7 +798,7 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
 }
 
 fn emit_collections(root: Text, support: Text) -> Text {
-    collection_async_function = -1; collection_async_local = -1; collection_async_name = Text {}; collection_async_loading_depth = 0;
+    collection_async_function = -1; collection_async_local = -1; collection_async_name = Text {}; collection_async_argument = Text {}; collection_async_loading_depth = 0;
     collection_error_depth = 0; collection_error_fallback = false; collection_error_name = Text {}; collection_error_reset = Text {}; collection_error_handled = false;
     let index = component_index(root);
     if index < 0 || components[index].props.count > 0 { fail("client collection root must be a parameterless component"); }
@@ -1068,15 +1070,19 @@ fn emit_collections(root: Text, support: Text) -> Text {
         if collection_async_function < 0 || collection_async_local < 0 { fail("async collection row requires one async result signal"); }
         var reset_ids: i64[>..] = [];
         for event, i in collection_events { if event.error_reset { reset_ids.push(i); } }
-        header.append(view(collection_async::runtime(collection_async_function, record, collection_key, collection_error_handled, reset_ids)));
+        header.append(view(collection_async::runtime(collection_async_function, record, collection_async_argument, collection_error_handled, reset_ids)));
+        var items_needle:  u8[>..] = []; format(items_needle, "    var ", view(items), " .= collection_buffer(committed_buffer);\n");
+        var visible_items: u8[>..] = []; format(visible_items, "    var ", view(items), " .= __gsx_async_items;\n");
         if collection_locals.len > 0 {
-            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n");
-            var local_needle:  u8[>..] = []; format(local_needle, "    let __gsx_local_updates=__gsx_publish_row_local_state(collection_buffer(committed_buffer));\n"); async_publish.append(local_needle); collection_replace(header, local_needle, async_publish, true);
+            collection_replace(header, items_needle, visible_items, true);
+            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n    let __gsx_local_updates=__gsx_publish_row_local_state(__gsx_async_items);\n");
+            collection_replace(header, "    let __gsx_local_updates=__gsx_publish_row_local_state(collection_buffer(committed_buffer));\n", async_publish, true);
         } else {
-            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n    ");
-            var items_needle:  u8[>..] = []; format(items_needle, "    var ", view(items), " .= collection_buffer(committed_buffer);"); async_publish.append(items_needle); collection_replace(header, items_needle, async_publish, true);
+            var async_publish: u8[>..] = []; async_publish.append("    let __gsx_async_updates=__gsx_async_prepare_and_publish(collection_buffer(committed_buffer)); if disposed { return; }\n");
+            async_publish.append(visible_items); collection_replace(header, items_needle, async_publish, true);
         }
         collection_replace(header, "var full_refresh = structure_changed || ", "var full_refresh = structure_changed || __gsx_async_updates || ", true);
+        collection_replace(header, "if items_changed { cells[slot] = row; }", "if items_changed || __gsx_async_updates { cells[slot] = row; }", true);
         collection_replace(header, "gx_collection::reconcile(plan,keys);", "__gsx_async_retire(keys); gx_collection::reconcile(plan,keys);", true);
         collection_replace(header, "export fn dispose() { disposed = true; }", "export fn dispose() { disposed = true; __gsx_async_dispose(); }", true);
         collection_replace(header, "export fn flush() {", "fn __gsx_publish_collection() {", true);

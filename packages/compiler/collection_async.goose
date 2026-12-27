@@ -3,7 +3,7 @@ namespace collection_async;
 import std;
 import common;
 
-fn runtime(function: i64, record: gs::Text, key: gs::Text, handled: bool, reset_events: const i64[:]) -> gs::Text {
+fn runtime(function: i64, record: gs::Text, argument: gs::Text, handled: bool, reset_events: const i64[:]) -> gs::Text {
     var out: u8[>..] = [];
     out.append("""
 struct __GsxAsyncRow {
@@ -11,6 +11,7 @@ struct __GsxAsyncRow {
     result:i64=0, candidate:i64=0, ready:bool=false,
     previous_result:i64=0, previous_ready:bool=false, refresh_requested:bool=false,
 """);
+    format(out, "argument:i64=0,published_item:", gs::view(record), "=", gs::view(record), "{},\n");
     if handled { out.append("error_visible:bool=false,previous_error_visible:bool=false,error_epoch:i64=0,previous_error_epoch:i64=0,error_info:failures::FailureInfo=failures::FailureInfo{},previous_error_info:failures::FailureInfo=failures::FailureInfo{},candidate_error:failures::FailureInfo=failures::FailureInfo{},\n"); }
     out.append("""
     program:tasks::Program=tasks::empty(),
@@ -121,10 +122,7 @@ fn __gsx_async_retire(keys:const i64[:]) {
     }
 }
 """);
-    format(out, "fn __gsx_async_prepare_and_publish(items:const ", gs::view(record), "[:])->bool {\n");
-    out.append("if disposed {return false;} assert(plan.slots.len<=32); __gsx_async_rows.resize(plan.slots.len,__GsxAsyncRow{}); __gsx_async_busy=true;\nfor index,position in plan.order {\nlet fresh=__gsx_async_rows[index].generation!=plan.slots[index].generation;\nif fresh || __gsx_async_rows[index].refresh_requested {\n__gsx_async_stop_one(index); if disposed {break;}\nif fresh { __gsx_async_rows[index]=__GsxAsyncRow{generation:plan.slots[index].generation}; }\n__gsx_async_rows[index].phase=1; __gsx_async_rows[index].refresh_requested=false;\n");
-    format(out, "__gsx_async_rows[index].program=tasks::begin_arguments(", function, ",[items[position].", gs::view(key), "],__gsx_async_now);\n");
-    out.append("__gsx_async_rows[index].owner=__gsx_async_rows[index].program.scope.owner; if disposed {__gsx_async_stop_one(index); break;}\n}\n}\n__gsx_async_busy=false; if disposed {return false;} __gsx_async_progress(); if disposed {return false;}\nvar changed=false; for index in plan.order {\n__gsx_async_rows[index].previous_ready=__gsx_async_rows[index].ready; __gsx_async_rows[index].previous_result=__gsx_async_rows[index].result;\nif __gsx_async_rows[index].phase==2 {__gsx_async_rows[index].ready=true; __gsx_async_rows[index].result=__gsx_async_rows[index].candidate;}\nif __gsx_async_publish_error(index) || __gsx_async_rows[index].ready!=__gsx_async_rows[index].previous_ready || __gsx_async_rows[index].result!=__gsx_async_rows[index].previous_result {changed=true;}\n}\nreturn changed;\n}\n");
+    preparation(out, function, record, argument);
     out.append("""
 export fn completed(owner:i64,slot:i32,generation:i64,store:i32,status:i32)->bool {
     if disposed || __gsx_async_busy {return false;}
@@ -173,6 +171,58 @@ export fn continue_work(owner:i64)->bool {
     if handled { error_runtime(out, reset_events); }
     else { out.append("fn __gsx_async_handle_failure(index:i64,error:q::Error)->bool {__gsx_async_fail(index,error);return false;}\nfn __gsx_async_publish_error(index:i64)->bool {return false;}\n"); }
     return gs::store(out);
+}
+
+fn preparation(out: u8[>..]&, function: i64, record: gs::Text, argument: gs::Text) {
+    format(out, "var __gsx_async_items:", gs::view(record), "[>..]=[];\nfn __gsx_async_prepare_and_publish(items:const ", gs::view(record), "[:])->bool {\n");
+    out.append("""
+if disposed {return false;}
+assert(plan.slots.len<=32);
+__gsx_async_rows.resize(plan.slots.len,__GsxAsyncRow{});
+__gsx_async_busy=true;
+for index,position in plan.order {
+    let fresh=__gsx_async_rows[index].generation!=plan.slots[index].generation;
+""");
+    format(out, "    let argument=items[position].", gs::view(argument), ";\n");
+    out.append("""
+    if fresh || __gsx_async_rows[index].refresh_requested || __gsx_async_rows[index].argument!=argument {
+        __gsx_async_stop_one(index); if disposed {break;}
+        if fresh {__gsx_async_rows[index]=__GsxAsyncRow{generation:plan.slots[index].generation,published_item:items[position]};}
+        __gsx_async_rows[index].phase=1;
+        __gsx_async_rows[index].refresh_requested=false;
+        __gsx_async_rows[index].argument=argument;
+""");
+    format(out, "        __gsx_async_rows[index].program=tasks::begin_arguments(", function, ",[argument],__gsx_async_now);\n");
+    out.append("""
+        __gsx_async_rows[index].owner=__gsx_async_rows[index].program.scope.owner;
+        if disposed {__gsx_async_stop_one(index);break;}
+    }
+}
+__gsx_async_busy=false;
+if disposed {return false;}
+__gsx_async_progress(); if disposed {return false;}
+var changed=false; __gsx_async_items.clear();
+for index,position in plan.order {
+    let prior_item=__gsx_async_rows[index].published_item;
+    __gsx_async_rows[index].previous_ready=__gsx_async_rows[index].ready;
+    __gsx_async_rows[index].previous_result=__gsx_async_rows[index].result;
+    if __gsx_async_rows[index].phase==2 {
+        __gsx_async_rows[index].ready=true;
+        __gsx_async_rows[index].result=__gsx_async_rows[index].candidate;
+    }
+""");
+    format(out, "    if __gsx_async_rows[index].phase==4 && items[position].", gs::view(argument), "!=__gsx_async_rows[index].published_item.", gs::view(argument), " {__gsx_async_rows[index].ready=false;}\n");
+    format(out, "    if __gsx_async_rows[index].phase==2 || __gsx_async_rows[index].phase==4 || items[position].", gs::view(argument), "==__gsx_async_rows[index].published_item.", gs::view(argument), " { __gsx_async_rows[index].published_item=items[position]; }\n");
+    out.append("""
+    if __gsx_async_publish_error(index) ||
+        __gsx_async_rows[index].ready!=__gsx_async_rows[index].previous_ready ||
+        __gsx_async_rows[index].result!=__gsx_async_rows[index].previous_result ||
+        !same_row(prior_item,__gsx_async_rows[index].published_item) {changed=true;}
+    __gsx_async_items.push(__gsx_async_rows[index].published_item);
+}
+return changed;
+}
+""");
 }
 
 fn error_runtime(out: u8[>..]&, reset_events: const i64[:]) {

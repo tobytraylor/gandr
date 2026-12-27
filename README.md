@@ -152,13 +152,15 @@ pairs. Direct row event lifecycle callbacks preserve call
 order across owners, publish scalar continuations before drain return, and reject
 queue overflow before event writes. Named void row functions can group those
 actions while keeping the same ownership checks. The [source-backed row example](examples/reactivity/RowState.gsx)
-has an executed O2 Wasm trace. Collection SSR, reactive async-row refresh and general dynamic
+has an executed O2 Wasm trace. Collection SSR, shared async transactions and general dynamic
 lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
 
 A separate private async collection shape supports one i64 result per stable-key
 row, with Loading, per-row refresh, cancellation and stale-generation rejection.
-Refresh retains ready content until its replacement settles. Retained keys
-keep requests through reorder and unrelated prop changes. It is limited to 32
+Refresh retains ready content until its replacement settles. Direct i64 member
+arguments may change; the row holds its props/result snapshot until replacement
+output is ready, while siblings progress independently. Retained keys keep
+requests through reorder and unrelated prop changes. It is limited to 32
 rows without row lifecycle composition or SSR. A lexical Errored per row
 handles safe failure/retry while siblings continue; unhandled failure closes the
 collection owner. See [async collection rows](docs/design/async-collection-rows.md)
@@ -188,7 +190,7 @@ The [component source and ordinary-function expansion](docs/design/component-str
 
 | Area | Tested implementation | Important limit |
 | --- | --- | --- |
-| GSX compiler | Written in Goose; scalar/record signals, static composition plus bounded resumable keyed `For` with direct integer/owned UTF-8 key fields or bounded computed integer selectors; experimental client collection profile emits a cached DOM template for runtime-sized lists and stored UTF-8 labels | Resumable backend retains eight slots/63 fields; text-key pages keep the integer-only diagnostic `group_key` accessor fail-closed. Client collection profile has a 20,000-row synchronous bound, 256-byte strings, scalar row state/lifecycle and a separate 32-row stable-key async shape; SSR/resumption, reactive async-row refresh and nested collections remain pending |
+| GSX compiler | Written in Goose; scalar/record signals, static composition plus bounded resumable keyed `For` with direct integer/owned UTF-8 key fields or bounded computed integer selectors; experimental client collection profile emits a cached DOM template for runtime-sized lists and stored UTF-8 labels | Resumable backend retains eight slots/63 fields; text-key pages keep the integer-only diagnostic `group_key` accessor fail-closed. Client collection profile has a 20,000-row synchronous bound, 256-byte strings, scalar row state/lifecycle and a separate 32-row stable-key async shape; SSR/resumption, shared async transactions and nested collections remain pending |
 | Conditional CSS classes | Static strings, boolean class objects and arrays in synchronous GSX; SSR/resumption and changed-token DOM writes | Literal class names, strict booleans and nonoverlapping tokens; no general dynamic object maps or stylesheet type checking. [Contract](docs/design/conditional-classes.md) |
 | Typed component callbacks | Synchronous owner handlers, keyed forwarding, bounded inherited operations and pure returning projections retain their original owner dependencies; static void async-view callbacks support inline flush | Synchronous keyed flush rechecks generations; async-view publication holds pending frames. General async handlers, actions and escaping closures remain outside this slice. [Contract](docs/design/component-callbacks.md) |
 | Typed DOM refs | Static per-instance HTMLElement slots use matched scoped browser bindings for checked focus/blur without serializing DOM handles | Sixteen slots; standalone blur or one leading focus followed by pure i64/bool writes in a static default handler. Focus failure preserves the queued writes, and focus events defer until the outer export returns. Dynamic, async/keyed/action refs and broader mixed operations remain unsupported. [Contract](docs/design/logical-dom-refs.md) |
