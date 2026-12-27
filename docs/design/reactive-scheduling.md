@@ -61,6 +61,18 @@ Ordinary action-page event flushes now use the owner publisher as described
 below. Collections already expose statement
 flush; their callback/draft and async ownership integration remains separate.
 
+### One-shot lifecycle callbacks — December26
+
+The [lifecycle foundation](lifecycle-scheduling.md) supports `onFlush` and
+`onSettled` for admitted static owners. `onFlush` runs after publication and
+ordinary effects without waiting for held requests; each registration is its own
+update. `onSettled` waits for readiness/publication and queues callback writes
+while reads retain the settled snapshot. SSR is inert, client setup activates
+once, and disposal clears pending callbacks. These are one-shot registrations,
+not recurring effects. Dynamic owner/store integration and full async mutation
+transactions remain open under B002. Earlier slice-specific exclusions below
+describe their original proofs.
+
 ### Host-neutral scheduler boundary — B002 bounded increment
 
 Generated native and browser hosts now use the same observation boundary in

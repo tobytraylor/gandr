@@ -8,10 +8,13 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December26 — example trial cleanup
 
-**B002 lifecycle scheduling — in progress:** Toby requests finishing B002.
-Implementation and focused native/Wasm proof use separate worktrees based on
-`984c16e`. The next increment supplies one-shot `onFlush`/`onSettled` callbacks
-with explicit publication ordering, ownership, disposal and SSR/resumption rules.
+**B002 static lifecycle scheduling — qualified foundation:** implementation and
+focused proof use separate Git worktrees. One-shot `onFlush`/`onSettled`
+callbacks preserve ordering, held async lanes, settled prewrite reads, disposal
+and SSR/client activation in default, private async-view and action profiles.
+Native and executed O2 Wasm pass, including atomic registration-capacity
+rejection and a source-located flush-in-onSettled diagnostic. Evidence:
+`tests/lifecycle_flush_callbacks.py` and `tests/lifecycle_profile_controls.py`.
 Toby explicitly selected the full Solid-style completion scope, including the
 dependent dynamic-owner/store work. The static lifecycle increment is a
 foundation, not a release cut or permission to close B002 early.

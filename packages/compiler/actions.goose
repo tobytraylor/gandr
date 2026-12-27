@@ -9,6 +9,7 @@ import common;
 import lower;
 import emit;
 import async;
+import lifecycle_emit;
 
 fn action_type(typ: i32) -> gs::Text {
     if typ == gs::BOOL_TYPE { return gs::store("bool"); }
@@ -156,6 +157,7 @@ fn dispose(m:Owner&) {
     m.closed=true; m.status=q::CANCELLED; m.writes=model::Writes{}; m.published.active=0;
 }
 """);
+    lifecycle_compiler::extend_owner(out, true);
     return out;
 }
 
@@ -170,5 +172,5 @@ fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
     out.append("export fn continue_work(owner:i64)->bool{if !resumed{return false;}let accepted=state::continue_work(current,owner);drain();if accepted{host_schedule_flush();}return accepted;}\n");
     out.append("extern fn host_text(id:i32,text:const u8[:]);extern fn host_attribute(id:i32,name:const u8[:],value:const u8[:]);extern fn host_property(id:i32,name:const u8[:],value:bool);extern fn host_text_property(id:i32,name:const u8[:],value:const u8[:]);extern fn host_remove();\n");
     gs::emit_publication(out, module);
-    out.append("fn main(){}\n"); return out;
+    out.append("fn main(){}\n"); lifecycle_compiler::extend_action_client(out); return out;
 }

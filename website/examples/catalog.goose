@@ -722,6 +722,14 @@ fn load() {
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
     entries[entries.len - 1].files[2] = gs::store("Server.gsx");
     entries[entries.len - 1].files[3] = gs::store("capabilities.goose");
+    add("lifecycle-callbacks", "ExampleLifecycleCallbacks", "Callbacks after flush and settlement", "Async and safety",
+        "examples/async/LifecycleFlushCallbacks.gsx", "",
+        "Run ordered one-shot callbacks after publication or after the owner settles.",
+        "Code-only static-owner foundation. Native and executed O2 Wasm checks cover SSR inertness/client setup, ordered onFlush while a request is held, DOM-before-effects, onSettled prewrite reads and disposal. Default and action profile controls also run; bounded queue rejection preserves prior writes. Callback bodies use existing scalar or bounded string signals. Dynamic/UI boundaries, collections, borrowed captures, cleanup and nested flush scopes remain outside this foundation; B002 stays open.", "B002", "", "examples/async", "tests/lifecycle_flush_callbacks.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("LifecycleFlushCallbacks.gsx");
+    entries[entries.len - 1].files[1] = gs::store("CallbackFlushViewFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("signal-capabilities.goose");
     add("action-flush", "ExampleActionFlush", "Flush local state while an action is pending", "Async and safety",
         "examples/actions/ActionFlush.gsx", "",
         "Publish ordinary local event writes inline while a server action retains its pending result.",

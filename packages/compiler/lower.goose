@@ -114,7 +114,8 @@ fn bind(env: Env&, binding: Binding) {
 }
 struct Field { instance: i64, name: Text, kind: i32, value: Value, owner: i64 = -1 }
 struct Instruction { field: i64, code: Text, kind: i32 = ACTION, inline_flush: bool = false }
-struct Event { instance: i64, instructions: List, owner: i64 = -1, payload: i32 = 0, preview_start: i64 = 0, preview_count: i64 = 0 }
+struct Event { instance: i64, instructions: List, owner: i64 = -1, payload: i32 = 0, preview_start: i64 = 0, preview_count: i64 = 0, lifecycle_count: i64 = 0 }
+struct LifecycleHook { kind: i32, body: Text = Text {}, writes: u64 = 0, owner: i64 = -1, pos: i64 = -1, initial: bool = false, origin: Node = Node {} }
 struct ActionTarget { field: i64, pending: i64 = -1 }
 struct ActionCall { target: i64, function: i64, argument_base: i64 = 0, arity: i32 = 0, event: i64 = -1, source: i64 = -1 }
 struct ViewBinding { instance: i64 = -1, kind: i32, value: Value, node: i64 = -1, name: Text = Text {}, owner: i64 = -1 }
@@ -177,22 +178,23 @@ fn loading_dependencies(boundary: i64) -> u64 {
     return mask;
 }
 fn branch_fields(branch: i64) -> u64 { var mask: u64 = 0; for f, i in fields { if instances[f.instance].branch == branch { mask |= (1 as u64) << i; } } return mask; }
-var fields:                    Field[>..]        = [];
-var instructions:              Instruction[>..]  = [];
-var events:                    Event[>..]        = [];
-var bindings:                  ViewBinding[>..]  = [];
-var class_tokens:              Text[>..]         = [];
-var instances:                 Instance[>..]     = [];
-var effects:                   Effect[>..]       = [];
-var effect_cleanup_calls:      Text[>..]         = [];
-var effect_cleanup_types:      i32[>..]          = [];
-var effect_cleanup_args:       Text[>..]         = [];
-var effect_cleanup_arg_counts: i32[>..]          = [];
-var effect_cleanup_arg_types:  i32[>..]          = [];
-var action_targets:            ActionTarget[>..] = [];
-var action_calls:              ActionCall[>..]   = [];
-var action_arguments:          Value[>..]        = [];
-var imported_call_arguments:   Value[>..]        = [];
+var fields:                    Field[>..]         = [];
+var instructions:              Instruction[>..]   = [];
+var events:                    Event[>..]         = [];
+var lifecycle_hooks:           LifecycleHook[>..] = [];
+var bindings:                  ViewBinding[>..]   = [];
+var class_tokens:              Text[>..]          = [];
+var instances:                 Instance[>..]      = [];
+var effects:                   Effect[>..]        = [];
+var effect_cleanup_calls:      Text[>..]          = [];
+var effect_cleanup_types:      i32[>..]           = [];
+var effect_cleanup_args:       Text[>..]          = [];
+var effect_cleanup_arg_counts: i32[>..]           = [];
+var effect_cleanup_arg_types:  i32[>..]           = [];
+var action_targets:            ActionTarget[>..]  = [];
+var action_calls:              ActionCall[>..]    = [];
+var action_arguments:          Value[>..]         = [];
+var imported_call_arguments:   Value[>..]         = [];
 fn action_call_argument(call: const ActionCall&, index: i64) -> Value { return action_arguments[call.argument_base + index]; }
 struct AsyncSignal { field: i64, function: i64, argument: Value, otherwise: i64 = -1, other_argument: Value = Value {}, selector: Value = Value {} }
 var async_signals: AsyncSignal[>..] = [];
@@ -226,8 +228,9 @@ var fallback_expansion_nodes:         i64                = 0;
 var fallback_expansion_literal_bytes: i64                = 0;
 var bound_callbacks:                  BoundCallback[>..] = [];
 var callback_scopes:                  CallbackScope[>..] = [];
-const CALLBACK_ACTION: i32 = 2;
-const REFRESH_ACTION:  i32 = 3;
+const CALLBACK_ACTION:    i32 = 2;
+const REFRESH_ACTION:     i32 = 3;
+const LIFECYCLE_REGISTER: i32 = 73;
 fn field_name(id: i64) -> Text { cat(store("v"), number(id)) }
 fn field_read(id: i64, typ: i32) -> Text {
     let code = cat(store("s.v"), number(id));
@@ -286,6 +289,7 @@ fn validate_actions() {
         while cursor >= 0 {
             let instruction = instructions[edges[cursor].value];
             if instruction.kind == SERVER_ACTION_INSTRUCTION { break; }
+            if instruction.kind == LIFECYCLE_REGISTER { cursor = edges[cursor].next; continue; }
             if instruction.kind != ACTION || instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), nodes[call.source]); }
             if fields[instruction.field].value.typ != INT_TYPE && fields[instruction.field].value.typ != BOOL_TYPE && fields[instruction.field].value.typ != OWNED_TEXT_TYPE { error_node(store("server-action prefixes may assign only i64, bool or bounded string signals"), nodes[call.source]); }
             for target in action_targets {
@@ -926,6 +930,44 @@ fn static_form_control() { if async_view_mode || current_owner >= 0 || collectio
 // Component form controls reuse existing event/property bridges without
 // opting an async compilation into the synchronous forms serialization profile.
 fn component_form_control() { if current_owner >= 0 || collection_mode { fail("form controls are not supported inside keyed rows or collections"); } if !async_view_mode { static_form_control(); } }
+recursive fn lifecycle_expression(id: i64, env: const Env&, depth: i64 = 0) {
+    let n = nodes[id];
+    if depth > 256 { error_node(store("lifecycle expression depth exceeded"), n); }
+    if n.kind == LATEST { error_node(store("latest() requires an event expression; lifecycle callbacks read their committed snapshot"), n); }
+    if n.kind == NAME || n.kind == READ {
+        let index = lookup(env, n.text);
+        if index >= 0 && (env.entries[index].value.typ == EVENT_TYPE || env.entries[index].value.typ == EVENT_TARGET_TYPE) {
+            error_node(store("lifecycle callbacks may not capture borrowed event values; copy the value into a signal first"), n);
+        }
+        return;
+    }
+    if n.kind == MEMBER || n.kind == UNARY || n.kind == UNTRACK || n.kind == TYPED { lifecycle_expression(n.a, env, depth + 1); }
+    if n.kind == BINARY || n.kind == INDEX { lifecycle_expression(n.a, env, depth + 1); lifecycle_expression(n.b, env, depth + 1); }
+    if n.kind == CONDITIONAL { lifecycle_expression(n.a, env, depth + 1); lifecycle_expression(n.b, env, depth + 1); lifecycle_expression(n.c, env, depth + 1); }
+}
+fn lower_lifecycle_body(body: List, env: const Env&, kind: i32) -> Text, u64 {
+    var code: u8[>..] = []; var writes: u64 = 0; var cursor = body.head;
+    while cursor >= 0 {
+        let action = nodes[edges[cursor].value];
+        if action.kind == FLUSH || action.kind == FLUSH_SCOPE || (action.a >= 0 && nodes[action.a].kind == FLUSH_SCOPE) {
+            error_node(store(if kind == ON_SETTLED { "flush() is not allowed inside onSettled; its writes join the current flush continuation" } else { "onFlush callback bodies currently support assignments without nested flush scopes" }), action);
+        }
+        if action.kind != ACTION || action.flag || action.a < 0 { error_node(store("lifecycle callback bodies may contain only scalar signal assignments"), action); }
+        let index = lookup(env, action.text);
+        if index < 0 || env.entries[index].kind != SIGNAL { error_node(store("lifecycle callback may only update a writable signal"), action); }
+        let entry = env.entries[index];
+        if entry.value.typ >= RECORD_BASE { error_node(store("lifecycle callback assignments currently require scalar or bounded string signals"), action); }
+        if expression_has_call_or_resource(action.a, env) { error_node(store("lifecycle callback bodies may not call helpers or resources"), action); }
+        lifecycle_expression(action.a, env);
+        let previous = in_event; in_event = false;
+        var value = lower_expression(action.a, env); in_event = previous;
+        if entry.value.typ == OWNED_TEXT_TYPE { value = owned(value); }
+        if value.typ != entry.value.typ { expected_type_error("lifecycle callback assignment type does not match its signal", action.text, entry.value.typ, value.typ, action); }
+        format(code, "    q.p", entry.field, " = ", view(stored(value)), "; if q.p", entry.field, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
+        writes |= (1 as u64) << entry.field; cursor = edges[cursor].next;
+    }
+    return store(code), writes;
+}
 fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -> i64 {
     let prior_payload = event_payload; event_payload = payload;
     event_preview_start = previews.len;
@@ -939,6 +981,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         bind(event_env, Binding { name: parameter, kind: PROP, value: Value { code: store("__gs_event"), typ: EVENT_TYPE } });
     }
     var list = List {}; var cursor = nodes[handler].list.head;
+    var lifecycle_event_count: i64 = 0;
     var first_focus_node = Node {};
     var focus_source_seen = false;
     var blur_source_seen = false;
@@ -972,6 +1015,15 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             }
             let instruction = instructions.len;
             instructions.push(Instruction { field: env.entries[target].field, code: Text {}, kind: REFRESH_ACTION }); append(list, instruction);
+            cursor = edges[cursor].next; continue;
+        }
+        if action.kind == ON_FLUSH || action.kind == ON_SETTLED {
+            if collection_mode || stream_output_mode { error_node(store("lifecycle callbacks are not supported in this profile"), action); }
+            let callback_code, callback_writes = lower_lifecycle_body(action.list, event_env, action.kind);
+            let hook = lifecycle_hooks.len; lifecycle_hooks.push(LifecycleHook { kind: action.kind, body: callback_code, writes: callback_writes, owner: current_owner, pos: action.pos, origin: action });
+            var registration: u8[>..] = []; format(registration, "if !register_lifecycle(q, ", hook, ", ", if action.kind == ON_FLUSH { 1 } else { 2 }, ", generation) { q=before_event; return published; }\n");
+            let instruction = instructions.len; instructions.push(Instruction { field: -1, code: store(registration), kind: LIFECYCLE_REGISTER }); append(list, instruction);
+            lifecycle_event_count += 1;
             cursor = edges[cursor].next; continue;
         }
         if action.kind == FLUSH {
@@ -1132,6 +1184,11 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                     if callback_owner >= 0 { format(callback_code, "            if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }\n"); }
                     body = edges[body].next; continue;
                 }
+                if callback_action.kind == ON_FLUSH || callback_action.kind == ON_SETTLED {
+                    if target.param_type != RESET_TYPE { error_node(store("lifecycle callbacks may not capture borrowed callback arguments"), callback_action); }
+                    let hook_code, hook_writes = lower_lifecycle_body(callback_action.list, callback_env, callback_action.kind);
+                    let hook = lifecycle_hooks.len; lifecycle_hooks.push(LifecycleHook { kind: callback_action.kind, body: hook_code, writes: hook_writes, owner: callback_owner, pos: callback_action.pos, origin: callback_action }); format(callback_code, "            if !register_lifecycle(q,", hook, ",", if callback_action.kind == ON_FLUSH { 1 } else { 2 }, ",generation){ q=before_event; return published; }\n"); lifecycle_event_count += 1; body = edges[body].next; continue;
+                }
                 if callback_action.kind != ACTION || callback_action.flag || callback_action.a < 0 { fail("component callbacks currently support synchronous signal assignments only"); }
                 let destination = lookup(callback_env, callback_action.text);
                 if destination < 0 || callback_env.entries[destination].kind != SIGNAL { fail("callback may only update its owning writable signal"); }
@@ -1181,6 +1238,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             var prefix_raw = nodes[handler].list.head;
             while prefix_raw >= 0 && prefix_raw != cursor {
                 let prior = nodes[edges[prefix_raw].value];
+                if prior.kind == ON_FLUSH || prior.kind == ON_SETTLED { prefix_raw = edges[prefix_raw].next; continue; }
                 if prior.kind != ACTION || prior.flag { error_node(store("server-action prefixes may contain only scalar signal assignments"), call); }
                 if prior.a < 0 || expression_has_call_or_resource(prior.a, event_env) { error_node(store("server-action prefixes may not call helpers or resources"), call); }
                 prefix_raw = edges[prefix_raw].next;
@@ -1189,6 +1247,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             var prefix_cursor = list.head;
             while prefix_cursor >= 0 {
                 let prior_instruction = instructions[edges[prefix_cursor].value];
+                if prior_instruction.kind == LIFECYCLE_REGISTER { prefix_cursor = edges[prefix_cursor].next; continue; }
                 if prior_instruction.kind != ACTION || prior_instruction.field < 0 { error_node(store("server-action prefixes may contain only scalar signal assignments"), call); }
                 if fields[prior_instruction.field].value.typ != INT_TYPE && fields[prior_instruction.field].value.typ != BOOL_TYPE && fields[prior_instruction.field].value.typ != OWNED_TEXT_TYPE { error_node(store("server-action prefixes may assign only i64, bool or bounded string signals"), call); }
                 prefix_cursor = edges[prefix_cursor].next;
@@ -1243,7 +1302,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             mixed_cursor = edges[mixed_cursor].next;
         }
     }
-    event_payload = prior_payload; let id = events.len; events.push(Event { instance: instance, instructions: list, owner: current_owner, payload: payload, preview_start: event_preview_start, preview_count: previews.len - event_preview_start });
+    event_payload = prior_payload; let id = events.len; events.push(Event { instance: instance, instructions: list, owner: current_owner, payload: payload, preview_start: event_preview_start, preview_count: previews.len - event_preview_start, lifecycle_count: lifecycle_event_count });
     var action_cursor = action_start; while action_cursor < action_calls.len { action_calls[action_cursor].event = id; action_cursor++; }
     return id;
 }
@@ -1301,6 +1360,12 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     var cursor = component.declarations.head;
     while cursor >= 0 {
         let decl = declarations[edges[cursor].value];
+        if decl.kind == ON_SETTLED {
+            let origin = nodes[decl.expression];
+            if collection_mode || stream_output_mode || current_owner >= 0 || current_branch >= 0 || current_loading >= 0 || current_error >= 0 { error_node(store("onSettled currently requires a static owner without dynamic boundaries"), origin); }
+            let hook_code, hook_writes = lower_lifecycle_body(decl.body, env, ON_SETTLED);
+            lifecycle_hooks.push(LifecycleHook { kind: ON_SETTLED, body: hook_code, writes: hook_writes, owner: current_owner, pos: decl.name_pos, initial: true, origin: origin }); cursor = edges[cursor].next; continue;
+        }
         if decl.kind == CALLBACK {
             var callback_node = -1; var known = components[index].callbacks.head;
             while known >= 0 { let candidate = edges[known].value; if same(nodes[candidate].text, decl.name) { callback_node = candidate; break; } known = edges[known].next; }
@@ -1325,6 +1390,10 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 if statement.kind == FLUSH || statement.kind == FLUSH_SCOPE {
                     action = edges[action].next; continue;
                 }
+                if statement.kind == ON_FLUSH || statement.kind == ON_SETTLED {
+                    if decl.param_type != RESET_TYPE { error_node(store("lifecycle callbacks may not capture borrowed callback arguments"), statement); }
+                    action = edges[action].next; continue;
+                }
                 if statement.kind != ACTION || statement.flag || statement.a < 0 { fail("component callbacks currently support synchronous signal assignments only"); }
                 let target = lookup(env, statement.text);
                 if target < 0 || env.entries[target].kind != SIGNAL { fail("callback may only update its owning writable signal"); }
@@ -1335,6 +1404,8 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 action = edges[action].next;
             }
             callback_scopes.push(CallbackScope { declaration: callback_node, instance: instance, env: env, owner: current_owner });
+            let local_bound = bound_callbacks.len; bound_callbacks.push(BoundCallback { name: decl.name, param: decl.setter, param_type: decl.param_type, result_type: nodes[callback_node].c as i32, body: nodes[callback_node].list, env: env, owner: current_owner });
+            bind(env, Binding { name: decl.name, kind: CONSTANT, value: Value { typ: CALLBACK_TYPE, callback: local_bound, callback_type: decl.param_type, callback_result_type: nodes[callback_node].c as i32 } });
             cursor = edges[cursor].next; continue;
         }
         if decl.kind == EFFECT {

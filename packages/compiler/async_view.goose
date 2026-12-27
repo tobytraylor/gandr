@@ -9,6 +9,7 @@ import async_owners;
 import conditional_emit;
 import loading_emit;
 import failure_emit;
+import lifecycle_emit;
 import errored_emit;
 
 fn emit_selected_start(out: u8[>..]&, job: i64, function: i64, argument: gs::Value) {
@@ -315,6 +316,7 @@ fn dispose(m:Owner&) {
     out.append("    return false;\n}\n");
     failure_compiler::owner_helpers(out);
     async_compiler::extend_owner_context(out);
+    lifecycle_compiler::extend_owner(out, false);
     return out;
 }
 fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
@@ -419,5 +421,5 @@ export fn dispose_child(index:i32,generation:i64) -> bool {
         else { out.append("    if generation!=0 {return 0;}let mask=owner::stage_with_publish(state,id,bytes[..size],true,-1) { ignored => update() };\n"); }
         out.append("    if owner::flush_pending(state) {return mask|update();}if state.writes.mask!=0 {host_schedule_flush();}return mask;}\n");
     }
-    gs::emit_publication(out, module); out.append("fn main() {}\n"); return out;
+    gs::emit_publication(out, module); out.append("fn main() {}\n"); lifecycle_compiler::extend_async_client(out); return out;
 }

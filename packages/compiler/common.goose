@@ -234,10 +234,14 @@ const UNTRACK:     i32 = 16; const EFFECT: i32 = 17; const PRINT: i32 = 18;
 const EFFECT_LET:  i32 = 32; const EFFECT_CLEANUP: i32 = 33;
 const STAGED:      i32 = 19; const FLUSH: i32 = 20; const LATEST: i32 = 21;
 const FLUSH_SCOPE: i32 = 30;
-const ELEMENT:     i32 = 12; const ATTR: i32 = 13; const TEXT: i32 = 14; const INTERPOLATION: i32 = 15; const FRAGMENT: i32 = 16;
-const SIGNAL:      i32 = 1; const MEMO: i32 = 2; const PROP: i32 = 3; const SETTER: i32 = 4; const CONTEXT: i32 = 12;
-const INFERRED:    i32 = 5; const CONSTANT: i32 = 6; const CALLBACK: i32 = 7; const REF_DECL: i32 = 8;
-const INT_TYPE:    i32 = 1; const BOOL_TYPE: i32 = 2; const STRING_TYPE: i32 = 3; const RESOURCE_TYPE: i32 = 13;
+// Lifecycle registrations are compiler-owned one-shot entries. They are
+// deliberately distinct from ordinary action/flush nodes so the owner can
+// preserve them outside the serialized State image.
+const ON_FLUSH: i32 = 34; const ON_SETTLED: i32 = 35;
+const ELEMENT:  i32 = 12; const ATTR: i32 = 13; const TEXT: i32 = 14; const INTERPOLATION: i32 = 15; const FRAGMENT: i32 = 16;
+const SIGNAL:   i32 = 1; const MEMO: i32 = 2; const PROP: i32 = 3; const SETTER: i32 = 4; const CONTEXT: i32 = 12;
+const INFERRED: i32 = 5; const CONSTANT: i32 = 6; const CALLBACK: i32 = 7; const REF_DECL: i32 = 8;
+const INT_TYPE: i32 = 1; const BOOL_TYPE: i32 = 2; const STRING_TYPE: i32 = 3; const RESOURCE_TYPE: i32 = 13;
 // RequestContext is a compiler-supplied, server-only value.  It is represented
 // by the request id in the native task frame; it never enters the browser RPC
 // payload or the public function arity.

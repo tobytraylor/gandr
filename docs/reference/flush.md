@@ -53,6 +53,15 @@ async transaction scopes, `onFlush` or `onSettled`. See the
 [source-backed action-flush example](/learn/examples/action-flush) and
 `tests/action_flush.py` for native/generated-Wasm evidence.
 
+## Lifecycle callbacks
+
+For admitted static owners, `onFlush() { count += 1; }` registers one callback
+after the current publication and ordinary effects. It does not wait for
+pending requests. `onSettled() { ready = true; }` waits for owner settlement;
+callback reads retain the settled snapshot while writes join the continuation.
+`flush()` inside `onSettled` is rejected. See the current limits and source
+example in [lifecycle scheduling](../design/lifecycle-scheduling.md).
+
 ## Synchronous scopes
 Use [`flush() { ... }`](flush.md) for a synchronous scope. Writes remain staged inside it;
 the scope drains when its block finishes. A nested scope drains independently,

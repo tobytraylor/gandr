@@ -8,6 +8,7 @@ import keyed_emit;
 import conditional_emit;
 import loading_emit;
 import errored_emit;
+import lifecycle_emit;
 
 // All resumable clients use the same framed state boundary.  The host only
 // copies bytes into the bounded destination; Goose owns framing, verification,
@@ -281,12 +282,26 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         }
     }
     out.append("struct Writes {\n    mask: u64 = 0,\n    leaf_dirty: u64 = 0,\n");
+    if lifecycle_hooks.len > 0 { out.append("    // Lifecycle registrations are transient and are never part of State images.\n    lifecycle_count: i32 = 0, lifecycle_ids:i32[16]=[0;16], lifecycle_kinds:i32[16]=[0;16], lifecycle_generations:i64[16]=[0;16],\n"); }
     if async_view_mode { out.append("    refresh_mask: u64 = 0,\n"); }
     if multi_errors() { format(out, "    reset_error:i64[", error_boundaries.len, "]=[0;", error_boundaries.len, "],\n"); } else if error_boundaries.len > 0 { out.append("    reset_error:i64=0,\n"); }
     if async_view_mode && instances.len > 1 { out.append("    enabled:u64=READY,\n"); }
     for f, i in fields { if f.kind == SIGNAL { format(out, "    p", i, ": ", view(storage_type(f.value.typ)), " = ", view(zero_value(f.value.typ)), ",\n"); } }
-    if resource_acquisitions.len > 0 { out.append("}\nfn initial_scope(scope: ResourceScope&) -> State {\n    var s = State {};\n"); }
-    else { out.append("}\nfn initial() -> State {\n    var s = State {};\n"); }
+    out.append("}\n");
+    if lifecycle_hooks.len > 0 {
+        out.append("fn register_lifecycle(q: Writes&, id:i32, kind:i32, generation:i64) -> bool { if q.lifecycle_count < 0 || q.lifecycle_count >= 16 { return false; } q.lifecycle_ids[q.lifecycle_count]=id; q.lifecycle_kinds[q.lifecycle_count]=kind; q.lifecycle_generations[q.lifecycle_count]=generation; q.lifecycle_count+=1; return true; }\nfn run_lifecycle_hook(id:i32,s:const State&,q:Writes&) -> u64 {\n");
+        for hook, h in lifecycle_hooks { format(out, "    if id == ", h, " {\n", view(hook.body), "        return q.mask;\n    }\n"); }
+        out.append("    return 0;\n}\n");
+        out.append("fn setup_lifecycle(q:Writes&,generation:i64) -> bool { if q.lifecycle_count < 0 || q.lifecycle_count > 16 || generation < 0 { return false; }\n");
+        for hook, h in lifecycle_hooks { if hook.initial { format(out, "    if q.lifecycle_count >= 16 { return false; } q.lifecycle_ids[q.lifecycle_count]=", h, "; q.lifecycle_kinds[q.lifecycle_count]=", if hook.kind == ON_FLUSH { 1 } else { 2 }, "; q.lifecycle_generations[q.lifecycle_count]=generation; q.lifecycle_count+=1;\n"); } }
+        out.append("    return true; }\nfn lifecycle_required(event:i32) -> i32 {\n");
+        for event, i in events { if event.lifecycle_count > 0 { format(out, "    if event == ", i, " { return ", event.lifecycle_count, "; }\n"); } }
+        out.append("    return 0;\n}\nfn lifecycle_hook_writes(id:i32) -> u64 {\n");
+        for hook, h in lifecycle_hooks { format(out, "    if id == ", h, " { return ", hook.writes, "; }\n"); }
+        out.append("    return 0;\n}\n");
+    }
+    if resource_acquisitions.len > 0 { out.append("fn initial_scope(scope: ResourceScope&) -> State {\n    var s = State {};\n"); }
+    else { out.append("fn initial() -> State {\n    var s = State {};\n"); }
     conditional_compiler::initial(out);
     for f, i in fields {
         if f.owner < 0 && f.kind != ASYNC_SIGNAL && (conditional_branches.len == 0 || instances[f.instance].branch < 0) {
@@ -345,6 +360,7 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     out.append("var preview_invalid:bool=false;\nfn stage_projected<Flush>(s: State&, q: Writes&, event: i32, latest: const State&, generation: i64 = 0, checked: i32 = -1, input:const u8[:]=[], text_input:bool=false) -> u64 {\n    if s.active == 0 || checked < -1 || checked > 1 { return 0; }\n    preview_invalid=false;\n    var published: u64 = 0;\n");
     for event, i in events {
         format(out, "    if event == ", i, " {\n");
+        if event.lifecycle_count > 0 { out.append("        if q.lifecycle_count < 0 || q.lifecycle_count + lifecycle_required(event) > 16 { return 0; }\n"); }
         if event.payload == 2 || event.payload == 3 { out.append("        if !text_input || checked!=-1 || input.len>256 || !av::utf8(input) { return 0; } let __gs_event_text=av::text(input);\n"); }
         else if event.payload == 1 { out.append("        if checked < 0 || text_input { return 0; }\n"); }
         else { out.append("        if checked >= 0 || text_input { return 0; }\n"); }
@@ -364,6 +380,7 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
                 // signal assignment.
                 cursor = edges[cursor].next; continue;
             }
+            if ins.kind == LIFECYCLE_REGISTER { out.append("        "); out.append(view(ins.code)); cursor = edges[cursor].next; continue; }
             if ins.kind == FLUSH {
                 out.append("        published |= Flush(s, q); if s.active==0 { return published; }\n");
                 if event.owner >= 0 { format(out, "        if !(", view(owner_active(event.owner)), ") || generation != s.g", event.owner / 8, ".generation[", event.owner % 8, "] { return published; }\n"); }
@@ -525,6 +542,7 @@ fn html(out: u8[>..]&, s: const State&) {
         emit_keyed_model_api(out);
     }
     format(out, "fn head(out:u8[>..]&) { out.append(", view(quoted(head_markup())), "); }\n");
+    lifecycle_compiler::model_runtime(out);
     return out;
 }
 fn emit_client(module_name: Text) -> u8[>..] {
@@ -622,6 +640,7 @@ fn emit_client(module_name: Text) -> u8[>..] {
             "export fn group_key(group: i32, index: i64) -> i64 { return ", view(module_name), "::group_key(image[0], group, index); }\n",
             "export fn group_generation(group: i32, slot: i64) -> i64 { return ", view(module_name), "::group_generation(image[0], group, slot); }\n");
     }
+    lifecycle_compiler::extend_default_client(out, module_name);
     return out;
 }
 fn emit_publication(out: u8[>..]&, module_name: Text) {

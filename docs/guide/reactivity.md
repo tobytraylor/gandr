@@ -29,6 +29,16 @@ writes; a preview is not a publication. Effects use the trailing-block form:
 effect(doubled) { value => print(value); }
 ```
 
+For one static component in the default, private async-view or action profile,
+`onFlush() { count += 1; }` schedules one callback after publication and ordinary
+effects, without waiting for held requests. `onSettled() { ready = true; }` waits
+for settlement; its reads use the settled snapshot and its writes join the
+continuation. Component-level `onSettled` is client setup; SSR does not run it.
+Use existing writable scalar/bounded-string signals. Dynamic/UI boundaries,
+collections, borrowed captures, helper calls, cleanup and nested flush scopes
+are not yet supported in these callback bodies. `flush()` is forbidden inside
+`onSettled`. Queues allow 16 registrations and reject overflow atomically.
+
 The source-backed effect example is inserted by the guide generator:
 
 <!-- example: doc-effects -->

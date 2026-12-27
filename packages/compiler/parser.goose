@@ -206,7 +206,7 @@ recursive fn append_action(list: List&, action: i64) {
         var nested = nodes[action].list.head;
         while nested >= 0 { append_action(list, edges[nested].value); nested = edges[nested].next; }
         if nodes[action].a >= 0 { append(list, action); }
-        else { append(list, node(Node { kind: FLUSH })); }
+        else { let scope = nodes[action]; append(list, node(Node { kind: FLUSH, pos: scope.pos, file: scope.file, source_text: scope.source_text })); }
     } else if nodes[action].kind == ACTION && nodes[action].a >= 0 && nodes[nodes[action].a].kind == FLUSH_SCOPE {
         // Assignment form: expose the inner writes as ordinary instructions,
         // leaving one marker to perform capture -> drain -> outer assignment.
@@ -223,6 +223,14 @@ fn flush_result_candidate(id: i64) -> bool {
 recursive fn parse_action() -> i64 {
     let name_token = peek();
     let name = take_name();
+    if eq(name, "onFlush") || eq(name, "onSettled") {
+        let kind = if eq(name, "onFlush") { ON_FLUSH } else { ON_SETTLED };
+        take("("); take(")");
+        if !eat("{") { let message = cat(store(view(name)), store(" requires a trailing block")); fail(view(message), name_token.pos); }
+        var body = List {};
+        while !eat("}") { append_action(body, parse_action()); eat(";"); }
+        return node(Node { kind: kind, list: body, pos: name_token.pos });
+    }
     if eat(".") {
         let member = take_name();
         // A dotted assignment is not a ref method call. Inspect the remaining
@@ -315,9 +323,9 @@ recursive fn parse_action() -> i64 {
             if collection_mode { fail("flush scopes are not supported in the client collection profile", position); }
             var body = List {};
             while !eat("}") { append_action(body, parse_action()); eat(";"); }
-            return node(Node { kind: FLUSH_SCOPE, list: body });
+            return node(Node { kind: FLUSH_SCOPE, list: body, pos: name_token.pos });
         }
-        return node(Node { kind: FLUSH });
+        return node(Node { kind: FLUSH, pos: name_token.pos });
     }
     if eq(name, "refresh") {
         take("("); let target = take_name(); take(")");
@@ -705,7 +713,13 @@ fn parse() {
             key_functions.push(KeyFunction { name: name, param: param.text, record: param.a as i32, expression: expression, result: result_type }); continue;
         }
         take("{"); var decls = List {}; var callbacks = List {};
-        while at("let") || at("signal") || at("effect") || at("fn") || at("ref") {
+        while at("let") || at("signal") || at("effect") || at("fn") || at("ref") || at("onSettled") || at("onFlush") {
+            if at("onFlush") { fail("onFlush belongs in an event handler; use onSettled for component setup", peek().pos); }
+            if at("onSettled") {
+                let hook_pos = peek().pos; take("onSettled"); take("("); take(")"); take("{"); var hook_body = List {};
+                while !eat("}") { append_action(hook_body, parse_action()); eat(";"); }
+                let hook_node = node(Node { kind: ON_SETTLED, list: hook_body, pos: hook_pos }); let hook_decl = declarations.len; declarations.push(Decl { kind: ON_SETTLED, name: store("onSettled"), expression: hook_node, body: hook_body, name_pos: hook_pos }); append(decls, hook_decl); continue;
+            }
             if at("fn") {
                 take("fn"); let callback_name_pos = peek().pos; let callback_name = take_name(); take("("); var callback_param = Text {}; var callback_type_id = RESET_TYPE; var callback_result_type = RESET_TYPE;
                 if !eat(")") {

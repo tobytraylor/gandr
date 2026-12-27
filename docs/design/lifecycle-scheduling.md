@@ -1,7 +1,8 @@
 # Lifecycle scheduling
 
-Status: implementation in progress under B002, December26. This contract uses
-the existing model write queue, owner publication and typed-task runtime.
+Status: static-owner foundation qualified under B002, December26. This contract
+uses the existing model write queue, owner publication and typed-task runtime.
+The full B002 completion scope remains in progress.
 
 ```gsx
 onFlush() { open = false; }
@@ -35,7 +36,20 @@ registers owned setup once; disposal cancels remaining callbacks before they can
 publish. Bounded queue exhaustion rejects registration without dropping earlier
 callbacks or partially applying the triggering event.
 
-The initial implementation targets admitted static owners as a foundation.
+The current implementation supports the default, private async-view and action
+profiles with one static component, at most 16 hook sites and 16 queued
+registrations. Callback bodies assign existing scalar or bounded string signals;
+helpers, resources, borrowed callback arguments, nested hooks and nested flush
+scopes are rejected. `latest` stays event-only. Dynamic/UI boundaries and
+collections are rejected until their lifetime integration is implemented.
+
+`tests/lifecycle_flush_callbacks.py` checks native and executed O2 Wasm ordering,
+pending retention, DOM-before-effects, settled snapshot reads, disposal and the
+source-located protected-phase diagnostic. `tests/lifecycle_profile_controls.py`
+checks default/actions execution and atomic capacity rejection. These use a
+controlled host, with no browser-engine or production-service claim.
+
+The implementation is a static-owner foundation.
 Toby selected full B002 completion, including runtime-sized membership,
 collection draft reentrancy, suspended callbacks and async mutation transactions.
 Those retain their shared dependency IDs, and the first lifecycle increment
