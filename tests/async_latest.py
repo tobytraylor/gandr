@@ -15,6 +15,7 @@ GSXC = Path(os.environ.get("GANDR_GSXC", ROOT / "scripts/gsxc"))
 ENV = dict(os.environ, GANDR_PROJECT_ROOT=str(ROOT), GANDR_REPO_ROOT=str(ROOT))
 APP = (ROOT / "examples/async_latest/Component.gsx").read_text()
 INLINE_APP = APP.replace('<Control value={latest(text)} disabled={latest(fastPositive)} />', '<input type="text" value={latest(text)} disabled={latest(fastPositive)} />')
+INLINE_APP = INLINE_APP.replace('<PendingStatus fast={fast} fastPositive={fastPositive} id={id} />', '<><span class="pending-fast">{isPending(fast)}</span><span class="pending-positive">{isPending(fastPositive)}</span><span class="pending-id">{isPending(id)}</span></>')
 MULTI_APP = APP.replace("fn App()", "fn Child()", 1) + "\nfn App(){return (<><Child/><Child/></>);}\n"
 PROBE = r'''import std;
 import async_signal_model;
@@ -28,9 +29,9 @@ fn main(){
     var missing=owner::begin(); let preview=owner::latest_state(missing); assert((preview.ready & ((1 as u64)<<1))==0 && (preview.ready & ((1 as u64)<<2))==0 && (preview.ready & ((1 as u64)<<8))==0); missing.writes.mask=1; missing.writes.p0=23; let queued=missing.writes; assert(owner::stage(missing,0)==0 && missing.writes.mask==queued.mask && missing.writes.p0==23);
     var m=owner::begin();var work:q::Work[>..]=[];assert(owner::stage(m,0)==0&&m.writes.mask==0);gather(m,work);assert(work.len==4);for i in work.len{answer(m,work[i]);}assert(m.has_view&&m.published.v1==70&&m.published.v2==74);
     owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4);let stale=work[0].ticket;owner::stage(m,0);owner::flush(m);gather(m,work);assert(work.len==4&&!owner::complete(m,stale,200,"999"));answer_delta(m,work[0],100);answer_delta(m,work[1],100);
-    assert(m.status==q::PENDING&&m.current.ready & (1 as u64)<<1 != 0&&m.current.ready & (1 as u64)<<2 == 0);
+    assert(m.status==q::PENDING&&m.current.ready & (1 as u64)<<1 != 0&&m.current.ready & (1 as u64)<<2 == 0);assert((owner::pending_fields(m)&259)==0);
     owner::stage(m,0);assert(m.writes.mask!=0&&m.writes.p3==470&&m.writes.p4==74&&m.published.v3==0);
-    answer(m,work[2]);answer(m,work[3]);assert(m.published.v3==0&&m.writes.p3==470&&m.writes.p4==74);owner::stage(m,1);assert(m.writes.p0==18&&m.writes.p3==470&&m.writes.p6==36);
+    answer(m,work[2]);answer(m,work[3]);assert(m.published.v3==0&&m.writes.p3==470&&m.writes.p4==74);owner::stage(m,1);assert(m.writes.p0==18&&m.writes.p3==470&&m.writes.p6==36);assert((owner::pending_fields(m)&259)==259);
     var replacement=owner::begin();gather(replacement,work);for i in work.len{answer(replacement,work[i]);}
     owner::stage(replacement,0);owner::flush(replacement);gather(replacement,work);assert(work.len==4);
     answer_delta(replacement,work[0],100);answer_delta(replacement,work[1],100);
@@ -66,12 +67,25 @@ def client_proof(out, children=1):
             super().__init__()
             self.values = {}
             self.controls = {}
+            self.status = {}
+            self.status_nodes = set()
+            self.status_values = {}
+            self.class_stack = []
+            self.text_stack = []
             self.current = None
 
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
-            if tag == "span":
-                self.current = attrs.get("data-gs-text")
+            parent_class = self.class_stack[-1] if self.class_stack else None
+            own_class = next((name for name in ("pending-fast", "pending-positive", "pending-id")
+                              if name in (attrs.get("class") or "").split()), parent_class)
+            self.class_stack.append(own_class)
+            self.text_stack.append(attrs.get("data-gs-text"))
+            if own_class and attrs.get("data-gs-text") is not None:
+                node = attrs["data-gs-text"]
+                if node not in self.status.get(own_class, []):
+                    self.status.setdefault(own_class, []).append(node)
+                self.status_nodes.add(node)
             if tag == "input" and attrs.get("data-gs-node") is not None:
                 self.controls[attrs["data-gs-node"]] = {
                     "value": attrs.get("value", ""),
@@ -79,19 +93,30 @@ def client_proof(out, children=1):
                 }
 
         def handle_data(self, data):
-            if self.current is not None:
-                self.values[self.current] = self.values.get(self.current, "") + data
+            current = self.text_stack[-1] if self.text_stack else None
+            current_class = self.class_stack[-1] if self.class_stack else None
+            if current is not None and current not in self.status_nodes:
+                self.values[current] = self.values.get(current, "") + data
+            elif current is not None and current_class:
+                self.status_values[current] = self.status_values.get(current, "") + data
 
         def handle_endtag(self, tag):
-            if tag == "span":
-                self.current = None
+            if self.class_stack:
+                self.class_stack.pop()
+            if self.text_stack:
+                self.text_stack.pop()
 
     parsed = TextSpans()
     parsed.feed((out / "initial.html").read_text())
     assert list(parsed.values.values()) == ["0"] * (3 * children), parsed.values
     assert parsed.controls and all(item == {"value": "seed", "disabled": True}
                                    for item in parsed.controls.values()), parsed.controls
-    (out / "initial.json").write_text(json.dumps({"texts": parsed.values, "controls": parsed.controls}))
+    assert set(parsed.status) == {"pending-fast", "pending-positive", "pending-id"}, parsed.status
+    assert all(len(ids) == children for ids in parsed.status.values()), parsed.status
+    status_texts = {name: [parsed.status_values.get(node, "") for node in nodes]
+                    for name, nodes in parsed.status.items()}
+    (out / "initial.json").write_text(json.dumps({"texts": parsed.values, "controls": parsed.controls,
+                                                   "status": parsed.status, "statusTexts": status_texts}))
     subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(out / "client.wasm")], cwd=ROOT, env=ENV, check=True)
     subprocess.run(["node", str(ROOT / "tests/async_latest_client.mjs")], cwd=ROOT,
                    env={**ENV, "GANDR_ASYNC_LATEST_OUT": str(out)}, check=True)
@@ -131,6 +156,16 @@ with proof_directory() as name:
     assert diagnostic["location"]["file"].endswith("latest-text-negative.gsx"), diagnostic
     assert "latest(text)" in diagnostic["excerpt"]["text"], diagnostic
     assert output_snapshot(out) == before_negative
+    pending_source = Path(name) / "is-pending-event-negative.gsx"
+    pending_source.write_text(APP.replace("text = \"next\";", "pendingSink = isPending(fast);").replace("signal fastPositive = fast > 0;", "signal fastPositive = fast > 0; signal pendingSink = false;"))
+    before_pending_negative = output_snapshot(out)
+    pending_bad = subprocess.run([str(GSXC), str(pending_source), "--async-view", "--functions", str(functions), "--support", str(support), "--namespace", "async_signal_model", "--out", str(out), "--diagnostics", "json"], cwd=ROOT, env=ENV, text=True, capture_output=True)
+    assert pending_bad.returncode != 0, pending_bad.stdout + pending_bad.stderr
+    pending_diagnostic = json.loads(pending_bad.stdout)
+    assert pending_diagnostic["message"] == "isPending(async) is not available in event expressions in this slice", pending_diagnostic
+    assert pending_diagnostic["location"]["file"].endswith("is-pending-event-negative.gsx"), pending_diagnostic
+    assert "isPending(fast)" in pending_diagnostic["excerpt"]["text"], pending_diagnostic
+    assert output_snapshot(out) == before_pending_negative
     probe = out / "conformance.goose"; probe.write_text(PROBE.replace('../../packages/runtime/tasks', str(ROOT / 'packages/runtime/tasks')))
     native = out / "conformance"
     subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(native), str(probe)], cwd=ROOT, env=ENV, check=True)

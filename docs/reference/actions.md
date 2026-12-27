@@ -99,6 +99,11 @@ pending and keeps the last confirmed value. Cancellation/disposal rejects late
 results, while cancellation of a request does not promise backend rollback.
 No automatic retry or exactly-once execution guarantee is supplied.
 
+Private static async-view components have a separate bounded use of the same
+`isPending` intrinsic for unrevealed reactive updates. Its direct rendered-query
+rules are described under [pending replacements](latest.md#inspect-a-pending-replacement).
+An action's pending completion is not a generic first-load or error indicator.
+
 ## Profile limits
 
 Compile this first slice with `--actions`, an explicit shared function input,

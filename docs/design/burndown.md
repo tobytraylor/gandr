@@ -5387,3 +5387,15 @@ owner clients with a mocked DOM host, including queued text, async-derived boole
 updates, cancellation and disposal. No browser-engine or general suspension claim.
 Broader consumers/status queries and mutation/store transactions remain open;
 B002 remains partial.
+
+
+**B002 rendered pending status — bounded increment, December27:** direct
+`isPending` queries now inspect scalar async results, derived memos and source
+signals across readonly static component props. A pure owner mask follows
+unrevealed source changes through existing conservative dependency masks;
+manual refresh alone does not set pending. Equality-checked status bindings
+leave ordinary content/effects held and preserve independent siblings. The
+existing native/O2 and mocked-host single/multiple-owner fixture passes, with
+source-located rejection and prior-output preservation. Initial SSR still waits
+for a valid image. Event/initializer inspectors, dynamic/boundary status and
+async/store transactions remain open; B002 stays partial.

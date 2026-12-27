@@ -212,6 +212,7 @@ fn initialize_children(m:Owner&) {
     }
     out.append("    return result;\n}\n");
     out.append("fn latest_state(m:const Owner&) -> model::State {\n    var result=model::State{};\n    if m.closed { result.ready=0; result.active=0; return result; }\n    var latest=m.current; var pending=m.writes; model::commit(latest,pending);\n    return fallback_latest(m,latest);\n}\n");
+    if gs::ui_pending_seen { out.append("fn pending_fields(m:const Owner&) -> u64 { if m.closed || !m.has_view || (m.status!=q::PENDING && m.status!=q::SUCCEEDED) {return 0;}return model::pending_projection(m.published,m.current,m.writes); }\n"); }
     out.append("""
 fn begin(now:i64=0) -> Owner {
     var m=empty(); if now<0 { m.status=q::FAILED; m.error=q::Error{kind:q::INVALID}; m.closed=true; return m; }

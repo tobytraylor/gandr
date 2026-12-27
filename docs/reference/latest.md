@@ -57,6 +57,37 @@ text/boolean control publication, readonly prop forwarding, superseded requests,
 disposal and independent static children. Retired requests are cancelled before
 their job storage is reused. This proof does not claim browser-engine coverage.
 
+## Inspect a pending replacement
+
+In the same private static async profile, `isPending(value)` can be a direct
+rendered boolean or a readonly forwarded status. Its argument must name a
+field-backed scalar source, async result or derived memo. A child component can
+query a readonly reactive prop directly; an immutable Goose snapshot does not
+carry that identity. The source example's `PendingStatus` component demonstrates
+queries on all three kinds of value across a component boundary.
+
+Pending means an affected source update has not yet been revealed. The old
+usable value remains visible. Status stays true after one result becomes ready
+if the owning coherent update still waits for another result, and clears when
+that update publishes. An unchanged-input `refresh(result)` alone does not mark
+the expression pending. This follows the
+[Solid 2 pending-update distinction](https://docs.solidjs.com/reference/solid-js/reactivity/is-pending/).
+The `affects` primitive is not implemented.
+
+A separate equality-checked status publisher does not run ordinary effects or
+publish held content. It uses the compiler's conservative dependency masks;
+this is not general dynamic graph introspection. Initial native rendering still
+waits for a complete image, so this helper does not supply a first value or make
+`!isPending(value)` a readiness/error check. No `isReady`, `isLoading` or generic
+error getter is provided.
+
+This slice rejects query expressions in events, signal/let initializers,
+effects and lifecycle bodies. Mixed expressions, function calls as arguments,
+records, snapshots and nested preview/status queries are also rejected. The
+static private-owner restrictions above apply; boundary/error settlement and
+dynamic-row status are not covered. Existing action-profile `isPending(result)`
+keeps its action-completion meaning; see [actions](actions.md).
+
 ## Examples
 See [flush](flush.md) for publication and the [reactivity guide](../learn/concepts/reactivity.md) for the scheduling model.
 The source-backed async example is

@@ -6,6 +6,12 @@ const out = process.env.GANDR_ASYNC_LATEST_OUT;
 const initial = JSON.parse(readFileSync(`${out}/initial.json`, 'utf8'));
 const initialTexts = initial.texts ?? initial;
 const nodes = new Map(Object.entries(initialTexts).map(([id, textContent]) => [id, {textContent}]));
+const statusNodes = initial.status ?? {};
+for (const [name, ids] of Object.entries(statusNodes)) {
+  ids.forEach((id, index) => {
+    if (!nodes.has(id)) nodes.set(id, {textContent: initial.statusTexts?.[name]?.[index] ?? ''});
+  });
+}
 class FakeInput extends EventTarget {
   constructor(value, disabled) {
     super();
@@ -47,13 +53,16 @@ const app = await createSolid(new WebAssembly.Module(readFileSync(`${out}/client
     fetch: (url, options) => new Promise(resolve => held.push({url, options, resolve})),
   });
 const texts = () => {
-  const values = [...nodes.values()].map(node => node.textContent);
+  const values = Object.keys(initialTexts).map(id => nodes.get(id).textContent);
   // The multi-component fixture has a second independently owned child.
   // Updating the first child must preserve its sibling's initial view.
   assert(values.slice(3).every(value => value === '0'), 'sibling preview remains unchanged');
   return values.slice(0, 3);
 };
 const controlValues = () => [...controls.values()].map(node => ({value: node.value, disabled: node.disabled}));
+const statusValues = () => Object.fromEntries(Object.entries(statusNodes).map(([name, ids]) =>
+  [name, ids.map(id => nodes.get(id)?.textContent)]));
+const firstStatus = () => Object.fromEntries(Object.entries(statusValues()).map(([name, values]) => [name, values[0]]));
 const waitFor = async (predicate, label) => {
   for (let i = 0; i < 200 && !predicate(); i++) await new Promise(resolve => setTimeout(resolve, 5));
   assert(predicate(), label);
@@ -66,15 +75,18 @@ assert.equal(app.metrics.textWrites.length, 0, 'SSR resumes without rewriting te
 assert.deepEqual(texts(), ['0', '0', '0']);
 assert(controlValues().length > 0, 'SSR rendered the input control');
 assert(controlValues().every(item => item.value === 'seed' && item.disabled), 'SSR control seed');
+assert(Object.values(firstStatus()).length === 3 && Object.values(firstStatus()).every(value => value === 'false'), 'SSR pending statuses are false');
 
 click(0);
 await waitFor(() => held.length === 4, 'both authored refreshes start');
 const first = held.slice();
 assert.deepEqual(first.map(work => Number(work.url.split('/').at(-1))), [17, 18, 18, 19]);
 assert.deepEqual(texts(), ['0', '0', '0'], 'pending refresh retains coherent SSR');
+assert(Object.values(firstStatus()).length === 3 && Object.values(firstStatus()).every(value => value === 'false'), 'bare refresh does not mark pending');
 answer(first[0], 100); answer(first[1], 100);
 await waitFor(() => app.tasks.pending() === 2, 'fast result ready while slow remains pending');
 assert.deepEqual(texts(), ['0', '0', '0'], 'ready fast result does not publish early');
+assert(Object.values(firstStatus()).length === 3 && Object.values(firstStatus()).every(value => value === 'false'), 'bare refresh keeps pending statuses false');
 
 // Run authored latest expressions, rather than a harness-only owner projection.
 click(0);
@@ -93,12 +105,19 @@ assert.deepEqual(texts(), ['470', '74', '0'], 'latest sees ready fast and retain
 click(1); click(1);
 await waitFor(() => held.length === 12, 'queued input starts one coherent replacement');
 assert.deepEqual(texts(), ['470', '74', '0'], 'queued preview remains held with async input');
+assert(Object.values(firstStatus()).length === 3 && Object.values(firstStatus()).every(value => value === 'true'), 'source change marks downstream pending');
+for (const values of Object.values(statusValues())) assert(values.slice(1).every(value => value === 'false'), 'sibling owner remains not pending');
 assert.equal(firstControl.value, 'next', 'queued text preview publishes without fast result');
 assert(firstControl.disabled, 'queued bool preview retains true while fast result is pending');
 assert.deepEqual(held.slice(8, 12).map(work => Number(work.url.split('/').at(-1))), [19, 20, 20, 21]);
-for (const work of held.slice(8, 12)) answer(work);
+answer(held[8]); answer(held[9]);
+await waitFor(() => app.tasks.pending() === 2, 'fast source completion leaves slow pending');
+assert(Object.values(firstStatus()).every(value => value === 'true'), 'ready fast remains pending until coherent reveal');
+assert.deepEqual(texts(), ['470', '74', '0'], 'status updates retain coherent content');
+answer(held[10]); answer(held[11]);
 await waitFor(() => app.tasks.pending() === 0 && texts()[2] === '38', 'queued memo preview publishes');
 assert.deepEqual(texts(), ['70', '74', '38']);
+assert(Object.values(firstStatus()).length === 3 && Object.values(firstStatus()).every(value => value === 'false'), 'pending status clears coherently');
 
 click(0);
 await waitFor(() => held.length === 16, 'last refresh starts before disposal');

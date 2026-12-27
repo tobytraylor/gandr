@@ -38,6 +38,16 @@ SSR still waits for ready data. UI/keyed boundaries, refs, Children, server
 functions/actions, collections and streaming are excluded from this slice.
 See [latest](../reference/latest.md) for the exact control and profile limits.
 
+The same private static profile accepts direct rendered `isPending(value)`
+queries on a named scalar source/result/memo or readonly reactive prop. It tracks
+an unrevealed source update while the old value remains visible; a bare refresh
+alone does not mark pending. Queries update separately from held content/effects.
+Initial SSR still waits for readiness. This slice rejects event/initializer/
+lifecycle queries, mixed expressions, snapshots and boundary/dynamic owners.
+`!isPending` is not a ready/error check. Action-result `isPending` retains its
+existing completion semantics. No generic `isLoading`, `isReady` or error getter
+has been added.
+
 For one static component in the default, private async-view or action profile,
 `onFlush() { count += 1; }` schedules one callback after publication and ordinary
 effects, without waiting for held requests. `onSettled() { ready = true; }` waits
@@ -58,59 +68,43 @@ scopes. The final expression reads committed values before the drain; its
 receiving assignment queues afterward. `latest`, held async work and drains
 across a still-borrowed raw draft are not supported there.
 
-Runtime-sized collection rows support local i64/bool signals in static child
-components. Use `signal count = untrack(user.start)` for an independent seed and
-`signal doubled = count * 2` for a read-only memo. Named row-local scalar values
-can flow through readonly child props; child memos track the original value
-without copying its state. Keys retain local state across
-reorder and prop replacement; reinsertion starts a fresh generation. A row
-`effect(doubled) { value => print(value); }` runs after DOM publication and only
-when the local scalar trigger changes. One synchronous helper call is also
-supported. Row effects may instead use scalar helper handles with the existing
+Runtime-sized synchronous collection rows support local i64/bool signals,
+readonly memos and scalar prop forwarding. Seed independent state with
+`signal count = untrack(user.start)`; derive with `signal doubled = count * 2`.
+Keys retain state across reorder/prop replacement; reinsertion starts a fresh
+generation. Row effects run after DOM publication and suppress equal values.
+They may print or call a synchronous helper. Scalar helper handles use
 `let subscription = subscribe(value); cleanup(subscription) { handle =>
-unsubscribe(handle, value); }` form. Scalar cleanup arguments are copied at setup;
-cleanup runs before rerun, removal and disposal. Handles default to i64; annotate
-bool handles explicitly. Cleanup cannot suspend or capture borrowed/text values.
-Component-level `onSettled() { ready = true; }` is also available in synchronous
-row children. It runs once per fresh generation after DOM/effects; scalar writes
-publish as one continuation before `flush()` returns, with committed RHS reads.
-Setup may acquire scalar handles with the same `let`/`cleanup` pairs as effects;
-their copied scalar arguments remain owned until row removal/disposal. Cleanup
-runs in reverse order and a handle returned after disposal is released immediately.
-Event callback bodies cannot acquire handles. Retained keys do not rerun setup,
-and disposal cancels pending callbacks. There are at most 16
-static lifecycle sites per template, without a 16-row limit. Direct row events
-can register `onFlush`/`onSettled` with scalar assignment bodies. Registrations
-preserve call order across rows; each flush callback publishes separately,
-while settled writes share one continuation and committed reads. Each row
-generation allows 16 pending registrations; overflow rejects the whole event
-before any writes, and removal cancels pending work. Named local `fn change()`
-callbacks may group row event/setup actions, including nested calls; repeated
-calls register distinct callbacks. Lifecycle bodies may register nested hooks;
-settled children share the prewrite snapshot and flush children publish after
-that continuation. Callback capacity is reserved before body writes. Named
-functions are void and zero-argument, with no
-escaping function values or recursion. Root collection setup and nested lists remain unsupported.
+unsubscribe(handle, value); }`. Cleanup copies scalar arguments and runs before
+rerun/removal/disposal. Handles default to i64; annotate bool handles. Borrowed/
+text captures and suspension are rejected.
 
-A separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
-shape admits one async i64 result per row, called with one direct i64 item member. Keys retain row identity; changed
-arguments restart work while visible props/results stay one coherent snapshot.
-Use Loading with intrinsic fallback/content elements; pending results are not
-zeros. Retained keys retain requests, while removed generations cancel them.
-A direct row event may call `refresh(result)`: the previous ready value stays
-visible until the replacement settles, and superseded requests are cancelled.
-This shape allows at most 32 rows. Scalar locals, async-derived memos and
-synchronous scalar helper cleanup are supported; dependent effects wait for
-ready data. Named void zero-argument row handlers may use plain flush and
-onFlush/onSettled registrations. onFlush bodies use independent scalar reads;
-onSettled waits for ready results. Held setup reserves queue capacity, and
-removed generations lose their callbacks. Shared mutation transactions, returned
-row flush scopes, row draft updates and SSR remain unsupported. A row may wrap the async-declaring component
-in `Errored fallback={Failure}`; its pure intrinsic Failure component takes
+Component row `onSettled` setup runs once per generation after DOM/effects.
+Its scalar writes join a continuation; setup may own scalar cleanup pairs,
+released in reverse order. Event callbacks cannot acquire handles. Direct events
+register ordered onFlush/onSettled callbacks: each flush callback publishes
+separately; settled callbacks share committed reads and one continuation.
+Each generation allows 16 pending registrations; overflow rejects before writes,
+and removal cancels callbacks. Named void zero-argument callbacks may nest calls
+and lifecycle registrations, without recursion or escaping function values.
+Root collection setup and nested lists remain unsupported. See
+[client collections](../design/client-collections.md) for the complete contract.
+
+The separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
+shape admits one async i64 result per keyed row with one direct i64 item-member
+argument, at most 32 rows. Changed arguments supersede work while visible props/
+results stay coherent; removal cancels old generations. Loading uses intrinsic
+fallback/content elements. `refresh(result)` retains the last ready value until
+replacement. Scalar locals, async-derived memos and synchronous scalar cleanup
+compose with readiness-gated effects. Named row handlers support plain flush
+and onFlush/onSettled; flush callbacks use independent reads, settled callbacks
+wait for ready results. Held setup reserves capacity. One lexical Errored may
+wrap the async-declaring component; its intrinsic fallback accepts
 `error: FailureInfo, reset: fn()`, renders direct error members and calls only
-`reset()` from click handlers. Retry retains the fallback; stale attempts and
-row generations reject. Without Errored, unhandled failure closes the owner.
-See [async collection rows](../design/async-collection-rows.md).
+`reset()` from clicks. Retry retains fallback and rejects stale attempts/rows.
+Unhandled failure closes the owner. Shared mutation transactions, returned row
+flush scopes, row draft updates and SSR remain unsupported. See
+[async collection rows](../design/async-collection-rows.md).
 
 Keep effects for observable work after coherent publication. Do not use an
 effect to repair a write ordering problem or to emulate a resource API. When

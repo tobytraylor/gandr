@@ -27,6 +27,11 @@ prop forwarding. This control publisher keeps ordinary content/effects coherent;
 it excludes UI/keyed boundaries, refs, Children, server functions/actions and
 streaming. See [latest](../reference/latest.md).
 
+In that same private static shape, direct rendered `isPending(sourceOrMemo)`
+can inspect unrevealed updates through readonly scalar props. Status publication
+does not release held content/effects. First-load readiness, event queries,
+dynamic/boundary status and generic error inspection are not supplied by it.
+
 Server actions are a separate profile: do not combine them with `--async` or
 `--async-view`. The current slice does not provide concurrent optimistic
 transactions, automatic rollback/revalidation, or unrestricted action syntax.

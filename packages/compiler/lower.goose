@@ -10,7 +10,7 @@ import async;
 // used only when a value can select one of several dependency sets (currently
 // synchronous conditional expressions). Keeping both lets unsupported or
 // opaque expressions retain the established conservative behavior.
-struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, latest_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
+struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
 struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {} }
 struct Env { entries: Binding[128] = [Binding {}; 128], count: i64 = 0 }
 // Compile-time composition handles capture lexical bindings, never runtime pointers.
@@ -219,6 +219,10 @@ var ui_latest_allowed:   bool    = false;
 var ui_latest_touches:   i64     = 0;
 var ui_latest_seen:      bool    = false;
 var ui_latest_site:      Node    = Node {};
+var ui_pending_allowed:  bool    = false;
+var ui_pending_touches:  i64     = 0;
+var ui_pending_seen:     bool    = false;
+var ui_pending_site:     Node    = Node {};
 var update_index_active: bool    = false;
 var update_draft_name:   Text    = Text {};
 var update_index_node:   i64     = -1;
@@ -354,7 +358,7 @@ recursive fn lower_array(id: i64, env: const Env&, expected: i32 = -1) -> Value 
 recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text {}, local: Value = Value {}) -> Value {
     let n = nodes[id];
     if n.kind == NAME && !(local_name.len > 0 && same(n.text, local_name)) { let found = lookup(env, n.text); if found >= 0 && env.entries[found].value.typ == CHILDREN_TYPE { fail("Children may only be placed with {children} or forwarded as nested markup"); } }
-    if n.kind == CALL && effects_mode && in_effect_apply {
+    if n.kind == CALL && effects_mode && in_effect_apply && !eq(n.text, "isPending") {
         var code = cat(effects_support_namespace, store("::"), n.text, store("(")); var deps: u64 = 0; var p = n.list.head; var first = true;
         while p >= 0 { let arg = lower_expression(edges[p].value, env, local_name, local); if !first { code = cat(code, store(", ")); } first = false; if arg.typ == OWNED_TEXT_TYPE { code = cat(code, store("av::view("), arg.code, store(")")); } else { code = cat(code, arg.code); } deps |= arg.deps; p = edges[p].next; }
         return Value { code: cat(code, store(")")), typ: INT_TYPE, deps: deps };
@@ -370,6 +374,34 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             return Value { code: field_read(pending, BOOL_TYPE), typ: BOOL_TYPE, deps: deps, unfiltered_deps: deps };
         }
         fail("server actions may only be invoked from an event handler assignment");
+    }
+    if n.kind == CALL && eq(n.text, "isPending") {
+        if in_event { error_node(store("isPending(async) is not available in event expressions in this slice"), n); }
+        if !ui_pending_allowed { error_node(store("this isPending slice requires a direct rendered or forwarded async status"), n); }
+        if !async_view_mode || collection_mode || actions_mode || stream_output_mode { error_node(store("isPending(async) requires the async-view profile outside collections, actions and stream output"), n); }
+        if n.list.count != 1 { error_node(store("isPending requires one direct async signal or memo"), n); }
+        let arg_node = edges[n.list.head].value;
+        if nodes[arg_node].kind != NAME && nodes[arg_node].kind != READ { error_node(store("isPending requires a direct async signal or memo"), nodes[arg_node]); }
+        let source_binding = lookup(env, nodes[arg_node].text);
+        if source_binding < 0 || (env.entries[source_binding].kind != SIGNAL && env.entries[source_binding].kind != MEMO && env.entries[source_binding].kind != ASYNC_SIGNAL && env.entries[source_binding].kind != PROP && env.entries[source_binding].kind != CONTEXT) {
+            error_node(store("isPending requires a direct rendered or forwarded async signal, not a snapshot"), nodes[arg_node]);
+        }
+        let arg = lower_expression(arg_node, env, local_name, local);
+        if arg.latest_field >= 0 || arg.pending_field >= 0 { error_node(store("isPending requires a reactive value, not another preview or status"), nodes[arg_node]); }
+        let field = if arg.pending_field >= 0 { arg.pending_field } else { arg.root };
+        if field < 0 || field >= fields.len || (fields[field].kind != SIGNAL && fields[field].kind != MEMO && fields[field].kind != ASYNC_SIGNAL) {
+            error_node(store("isPending requires a field-backed async signal or memo"), nodes[arg_node]);
+        }
+        if arg.typ != INT_TYPE && arg.typ != BOOL_TYPE && arg.typ != STRING_TYPE && arg.typ != OWNED_TEXT_TYPE {
+            error_node(store("isPending requires a scalar async signal or memo"), nodes[arg_node]);
+        }
+        let field_type = fields[field].value.typ;
+        if !same(arg.code, field_read(field, arg.typ)) || !(field_type == arg.typ || (field_type == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE)) {
+            error_node(store("isPending requires a direct field-backed scalar"), nodes[arg_node]);
+        }
+        if !ui_pending_seen { ui_pending_seen = true; ui_pending_site = n; }
+        ui_pending_touches++;
+        return Value { code: store("false"), typ: BOOL_TYPE, pending_field: field };
     }
     if n.kind == CALL {
         // A returning component callback is an inline, non-escaping
@@ -693,6 +725,10 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                 if !ui_latest_allowed { error_node(store("a latest(...) control value may only be used by a supported control or forwarded prop"), n); }
                 ui_latest_touches++;
             }
+            if entry.value.pending_field >= 0 {
+                if !ui_pending_allowed { error_node(store("a pending status may only be used by a direct rendered or forwarded expression"), n); }
+                ui_pending_touches++;
+            }
             if n.kind == READ { error_node(cat(store("prop "), n.text, store(" is a value, not a signal getter")), n); }
             return entry.value;
         }
@@ -770,11 +806,27 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
 }
 fn lower_ui_value(id: i64, env: const Env&) -> Value {
     let previous = ui_latest_allowed; let before = ui_latest_touches;
+    let previous_pending = ui_pending_allowed; let pending_before = ui_pending_touches;
     ui_latest_allowed = true;
+    ui_pending_allowed = true;
     let value = lower_expression(id, env);
     ui_latest_allowed = previous;
+    ui_pending_allowed = previous_pending;
     if ui_latest_touches != before && nodes[id].kind != LATEST && nodes[id].kind != NAME && nodes[id].kind != READ {
         error_node(store("latest(...) must be the direct value of a supported control or forwarded prop"), nodes[id]);
+    }
+    if ui_pending_touches != pending_before && !(nodes[id].kind == NAME || nodes[id].kind == READ || (nodes[id].kind == CALL && eq(nodes[id].text, "isPending"))) {
+        error_node(store("isPending must be the direct value of a rendered or forwarded status"), nodes[id]);
+    }
+    return value;
+}
+fn lower_pending_value(id: i64, env: const Env&) -> Value {
+    let previous = ui_pending_allowed; let before = ui_pending_touches;
+    ui_pending_allowed = true;
+    let value = lower_expression(id, env);
+    ui_pending_allowed = previous;
+    if ui_pending_touches != before && !(nodes[id].kind == NAME || nodes[id].kind == READ || (nodes[id].kind == CALL && eq(nodes[id].text, "isPending"))) {
+        error_node(store("isPending must be the direct value of a rendered or forwarded status"), nodes[id]);
     }
     return value;
 }
@@ -1635,7 +1687,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             syntax::code(highlighted, view(nodes[n.a].text), code_language);
             html_text(store(highlighted)); return;
         }
-        let value = lower_expression(n.a, env);
+        let value = lower_pending_value(n.a, env);
         if stream_output_mode { stream_add(StreamNode { kind: STREAM_VALUE, value: value.code, typ: value.typ, deps: value.deps, binding: bindings.len, pos: n.pos }); }
         if value.typ >= RECORD_BASE && value.typ < ENUM_BASE { fail("render a scalar record field, not an entire record/collection"); }
         let index = bindings.len; bindings.push(ViewBinding { instance: instance, kind: 0, value: value, owner: current_owner });
@@ -1879,7 +1931,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 if eq(attr.text, "checked") { fail("checked requires a boolean expression on input type=\"checkbox\""); }
                 html_text(cat(store(" "), attr.text, store("=\""), html_escape(val.text, true), store("\"")));
             } else {
-                let value = if eq(attr.text, "checked") || (eq(attr.text, "disabled") && focusable_element(n)) { lower_ui_value(attr.a, env) } else { lower_expression(attr.a, env) };
+                let value = if eq(attr.text, "checked") || (eq(attr.text, "disabled") && focusable_element(n)) { lower_ui_value(attr.a, env) } else { lower_pending_value(attr.a, env) };
                 if eq(attr.text, "checked") {
                     if (!checkbox_element(n) && !radio_element(n)) || value.typ != BOOL_TYPE { fail("checked requires a boolean on checkbox or radio input"); }
                     html_flush();

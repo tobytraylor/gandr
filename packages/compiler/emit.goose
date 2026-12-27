@@ -543,6 +543,7 @@ fn html(out: u8[>..]&, s: const State&) {
     }
     format(out, "fn head(out:u8[>..]&) { out.append(", view(quoted(head_markup())), "); }\n");
     lifecycle_compiler::model_runtime(out);
+    emit_pending_projection(out);
     return out;
 }
 fn emit_client(module_name: Text) -> u8[>..] {
@@ -650,7 +651,7 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
     loading_compiler::client_publish(out);
     emit_keyed_publish(out, module_name);
     for binding, i in bindings {
-        if binding.value.latest_field >= 0 { continue; }
+        if binding.value.latest_field >= 0 || binding.value.pending_field >= 0 { continue; }
         if binding.value.deps == 0 { continue; }
         // Preserve safety for older or opaque Value constructors that carry
         // deps without classifying every source. Classified leaf/unfiltered
@@ -790,6 +791,45 @@ fn emit_latest_controls(out: u8[>..]&, module_name: Text) {
         format(out, " {__gsx_control_previous", i, "=next;__gsx_control_ready", i, "=true;");
         if binding.kind == 2 { format(out, "host_property(", binding.node, ",", view(quoted(binding.name)), ",next);"); }
         else { out.append("text.clear();"); if text { out.append("av::display(text,next);"); } else { out.append("format(text,next);"); } format(out, if binding.kind == 3 { "host_text_property(" } else { "host_attribute(" }, binding.node, ",", view(quoted(binding.name)), ",text);"); }
+        out.append("if state.closed {return;}}}\n");
+    }
+    out.append("}\n");
+}
+
+// Pending describes an unrevealed source update, not a job's running phase.
+// Manual refresh alone carries no affected-source mark. Keep this projection
+// pure: comparisons and compile-time dependency masks never execute user code.
+fn emit_pending_projection(out: u8[>..]&) {
+    if !ui_pending_seen { return; }
+    out.append("fn pending_projection(published:const State&,current:const State&,queued:const Writes&) -> u64 { var mask:u64=0;\n");
+    for source, i in fields {
+        if source.kind != SIGNAL { continue; }
+        var affected: u64 = (1 as u64) << i;
+        loop {
+            let before = affected;
+            for field, j in fields { if field.kind != SIGNAL && (field.value.deps & affected) != 0 { affected |= (1 as u64) << j; } }
+            for signal in async_signals { if ((signal.argument.deps | signal.other_argument.deps | signal.selector.deps) & affected) != 0 { affected |= (1 as u64) << signal.field; } }
+            if before == affected { break; }
+        }
+        let next = cat(store("(if (queued.mask&"), number(((1 as u64) << i) as i64), store(")!=0 {queued.p"), number(i), store("} else {current.v"), number(i), store("})"));
+        if source.value.typ == STRING_TYPE || source.value.typ == OWNED_TEXT_TYPE { format(out, "if !av::same(", view(next), ",published.v", i, ") {mask|=", affected, ";}\n"); }
+        else { format(out, "if ", view(next), "!=published.v", i, " {mask|=", affected, ";}\n"); }
+    }
+    out.append("return mask & published.ready; }\n");
+}
+fn has_pending_status() -> bool { for binding in bindings { if binding.value.pending_field >= 0 { return true; } } return false; }
+fn emit_pending_status(out: u8[>..]&, module_name: Text) {
+    if !has_pending_status() { return; }
+    for binding, i in bindings { if binding.value.pending_field >= 0 { format(out, "var __gsx_pending_previous", i, "=false;\n"); } }
+    out.append("fn publish_pending_status() { if !resumed || state.closed {return;} let pending=owner::pending_fields(state);var text:u8[>..]=[];\n");
+    for binding, i in bindings {
+        if binding.value.pending_field < 0 { continue; }
+        let bit = (1 as u64) << binding.value.pending_field;
+        format(out, "if (state.published.ready&", bit, ")==", bit);
+        if instances.len > 1 { format(out, " && owner::visible(state,", binding.instance, ")"); }
+        format(out, " {let next=(pending&", bit, ")!=0;if __gsx_pending_previous", i, "!=next {__gsx_pending_previous", i, "=next;");
+        if binding.kind == 2 { format(out, "host_property(", binding.node, ",", view(quoted(binding.name)), ",next);"); }
+        else { out.append("text.clear();format(text,next);"); format(out, if binding.kind == 0 { "host_text(" } else if binding.kind == 3 { "host_text_property(" } else { "host_attribute(" }, if binding.kind == 0 { i } else { binding.node }, if binding.kind == 0 { "," } else { view(cat(store(","), quoted(binding.name), store(","))) }, "text);"); }
         out.append("if state.closed {return;}}}\n");
     }
     out.append("}\n");

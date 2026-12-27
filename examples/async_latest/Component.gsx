@@ -6,6 +6,16 @@ fn Control(value: string, disabled: bool) {
     ;
 }
 
+fn PendingStatus(fast: i64, fastPositive: bool, id: i64) {
+    return (
+        <>
+            <span class="pending-fast">{isPending(fast)}</span>
+            <span class="pending-positive">{isPending(fastPositive)}</span>
+            <span class="pending-id">{isPending(id)}</span>
+        </>
+    );
+}
+
 fn App() {
     signal id = 17;
     signal fast = loadPair(id);
@@ -39,6 +49,7 @@ fn App() {
             <p>Retained sibling: {retained}</p>
             <p>Queued memo: {sourceSeen}</p>
             <Control value={latest(text)} disabled={latest(fastPositive)} />
+            <PendingStatus fast={fast} fastPositive={fastPositive} id={id} />
         </>
     );
 }
