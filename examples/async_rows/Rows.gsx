@@ -17,14 +17,22 @@ fn Panel(user: RowUser) {
     signal result = load(user.input);
     signal local = 0;
     signal doubled = local * 2;
+    signal weighted = result + local;
     signal setupRuns = 0;
-    onSettled() { setupRuns += 1; }
+    signal setupSeen = -1;
+    onSettled() { setupRuns += 1; setupSeen = result; }
     effect(doubled) { value => print(value); }
+    effect(weighted) {
+        value =>
+        let subscription = subscribe(value);
+        cleanup(subscription) { handle => unsubscribe(handle, value); }
+    }
     return
     <section>
         <span>{user.label}</span>
         <span class="request-input">{user.input}</span>
         <small class="setup">{setupRuns}</small>
+        <small class="setup-seen">{setupSeen}</small>
         <span class="local">{local}</span>
         <span class="doubled">{doubled}</span>
         <Loading fallback={

@@ -79,8 +79,7 @@ fn __gsx_async_fail(index:i64,error:q::Error) {
     if disposed {return;}
     let owner=__gsx_async_rows[index].owner;
     let generation=__gsx_async_rows[index].generation;
-    disposed=true; diagnostic_code=3;
-    __gsx_async_dispose();
+    diagnostic_code=3; dispose();
     var message:u8[>..]=[];
     format(message,"{\"type\":\"collection-row-error\",\"unhandled\":true,\"owner\":\"",owner,"\",\"slot\":",index,",\"generation\":\"",generation,"\",\"kind\":",error.kind,",\"code\":",error.code,"}");
     task_host_result(message);

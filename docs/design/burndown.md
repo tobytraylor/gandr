@@ -5350,3 +5350,17 @@ unchanged prop DOM. The existing O2/Chromium fixture and synchronous row-state
 regression pass. Source buffers/draft rollback retain their existing roles.
 Shared cross-row transactions, wider expressions and remaining B002 closure
 work stay open.
+
+
+**B002 async-row state/effects/setup — bounded composition, December27:**
+keyed async rows now retain scalar local state, propagate ready async values
+through derived memos, and run scalar helper effects after DOM publication.
+Copied cleanup handles release before replacement and on removal/disposal or
+unhandled owner failure; pending/handled-failed attempts retain registrations.
+Successful-content setup runs once per key generation with committed result
+reads and continuation writes. The existing O2/Chromium async-row fixture and
+neighboring synchronous row-state trace cover this integration. Source-only
+example generation retains exact authored source fidelity. Event lifecycle,
+wider captures/streams, transaction lanes, broader latest and mutation/store
+work remain in the [B002 closure checklist](../roadmap/B002.md#current-closure-checklist--december27).
+The parent remains partial.

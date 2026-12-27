@@ -23,9 +23,10 @@ def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).
 before=tree(GEN)
 cases = [
     ('wrong-key-argument', CONTROL_TEXT.replace('load(user.input)', 'load(user.input + 1)'), 'async row arguments must be a direct i64 field of the keyed item'),
-    ('async-dependent-row-local', CONTROL_TEXT.replace('signal local = 0;', 'signal local = untrack(result);'), 'async-dependent row locals are not supported'),
+    ('async-dependent-row-local', CONTROL_TEXT.replace('signal local = 0;', 'signal local = untrack(result);'), 'untracked async row result reads require a tracked derived memo'),
     ('result-attribute', CONTROL_TEXT.replace('<section>', '<section title={result}>', 1), 'async collection results support Loading text content, not attributes'),
     ('forwarded-result-outside-loading', 'fn Read(value: i64) { return <span>{value}</span>; }\n' + CONTROL_TEXT.replace('<span>{user.label}</span>', '<Read value={result} />'), 'async collection result reads must stay inside Loading content'),
+    ('forwarded-async-memo-outside-loading', 'fn Read(value: i64) { return <span>{value}</span>; }\n' + CONTROL_TEXT.replace('<span>{user.label}</span>', '<Read value={weighted} />'), 'async collection result reads must stay inside Loading content'),
     ('invalid-refresh-target', CONTROL_TEXT.replace('refresh(result)', 'refresh(user)'), 'async row handlers require refresh(result) or independent scalar local assignments'),
 ]
 for name, source, message in cases:

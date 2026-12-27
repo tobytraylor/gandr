@@ -7,6 +7,10 @@ import lower;
 import collection_async;
 import async;
 
+fn collection_helper(name: Text) -> Text {
+    return if collection_async_mode { cat(async_compiler::support_namespace, store("::"), name) } else { name };
+}
+
 struct CollectionEvent { handler: i64, env: Env, row: bool, node: i64 = -1, actions: List = List {}, error_reset: bool = false }
 struct CollectionEventHook { event: i64, edge: i64, hook: i64 }
 struct CollectionCallback { name: Text, body: List, param_type: i32, result_type: i32, pos: i64 = -1 }
@@ -30,7 +34,7 @@ var collection_input_slot: i64  = -1;
 
 // Negative Binding.field values identify template-local fields. Root source
 // declaration ids remain nonnegative and are never used as local mask bits.
-struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool, async: bool = false }
+struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool, async: bool = false, async_dependent: bool = false }
 var collection_locals:              CollectionLocal[>..] = [];
 var collection_async_function:      i64                  = -1;
 var collection_async_local:         i64                  = -1;
@@ -81,7 +85,7 @@ fn collection_async_next_path(path: Text) -> Text {
     format(prefix, value + 1); return store(prefix);
 }
 struct CollectionRowCleanup { fields: Text, setup: Text, call: Text }
-struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64 }
+struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64, async_dependent: bool = false }
 struct CollectionRowSetupCleanup { fields: Text, call: Text }
 // Row lifecycle hooks are lowered once per static template site. Queue entries
 // retain only compiled ids plus row slot/generation, never borrowed row/event
@@ -162,7 +166,6 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
         let statement = nodes[edges[action].value];
         let at_node = if statement.pos >= 0 { statement } else { site };
         if setup && statement.kind == EFFECT_LET {
-            if collection_async_mode { error_node(store("async row onSettled setup does not support cleanup handles"), at_node); }
             if capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), at_node); }
             if lookup(env, statement.text) >= 0 { error_node(store("row onSettled cleanup local shadows a binding"), at_node); }
             let value_node = nodes[statement.a]; var value_type = if statement.b >= 0 { statement.b as i32 } else { INT_TYPE };
@@ -171,12 +174,11 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
             var args: u8[>..] = []; var arg = value_node.list.head; var first = true;
             while arg >= 0 { if !first { args.append(","); } first = false; let arg_node = nodes[edges[arg].value]; let arg_type = collection_type(edges[arg].value, env); if arg_type != INT_TYPE && arg_type != BOOL_TYPE { error_node(store("row onSettled cleanup helper arguments support only i64 or bool"), arg_node); } let ignored_deps, ignored_props = collection_local_deps(edges[arg].value, env); args.append(view(collection_expr(edges[arg].value, env))); arg = edges[arg].next; }
             if value_type != INT_TYPE && value_type != BOOL_TYPE { error_node(store("row onSettled cleanup handles support only i64 or bool"), at_node); }
-            capture = statement.text; capture_type = value_type; capture_code = cat(value_node.text, store("("), store(args), store(")"));
+            capture = statement.text; capture_type = value_type; capture_code = cat(collection_helper(value_node.text), store("("), store(args), store(")"));
             format(out, "let __gsx_row_setup_capture_", collection_row_setup_cleanups.len, " = ", view(capture_code), ";\n");
             action = edges[action].next; continue;
         }
         if setup && statement.kind == EFFECT_CLEANUP {
-            if collection_async_mode { error_node(store("async row onSettled setup does not support cleanup handles"), at_node); }
             if capture.len == 0 || !same(capture, statement.text) { error_node(store("row onSettled cleanup must register the preceding local"), at_node); }
             if collection_row_setup_cleanups.len >= 63 { error_node(store("at most 63 row onSettled cleanup registrations are supported per template"), at_node); }
             let cleanup_id = collection_row_setup_cleanups.len; var fields: u8[>..] = [];
@@ -193,7 +195,7 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
                 format(out, "__gsx_row_setup[slot].a", cleanup_id, "_", arg_index, "=", view(collection_expr(edges[arg].value, env)), ";\n");
                 format(call_args, "__gsx_setup_saved.a", cleanup_id, "_", arg_index); arg_index++; arg = edges[arg].next;
             }
-            let call = cat(statement.aux, store("(__gsx_setup_saved.h"), number(cleanup_id), if call_args.len > 0 { store(",") } else { Text {} }, store(call_args), store(");"));
+            let call = cat(collection_helper(statement.aux), store("(__gsx_setup_saved.h"), number(cleanup_id), if call_args.len > 0 { store(",") } else { Text {} }, store(call_args), store(");"));
             collection_row_setup_cleanups.push(CollectionRowSetupCleanup { fields: store(fields), call: call });
             format(out, "__gsx_row_setup[slot].h", cleanup_id, "=__gsx_row_setup_capture_", cleanup_id, "; __gsx_row_setup[slot].active", cleanup_id, "=true; if disposed { __gsx_cleanup_row_setup(slot); return false; }\n");
             capture = Text {}; capture_code = Text {}; action = edges[action].next; continue;
@@ -217,7 +219,6 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
             error_node(store("row lifecycle callbacks may only update a writable row-local signal"), at_node);
         }
         let binding = env.entries[target]; let typ = collection_type(statement.a, env);
-        if collection_async_mode && collection_async_uses(statement.a, env) { error_node(store("async row lifecycle bodies may not read the async result"), at_node); }
         if typ != binding.value.typ { expected_type_error("row lifecycle assignment type does not match its local signal", statement.text, binding.value.typ, typ, at_node); }
         let ignored_deps, ignored_props = collection_local_deps(statement.a, env);
         collection_assign(out, binding, statement.text, collection_expr(statement.a, env));
@@ -314,7 +315,6 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             let trigger_type = collection_type(d.expression, env);
             if trigger_type != INT_TYPE && trigger_type != BOOL_TYPE { error_node(store("row effects support only i64 or bool local triggers"), nodes[d.expression]); at = edges[at].next; continue; }
             let deps, props = collection_local_deps(d.expression, env);
-            if collection_async_mode && collection_async_local >= 0 && (deps & ((1 as u64) << collection_async_local)) != 0 { error_node(store("async-dependent row effects are not supported"), nodes[d.expression]); at = edges[at].next; continue; }
             if deps == 0 { error_node(store("row effects require a row-local signal or memo trigger"), nodes[d.expression]); at = edges[at].next; continue; }
             if collection_row_effects.len >= 63 { error_node(store("at most 63 row effects are supported per collection template"), nodes[d.expression]); at = edges[at].next; continue; }
             let cleanup_start = collection_row_cleanups.len; let effect_id = collection_row_effects.len; let effect_value_name = cat(store("__gsx_row_effect_value_"), number(effect_id)); var cleanup_count: i64 = 0; var capture = Text {}; var capture_code = Text {}; var capture_type: i32 = INT_TYPE; var body_helper = Text {};
@@ -323,7 +323,6 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             while statement >= 0 {
                 let statement_node = nodes[edges[statement].value];
                 if statement_node.kind == EFFECT_LET {
-                    if collection_async_mode { error_node(store("async row effects support print(value) only"), statement_node); }
                     if body_helper.len > 0 { error_node(store("row effects use either one helper call or cleanup pairs"), nodes[d.expression]); }
                     if capture.len > 0 { error_node(store("row effect cleanup local must be followed by cleanup"), nodes[d.expression]); }
                     if same(statement_node.text, d.name) || lookup(env, statement_node.text) >= 0 { error_node(store("row effect cleanup local shadows a binding"), nodes[d.expression]); }
@@ -332,12 +331,11 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
                         if value_node.list.count > 4 { error_node(store("row cleanup helper calls support at most four scalar arguments"), nodes[d.expression]); }
                         var args: u8[>..] = []; var arg = value_node.list.head; var first = true;
                         while arg >= 0 { if !first { args.append(","); } first = false; let arg_node = nodes[edges[arg].value]; let arg_type = collection_type(edges[arg].value, effect_env); if arg_type != INT_TYPE && arg_type != BOOL_TYPE { error_node(store("row cleanup helper arguments support only i64 or bool"), arg_node); } let ignored_deps, ignored_props = collection_local_deps(edges[arg].value, effect_env); args.append(view(collection_expr(edges[arg].value, effect_env))); arg = edges[arg].next; }
-                        value_code = cat(value_node.text, store("("), store(args), store(")"));
+                        value_code = cat(collection_helper(value_node.text), store("("), store(args), store(")"));
                     } else { value_type = collection_type(statement_node.a, effect_env); value_code = collection_expr(statement_node.a, effect_env); }
                     if value_type != INT_TYPE && value_type != BOOL_TYPE { error_node(store("row cleanup handles support only i64 or bool"), nodes[d.expression]); }
                     capture = statement_node.text; capture_code = value_code; capture_type = value_type;
                 } else if statement_node.kind == EFFECT_CLEANUP {
-                    if collection_async_mode { error_node(store("async row effects support print(value) only"), statement_node); }
                     if capture.len == 0 || !same(capture, statement_node.text) { error_node(store("row cleanup must follow its matching effect handle"), nodes[d.expression]); }
                     if collection_row_cleanups.len >= 63 { error_node(store("at most 63 row cleanup registrations are supported per collection template"), nodes[d.expression]); }
                     let cleanup_id = collection_row_cleanups.len; var fields: u8[>..] = []; format(fields, "h", cleanup_id, ":", if capture_type == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",active", cleanup_id, ":bool=false,");
@@ -352,12 +350,11 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
                         format(setup, "__gsx_row_effects[slot].a", cleanup_id, "_", arg_index, "=", view(collection_expr(edges[arg].value, effect_env)), ";");
                         format(call_args, "__gsx_row_effects[slot].a", cleanup_id, "_", arg_index); arg_index++; arg = edges[arg].next;
                     }
-                    let call = cat(statement_node.aux, store("(__gsx_row_effects[slot].h"), number(cleanup_id), if call_args.len > 0 { store(",") } else { Text {} }, store(call_args), store(");"));
+                    let call = cat(collection_helper(statement_node.aux), store("(__gsx_row_effects[slot].h"), number(cleanup_id), if call_args.len > 0 { store(",") } else { Text {} }, store(call_args), store(");"));
                     collection_row_cleanups.push(CollectionRowCleanup { fields: store(fields), setup: store(setup), call: call });
                     cleanup_count++; capture = Text {}; capture_code = Text {};
                 } else {
                     let call = statement_node;
-                    if collection_async_mode && call.kind != PRINT { error_node(store("async row effects support print(value) only"), call); }
                     if capture.len > 0 || body_helper.len > 0 || (call.kind != CALL && call.kind != PRINT) || call.list.count != 1 || nodes[edges[call.list.head].value].kind != NAME || !same(nodes[edges[call.list.head].value].text, d.name) || cleanup_count > 0 { error_node(store("row effects allow one helper(value), print(value), or cleanup pairs"), nodes[d.expression]); }
                     body_helper = call.text;
                 }
@@ -365,7 +362,7 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             }
             if capture.len > 0 { error_node(store("row effect cleanup local must be followed by cleanup"), nodes[d.expression]); }
             if cleanup_count == 0 && body_helper.len == 0 { error_node(store("row effect requires a helper call or cleanup pair"), nodes[d.expression]); }
-            collection_row_effects.push(CollectionRowEffect { expression: d.expression, env: env, typ: trigger_type, helper: body_helper, cleanup_start: cleanup_start, cleanup_count: cleanup_count });
+            collection_row_effects.push(CollectionRowEffect { expression: d.expression, env: env, typ: trigger_type, helper: body_helper, cleanup_start: cleanup_start, cleanup_count: cleanup_count, async_dependent: collection_async_mode && collection_async_uses(d.expression, env) });
             at = edges[at].next; continue;
         }
         if !row || d.kind != INFERRED { error_node(store("collection row components currently support scalar signals without callbacks, effects or context"), origin); at = edges[at].next; continue; }
@@ -384,18 +381,18 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             if prop < 0 || env.entries[prop].kind != PROP || env.entries[prop].value.typ != RECORD_BASE + collection_record || collection_type(edges[n.list.head].value, env) != INT_TYPE { error_node(store("async row arguments must be a direct i64 field of the keyed item"), arg); }
             collection_async_argument = arg.text;
             collection_async_local = collection_locals.len; collection_async_name = d.name;
-            collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: INT_TYPE, derived: true, deps: 0, props: true, async: true });
+            collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: INT_TYPE, derived: true, deps: 0, props: true, async: true, async_dependent: true });
             bind(env, Binding { name: d.name, kind: MEMO, field: -collection_async_local - 1, value: Value { typ: INT_TYPE } });
             at = edges[at].next; continue;
         }
         if lookup(env, d.name) >= 0 { error_node(store("row-local declaration shadows an existing prop or signal"), n); }
         if collection_locals.len >= 63 { error_node(store("at most 63 row-local fields are supported per template"), n); }
-        if collection_async_mode && collection_async_uses(d.expression, env) { error_node(store("async-dependent row locals are not supported"), n); at = edges[at].next; continue; }
+        let async_reads = collection_async_mode && collection_async_uses(d.expression, env);
         let deps, props = collection_local_deps(d.expression, env); let typ = collection_type(d.expression, env);
-        if collection_async_mode && collection_async_local >= 0 && (deps & ((1 as u64) << collection_async_local)) != 0 { error_node(store("async-dependent row locals are not supported"), n); at = edges[at].next; continue; }
+        if async_reads && deps == 0 && !props { error_node(store("untracked async row result reads require a tracked derived memo"), n); at = edges[at].next; continue; }
         if typ != INT_TYPE && typ != BOOL_TYPE { error_node(store("row-local signals require i64 or bool values"), n); }
         let id = collection_locals.len; let derived = deps != 0 || props;
-        collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: typ, derived: derived, deps: deps, props: props });
+        collection_locals.push(CollectionLocal { expression: d.expression, env: env, typ: typ, derived: derived, deps: deps, props: props, async_dependent: async_reads });
         bind(env, Binding { name: d.name, kind: if derived { MEMO } else { SIGNAL }, field: -id - 1, value: Value { typ: typ } });
         at = edges[at].next;
     }
@@ -408,12 +405,14 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     for f, i in collection_locals { if !f.derived { format(out, "v", i, ":", if f.typ == BOOL_TYPE { "bool=false" } else { "i64=0" }, ",\n"); } }
     out.append("}\nvar __gsx_row_local_states:__GsxRowLocalState[>..]=[];\nvar __gsx_row_local_previous:__GsxRowLocalState[>..]=[];\nvar __gsx_row_local_writes:__GsxRowLocalWrites[>..]=[];\nfn __gsx_sync_row_locals() {\n__gsx_row_local_states.resize(plan.slots.len,__GsxRowLocalState{}); __gsx_row_local_previous.resize(plan.slots.len,__GsxRowLocalState{}); __gsx_row_local_writes.resize(plan.slots.len,__GsxRowLocalWrites{});\nfor slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_local_states[slot]=__GsxRowLocalState{}; __gsx_row_local_writes[slot]=__GsxRowLocalWrites{}; } }\n}\nfn __gsx_pending_row_locals()->bool {\nfor w,i in __gsx_row_local_writes { if w.mask!=0 && plan.slots[i].active && w.generation==plan.slots[i].generation {return true;} } return false;\n}\n");
     format(out, "fn __gsx_init_row_locals(slot:i64,generation:i64,row:const ", view(record), "&) {\n__gsx_row_local_states[slot]=__GsxRowLocalState{generation:generation}; __gsx_row_local_writes[slot]=__GsxRowLocalWrites{generation:generation};\n");
-    for f, i in collection_locals { if !f.async { format(out, "__gsx_row_local_states[slot].v", i, "=", view(collection_expr(f.expression, f.env)), ";\n"); } }
+    let async_ready = if collection_async_mode && collection_error_handled { store("__gsx_async_rows[slot].ready && !__gsx_async_rows[slot].error_visible") } else if collection_async_mode { store("__gsx_async_rows[slot].ready") } else { store("true") };
+    for f, i in collection_locals { if !f.async { if f.async_dependent { format(out, "if ", view(async_ready), " { __gsx_row_local_states[slot].v", i, "=", view(collection_expr(f.expression, f.env)), "; }\n"); } else { format(out, "__gsx_row_local_states[slot].v", i, "=", view(collection_expr(f.expression, f.env)), ";\n"); } } }
     out.append("}\nfn __gsx_commit_row_locals(slot:i64,generation:i64)->u64 {\nif __gsx_row_local_writes[slot].generation!=generation {__gsx_row_local_writes[slot]=__GsxRowLocalWrites{generation:generation};return 0;}\nvar dirty:u64=0;\n");
     for f, i in collection_locals { if !f.derived { format(out, "if (__gsx_row_local_writes[slot].mask&", (1 as u64) << i, ")!=0 && __gsx_row_local_states[slot].v", i, "!=__gsx_row_local_writes[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=__gsx_row_local_writes[slot].v", i, ";dirty|=", (1 as u64) << i, ";}\n"); } }
     out.append("__gsx_row_local_writes[slot].mask=0; return dirty;\n}\n");
     format(out, "fn __gsx_settle_row_locals(slot:i64,row:const ", view(record), "&,input_dirty:u64,props_changed:bool) {\nvar dirty=input_dirty;\n");
-    for f, i in collection_locals { if f.derived && !f.async { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } }
+    if collection_async_mode && collection_async_local >= 0 { format(out, "if __gsx_async_rows[slot].ready && (__gsx_async_rows[slot].result!=__gsx_async_rows[slot].previous_result || __gsx_async_rows[slot].ready!=__gsx_async_rows[slot].previous_ready", if collection_error_handled { " || (__gsx_async_rows[slot].previous_error_visible && !__gsx_async_rows[slot].error_visible)" } else { "" }, ") { dirty|=", (1 as u64) << collection_async_local, "; }\n"); }
+    for f, i in collection_locals { if f.derived && !f.async { if f.async_dependent { format(out, "if ", view(async_ready), " && (!__gsx_async_rows[slot].previous_ready", if collection_error_handled { " || __gsx_async_rows[slot].previous_error_visible" } else { "" }, " || (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, ") { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } else { format(out, "if (dirty&", f.deps, ")!=0", if f.props { " || props_changed" } else { "" }, " { let next=", view(collection_expr(f.expression, f.env)), "; if next!=__gsx_row_local_states[slot].v", i, " {__gsx_row_local_states[slot].v", i, "=next;dirty|=", (1 as u64) << i, ";} }\n"); } } }
     out.append("}\n");
     if collection_row_setup_cleanups.len > 0 {
         out.append("struct __GsxRowSetupState { generation:i64=0,\n");
@@ -442,8 +441,9 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
         out.append("if disposed { return; } __gsx_row_effects[slot]=__GsxRowEffectState{generation:plan.slots[slot].generation}; }\n");
         for effect, i in collection_row_effects {
             let trigger = collection_expr(effect.expression, effect.env);
-            let invoke = if same(effect.helper, store("print")) { cat(store("print(__gsx_row_effect_value_"), number(i), store(");")) } else if effect.helper.len > 0 { cat(effect.helper, store("(__gsx_row_effect_value_"), number(i), store(");")) } else { Text {} };
-            format(out, "let __gsx_row_effect_value_", i, " = ", view(trigger), "; if (__gsx_row_effects[slot].ready&", (1 as u64) << i, ") == 0 || __gsx_row_effects[slot].v", i, " != __gsx_row_effect_value_", i, " { __gsx_row_effects[slot].v", i, "=__gsx_row_effect_value_", i, "; __gsx_row_effects[slot].ready|=", (1 as u64) << i, "; ", view(if effect.cleanup_count > 0 { cat(store("__gsx_cleanup_row_effect_"), number(i), store("(slot); if disposed { return; } ")) } else { Text {} }), view(invoke));
+            let invoke = if same(effect.helper, store("print")) { cat(store("print(__gsx_row_effect_value_"), number(i), store(");")) } else if effect.helper.len > 0 { cat(collection_helper(effect.helper), store("(__gsx_row_effect_value_"), number(i), store(");")) } else { Text {} };
+            let effect_guard = if effect.async_dependent && collection_error_handled { store("__gsx_async_rows[slot].ready && !__gsx_async_rows[slot].error_visible && ") } else if effect.async_dependent { store("__gsx_async_rows[slot].ready && ") } else { Text {} };
+            format(out, "let __gsx_row_effect_value_", i, " = ", view(trigger), "; if ", view(effect_guard), "((__gsx_row_effects[slot].ready&", (1 as u64) << i, ") == 0 || __gsx_row_effects[slot].v", i, " != __gsx_row_effect_value_", i, ") { __gsx_row_effects[slot].v", i, "=__gsx_row_effect_value_", i, "; __gsx_row_effects[slot].ready|=", (1 as u64) << i, "; ", view(if effect.cleanup_count > 0 { cat(store("__gsx_cleanup_row_effect_"), number(i), store("(slot); if disposed { return; } ")) } else { Text {} }), view(invoke));
             for cleanup in effect.cleanup_count { let c = collection_row_cleanups[effect.cleanup_start + cleanup]; format(out, view(c.setup), " if disposed { __gsx_cleanup_row_effect_", i, "_", cleanup, "(slot); return; }\n"); }
             out.append(" if disposed { return; } }\n");
         }
@@ -596,7 +596,11 @@ recursive fn collection_delta(id: i64, env: const Env&, row_fields: bool) -> Tex
 fn collection_constant(id: i64) -> bool { let k = nodes[id].kind; return k == NUM || k == BOOL || k == STRING; }
 recursive fn collection_async_uses(id: i64, env: const Env) -> bool {
     let n = nodes[id];
-    if n.kind == NAME || n.kind == READ || n.kind == STAGED { let at = lookup(env, n.text); return at >= 0 && collection_is_local(env.entries[at]) && env.entries[at].field == -collection_async_local - 1; }
+    if n.kind == NAME || n.kind == READ || n.kind == STAGED {
+        let at = lookup(env, n.text); if at < 0 || !collection_is_local(env.entries[at]) || env.entries[at].field >= 0 { return false; }
+        let local = -env.entries[at].field - 1; if local < 0 || local >= collection_locals.len { return false; }
+        return local == collection_async_local || collection_locals[local].async_dependent;
+    }
     if n.kind == UNARY || n.kind == TYPED || n.kind == UNTRACK { return collection_async_uses(n.a, env); }
     if n.kind == BINARY { return collection_async_uses(n.a, env) || collection_async_uses(n.b, env); }
     if n.kind == CONDITIONAL { return collection_async_uses(n.a, env) || collection_async_uses(n.b, env) || collection_async_uses(n.c, env); }
@@ -838,7 +842,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
     let items = declarations[collection_decl].name; let record = records[collection_record].name;
     var header: u8[>..] = [];
     header.append("// Generated by the Goose GSX compiler (experimental client collections).\nimport std;\nimport collections_runtime;\nextern fn host_input_value(slot:i64,node:i64,out:u8[:]) -> i64;\nextern fn host_input_value_id(id: const u8[:],out:u8[:]) -> i64;\nvar collection_input_slot:i64=-1; var collection_input_node:i64=-1;\nfn input_text(slot:i64,node:i64) -> gx_collection::String { var bytes:u8[256]=[0;256]; let len=host_input_value(slot,node,bytes); if len<0 || len>bytes.len { return gx_collection::String{}; } return gx_collection::text(bytes[..len]); }\nfn input_text_id(id: const u8[:]) -> gx_collection::String { var bytes:u8[256]=[0;256]; let len=host_input_value_id(id,bytes); if len<0 || len>bytes.len { return gx_collection::String{}; } return gx_collection::text(bytes[..len]); }\nfn inputValue() -> gx_collection::String { return input_text(collection_input_slot,collection_input_node); }\nfn inputValue(id: const u8[:]) -> gx_collection::String { return input_text_id(id); }\n");
-    if collection_async_mode { var imports: u8[>..] = []; format(imports, "import ", view(async_program_namespace), ";\nimport async_tasks from ", view(quoted(async_compiler::runtime_path)), ";\nnamespace tasks=", view(async_program_namespace), "; namespace q=async_tasks;\n//__GSX_COLLECTION_ERROR_IMPORTS__\nextern fn host_input_value("); collection_replace(header, "extern fn host_input_value(", imports); }
+    if collection_async_mode { var imports: u8[>..] = []; format(imports, "import ", view(async_program_namespace), ";\nimport ", view(async_compiler::support_namespace), ";\nimport async_tasks from ", view(quoted(async_compiler::runtime_path)), ";\nnamespace tasks=", view(async_program_namespace), "; namespace q=async_tasks;\n//__GSX_COLLECTION_ERROR_IMPORTS__\nextern fn host_input_value("); collection_replace(header, "extern fn host_input_value(", imports); }
     for r in records {
         format(header, "struct ", view(r.name), " {\n"); var q = r.fields.head;
         while q >= 0 { let f = nodes[edges[q].value]; format(header, "    ", view(f.text), ": ", if f.a == STRING_TYPE { "gx_collection::String = gx_collection::String {}" } else if f.a == BOOL_TYPE { "bool = false" } else { "i64 = 0" }, ",\n"); q = edges[q].next; }
@@ -865,7 +869,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
             let call = nodes[edges[decl.body.head].value];
             if call.kind != CALL || call.list.count != 1 || nodes[edges[call.list.head].value].kind != NAME || !same(nodes[edges[call.list.head].value].text, decl.name) { fail("collection effect helper must receive its value parameter"); }
             collection_effect = call.text;
-            format(header, "fn run_collection_effect() { ", view(collection_effect), "(collection_buffer(committed_buffer)); }\n");
+            format(header, "fn run_collection_effect() { ", view(collection_helper(collection_effect)), "(collection_buffer(committed_buffer)); }\n");
         }
         p = edges[p].next;
     }

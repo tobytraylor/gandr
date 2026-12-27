@@ -1,7 +1,7 @@
 # Async collection rows
 
 Status: qualified bounded client integration under B002, December27.
-Independent scalar row state and the first successful-content setup now share
+Scalar row state/effects and the first successful-content setup now share
 the async collection publisher. The existing generated O2/Chromium fixture
 checks this bounded composition alongside argument/error/refresh behavior.
 
@@ -149,34 +149,52 @@ open. Both Goose
 directories and current Solid Errored guidance were revisited; canonical failure
 projection, task cancellation and the collection publisher remain the reuse path.
 
-## Independent local effects and successful-content setup
+## Row state, async-derived effects and successful-content setup
 
-Async rows may retain independent i64/bool source signals and pure scalar memos.
-They use the same queued-write/committed-read rules as synchronous rows.
-An independent `effect(doubled) { value => print(value); }` runs after the
-collection DOM is published, including while the row request is pending. Equal
-triggers suppress repeats. Reorder, unrelated props and argument replacement
-retain those locals for the current key generation; reinsertion initializes new
-state.
+Async rows retain i64/bool source signals and pure scalar memos. They use the
+same queued-write/committed-read rules as synchronous rows. Independent effects
+can run while the row request is pending. Tracked memos derived from the async
+result wait for a valid published result; their dependencies also propagate
+through readonly scalar props and further memos. An unready result never becomes
+a visible zero or an effect invocation. Async-dependent text must still stay
+inside Loading content.
+
+Published result changes invalidate dependent memos before DOM publication.
+While refresh retains valid content, independent local edits can recompute
+against that retained result. Equal committed triggers suppress repeated effect
+applies. Reorder and argument replacement retain local state for the current
+key generation; reinsertion initializes new state.
+
+Effects may print or call ordinary synchronous helpers from the same named
+`--support` module used by task capabilities. Existing cleanup pairs own
+scalar i64/bool handles and copy scalar arguments. A changed valid trigger
+releases its previous registration before acquiring another. Pending refreshes
+and handled failures retain registrations; removal, disposal and unhandled
+owner failure close them exactly once. Disposal closes publication before
+calling helpers, including when disposal happens during acquisition. This
+reuses the synchronous row cleanup state and async support namespace; no new
+host API or serialized-state format is introduced.
 
 Component `onSettled() { ... }` setup waits for that row's first successful
-async publication. It runs once per key generation, after DOM and effects; its
-scalar writes join the same flush continuation with settled prewrite reads.
-First-pending and handled-failure output do not run successful-content setup.
-Recovery can run a previously unrun setup; refresh of an initialized row does
-not register it again. Removal and disposal invalidate queued hooks. This is
-the successful-content setup slice, not general settlement through nested
-error/fallback owners.
+async publication. It runs once per key generation, after DOM and effects, and
+can read the committed result. Scalar writes join the same flush continuation
+with settled prewrite reads. First-pending and handled-failure output do not run
+successful-content setup. Recovery can run a previously unrun setup; refresh of
+an initialized row does not register it again. Existing scalar setup cleanup
+pairs bind to the key generation. Removal and disposal invalidate queued hooks.
+This is the successful-content setup slice, not general settlement through
+nested error/fallback owners.
 
-Async-result-dependent locals/memos/effects, including `untrack(result)` seeds,
-still reject with source feedback rather than reading an unready zero. This
-first composition supports print effects and independent scalar setup writes;
-helper/cleanup handles, named row callbacks and event lifecycle registrations in
-the async profile remain open. Synchronous row cleanup/lifecycle support is
-unchanged. No new host API or serialized-state format is introduced.
+An untracked async seed such as `signal seed = untrack(result)` remains rejected:
+it has neither an immediately available first value nor a tracked derivation.
+Named row callbacks, event lifecycle registrations in the async profile, wider
+owned captures and asynchronous cleanup remain open. Synchronous row support
+is unchanged.
 
-Both Goose directories were revisited. Their task planners and transport
-libraries do not replace compiler-owned reactive publication; this slice reuses
-the existing row-local state, effect emitter and generation-qualified lifecycle
-queues. The Solid onSettled reference was checked for one-shot setup, settled
-prewrite reads and continuation writes. Full B002 remains partial.
+The focused fixture is `tests/async_collection_rows.py` / `.mjs`; the neighboring
+synchronous row-state trace checks the reused publisher. Both Goose directories
+were revisited. Their task planners and transport libraries do not replace
+compiler-owned reactive publication. The existing row-local state, effect
+emitter, scalar cleanup and generation-qualified lifecycle queues remain the
+reuse choice. Solid onSettled guidance informs one-shot setup, settled prewrite
+reads and continuation writes. Full B002 remains partial.
