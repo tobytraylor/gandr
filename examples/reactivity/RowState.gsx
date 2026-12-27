@@ -42,6 +42,23 @@ fn Counter(user: User) {
         queueOne();
         queueOne();
     }
+    fn nestedLifecycle() {
+        onSettled() {
+            queued += 1;
+            afterFlush += 5;
+            onFlush() { afterFlush = afterFlush * 10 + 3; }
+            onSettled() {
+                onSettled() { onSettled() { afterSettled = afterFlush; } }
+            }
+        }
+    }
+    fn nestedTwo() {
+        onFlush() {
+            queued = 888;
+            onFlush() { afterFlush += 2; }
+            onFlush() { afterFlush += 3; }
+        }
+    }
     fn finishSetup() {
         setupRuns += 1;
         seen = setupRuns;
@@ -66,6 +83,8 @@ fn Counter(user: User) {
         <button id="lifecycle" onClick={() => lifecycle()}>Lifecycle</button>
         <button id="queue-one" onClick={() => queueOne()}>Queue one</button>
         <button id="queue-two" onClick={() => queueTwo()}>Queue two</button>
+        <button id="nested-lifecycle" onClick={() => nestedLifecycle()}>Nested lifecycle</button>
+        <button id="nested-two" onClick={() => nestedTwo()}>Nested two</button>
     </li>
     ;
 }

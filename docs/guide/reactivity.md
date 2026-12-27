@@ -77,7 +77,10 @@ while settled writes share one continuation and committed reads. Each row
 generation allows 16 pending registrations; overflow rejects the whole event
 before any writes, and removal cancels pending work. Named local `fn change()`
 callbacks may group row event/setup actions, including nested calls; repeated
-calls register distinct callbacks. They are void and zero-argument, with no
+calls register distinct callbacks. Lifecycle bodies may register nested hooks;
+settled children share the prewrite snapshot and flush children publish after
+that continuation. Callback capacity is reserved before body writes. Named
+functions are void and zero-argument, with no
 escaping function values or recursion. Root collection setup, async row work
 and nested lists remain unsupported.
 

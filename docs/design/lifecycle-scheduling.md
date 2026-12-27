@@ -54,7 +54,12 @@ validation and queue preflight. Arbitrary helper calls, function values, typed
 parameters and returned callback values remain unsupported.
 There are 16 static sites per template and 16 pending registrations per row
 generation; event preflight rejects overflow before any event writes. Retained
-keys run setup once; removal/disposal cancels their pending registrations. See [client collections](client-collections.md).
+keys run setup once; removal/disposal cancels their pending registrations. Row
+callbacks can register nested one-shot hooks: settled descendants share one
+prewrite snapshot/continuation, while flush descendants publish independently
+afterward. Child capacity is reserved before the callback body; rejection skips
+its writes and keeps sibling callbacks drainable. Only component-owned setup
+may register cleanup pairs, including when nested hooks are scheduled. See [client collections](client-collections.md).
 
 `tests/lifecycle_flush_callbacks.py` checks native and executed O2 Wasm ordering,
 pending retention, DOM-before-effects, settled snapshot reads, disposal and the
@@ -67,7 +72,7 @@ client collection SSR/native rendering is not claimed. Scalar row setup cleanup
 is covered, including disposal during acquisition. Wider owned captures/cleanup,
 root collection lifecycle and asynchronous row settlement remain B002 work.
 
-The implementation is a static-owner foundation.
+Async dynamic-owner integration remains open.
 Toby selected full B002 completion, including runtime-sized membership,
 collection draft reentrancy, suspended callbacks and async mutation transactions.
 Those retain their shared dependency IDs, and the first lifecycle increment

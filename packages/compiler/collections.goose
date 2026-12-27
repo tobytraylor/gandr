@@ -33,14 +33,31 @@ var collection_locals: CollectionLocal[>..] = [];
 struct CollectionRowCleanup { fields: Text, setup: Text, call: Text }
 struct CollectionRowEffect { expression: i64, env: Env, typ: i32, helper: Text, cleanup_start: i64, cleanup_count: i64 }
 struct CollectionRowSetupCleanup { fields: Text, call: Text }
-// Row lifecycle hooks are lowered once per static template site.  Queue
-// entries emitted below carry only this id plus the row slot/generation; the
-// callback body itself is pure generated code and never captures a row value.
-struct CollectionRowHook { body: Text, kind: i32, initial: bool }
+// Row lifecycle hooks are lowered once per static template site. Queue entries
+// retain only compiled ids plus row slot/generation, never borrowed row/event
+// values; owned setup captures live in generation-qualified cleanup storage.
+struct CollectionRowHook { body: Text, kind: i32, initial: bool, required: i64 = 0 }
+struct CollectionNestedHook { parent: i64, edge: i64, hook: i64 }
 var collection_row_effects:        CollectionRowEffect[>..]       = [];
 var collection_row_cleanups:       CollectionRowCleanup[>..]      = [];
 var collection_row_setup_cleanups: CollectionRowSetupCleanup[>..] = [];
 var collection_row_hooks:          CollectionRowHook[>..]         = [];
+var collection_nested_hooks:       CollectionNestedHook[>..]      = [];
+
+fn collection_reserve_nested(body: List, parent: i64, site: const Node&) {
+    var edge = body.head;
+    while edge >= 0 {
+        let statement = nodes[edges[edge].value];
+        if statement.kind == ON_FLUSH || statement.kind == ON_SETTLED {
+            if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), if statement.pos >= 0 { statement } else { site }); }
+            if parent >= 0 { collection_row_hooks[parent].required++; }
+            let child = collection_row_hooks.len;
+            collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: statement.kind, initial: false });
+            collection_nested_hooks.push(CollectionNestedHook { parent: parent, edge: edge, hook: child });
+        }
+        edge = edges[edge].next;
+    }
+}
 
 fn collection_actions_have_callback(body: List, env: const Env&) -> bool {
     var edge = body.head;
@@ -74,7 +91,21 @@ recursive fn collection_expand_actions(out: List&, body: List, env: const Env&, 
     }
 }
 
-fn collection_hook_body(body: List, env: const Env&, site: const Node&, message: Text, setup: bool = false) -> Text {
+recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&, message: Text, setup: bool = false, hook_id: i64 = -1) -> Text {
+    let first_child = collection_row_hooks.len;
+    collection_reserve_nested(body, hook_id, site);
+    let direct_children_end = collection_row_hooks.len;
+    var child = first_child;
+    while child < direct_children_end {
+        var edge_id: i64 = -1;
+        for mapping in collection_nested_hooks { if mapping.hook == child { edge_id = mapping.edge; break; } }
+        if edge_id >= 0 {
+            let nested_node = nodes[edges[edge_id].value];
+            let child_body = collection_hook_body(nested_node.list, env, site, if nested_node.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") }, false, child);
+            collection_row_hooks[child].body = child_body;
+        }
+        child++;
+    }
     var out:     u8[>..] = []; var action = body.head;
     var capture: Text    = Text {}; var capture_code: Text = Text {}; var capture_type: i32 = INT_TYPE;
     while action >= 0 {
@@ -116,6 +147,13 @@ fn collection_hook_body(body: List, env: const Env&, site: const Node&, message:
             capture = Text {}; capture_code = Text {}; action = edges[action].next; continue;
         }
         if setup && capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), at_node); }
+        if statement.kind == ON_FLUSH || statement.kind == ON_SETTLED {
+            var child_id: i64 = -1;
+            for mapping in collection_nested_hooks { if mapping.parent == hook_id && mapping.edge == action { child_id = mapping.hook; break; } }
+            if child_id < 0 { error_node(store("internal nested row lifecycle registration mismatch"), at_node); }
+            format(out, "if !__gsx_enqueue_reserved_row_hook(", if statement.kind == ON_FLUSH { 1 } else { 2 }, ",", child_id, ",slot,generation) { return false; }\n");
+            action = edges[action].next; continue;
+        }
         if statement.kind == FLUSH || statement.kind == FLUSH_SCOPE || (statement.kind == ACTION && statement.a >= 0 && nodes[statement.a].kind == FLUSH_SCOPE) {
             error_node(message, at_node);
         }
@@ -211,8 +249,9 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
             var expanded = d.body;
             if collection_actions_have_callback(d.body, env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, d.body, env); }
-            let body = collection_hook_body(expanded, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true);
-            collection_row_hooks.push(CollectionRowHook { body: body, kind: ON_SETTLED, initial: true }); at = edges[at].next; continue;
+            let hook = collection_row_hooks.len; collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: ON_SETTLED, initial: true });
+            let body = collection_hook_body(expanded, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true, hook);
+            collection_row_hooks[hook].body = body; at = edges[at].next; continue;
         }
         if d.kind == ON_FLUSH { error_node(store("collection onFlush is only supported as a row event handler"), nodes[child.tree]); at = edges[at].next; continue; }
         if d.kind == EFFECT {
@@ -308,6 +347,8 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     }
     if collection_row_hooks.len > 0 {
         out.append("struct __GsxRowHookEntry { id:i64=0, slot:i64=0, generation:i64=0 }\nvar __gsx_row_flush_queue:__GsxRowHookEntry[>..]=[]; var __gsx_row_flush_head:i64=0;\nvar __gsx_row_settled_queue:__GsxRowHookEntry[>..]=[]; var __gsx_row_settled_head:i64=0;\nvar __gsx_row_hook_counts:i64[>..]=[]; var __gsx_row_hook_generations:i64[>..]=[];\nfn __gsx_sync_row_hooks() { __gsx_row_hook_counts.resize(plan.slots.len,0); __gsx_row_hook_generations.resize(plan.slots.len,0); for slot in plan.slots.len { if !plan.slots[slot].active { __gsx_row_hook_counts[slot]=0; __gsx_row_hook_generations[slot]=0; } } }\nfn __gsx_preflight_row_hooks(slot:i64,generation:i64,needed:i64)->bool { if disposed || slot<0 || slot>=plan.slots.len || slot>=__gsx_row_hook_counts.len || !plan.slots[slot].active || plan.slots[slot].generation!=generation { return false; } if __gsx_row_hook_generations[slot]!=generation { diagnostic_code=2; return false; } if __gsx_row_hook_counts[slot]+needed>16 { diagnostic_code=2; return false; } return true; }\nfn __gsx_register_row_hook(kind:i64,id:i64,slot:i64,generation:i64)->bool { if !__gsx_preflight_row_hooks(slot,generation,1) { return false; } let entry=__GsxRowHookEntry{id:id,slot:slot,generation:generation}; if kind==1 { __gsx_row_flush_queue.push(entry); } else { __gsx_row_settled_queue.push(entry); } __gsx_row_hook_counts[slot]++; return true; }\nfn __gsx_clear_row_hook_queue() { __gsx_row_flush_queue.clear(); __gsx_row_flush_head=0; __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; for &count in __gsx_row_hook_counts { count=0; } }\n");
+        var nested_hooks = false; for hook in collection_row_hooks { if hook.required > 0 { nested_hooks = true; } }
+        if nested_hooks { out.append("fn __gsx_enqueue_reserved_row_hook(kind:i64,id:i64,slot:i64,generation:i64)->bool { if !__gsx_preflight_row_hooks(slot,generation,0) { return false; } let entry=__GsxRowHookEntry{id:id,slot:slot,generation:generation}; if kind==1 { __gsx_row_flush_queue.push(entry); } else { __gsx_row_settled_queue.push(entry); } return true; }\n"); }
     }
     if collection_row_effects.len > 0 {
         out.append("struct __GsxRowEffectState { generation:i64=0, ready:u64=0,\n");
@@ -338,10 +379,10 @@ fn collection_emit_local_runtime(out: u8[>..]&, record: Text) {
     }
     if collection_row_hooks.len > 0 {
         format(out, "fn __gsx_run_one_row_flush()->bool { if disposed { return false; } while __gsx_row_flush_head<__gsx_row_flush_queue.len { let entry=__gsx_row_flush_queue[__gsx_row_flush_head]; __gsx_row_flush_head++; if entry.slot>=0 && entry.slot<plan.slots.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } if entry.slot<0 || entry.slot>=plan.slots.len || !plan.slots[entry.slot].active || plan.slots[entry.slot].generation!=entry.generation { continue; } let slot=entry.slot; let generation=entry.generation; let row:const ", view(record), "& = cells[slot];\n");
-        for hook, i in collection_row_hooks { if hook.kind == ON_FLUSH { format(out, "if entry.id==", i, " { ", view(hook.body), " }\n"); } }
+        for hook, i in collection_row_hooks { if hook.kind == ON_FLUSH { format(out, "if entry.id==", i, " { "); if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); } format(out, view(hook.body), " }\n"); } }
         out.append("return true; } __gsx_row_flush_queue.clear(); __gsx_row_flush_head=0; return false; }\n");
         format(out, "fn __gsx_run_row_settled()->bool { if disposed || __gsx_row_settled_head>=__gsx_row_settled_queue.len { if __gsx_row_settled_head>=__gsx_row_settled_queue.len { __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; } return false; } var ran=false; while __gsx_row_settled_head<__gsx_row_settled_queue.len { if disposed { return ran; } let entry=__gsx_row_settled_queue[__gsx_row_settled_head]; __gsx_row_settled_head++; if entry.slot>=0 && entry.slot<plan.slots.len && __gsx_row_hook_generations[entry.slot]==entry.generation && __gsx_row_hook_counts[entry.slot]>0 { __gsx_row_hook_counts[entry.slot]--; } if entry.slot<0 || entry.slot>=plan.slots.len || !plan.slots[entry.slot].active || plan.slots[entry.slot].generation!=entry.generation { continue; } let slot=entry.slot; let generation=entry.generation; let row:const ", view(record), "& = cells[slot];\n");
-        for hook, i in collection_row_hooks { if hook.kind == ON_SETTLED { format(out, "if entry.id==", i, " { ", view(hook.body), " }\n"); } }
+        for hook, i in collection_row_hooks { if hook.kind == ON_SETTLED { format(out, "if entry.id==", i, " { "); if hook.required > 0 { format(out, "if !__gsx_preflight_row_hooks(slot,generation,", hook.required, ") { continue; } __gsx_row_hook_counts[slot]+=", hook.required, "; "); } format(out, view(hook.body), " }\n"); } }
         out.append("ran=true; } __gsx_row_settled_queue.clear(); __gsx_row_settled_head=0; return ran; }\n");
     }
 }
@@ -682,9 +723,10 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 let site = if action.pos >= 0 { action } else { nodes[event.handler] };
                 if !event.row { error_node(store("collection lifecycle hooks are only supported inside a For row component"), site); }
                 if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
-                let body = collection_hook_body(action.list, event.env, site, if action.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") });
                 let hook = collection_row_hooks.len;
-                collection_row_hooks.push(CollectionRowHook { body: body, kind: action.kind, initial: false });
+                collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: action.kind, initial: false });
+                let body = collection_hook_body(action.list, event.env, site, if action.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") }, false, hook);
+                collection_row_hooks[hook].body = body;
                 collection_event_hooks.push(CollectionEventHook { event: event_index, edge: edge, hook: hook });
             }
             edge = edges[edge].next;

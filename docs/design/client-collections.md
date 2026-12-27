@@ -152,13 +152,24 @@ the newly returned handle is released immediately and the remaining setup body
 stops. Registration state is transient and generation-qualified.
 
 Other setup statements assign only writable row-local i64/bool signals. Arbitrary
-helper calls, borrowed/text captures, escaping function returns, nested lifecycle
-registration, updates and explicit flush are rejected. Event lifecycle bodies
-remain scalar assignments and do not own cleanup pairs. Row events may also register `onFlush` and
+helper calls, borrowed/text captures, escaping function returns, updates and
+explicit flush are rejected. Event lifecycle bodies support scalar assignments and nested lifecycle registrations;
+they do not own cleanup pairs. Row events may also register `onFlush` and
 `onSettled` with those scalar assignment bodies. Registrations retain global
 call order across rows. Each `onFlush` callback publishes its own update after
 DOM/effects; settled callbacks read one committed snapshot and publish their
 writes together before the drain returns. Neither phase uses another host turn.
+
+A row lifecycle callback may register another `onFlush` or `onSettled` callback.
+Nested settled callbacks share the current settled snapshot; their writes join
+that continuation. Flush callbacks registered during settlement run after the
+continuation publishes, each as its own update. All nested sites count toward
+the 16-site template limit. Before a callback writes or acquires resources, it
+reserves capacity for its direct child registrations. Overflow reports diagnostic
+2, skips that callback body and continues draining earlier registrations. The
+reservation also prevents synchronous helper reentry from consuming the promised
+slots. Nested callbacks are unowned one-shot work and cannot acquire setup
+cleanup handles. Removal/disposal cancels them by the same generation checks.
 
 Named local `fn change() { ... }` callbacks may group these actions in a row.
 Calls expand under that component's declared scalar locals and explicit props;
@@ -212,3 +223,21 @@ cross-tab synchronization or general forms/store compatibility.
 Separate upstream keyed and CPU trace checks are retained in [benchmark runs](../../results/framework-benchmark/runs). Performance includes the generated application, general runtime and bridge.
 
 Performance investigation and before/after evidence: [collection-performance.md](collection-performance.md). Diagnostic host profiling is separate from the upstream measurements.
+
+## Next async-row integration (design, not implemented)
+
+The synchronous collection emitter and async-view owner are separate pipelines.
+Compiled async rows need a generated Program per live generation, task-host
+composition in the collection bridge, and completion routing through both the
+row generation and Program scope owner. Retiring Programs must drain canonical
+CANCEL/CONTINUE work before their storage can be reused. Existing typed task and
+frame machinery is the reuse target; a second request task is not required just
+to wrap the Program's root task.
+
+First-pending rendering also needs actual Loading fallback/content metadata and
+matching DOM behavior. Current static clone packets and the bridge's boolean
+attribute handling do not provide that contract; an unready result must never
+appear as a fabricated zero. The first proposed compiler integration uses one
+async result with a stable-key argument per row, then extends coherent refresh
+and independent lanes. Native frame evidence must remain distinct from the
+client-only collection renderer. This is remaining B002 work.

@@ -5276,3 +5276,14 @@ row-state O2 trace covers two-level calls, repeated registration and setup's
 protected flush diagnostic. Function values, typed invocation captures, root
 collection lifecycle and full B002 remain open. Existing callback/parser/queue
 machinery is reused; no library replacement or new syntax is introduced.
+
+
+**B002 nested row lifecycle — qualified synchronous increment, December27:**
+callbacks can register further flush/settled hooks under the same generation.
+Settled descendants retain one prewrite snapshot and continuation; flush children
+publish separately afterward. Direct-child capacity reserves before callback
+writes or acquisitions; overflow skips the body and drains earlier siblings.
+The existing O2 row trace covers a deep 15-site tree and callback-time capacity
+rejection, while retaining resource cleanup/disposal checks. Nested callbacks
+remain unowned, with cleanup restricted to component setup. Compiled row async
+Programs, pending Loading views, wider captures and full B002 remain open.
