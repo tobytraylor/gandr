@@ -3,12 +3,12 @@ fn App() {
     signal x = 0;
     fn increment() { x++; }
     return
-    <Counter x={x} onIncrement={increment} />
+    <CounterView x={x} onIncrement={increment} />
     ;
 }
 
 // Forwarding a prop preserves its connection to the parent's signal.
-fn Counter<onIncrement: fn()>(x: i64) {
+fn CounterView<onIncrement: fn()>(x: i64) {
     return (
         <section>
             <p>x = {x}</p>

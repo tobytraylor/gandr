@@ -23,7 +23,7 @@ gandr dev
 Open the alternate development port, `http://localhost:5590/`. Stop this process before starting another app on that port. `doctor` checks local toolchain prerequisites; `check` also checks the actual GSX and generated Goose source.
 
 For structured feedback from a resumable app or filesystem site's root, use
-`gandr check --diagnostics json`. A successful check is quiet; source errors
+[`gandr check --diagnostics json`](../../reference/compiler.md#build-and-check). A successful check is quiet; source errors
 include the compiler's code, authored location and repair link when available.
 Generated Goose validation still runs. Filesystem sites validate discovered
 pages and their shared/layout inputs without replacing published output.
@@ -69,7 +69,7 @@ The starter copies the [actual minimal component](../../../examples/reactivity/M
 
 ## Configuring builds
 
-Run `gandr build` from the project directory. Configuration is optional for a
+Run [`gandr build`](../../reference/compiler.md#build-and-check) from the project directory. Configuration is optional for a
 single-root app: with neither `build.goose` nor legacy `gandr.json`, Gandr uses
 these defaults:
 
@@ -80,7 +80,7 @@ these defaults:
 | Generated output | `build/gandr/` |
 | Stylesheet | Root `app.css`, when present |
 
-`gandr check`, `gandr plan` and `gandr dev` use the same selection. No
+[`gandr check`](../../reference/compiler.md#build-and-check), `gandr plan` and [`gandr dev`](../../reference/compiler.md#build-and-check) use the same selection. No
 configuration file is generated on your behalf. A missing `src/App.gsx` reports
 that entry and asks you to create it or supply a build definition; Gandr does
 not guess another source or search parent directories.
@@ -146,10 +146,10 @@ process manager.
 
 | What you want | Available workflow | Boundary |
 | --- | --- | --- |
-| Native app/server output | `gandr build` | Builds a native executable plus matching browser assets for the selected toolchain/host. Deploy the whole required output tree, not just the executable. Configure process supervision, network exposure, secrets and storage for your host. |
-| A static filesystem site | `gandr build`, then `gandr export` in a filesystem-site project | Publishes HTML and browser assets under `build/gandr/static/`. Upload that tree with your static hosting provider's tools. There is no Gandr server at request time. |
+| Native app/server output | [`gandr build`](../../reference/compiler.md#build-and-check) | Builds a native executable plus matching browser assets for the selected toolchain/host. Deploy the whole required output tree, not just the executable. Configure process supervision, network exposure, secrets and storage for your host. |
+| A static filesystem site | [`gandr build`](../../reference/compiler.md#build-and-check), then [`gandr export`](../../reference/compiler.md#build-and-check) in a filesystem-site project | Publishes HTML and browser assets under `build/gandr/static/`. Upload that tree with your static hosting provider's tools. There is no Gandr server at request time. |
 | Cloudflare static hosting | The filesystem-site export above, then provider-specific static asset setup | An exported static site does not acquire server actions, a database or a Worker backend automatically. |
-| Cloudflare Worker backend | Existing website-specific composition in `website/cloudflare/` | A reusable low-level adapter exists, but general consumer target configuration is not implemented. There is no `gandr build --target cloudflare` command. |
+| Cloudflare Worker backend | Existing website-specific composition in `website/cloudflare/` | A reusable low-level adapter exists, but general consumer target configuration is not implemented. There is no [`gandr build --target cloudflare`](../../reference/compiler.md#build-and-check) command. |
 | Other server-side Wasm hosts | Design work | An explicit host ABI, imports, capabilities and packaging contract are still needed. Browser Wasm is not a portable server artifact. |
 
 For example, the supported static-site preparation is:
@@ -164,8 +164,8 @@ gandr export
 The final directory is `my-site/build/gandr/static/`. Provider credentials and
 upload/deployment commands remain outside this build. For the existing Gandr
 website's Worker assembly, follow its
-[Cloudflare contributor instructions](../../../website/cloudflare/README.md)
-and [adapter limits](../../../extensions/adapters/cloudflare/README.md).
+[Cloudflare contributor instructions](../../contributing/development.md#cloudflare-publication)
+and [adapter limits](rendering.md#cloudflare-hosting).
 Those instructions are specific to that composition, not a deployment recipe
 for an arbitrary starter. The remaining consumer contract is tracked in
 [B027](../../roadmap/B027.md) and

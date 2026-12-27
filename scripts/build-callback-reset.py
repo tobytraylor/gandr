@@ -16,13 +16,13 @@ wrong_argument.write_text('''fn Child<onReset: fn()>() { return (<button onClick
 fn App() { signal count = 0; fn reset() { count = 0; } return (<Child onReset={reset} />); }
 ''')
 wrong = subprocess.run([str(ROOT / "scripts/gsxc"), str(wrong_argument), "--out", str(out / "wrong-argument"), "--root", "App", "--namespace", "wrong_argument"], cwd=ROOT, capture_output=True, text=True)
-assert wrong.returncode != 0 and "zero-argument callback" in (wrong.stdout + wrong.stderr)
+assert wrong.returncode != 0 and "callback onReset expects 0 arguments, received 1" in (wrong.stdout + wrong.stderr)
 missing_argument = out / "missing-argument.gsx"
 missing_argument.write_text('''fn Child<onValue: fn(i64)>() { return (<button onClick={() => onValue()}>Bad</button>); }
 fn App() { signal count = 0; fn set(value: i64) { count = value; } return (<Child onValue={set} />); }
 ''')
 missing = subprocess.run([str(ROOT / "scripts/gsxc"), str(missing_argument), "--out", str(out / "missing-argument"), "--root", "App", "--namespace", "missing_argument"], cwd=ROOT, capture_output=True, text=True)
-assert missing.returncode != 0 and "callback requires its declared argument" in (missing.stdout + missing.stderr)
+assert missing.returncode != 0 and "callback onValue expects 1 argument, received 0" in (missing.stdout + missing.stderr)
 harness = out / "conformance.goose"
 state_file = out / "initial.bin"
 harness.write_text('''import std;

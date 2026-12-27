@@ -17,7 +17,7 @@ Scalar components support typed integer and boolean props. Live derived props fo
 ## A counter across component boundaries
 
 The same `x` and `x * 2` counter works when its parts live in separate
-components. `App` owns `x`; `Counter` forwards its live value to `Doubled`,
+components. `App` owns `x`; `CounterView` forwards its live value to `Doubled`,
 which derives `x * 2`. The button sends an increment request through the
 forwarded callback to `App`.
 
@@ -31,12 +31,12 @@ fn App() {
     signal x = 0;
     fn increment() { x++; }
     return
-    <Counter x={x} onIncrement={increment} />
+    <CounterView x={x} onIncrement={increment} />
     ;
 }
 
 // Forwarding a prop preserves its connection to the parent's signal.
-fn Counter<onIncrement: fn()>(x: i64) {
+fn CounterView<onIncrement: fn()>(x: i64) {
     return (
         <section>
             <p>x = {x}</p>

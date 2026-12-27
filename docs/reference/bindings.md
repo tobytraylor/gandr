@@ -15,7 +15,7 @@ Components may annotate an ordinary local with `i64`, `bool`, bounded `string`,
 a declared record or an imported nominal enum. For example,
 `let initial: i64 = untrack(count)` keeps an intentional initialization snapshot;
 the annotation checks its type without subscribing to later changes. A tracked
-initializer still requires `signal`, and event writes to the let remain
+initializer still requires [`signal`](signal.md), and event writes to the let remain
 rejected. Experimental collections do not admit these annotations. See
 [typed component bindings](/learn/examples/typed-bindings) for native/O2 evidence.
 

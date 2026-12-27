@@ -166,9 +166,20 @@ def export(output=DEFAULT):
         if path.is_relative_to(output) and path.is_file():begin_generation();path.unlink();changed.append(relative)
     # CSS content is transported live; it does not change a compiler generation.
     generation=digest(json.dumps({p:h for p,h in published.items() if p!='website/site.css'},sort_keys=True).encode())
+    aliases=list(json.loads(catalog.read_text()).get('links',[]))
+    # Roadmap pages and captured design articles retain their authored source
+    # identity so normal Markdown links resolve through the shared route map.
+    capabilities=json.loads((ROOT/'build/site-capabilities/manifest.json').read_text())
+    linked={a['file'] for a in aliases}
+    for item in capabilities.get('roadmapPages',[]):
+        if item['source'] not in linked:
+            aliases.append({'file':item['source'],'path':'/roadmap/'+item['id']});linked.add(item['source'])
+    for item in capabilities.get('roadmapAssets',[]):
+        if item['source'] not in linked:
+            aliases.append({'file':item['source'],'path':item['url']});linked.add(item['source'])
     spec={'format':1,'generation':generation,'generationFile':'source-generation','mounts':mounts,'includes':[],
           'routes':[{'path':r['path'],'includes':list(dict.fromkeys(extra(r)+selection[r['path']]))} for r in routes],
-          'aliases':json.loads(catalog.read_text()).get('links',[]),
+          'aliases':aliases,
           'nativeInputs':[p for p in sorted(published) if Path(p).suffix in SOURCE_SUFFIXES]}
     write_changed(output/'compiler-inputs.json',(json.dumps(spec,sort_keys=True)+'\n').encode(),begin_generation)
     config='import std; import os; fn main(){ assert(write_file_atomic("build/gandr/build-selection", "profile=filesystem-site\\nroutes=website/routes\\nshared=website/components.gsx\\ninputs=compiler-inputs.json\\nhost=website/host/reactor.goose\\ncss=website/site.css\\n")); }\n'

@@ -19,6 +19,9 @@ from policy import CODE_ONLY, notice, code_only_controls
 
 ROOT = Path(__file__).resolve().parents[2]
 DYNAMIC = {'/demos/compiler-streaming', '/demos/loading-streaming', '/server-actions/state'}
+# The shared collection bridge lazily imports these helpers beside itself.
+ASSET_ALIASES = {'/apps/todo/task-bridge.js': '/task-bridge.js',
+                 '/apps/todo/stream-clock.js': '/stream-clock.js'}
 NOTICES = {'/LICENSE': 'LICENSE', '/NOTICE': 'NOTICE',
            '/graphics/NOTICE': 'website/public/graphics/NOTICE',
            '/graphics/shared/vendor/THREE-LICENSE': 'website/public/graphics/shared/vendor/THREE-LICENSE',
@@ -128,7 +131,7 @@ def export(project, origin, destination, resume=False):
             entry = cached[path]
             return path, entry['mime'], (staging/entry['file']).read_bytes(), None
         try:
-            with urlopen(Request(origin + path, headers={'Accept': '*/*'}), timeout=30) as response:
+            with urlopen(Request(origin + ASSET_ALIASES.get(path, path), headers={'Accept': '*/*'}), timeout=30) as response:
                 data = response.read(25 * 1024 * 1024 + 1)
                 if len(data) > 25 * 1024 * 1024:
                     raise ValueError('Exceeds Cloudflare per-asset limit')
@@ -185,7 +188,7 @@ def export(project, origin, destination, resume=False):
     entries = registered_files(staging, entries)
     report = {'format': 1, 'generation': generation.decode().strip(),
               'routeManifestSha256': hashlib.sha256(before).hexdigest(),
-              'files': entries, 'dynamic': sorted(DYNAMIC), 'codeOnly': CODE_ONLY,
+              'files': entries, 'dynamic': sorted(DYNAMIC), 'codeOnly': CODE_ONLY, 'assetAliases': ASSET_ALIASES,
               'policySha256': hashlib.sha256((ROOT/'website/cloudflare/policy.py').read_bytes()).hexdigest(),
               'failures': failures}
     (staging.parent / 'export-report.json').write_text(json.dumps(report, indent=2) + '\n')

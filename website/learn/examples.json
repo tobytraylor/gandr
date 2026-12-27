@@ -1329,7 +1329,7 @@
         {
           "path": "examples/async_records/TypedLocals.gsx",
           "role": "primary",
-          "sha256": "c79ffab53a6f283d4c3ae56c8e3fa41877f78e2a9e88c8daabe5a8a437f5fdae"
+          "sha256": "e1a628ac14877489bdc85e6aa2bcd30599104a317e9fcaea4c039c70ab667e2c"
         },
         {
           "path": "examples/async/capabilities.goose",
@@ -1345,7 +1345,7 @@
         {
           "path": "examples/async_records/TypedLocals.gsx",
           "role": "primary",
-          "sha256": "c79ffab53a6f283d4c3ae56c8e3fa41877f78e2a9e88c8daabe5a8a437f5fdae"
+          "sha256": "e1a628ac14877489bdc85e6aa2bcd30599104a317e9fcaea4c039c70ab667e2c"
         }
       ],
       "title": "Typed locals in async functions",
@@ -5332,7 +5332,7 @@
         {
           "path": "examples/components/ReactiveCounter.gsx",
           "role": "primary",
-          "sha256": "4ff37de53dbabbfceb7c424b83ae15d2fbe0f0a0ef2fe5d2365e78be0a3b7d87"
+          "sha256": "656af755fc582e5c5b9469b935e0abc5890ae9a7565209fd50ab68f7e1d68206"
         }
       ],
       "projectKind": "browser-project",
@@ -5342,7 +5342,7 @@
         {
           "path": "examples/components/ReactiveCounter.gsx",
           "role": "primary",
-          "sha256": "4ff37de53dbabbfceb7c424b83ae15d2fbe0f0a0ef2fe5d2365e78be0a3b7d87"
+          "sha256": "656af755fc582e5c5b9469b935e0abc5890ae9a7565209fd50ab68f7e1d68206"
         }
       ],
       "title": "A counter across components",
@@ -7453,7 +7453,7 @@
         "verification": {
           "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
           "mode": "compile",
-          "nativeSha256": "16ba656ffd5ab3c05cc283bd06f7712c4f5b4361ab73c1c98d04f3bc440a16d2",
+          "nativeSha256": "0c8d96e9fc4ba999111d48e14b0f3c62b58aa085f34fb910b15f32b5fdad6861",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7484,7 +7484,7 @@
       "verification": {
         "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
         "mode": "compile",
-        "nativeSha256": "16ba656ffd5ab3c05cc283bd06f7712c4f5b4361ab73c1c98d04f3bc440a16d2",
+        "nativeSha256": "0c8d96e9fc4ba999111d48e14b0f3c62b58aa085f34fb910b15f32b5fdad6861",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7513,7 +7513,7 @@
         "verification": {
           "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
           "mode": "compile",
-          "nativeSha256": "423f94129a1b0c604b841e9c0bafcb3cefbe5c29f6b9030bd3d6eed9ea6721b0",
+          "nativeSha256": "9157de4cdf127437fbc8c2b1b1039892f8e241b3ee6b74f3e1a72ff647191660",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7544,7 +7544,7 @@
       "verification": {
         "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
         "mode": "compile",
-        "nativeSha256": "423f94129a1b0c604b841e9c0bafcb3cefbe5c29f6b9030bd3d6eed9ea6721b0",
+        "nativeSha256": "9157de4cdf127437fbc8c2b1b1039892f8e241b3ee6b74f3e1a72ff647191660",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7633,7 +7633,7 @@
         "verification": {
           "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
           "mode": "run",
-          "nativeSha256": "895a6e7d2ea03fc3405fc219f5716112731a82355f6b91d9b183c847307e4a95",
+          "nativeSha256": "8fce17332cfd13a9a4a60becc6f821a2f90276c78eb7d384ddbe9e90a4b11461",
           "preview": false,
           "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
           "status": "passed",
@@ -7664,7 +7664,7 @@
       "verification": {
         "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
         "mode": "run",
-        "nativeSha256": "895a6e7d2ea03fc3405fc219f5716112731a82355f6b91d9b183c847307e4a95",
+        "nativeSha256": "8fce17332cfd13a9a4a60becc6f821a2f90276c78eb7d384ddbe9e90a4b11461",
         "preview": false,
         "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
         "status": "passed",
@@ -7693,7 +7693,7 @@
         "verification": {
           "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
           "mode": "compile",
-          "nativeSha256": "95b713f9ca54da92561eda7e6dc735fdddf6d0e35c7a0778975811ed1d3e27cf",
+          "nativeSha256": "089cdf90a8fb19ac2dde4d5a61d099b7aa089001cc97c61de1157a012d4b3046",
           "preview": true,
           "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
           "status": "passed",
@@ -7724,7 +7724,7 @@
       "verification": {
         "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
         "mode": "compile",
-        "nativeSha256": "95b713f9ca54da92561eda7e6dc735fdddf6d0e35c7a0778975811ed1d3e27cf",
+        "nativeSha256": "089cdf90a8fb19ac2dde4d5a61d099b7aa089001cc97c61de1157a012d4b3046",
         "preview": true,
         "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
         "status": "passed",
@@ -7984,7 +7984,7 @@
     },
     "snippet:doc-i18n-variants": {
       "contract": {
-        "expectedStdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (mill\u00f3n)\nAdministrator\nMiembro\n",
+        "expectedStdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (millón)\nAdministrator\nMiembro\n",
         "kind": "docs-snippet",
         "profile": "run",
         "root": "",
@@ -8015,7 +8015,7 @@
       ],
       "verification": {
         "mode": "run",
-        "stdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (mill\u00f3n)\nAdministrator\nMiembro\n"
+        "stdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (millón)\nAdministrator\nMiembro\n"
       }
     },
     "snippet:doc-prompts-basic": {
@@ -8589,7 +8589,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "0c4b090c02ae3601eb907d5390d7964d684c9a6aef1b48328603a82768ad393a"
+          "sha256": "b2620be2ada66b97b23c58c3c502ffc1cb5bed021ca14df8967f9fd325c2f4bc"
         }
       ],
       "sourceReference": "examples/catalog.goose"
@@ -8742,7 +8742,7 @@
       "sourceFiles": [
         {
           "path": "packages/compiler/gsxc.goose",
-          "sha256": "cca9dc10bbf35c9a5ec46350d7ee521f3a990cc2ca5b717180f9d240275ba843"
+          "sha256": "5513eeaa614f91d166b0251ed6d9542b11391ac118b849abb4d82b3a7613c040"
         }
       ]
     }

@@ -228,6 +228,9 @@ fn roadmap_link_target(target: const u8[:]) -> g::Text {
         let name = base[13..base.len - 3];
         destination = g::cat(g::store("/reference/"), g::store(name));
         source = g::cat(g::store("docs/reference/"), g::store(base[13..]));
+    } else if starts_with(base, "../learn/") && ends_with(base, ".md") {
+        destination = g::cat(g::store("/learn/"), g::store(base[9..base.len - 3]));
+        source = g::cat(g::store("docs/learn/"), g::store(base[9..]));
     } else if starts_with(base, "../extensions/") && ends_with(base, "/index.md") {
         destination = g::cat(g::store("/extensions/"), g::store(base[14..base.len - 9]));
         source = g::cat(g::store("docs/extensions/"), g::store(base[14..]));

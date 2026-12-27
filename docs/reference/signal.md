@@ -105,6 +105,6 @@ apply in async functions and literal Loading fallback props. See the
 Integer source signals accept `+=`, `-=` and `*=` in event handlers. A compound
 target reads the newest queued value; explicit names on the RHS still read the
 committed value. Starting at `count=2`, `count *= 3; count *= count;` stages
-`12`, then dependent memos settle at commit. Use `update(source) { draft => ... }`
+`12`, then dependent memos settle at commit. Use [`update(source) { draft => ... }`](update.md)
 for owned record fields; draft statements see earlier draft writes. See
 [integer multiplication assignment](/learn/examples/compound-multiply).

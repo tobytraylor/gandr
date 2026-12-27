@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix="roadmap-pages-", dir=ROOT / "build") as
     backlog.write_text(pending)
     body = '''See [task API](../design/task-api.md), [text](../reference/text.md#strings),
 [auth](../extensions/auth/index.md), [links](../contributing/api-links.md),
-and [roadmap](../design/burndown.md).
+[builds](../learn/building/development.md#configuring-builds), and [roadmap](../design/burndown.md).
 
 An inline example: `[inline](../design/burndown.md)`.
 
@@ -58,6 +58,7 @@ An inline example: `[inline](../design/burndown.md)`.
     assert "](/roadmap/design/task-api.md)" in generated
     assert "](/reference/text#strings)" in generated
     assert "](/extensions/auth)" in generated and "](/learn/contributing/api-links)" in generated
+    assert "](/learn/building/development#configuring-builds)" in generated
     assert "](/roadmap)" in generated
     for preserved in ["`[inline](../design/burndown.md)`", body[body.index("````md"):]]:
         assert preserved in generated, "Example bytes changed during link rebasing"
@@ -100,7 +101,7 @@ An inline example: `[inline](../design/burndown.md)`.
     assert "missing roadmap item document" in generate(False).stderr
     assert snapshot() == before, "Later validation failure partially published an earlier page"
     backlog.write_text(pending)
-    for bad in [article("B002", "[Escape](../../outside.md)"), article("B002", "```goose\nunfinished")]:
+    for bad in [article("B002", "[Escape](../../outside.md)"), article("B002", "[Escape](../learn/../../outside.md)"), article("B002", "```goose\nunfinished")]:
         (docs / "B002.md").write_text(bad)
         generate(False)
         assert snapshot() == before

@@ -314,9 +314,9 @@ Nested scopes publish their staged updates at block return. Returned i64/bool
 expressions are copied from committed reads before the drain; the receiving
 assignment is queued afterward. A removed row or disposed view stops the
 remaining handler. Invalid duplicate-key drafts retain earlier accepted staged
-updates. See [CollectionFlushScopes.gsx](../../examples/reactivity/CollectionFlushScopes.gsx)
+updates. See [CollectionFlushScopes.gsx](/learn/examples/collection-flush-scopes)
 and [the collection contract](../design/client-collections.md). This does not
-add `latest`, async suspension or drains across an active raw draft borrow.
+add [`latest`](latest.md), async suspension or drains across an active raw draft borrow.
 
 ## Limits
 The async-view and client-collection event-scope slices are bounded. A

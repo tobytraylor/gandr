@@ -2,7 +2,7 @@
 // Initial HTML loads this script before any streamed patch scripts execute.
 (() => {
   const anchor = key => {
-    if (!/^\d+-\d+$/.test(key)) throw Error('Invalid streamed output identity');
+    if (!/^\d+-\d+-\d+$/.test(key)) throw Error('Invalid streamed output identity');
     const node = document.querySelector(`template[data-region="${key}"]`);
     if (!node) throw Error('Missing streamed output anchor');
     return node;

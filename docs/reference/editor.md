@@ -164,6 +164,8 @@ fn adjust(value: i64) -> i64 {
 }
 
 struct Profile { count: i64, label: u8[..16] }
+
+enum Mode { cold, warm }
 ```
 
 **`Records.gsx`**
@@ -171,18 +173,29 @@ struct Profile { count: i64, label: u8[..16] }
 ```gsx
 import helpers from "./helpers";
 
+struct Local { count: i64 }
+
 fn App() {
-    // Imported record constructors expose nominal field names and types to LSP
-    // completion while preserving the ordinary GSX source form.
-    let profile = helpers::Profile {
-        count: helpers::adjust(2),
+    // Constructors and typechecked member reads expose field hover and definitions.
+    // The outline includes Local and these immutable bindings; adjust has parameter hints.
+    let profile: helpers::Profile = helpers::Profile {
+        count: helpers::adjust(2,),
         label: "π 🪿"
     };
+    let local: Local = Local { count: profile.count };
     return
     <section>
         <p>Count: {profile.count}</p>
-        <p>Label: {profile.label}</p>
+        <ProfileLabel profile={profile} mode={helpers::Mode.warm} />
+        <p>Local: {local.count}</p>
     </section>
+    ;
+}
+
+fn ProfileLabel(profile: helpers::Profile, mode: helpers::Mode) {
+    // Field completion after profile. uses this declared record prop type.
+    return
+    <p>Label: {profile.label} ({mode == helpers::Mode.warm ? "warm": "cold"})</p>
     ;
 }
 ```
@@ -475,11 +488,11 @@ completion. The native-backed adapter test passes; existing installed VSIX/SDK
 artifacts are unchanged until a packaging checkpoint.
 
 In successfully parsed async function inputs, hovering a known declared
-function-call name shows its parameter/result signature, including `async fn`
+function-call name shows its parameter/result signature, including [`async fn`](async.md)
 where applicable. Definition jumps to its authored name. This path does not
 apply to a GSX component-local callback or infer arbitrary local variable types.
 
-Explicit nominal record annotations on component `signal` and `let` bindings
+Explicit nominal record annotations on component [`signal`](signal.md) and `let` bindings
 also support hover and definition. The selectable span is the final type name,
 including when the qualified annotation contains whitespace/line comments. The module
 alias and primitive type names do not produce a record-navigation result.
@@ -538,7 +551,7 @@ function named on each item. Nested branches and loops reuse their parsed body
 lists and the existing depth bound. Function parameters now retain parser name
 positions and appear as Variable items under the function. Counted/ranged
 `for` bindings likewise use their actual token positions, including after
-comments; `while` does not invent a binding. These are declaration items,
+comments; [`while`](async.md#while-loops-and-later-turns) does not invent a binding. These are declaration items,
 not a new variable-type inference engine.
 
 
