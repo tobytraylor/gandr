@@ -20,6 +20,10 @@ fn Counter(user: User) {
     signal count = untrack(user.start);
     signal setupRuns = 0;
     signal seen = -1;
+    signal queued = 0;
+    signal afterFlush = 0;
+    signal afterSettled = 0;
+    effect(afterFlush) { value => tracePhase(value); }
     onSettled() {
         setupRuns += 1;
         seen = setupRuns;
@@ -30,7 +34,38 @@ fn Counter(user: User) {
         <Forward value={count} />
         <small>{setupRuns}</small>
         <em>{seen}</em>
+        <p>{queued}</p>
+        <p>{afterFlush}</p>
+        <p>{afterSettled}</p>
         <button id="inc" onClick={() => count++}>Increment</button>
+        <button
+            id="lifecycle"
+            onClick={
+                () => {
+                    queued += 1;
+                    onFlush() { afterFlush = afterFlush * 10 + 1; }
+                    onFlush() { afterFlush = afterFlush * 10 + 2; }
+                    onSettled() { afterSettled = afterFlush; afterFlush += 1; }
+                }
+            }
+        >Lifecycle</button>
+        <button
+            id="queue-one"
+            onClick={() => {
+                queued += 1;
+                onFlush() { afterFlush += 1; }
+            }}
+        >Queue one</button>
+        <button
+            id="queue-two"
+            onClick={
+                () => {
+                    queued = 999;
+                    onFlush() { afterFlush += 1; }
+                    onFlush() { afterFlush += 10; }
+                }
+            }
+        >Queue two</button>
     </li>
     ;
 }

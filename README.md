@@ -147,7 +147,9 @@ The experimental client-collection profile also supports keyed row-local i64/boo
 sources, readonly memos and explicit scalar props through static children.
 Generation-owned scalar effects publish after DOM bindings and release helper
 handles on rerun, removal and disposal. Component-level row `onSettled` setup
-runs once per generation and commits its scalar continuation before drain return. The [source-backed row example](examples/reactivity/RowState.gsx)
+runs once per generation. Direct row event lifecycle callbacks preserve call
+order across owners, publish scalar continuations before drain return, and reject
+queue overflow before event writes. The [source-backed row example](examples/reactivity/RowState.gsx)
 has an executed O2 Wasm trace. Collection SSR, async row frames and general dynamic
 lifecycle composition remain open; see [client collections](docs/design/client-collections.md).
 

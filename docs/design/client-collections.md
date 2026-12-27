@@ -134,10 +134,20 @@ requiring local signal fields.
 
 Bodies assign only writable row-local i64/bool signals. Helpers, resources,
 borrowed captures, returned cleanup, nested lifecycle registration, updates and
-explicit flush are rejected. Root collection setup and event `onFlush`/`onSettled`
-registration remain open. This is not async-row readiness. `tests/row_state.py`
-checks setup ordering, snapshot reads, retained/fresh generations and cancellation
-during acquisition, using the same executed O2 trace.
+explicit flush are rejected. Row events may also register `onFlush` and
+`onSettled` with those scalar assignment bodies. Registrations retain global
+call order across rows. Each `onFlush` callback publishes its own update after
+DOM/effects; settled callbacks read one committed snapshot and publish their
+writes together before the drain returns. Neither phase uses another host turn.
+
+There are at most 16 compiled lifecycle sites per template and 16 pending
+registrations per row generation, including initial setup. An event that would
+exceed this capacity rejects before any event writes or registrations, reports
+diagnostic 2, and retains earlier queued work. Removed-generation entries are
+skipped; reinsertion cannot inherit them. Root collection setup, named local
+callback functions and async-row readiness remain open. `tests/row_state.py`
+checks setup and event ordering, cross-row FIFO, settled reads, atomic capacity
+rejection and generation/disposal cancellation in one executed O2 trace.
 
 Draft bodies support simple synchronous Goose statements/helper calls through limited lexical capture. Nested update, `flush`, suspension and nonlocal return inside a draft are rejected. General capture/alias analysis, helper-hidden mutation restrictions, rollback of external side effects, typed recovery and agreed `return … from` behavior remain unimplemented. Support files are ordinary Goose and must respect owner-controlled mutation; this profile does not prove arbitrary helpers pure or prevent access to generated globals. Prefer helpers receiving only the supplied draft. These prototype escape hatches are not a final language contract.
 

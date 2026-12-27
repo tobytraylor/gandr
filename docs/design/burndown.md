@@ -5232,3 +5232,15 @@ duplicate rejection, removed-row tails and disposal. Obsolete parser-profile
 rejections were removed from the older flush tests. Evidence:
 `tests/collection_flush_scopes.py`. Raw borrowed-draft reentrancy, latest and
 async/dynamic lifecycle integration remain open; B002 is still in progress.
+
+
+**B002 row event lifecycle — qualified synchronous increment, December27:**
+direct row events register generation-owned onFlush/onSettled callbacks in global
+phase FIFO order. Each flush callback publishes independently before the next;
+settled callbacks share committed reads and one continuation. Preflight rejects
+a capacity-overflowing event before writes, retaining all earlier registrations.
+The existing row-state O2 trace checks cross-row order, DOM/effect snapshots,
+15-registration preservation and removal/disposal cancellation. Root collection
+lifecycle, owned setup cleanup, async child frames and the remaining full B002
+scope remain open. Evidence: `tests/row_state.py`; no native collection renderer
+or browser-engine claim.

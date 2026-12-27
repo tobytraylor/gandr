@@ -14,3 +14,5 @@ fn unsubscribe(handle: i64, value: i64) {
     assert(handle > 0);
     print("RELEASE ", handle, " ", value);
 }
+
+fn tracePhase(value: i64) { print("PHASE ", value); }

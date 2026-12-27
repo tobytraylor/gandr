@@ -1,6 +1,6 @@
 # Lifecycle scheduling
 
-Status: static-owner and synchronous row-setup foundations qualified under B002,
+Status: static-owner and synchronous row lifecycle foundations qualified under B002,
 December27. This contract
 uses the existing model write queue, owner publication and typed-task runtime.
 The full B002 completion scope remains in progress.
@@ -43,10 +43,14 @@ registrations. Callback bodies assign existing scalar or bounded string signals;
 helpers, resources, borrowed callback arguments, nested hooks and nested flush
 scopes are rejected. `latest` stays event-only. Dynamic/UI boundaries remain
 open. The client-collection profile now separately supports component-level
-`onSettled` setup for synchronous row children, with generation-owned pending
-sites and a nonrecursive continuation. It accepts row-local scalar assignments,
-not helper calls, returned cleanup or event registrations. Retained keys run
-setup once; disposal cancels pending setup. See [client collections](client-collections.md).
+`onSettled` setup and direct event `onFlush`/`onSettled` registrations for
+synchronous row children. Separate global phase FIFOs retain registration order
+across rows. Each flush callback publishes separately; settled callbacks share
+the prewrite snapshot and one continuation. It accepts row-local scalar
+assignments, not helper calls, returned cleanup or named local callback functions.
+There are 16 static sites per template and 16 pending registrations per row
+generation; event preflight rejects overflow before any event writes. Retained
+keys run setup once; removal/disposal cancels their pending registrations. See [client collections](client-collections.md).
 
 `tests/lifecycle_flush_callbacks.py` checks native and executed O2 Wasm ordering,
 pending retention, DOM-before-effects, settled snapshot reads, disposal and the
@@ -55,8 +59,8 @@ checks default/actions execution and atomic capacity rejection. These use a
 controlled host, with no browser-engine or production-service claim.
 
 The row setup slice is checked by `tests/row_state.py` with executed O2 Wasm;
-client collection SSR/native rendering is not claimed. Event registration,
-owner-returned setup cleanup and asynchronous row settlement remain B002 work.
+client collection SSR/native rendering is not claimed. Owner-returned setup
+cleanup, root collection lifecycle and asynchronous row settlement remain B002 work.
 
 The implementation is a static-owner foundation.
 Toby selected full B002 completion, including runtime-sized membership,

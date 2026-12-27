@@ -66,7 +66,12 @@ Component-level `onSettled() { ready = true; }` is also available in synchronous
 row children. It runs once per fresh generation after DOM/effects; scalar writes
 publish as one continuation before `flush()` returns, with committed RHS reads.
 Retained keys do not rerun setup, and disposal cancels it. There are at most 16
-static setup sites per template, without a 16-row limit. Event registrations,
+static lifecycle sites per template, without a 16-row limit. Direct row events
+can register `onFlush`/`onSettled` with scalar assignment bodies. Registrations
+preserve call order across rows; each flush callback publishes separately,
+while settled writes share one continuation and committed reads. Each row
+generation allows 16 pending registrations; overflow rejects the whole event
+before any writes, and removal cancels pending work. Named local callbacks,
 root collection setup, async row work and nested lists remain unsupported.
 
 Keep effects for observable work after coherent publication. Do not use an
