@@ -5399,3 +5399,14 @@ existing native/O2 and mocked-host single/multiple-owner fixture passes, with
 source-located rejection and prior-output preservation. Initial SSR still waits
 for a valid image. Event/initializer inspectors, dynamic/boundary status and
 async/store transactions remain open; B002 stays partial.
+
+**December27 B045 — example redundancy and website cost review queued:** Toby
+requests a review after the current production deployment of examples across
+the website and repository, looking for redundant teaching projects, generated
+copies and repeated build work. Inventory distinct coverage versus duplication;
+rank proposed reductions by compilation, route/asset/download size and
+maintenance cost, separating preparation from upload time. Preserve canonical
+source fidelity and useful teaching/regression coverage. See the
+[queued review scope](../roadmap/B045.md#december27--queued-example-redundancy-and-publication-cost-review).
+No example deletion, broad test removal or additional website rebuild starts
+as part of recording this request.
