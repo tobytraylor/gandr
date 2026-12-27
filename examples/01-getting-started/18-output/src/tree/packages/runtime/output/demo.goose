@@ -107,14 +107,14 @@ fn receive(m: Model&, t: q::Token, status: i32, bytes: const u8[:]) -> bool {
     } else { accepted = q::reject(m.io.scope, t, q::Error { kind: q::TRANSPORT, code: status }); }
     for i in m.runtime.count { for j in 2 {
         if m.frames.values[i].started[j] && q::same(m.frames.values[i].tasks[j].ticket, t) {
-            r::wake(m.runtime, r::OutputHandle { owner: m.runtime.owner, slot: i });
+            r::wake(m.runtime, r::handle(m.runtime, i));
         }
     } }
     pump(m); return accepted;
 }
 fn advance(m: Model&, now: i64) -> bool {
     if !q::advance(m.io.scope, now) { return false; }
-    for i in m.runtime.count { if m.frames.values[i].kind >= 2 { r::wake(m.runtime, r::OutputHandle { owner: m.runtime.owner, slot: i }); } }
+    for i in m.runtime.count { if m.frames.values[i].kind >= 2 { r::wake(m.runtime, r::handle(m.runtime, i)); } }
     pump(m); return true;
 }
 fn dispose(m: Model&) { r::dispose(m.runtime); cleanup(m); q::dispose(m.io.scope); }

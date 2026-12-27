@@ -29,7 +29,7 @@ This browser example runs the Goose renderer in Wasm and sends packets directly 
 
 ## Current runtime contract
 
-`runtime(Config)` owns up to 32 region entries. An `OutputHandle` is an owner/slot identity; slots are not reused within that runtime. A replacement runtime gets a distinct owner, rejecting stale handles. The current maximum is total instantiated regions, not merely concurrently live ones; recycling/long-lived dynamic trees remain B007 work.
+`runtime(Config)` owns up to 32 allocated region slots. An `OutputHandle` carries owner, slot and generation. `handle(runtime, slot)` returns the allocated generation; constructing an owner/slot pair does not grant authority. Explicitly reclaimed slots can be reused with a fresh generation. Old handles, leases and renderer targets cannot affect a replacement. This is output-runtime groundwork for B002/B007, not runtime-sized GSX ownership.
 
 The ordinary-Goose factory is `output(runtime, frames, parent, argument, Init)`. `Init` is a compile-time function argument that creates owned producer-frame state; the region is immediately registered as ready. It returns without waiting for output or I/O. `service(runtime, frames, context, budget, Step)` runs ready producer steps, fairly and within an explicit turn budget. Initializer/step functions are specialized, not stored runtime function pointers.
 
@@ -41,11 +41,17 @@ Each region exposes a single-consumer FIFO of renderer-neutral `Node` records:
 - `child(handle)` references a child fragment stream.
 - `child(handle, tag)` wraps that child sequence in an intrinsic element.
 
-This slice supports six fixed tags (`main`, `section`, `h1`, `p`, `footer`, `div`) and owned text up to 128 bytes. There are no arbitrary attributes or raw-HTML nodes. Children must belong to the emitting region, and each child may attach once. The renderer claims streams once, rejecting a second reader. These are runtime checks; general compile-time affine handle checking remains B050. Low-level `take` is an internal/explicit-consumer primitive, not a statically enforced reader capability.
+This slice supports six fixed tags (`main`, `section`, `h1`, `p`, `footer`, `div`) and owned text up to 128 bytes. There are no arbitrary attributes or raw-HTML nodes. Children must belong to the emitting region, and each child may attach once. The renderer claims streams once, rejecting a second reader, and pins those generations until it closes. These are runtime checks; general compile-time affine handle checking remains B050. Low-level `take` is an internal/explicit-consumer primitive, not a statically enforced reader capability.
 
 `emit` returns `OK`, `BLOCKED`, `INVALID` or `CAPACITY`. A blocked emission changes neither the FIFO nor the producer's position; the step must retain its node inputs and retry after wakeup. The demo follows that contract. `take` frees credit and wakes parked producers. No callback/microtask is allocated per node.
 
 `finish` ends only that producer's initial sequence. It leaves queued output available and children alive. It refuses completion while the region still holds its own I/O permits. `cancel`/`fail` terminalize a subtree, clear queued output, release its permits and prevent late emission. The application adapter cancels corresponding B003 tasks; the demo performs that cleanup before draining host cancellation commands. A region runtime is not itself a transport and cannot cancel an unknown socket without its adapter.
+
+### Explicit reclamation
+
+Completion leaves output available; it does not free a slot. The host must finish consuming the child range, acknowledge removal with `detach(runtime, parent, child)`, and release retained renderer readers before calling `reclaim`. Reclamation rejects live producers, queued output, attached ranges, readers, active permits and unreclaimed descendants. Children are reclaimed before parents. Cancellation clears queued producer output but does not acknowledge host removal. A renderer releases its claims when it closes, and its deferred/attached state retains full generations.
+
+The matching renderer, HTTP serializer and browser packet adapter use `owner-slot-generation` placement markers. Update them together; the earlier owner/slot marker is incompatible. Native and executed O2 Wasm share the focused checks in `tests/output_lifetimes.py`. Dynamic row membership, compiler-generated retirement and native streaming SSR remain separate work.
 
 ## Backpressure: more than stream capacity
 
@@ -66,7 +72,7 @@ This is not yet a proof of deadlock freedom, a general task-group scheduler, byt
 
 ## Rendering and completion
 
-The renderer traverses typed structure and child references, draining ready static content immediately. One absolute deadline starts at `renderer(..., start, waitBudget)`; it is not restarted for each child. At a pending stream frontier after that deadline, the renderer emits a stable `<template data-region="owner-slot">` anchor and continues the surrounding structure. Computation remains active.
+The renderer traverses typed structure and child references, draining ready static content immediately. One absolute deadline starts at `renderer(..., start, waitBudget)`; it is not restarted for each child. At a pending stream frontier after that deadline, the renderer emits a stable `<template data-region="owner-slot-generation">` anchor and continues the surrounding structure. Computation remains active.
 
 Later output becomes `BEGIN_PATCH`, bounded HTML packets and `END_PATCH`. The adapter inserts completed fragments before that region's anchor. An anchor remains until `FINAL`, allowing successive output items to append in order. New nested region anchors can be installed by a parent patch and filled independently afterward. Failed regions produce an error fallback/status; cancellation removes the pending region without reporting application failure.
 

@@ -8,6 +8,14 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December26 — example trial cleanup
 
+**B002 lifecycle scheduling — in progress:** Toby requests finishing B002.
+Implementation and focused native/Wasm proof use separate worktrees based on
+`984c16e`. The next increment supplies one-shot `onFlush`/`onSettled` callbacks
+with explicit publication ordering, ownership, disposal and SSR/resumption rules.
+Toby explicitly selected the full Solid-style completion scope, including the
+dependent dynamic-owner/store work. The static lifecycle increment is a
+foundation, not a release cut or permission to close B002 early.
+
 **B002 completion audit — planning update:** reviewed current source/proofs and
 Solid 2's lifecycle/transaction references. Existing synchronous/static async/RPC
 slices are qualified; collection statement flush already exists. Enabling flush
@@ -5170,3 +5178,12 @@ response-limit helpers are reused. Two local/imported cases pass in the existing
 session, including same-spelled fields, declaration filtering and a non-BMP
 prefix. Evidence: continuous `record-field-references/check.log`. Constructor
 keys, drafts, declaration-site queries and workspace field indexing remain open.
+
+
+**B002 reusable output authority — qualified dependency increment:** B054 output
+handles and placement markers carry generations. Explicit bottom-up reclaim
+requires drained output, detached host ranges and released renderer readers;
+replacements reject old handles and permits. The shared conformance fixture
+passes 35 native/O2 Wasm checks through `tests/output_lifetimes.py`. This removes
+an append-only output constraint; atomic keyed membership, dynamic lifecycle
+and the remaining B002 scheduling/store work are still in progress.

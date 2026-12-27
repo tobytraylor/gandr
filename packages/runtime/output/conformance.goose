@@ -197,7 +197,52 @@ fn nested_patches() {
     assert(!first_view.closed && duplicate.closed && duplicate.error != 0);
     checked("a second renderer cannot attach to and drain an already-owned region stream");
 }
+fn reuse() {
+    var s = r::runtime(r::Config { regions: 3, items: 4, bytes: 640, per_region: 2, io: 1 });
+    let root = r::create(s); let old = r::create(s, root); let stale_lease = r::acquire(s, old);
+    assert(stale_lease.slot >= 0 && r::emit(s, root, r::child(old)) == r::OK);
+    assert(r::cancel(s, old) && r::status(s, old) == r::CANCELLED && !r::reclaim(s, old));
+    checked("terminal output cannot recycle while its parent reference is still queued");
+    let reference, present = r::take(s, root); assert(present && r::same(reference.child, old));
+    assert(r::detach(s, root, old) && r::reclaim(s, old));
+    assert(!r::valid(s, old) && !r::wake(s, old) && !r::release(s, stale_lease));
+    let fresh = r::create(s, root); assert(fresh.slot == old.slot && fresh.generation > old.generation);
+    assert(!r::valid(s, old) && r::emit(s, root, r::child(old)) == r::INVALID);
+    let fresh_lease = r::acquire(s, fresh); assert(fresh_lease.slot >= 0 && !r::release(s, stale_lease));
+    assert(r::release(s, fresh_lease) && r::live(s, root));
+    checked("reused slots reject stale handles and permits while preserving the live parent");
+    r::cancel(s, fresh); assert(r::reclaim(s, fresh));
+}
+fn renderer_reuse() {
+    var s = r::runtime(r::Config { regions: 4, items: 4, bytes: 640, per_region: 2 });
+    let root = r::create(s); let container = r::create(s, root); let old = r::create(s, container);
+    assert(r::emit(s, container, r::child(old)) == r::OK && r::finish(s, container));
+    var view = v::renderer(s, container, 0, 0);
+    loop { let p, ok = v::next(view, s, 0); if !ok { break; } }
+    assert(!r::reclaim(s, old));
+    r::cancel(s, old);
+    loop { let p, ok = v::next(view, s, 1); if !ok { break; } }
+    assert(view.closed && !r::reclaim(s, old));
+    assert(r::detach(s, container, old) && r::reclaim(s, old));
+    let fresh = r::create(s, root); assert(fresh.slot == old.slot && fresh.generation > old.generation);
+    assert(!r::valid(s, old) && !r::wake(s, old) && r::emit(s, old, r::text("stale")) == r::INVALID);
+    checked("renderer pins deferred generations until close, then detached reuse rejects stale output");
+}
+fn reclaim_subtree() {
+    var s = r::runtime(r::Config { regions: 3, items: 4, bytes: 640, per_region: 2 });
+    let parent = r::create(s); let child = r::create(s, parent);
+    assert(r::emit(s, parent, r::child(child)) == r::OK);
+    let parent_ref, parent_has_ref = r::take(s, parent); assert(parent_has_ref && parent_ref.kind == r::CHILD);
+    assert(r::emit(s, child, r::text("retained")) == r::OK && r::finish(s, child));
+    assert(!r::reclaim(s, parent));
+    let queued, present = r::take(s, child); assert(present && queued.kind == r::TEXT);
+    assert(r::detach(s, parent, child));
+    assert(r::reclaim(s, child));
+    assert(r::finish(s, parent));
+    assert(r::reclaim(s, parent));
+    checked("parent reclaim waits for terminal descendants to drain and reclaim");
+}
 export fn run() -> i64 {
-    checks = 0; identity(); output_pressure(); fairness(); admission(); rendering(); many_slots(); typed_tasks(); nested_patches(); return checks;
+    checks = 0; identity(); output_pressure(); fairness(); admission(); rendering(); many_slots(); typed_tasks(); nested_patches(); reuse(); renderer_reuse(); reclaim_subtree(); return checks;
 }
 fn main() { run(); }

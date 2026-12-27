@@ -1,0 +1,48 @@
+# Lifecycle scheduling
+
+Status: implementation in progress under B002, December26. This contract uses
+the existing model write queue, owner publication and typed-task runtime.
+
+```gsx
+onFlush() { open = false; }
+onSettled() { ready = true; }
+```
+
+Each executed registration schedules one callback. Repeated registrations are
+distinct and preserve call order; neither form creates a recurring effect.
+Component-level `onSettled` registers setup after the first stable client view.
+Component-level `onFlush` is rejected: use `onSettled` for owned setup.
+
+`onFlush` runs after the current drain's DOM publication and ordinary effects,
+in the same microtask checkpoint before paint. Each callback creates a separate
+update. It does not wait for pending async work. Independent local writes can
+publish while a request is held; a callback connected to the held work through
+a memo or effect joins that hold rather than exposing a torn view.
+
+`onSettled` waits for the registering owner's pending work and publication.
+Callback reads use the settled snapshot; callback writes enter the flush's
+continuation. `flush()` inside that callback is rejected because the scheduler
+is already draining. This is distinct from ordinary action-page event flush.
+
+Callbacks read live component signals when they run; they do not keep borrowed
+DOM events or invocation-local callback arguments alive. Unsupported captures
+must produce a source-located diagnostic. Cleanup/escaping function returns
+must likewise be supported explicitly or rejected, never ignored.
+
+Registration queues are transient owner state, outside serialized SSR images.
+SSR builds the view without executing lifecycle bodies. Client activation
+registers owned setup once; disposal cancels remaining callbacks before they can
+publish. Bounded queue exhaustion rejects registration without dropping earlier
+callbacks or partially applying the triggering event.
+
+The initial implementation targets admitted static owners as a foundation.
+Toby selected full B002 completion, including runtime-sized membership,
+collection draft reentrancy, suspended callbacks and async mutation transactions.
+Those retain their shared dependency IDs, and the first lifecycle increment
+does not close the parent. See [B002](../roadmap/B002.md).
+
+References: Solid 2's [onFlush](https://docs.solidjs.com/reference/solid-js/lifecycle-actions/on-flush/)
+and [onSettled](https://docs.solidjs.com/reference/solid-js/lifecycle-actions/on-settled/).
+Both Goose library directories were revisited. The existing Gandr owner and
+publisher are the reuse choice; a caller-driven task-DAG library does not supply
+reactive publication or component lifecycle semantics.

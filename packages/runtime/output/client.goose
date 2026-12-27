@@ -24,7 +24,7 @@ fn drain_io() {
 }
 fn publish(p: region_renderer::Packet) {
     var out: u8[>..] = [];
-    format(out, "{\"kind\":", p.kind, ",\"owner\":\"", p.target.owner, "\",\"slot\":", p.target.slot, ",\"status\":", p.status, ",\"bytes\":[");
+    format(out, "{\"kind\":", p.kind, ",\"owner\":\"", p.target.owner, "\",\"slot\":", p.target.slot, ",\"generation\":", p.target.generation, ",\"status\":", p.status, ",\"bytes\":[");
     for c, i in p.bytes[..p.size] { if i > 0 { out.push(','); } format(out, c as i32); }
     out.append("]}"); task_host_result(out);
 }

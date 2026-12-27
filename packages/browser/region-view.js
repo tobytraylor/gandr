@@ -4,7 +4,7 @@ import {createTasks} from './task-bridge.js';
 export function createRegionView(frame, {onPacket=()=>{}}={}) {
   let doc, shellOpen=false, patch=null, failed=false;
   const decoder=new TextDecoder();
-  const marker=p=>`${p.owner}-${p.slot}`;
+  const marker=p=>`${p.owner}-${p.slot}-${p.generation}`;
   const anchor=p=>doc.querySelector(`template[data-region="${marker(p)}"]`);
   function reset() {
     doc=frame.contentDocument; doc.open();

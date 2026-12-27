@@ -9,7 +9,9 @@ const CAPACITY: i32 = -2;
 const TEXT:     i32 = 1; const LEAF: i32 = 2; const ELEMENT: i32 = 3; const CHILD: i32 = 4; const BINDING: i32 = 5;
 const MAIN:     i32 = 1; const SECTION: i32 = 2; const H1: i32 = 3;
 const P:        i32 = 4; const FOOTER: i32 = 5; const DIV: i32 = 6;
-struct OutputHandle { owner: i64 = 0, slot: i32 = -1 }
+// Handles are generation-qualified. A reclaimed slot may be reused, but an
+// old output reference must never become authoritative for its replacement.
+struct OutputHandle { owner: i64 = 0, slot: i32 = -1, generation: i64 = 0 }
 struct Node {
     kind:  i32     = 0, tag: i32 = 0, size: i32 = 0,
     bytes: u8[128] = [0; 128], child: OutputHandle = OutputHandle {},
@@ -19,7 +21,7 @@ struct Config {
     per_region: i32 = 4, io: i32 = 8,
 }
 struct ComponentInstance {
-    state:        i32     = NONE, parent: OutputHandle = OutputHandle {}, attached: bool = false, reader: bool = false,
+    state:        i32     = NONE, generation: i64 = 0, parent: OutputHandle = OutputHandle {}, attached: bool = false, reader: bool = false,
     ready:        bool    = false, started: bool = false, output_wait: bool = false, io_wait: bool = false,
     error:        i32     = 0, head: i32 = 0, count: i32 = 0,
     fallback:     Node    = Node {},
@@ -64,9 +66,14 @@ fn runtime(config: Config = Config {}) -> Runtime {
     return Runtime { owner: owner, active: valid, config: config };
 }
 fn frames<T>(s: const Runtime&, seed: T) -> Frames<T> { Frames<T> { owner: s.owner, values: [seed; 32] } }
-fn same(a: OutputHandle, b: OutputHandle) -> bool { a.owner == b.owner && a.slot == b.slot }
+fn same(a: OutputHandle, b: OutputHandle) -> bool { a.owner == b.owner && a.slot == b.slot && a.generation == b.generation }
+fn handle(s: const Runtime&, slot: i32) -> OutputHandle {
+    if slot < 0 || slot >= s.count || s.entries[slot].state == NONE { return OutputHandle {}; }
+    return OutputHandle { owner: s.owner, slot: slot, generation: s.entries[slot].generation };
+}
 fn valid(s: const Runtime&, h: OutputHandle) -> bool {
-    h.owner == s.owner && s.owner != 0 && h.slot >= 0 && h.slot < s.count && s.entries[h.slot].state != NONE
+    h.owner == s.owner && s.owner != 0 && h.slot >= 0 && h.slot < s.count && h.generation > 0 &&
+        s.entries[h.slot].state != NONE && s.entries[h.slot].generation == h.generation
 }
 fn live(s: const Runtime&, h: OutputHandle) -> bool { s.active && valid(s, h) && s.entries[h.slot].state == LIVE }
 fn status(s: const Runtime&, h: OutputHandle) -> i32 { if valid(s, h) { s.entries[h.slot].state } else { NONE } }
@@ -74,10 +81,21 @@ fn claim_reader(s: Runtime&, h: OutputHandle) -> bool {
     if !s.active || !valid(s, h) || s.entries[h.slot].reader { return false; }
     s.entries[h.slot].reader = true; return true;
 }
+fn release_reader(s: Runtime&, h: OutputHandle) -> bool {
+    if !valid(s, h) || !s.entries[h.slot].reader { return false; }
+    s.entries[h.slot].reader = false; return true;
+}
 fn create(s: Runtime&, parent: OutputHandle = OutputHandle {}) -> OutputHandle {
-    if !s.active || s.count >= s.config.regions || (!same(parent, OutputHandle {}) && !live(s, parent)) { return OutputHandle {}; }
-    let h = OutputHandle { owner: s.owner, slot: s.count }; s.count++;
-    s.entries[h.slot] = ComponentInstance { state: LIVE, parent: parent, ready: true }; return h;
+    if !s.active || (!same(parent, OutputHandle {}) && !live(s, parent)) { return OutputHandle {}; }
+    var slot: i32 = -1;
+    for i in s.config.regions { if i >= s.count || s.entries[i].state == NONE { slot = i; break; } }
+    if slot < 0 || slot >= s.config.regions { return OutputHandle {}; }
+    if slot >= s.count { s.count = slot + 1; }
+    let previous = s.entries[slot].generation;
+    if previous >= MAX - 1 { return OutputHandle {}; }
+    let generation = previous + 1;
+    let h = OutputHandle { owner: s.owner, slot: slot, generation: generation };
+    s.entries[slot] = ComponentInstance { state: LIVE, generation: generation, parent: parent, ready: true }; return h;
 }
 // Compile-time function argument Init constructs owned producer state, not a stored closure.
 fn output<A, T, Init>(s: Runtime&, pool: Frames<T>&, parent: OutputHandle, arg: A) -> OutputHandle {
@@ -94,7 +112,7 @@ fn next_ready(s: Runtime&) -> OutputHandle, bool {
         let i = (s.cursor + offset) % s.count;
         if s.entries[i].state == LIVE && s.entries[i].ready {
             s.entries[i].ready = false; s.cursor = (i + 1) % s.count; s.turns++;
-            return OutputHandle { owner: s.owner, slot: i }, true;
+            return handle(s, i), true;
         }
     }
     return OutputHandle {}, false;
@@ -159,6 +177,38 @@ fn take(s: Runtime&, h: OutputHandle) -> Node, bool {
     s.entries[h.slot].head = (s.entries[h.slot].head + 1) % 4; s.entries[h.slot].count--;
     s.items--; s.bytes -= cost(n); wake_output(s); return n, true;
 }
+// The renderer calls detach only after the corresponding child reference has
+// left its parent queue and the host has removed the child range. Do not clear
+// attached merely because take() consumed a reference: the renderer may still
+// retain that target for later patches.
+fn detach(s: Runtime&, parent: OutputHandle, child: OutputHandle) -> bool {
+    if !valid(s, parent) || !valid(s, child) || !same(s.entries[child.slot].parent, parent) { return false; }
+    for i in s.count {
+        let entry = s.entries[i];
+        for offset in entry.count {
+            let index = (entry.head + offset) % 4;
+            let n = entry.queue[index];
+            if (n.kind == CHILD || n.kind == ELEMENT) && same(n.child, child) { return false; }
+        }
+    }
+    if !s.entries[child.slot].attached { return false; }
+    s.entries[child.slot].attached = false; return true;
+}
+fn reclaim(s: Runtime&, h: OutputHandle) -> bool {
+    if !valid(s, h) || s.entries[h.slot].state == LIVE || s.entries[h.slot].count != 0 || s.entries[h.slot].attached || s.entries[h.slot].reader { return false; }
+    for i in s.count {
+        let candidate = handle(s, i);
+        // A parent cannot be recycled while any descendant still has an
+        // identity, even if that descendant is terminal.  Terminal regions
+        // may retain queued output or renderer/task authority; requiring
+        // bottom-up reclaim makes the subtree drain contract explicit and
+        // prevents a parent generation from orphaning those resources.
+        if i != h.slot && descendant(s, candidate, h) && s.entries[i].state != NONE { return false; }
+    }
+    for permit in s.permits { if permit.active && (same(permit.region, h) || descendant(s, permit.region, h)) { return false; } }
+    let generation = s.entries[h.slot].generation;
+    s.entries[h.slot] = ComponentInstance { generation: generation }; return true;
+}
 fn finish(s: Runtime&, h: OutputHandle) -> bool {
     if !live(s, h) { return false; }
     for permit in s.permits { if permit.active && same(permit.region, h) { return false; } }
@@ -169,12 +219,12 @@ fn finish(s: Runtime&, h: OutputHandle) -> bool {
 }
 fn finish_tree(s: Runtime&, h: OutputHandle) -> bool {
     if !live(s, h) { return false; }
-    for i in s.count { let child = OutputHandle { owner: s.owner, slot: i }; if i != h.slot && descendant(s, child, h) && s.entries[i].state == LIVE { return false; } }
+    for i in s.count { let child = handle(s, i); if i != h.slot && descendant(s, child, h) && s.entries[i].state == LIVE { return false; } }
     return finish(s, h);
 }
 fn ready_tree(s: const Runtime&, h: OutputHandle) -> bool {
     if !valid(s, h) { return false; }
-    for i in s.count { let child = OutputHandle { owner: s.owner, slot: i }; if i != h.slot && descendant(s, child, h) && s.entries[i].state == LIVE { return false; } }
+    for i in s.count { let child = handle(s, i); if i != h.slot && descendant(s, child, h) && s.entries[i].state == LIVE { return false; } }
     return true;
 }
 fn descendant(s: const Runtime&, h: OutputHandle, ancestor: OutputHandle) -> bool {
@@ -210,7 +260,7 @@ fn release(s: Runtime&, lease: Lease) -> bool {
 fn stop(s: Runtime&, h: OutputHandle, state: i32, error: i32) -> bool {
     if !s.active || !valid(s, h) || s.entries[h.slot].state == CANCELLED || s.entries[h.slot].state == FAILED { return false; }
     for i in s.count {
-        let t = OutputHandle { owner: s.owner, slot: i };
+        let t = handle(s, i);
         if descendant(s, t, h) {
             s.entries[i].state = if same(t, h) { state } else { CANCELLED };
             s.entries[i].error = error; s.entries[i].ready = false;
@@ -227,7 +277,7 @@ fn cancel(s: Runtime&, h: OutputHandle) -> bool { stop(s, h, CANCELLED, 0) }
 fn fail(s: Runtime&, h: OutputHandle, error: i32) -> bool { stop(s, h, FAILED, error) }
 fn dispose(s: Runtime&) {
     if !s.active { return; }
-    for i in s.count { cancel(s, OutputHandle { owner: s.owner, slot: i }); }
+    for i in s.count { cancel(s, handle(s, i)); }
     s.active = false;
 }
 fn service<T, Step>(s: Runtime&, pool: Frames<T>&, budget: i32) -> i32 {

@@ -32,8 +32,10 @@ which does not provide Gandr's component authority or typed task token contract.
 Its source fetch was unavailable, so source, compiler and license compatibility
 are unverified and no dependency is added. Adapt the existing Gandr lifetime and
 task implementations rather than introducing a second executor. B054 output
-regions remain separate: their current handles and append-only slot allocation
-do not establish reusable dynamic child output.
+handles now carry generations and support explicit bottom-up reclamation; see
+[the output contract](region-runtime.md). This removes the append-only allocation
+constraint, but a transaction connecting task and output membership is still
+required before admitting dynamic GSX children.
 
 ## Membership and authority
 

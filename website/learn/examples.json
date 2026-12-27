@@ -5081,7 +5081,7 @@
           {
             "path": "packages/runtime/output/demo.goose",
             "role": "primary",
-            "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7"
+            "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778"
           }
         ],
         "root": "",
@@ -5089,7 +5089,7 @@
           {
             "path": "packages/runtime/output/demo.goose",
             "role": "primary",
-            "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7"
+            "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778"
           }
         ],
         "verification": {
@@ -5105,7 +5105,7 @@
         {
           "path": "packages/runtime/output/demo.goose",
           "role": "primary",
-          "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7"
+          "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778"
         }
       ],
       "projectKind": "browser-project",
@@ -5115,7 +5115,7 @@
         {
           "path": "packages/runtime/output/demo.goose",
           "role": "primary",
-          "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7"
+          "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778"
         }
       ],
       "title": "Progressive component output",
@@ -7984,7 +7984,7 @@
     },
     "snippet:doc-i18n-variants": {
       "contract": {
-        "expectedStdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (millón)\nAdministrator\nMiembro\n",
+        "expectedStdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (mill\u00f3n)\nAdministrator\nMiembro\n",
         "kind": "docs-snippet",
         "profile": "run",
         "root": "",
@@ -8015,7 +8015,7 @@
       ],
       "verification": {
         "mode": "run",
-        "stdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (millón)\nAdministrator\nMiembro\n"
+        "stdout": "No messages\nExactly one message\n-1 message\n2 messages\n1000000 mensajes (mill\u00f3n)\nAdministrator\nMiembro\n"
       }
     },
     "snippet:doc-prompts-basic": {

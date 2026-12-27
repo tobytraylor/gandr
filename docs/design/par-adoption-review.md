@@ -488,3 +488,16 @@ adds no scheduler, escaping mutable reference, recovery handler or transfer API.
 The existing scoped-authority and deferred broader-lifetime decisions stand.
 Evidence: `tests/async_mutable_updates.py` and
 `build/dec24-followup/B004-mutable-updates/`.
+
+
+## December26 — reusable output authority for B002
+
+Output handles now include a generation, and explicit detach/drain/reclaim
+permits bounded slot reuse without reviving old output or I/O authority. The
+renderer retains generation-qualified targets and reader pins until closure;
+parents cannot reclaim unread or unreclaimed descendants. Native and executed
+O2 Wasm conformance agree. This extends Gandr's existing scoped output runtime
+rather than adopting another scheduler or memory arena. Runtime-sized keyed
+membership and compiler-owned lifecycle remain the next integration boundary;
+no dynamic GSX or streaming-SSR completion follows from this runtime change.
+Evidence: `tests/output_lifetimes.py`.

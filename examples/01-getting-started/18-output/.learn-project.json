@@ -16,8 +16,8 @@
   "sourceFiles": [
     {
       "path": "packages/runtime/output/demo.goose",
-      "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7",
-      "bytes": 6092,
+      "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778",
+      "bytes": 6036,
       "workingPath": "src/tree/packages/runtime/output/demo.goose",
       "contextApplied": false
     }
@@ -47,8 +47,8 @@
     },
     {
       "path": "src/tree/packages/runtime/output/demo.goose",
-      "sha256": "7bfdbc7df5313a8ddce5c5da9be402e0757b8afc923e9fd669d1034e15eb76d7",
-      "bytes": 6092
+      "sha256": "fcf44914c5da3397b386295f24294eabeff0699cb7455da41ee0286b01c6f778",
+      "bytes": 6036
     }
   ]
 }
