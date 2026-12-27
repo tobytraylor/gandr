@@ -19,7 +19,7 @@ export fn run() -> i64 {
     assert(regions::emit(m.live.output, m.live.root, regions::child(twenty.output)) == regions::OK);
     assert(regions::claim_reader(m.live.output, twenty.output));
     var dispatched = false;
-    loop { let work, present = q::take_work(m.live.scope); if !present { break; } if work.kind == q::START && work.request.key == 120 { dispatched = true; break; } }
+    loop { let work, present = q::take_work(m.live.scope); if !present { break; } if work.kind == q::START { if work.request.key == 120 { dispatched = true; } } }
     assert(dispatched);
     var reordered: i64[>..] = [30, 10]; var reordered_requests: q::Request[>..] = [q::Request { operation: 8, key: 130 }, q::Request { operation: 8, key: 110 }];
     assert(k::commit(m, m.live.revision, reordered, reordered_requests));
@@ -27,6 +27,10 @@ export fn run() -> i64 {
     assert(k::row(m, 10).child.generation == ten.child.generation && k::row(m, 10).output.generation == ten.output.generation);
     assert(!component_owners::accepts(m.live.registry, m.live.scope, twenty.child) &&
         regions::status(m.live.output, twenty.output) == regions::CANCELLED);
+    assert(!k::complete(m, twenty, 99));
+    assert(k::complete(m, ten, 42));
+    let ten_result = q::read(m.live.scope, m.live.pool, ten.task); assert(ten_result.status == q::SUCCEEDED && ten_result.value == 42);
+    checked("captured row authority rejects removed-task completion and resolves the retained sibling");
     checked("reorder preserves retained component and output generations while removing authority");
     var cancellations = 0;
     loop { let work, present = async_tasks::take_work(m.live.scope); if !present { break; } if work.kind == q::CANCEL && q::same(work.ticket, twenty.task.ticket) { cancellations += 1; } }
@@ -45,14 +49,22 @@ export fn run() -> i64 {
     var reinstate: i64[>..] = [30, 10, 20]; var reinstate_requests: q::Request[>..] = [q::Request { operation: 9, key: 130 }, q::Request { operation: 9, key: 110 }, q::Request { operation: 9, key: 120 }];
     assert(k::commit(m, m.live.revision, reinstate, reinstate_requests));
     let renewed = k::row(m, 20); assert(renewed.child.generation > twenty.child.generation && renewed.output.generation > twenty.output.generation && !q::same(renewed.task.ticket, twenty.task.ticket));
-    assert(!q::resolve(m.live.scope, m.live.pool, twenty.task.ticket, 99));
+    assert(!k::complete(m, twenty, 99));
+    assert(q::read(m.live.scope, m.live.pool, renewed.task).status == q::PENDING);
+    var renewed_started = false;
+    loop { let work, present = q::take_work(m.live.scope); if !present { break; } if work.kind == q::START && work.request.key == 120 { renewed_started = true; break; } }
+    assert(renewed_started && k::complete(m, renewed, 77));
+    let renewed_result = q::read(m.live.scope, m.live.pool, renewed.task); assert(renewed_result.status == q::SUCCEEDED && renewed_result.value == 77);
+    assert(!k::complete(m, renewed, 88));
+    assert(q::read(m.live.scope, m.live.pool, renewed.task).value == 77);
+    checked("same-key replacement resolves only through its fresh captured authority");
     var duplicate: i64[>..] = [30, 30]; var duplicate_requests: q::Request[>..] = [q::Request {}, q::Request {}];
     let duplicate_snapshot = to_bytes([m.live]); assert(!k::commit(m, m.live.revision, duplicate, duplicate_requests) && to_bytes([m.live]) == duplicate_snapshot && k::active(m, 10));
     checked("duplicate and capacity drafts reject without mutating the published membership");
     assert(!k::commit(m, m.live.revision - 1, reordered, reordered_requests));
     checked("stale membership revisions reject before staging");
-    let late = k::row(m, 10).task.ticket; k::dispose(m);
-    assert(!m.live.scope.active && !m.live.output.active && !q::resolve(m.live.scope, m.live.pool, late, 99));
+    let late = k::row(m, 30); k::dispose(m);
+    assert(!m.live.scope.active && !m.live.output.active && !k::complete(m, late, 99));
     let stop, stopped = q::take_work(m.live.scope); assert(stopped && stop.kind == q::CANCEL_SCOPE);
     assert(!k::active(m, 10));
     return checks;

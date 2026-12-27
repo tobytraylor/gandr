@@ -725,7 +725,7 @@ fn load() {
     add("keyed-membership", "ExampleKeyedMembership", "Atomic keyed task and output membership", "Async and safety",
         "examples/ownership/KeyedMembership.goose", "",
         "Retain keyed identities and publish new task/output membership only after complete admission.",
-        "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, fresh generations and disposal. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
+        "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, captured-row task completion, fresh generations and disposal. Replaced or disposed authorities cannot resolve a current task. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
     entries[entries.len - 1].file_count = 1;
     entries[entries.len - 1].files[0] = gs::store("KeyedMembership.goose");
     add("row-state", "ExampleRowState", "Local state in runtime-sized rows", "Reactivity",

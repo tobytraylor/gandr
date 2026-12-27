@@ -114,6 +114,17 @@ fn reap<T>(m: Membership<T>&) -> i32 {
 fn row<T>(m: const Membership<T>&, key: i64) -> Row<T> {
     let i = find(m.live.rows, m.live.count, key); if i < 0 || !active(m, key) { return Row<T> {}; } return m.live.rows[i];
 }
+// Resolve only through a captured row authority. Key lookup alone is unsafe:
+// a removed key may already have been reused with a new child/task generation.
+fn complete<T>(m: Membership<T>&, authority: const Row<T>&, value: T) -> bool {
+    if !authority.active || !active(m, authority.key) { return false; }
+    let index = find(m.live.rows, m.live.count, authority.key); if index < 0 { return false; }
+    let current = m.live.rows[index];
+    if !current.active || current.key != authority.key || current.child != authority.child ||
+        !r::same(current.output, authority.output) || !q::same(current.task.ticket, authority.task.ticket) { return false; }
+    if !owners::accepts(m.live.registry, m.live.scope, authority.child) || !q::accepts(m.live.scope, authority.task.ticket) { return false; }
+    return q::resolve(m.live.scope, m.live.pool, authority.task.ticket, value);
+}
 fn dispose<T>(m: Membership<T>&) {
     if !m.live.scope.active { return; }
     let root = owners::root(m.live.registry); owners::retire(m.live.registry, m.live.scope, root);

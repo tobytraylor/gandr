@@ -154,6 +154,13 @@ revokes the container and leaves canonical scope cancellation drainable. Old
 component/output generations and task tickets cannot affect a replacement.
 Initial output EOF preserves parent lifetime authority.
 
+`complete(membership, capturedRow, value)` is the host completion entry. It checks
+the live parent/output, exact child generation, output handle and typed task
+ticket before resolving. Keep the captured row from request admission; looking
+up a key again could address a replacement. Removed, foreign, duplicate and
+disposed completions reject without replacing a live result. This is one initial
+typed task per runtime row, not compiled GSX child async-function frames.
+
 The real source trace is [KeyedMembership.goose](../../examples/ownership/KeyedMembership.goose),
 run by `tests/keyed_membership.py` in native and executed O2 Wasm. It includes
 partial candidate admission rollback, paired generation renewal and disposal.

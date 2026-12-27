@@ -5244,3 +5244,13 @@ The existing row-state O2 trace checks cross-row order, DOM/effect snapshots,
 lifecycle, owned setup cleanup, async child frames and the remaining full B002
 scope remain open. Evidence: `tests/row_state.py`; no native collection renderer
 or browser-engine claim.
+
+
+**B002 captured row task completion — qualified runtime increment, December27:**
+keyed membership now resolves through captured child/output/task authority,
+validating the live parent and all generation identities. Removed-row and old
+same-key completions cannot overwrite a replacement; duplicate/disposed
+completion rejects. The existing native/O2 Wasm membership trace checks retained
+sibling success, replacement pending/success and result preservation. Compiled
+GSX child async frames and reactive refresh remain open; this adds no syntax,
+transport or separate scheduler. Evidence: `tests/keyed_membership.py`.
