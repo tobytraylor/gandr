@@ -9,6 +9,7 @@ if(args.length>1){console.error('Select one focused test group per invocation; n
 const releaseCoreChecks={
   '--compiler-guides-only':[['scripts/gsxc',['--help']],['python3',['tests/compiler_guides.py']],['python3',['tests/compiler_guide_generation.py']]],
   '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
+  '--action-flush-only':[['python3',['tests/action_flush.py']]],
   '--server-function-flush-http-only':[['python3',['tests/server_function_flush_http.py']]],
   '--server-two-errored-only':[['python3',['tests/server_two_errored.py']]],
   '--route-capacity-only':[['python3',['tests/route_capacity.py']]],

@@ -30,7 +30,12 @@ fn action_argument(value: const gs::Value&, payloads: gs::Text) -> gs::Text {
 fn emit_owner(module: gs::Text, owner: gs::Text) -> u8[>..] {
     var out: u8[>..] = [];
     format(out, "// Generated event-triggered action owner.\nnamespace ", gs::view(owner), ";\nimport std;\nimport ", gs::view(module), ";\nimport ", gs::view(gs::async_program_namespace), ";\nimport async_tasks from ", gs::view(gs::quoted(async_compiler::runtime_path)), ";\nimport async_tasks.async_frames;\nimport async_tasks.async_values;\nnamespace model=", gs::view(module), "; namespace tasks=", gs::view(gs::async_program_namespace), "; namespace q=async_tasks; namespace av=", gs::view(module), "; namespace payload=async_values;\n");
-    format(out, "const ACTIONS:i64=", gs::action_targets.len, ";\n");
+    var has_inline_flush = false;
+    for event, ei in gs::events {
+        var cursor = event.instructions.head;
+        while cursor >= 0 { let ins = gs::instructions[gs::edges[cursor].value]; if ins.kind == gs::FLUSH || ins.kind == gs::RETURN_FLUSH_INSTRUCTION || (ins.kind == gs::CALLBACK_ACTION && ins.inline_flush) { has_inline_flush = true; } cursor = gs::edges[cursor].next; }
+    }
+    format(out, "const ACTIONS:i64=", gs::action_targets.len, ";\nconst HAS_INLINE_FLUSH:bool=", has_inline_flush, ";\n");
     out.append("""
 struct Job { phase:i32=0, program:tasks::Program, waiting:bool=false, waiting_owner:i64=0 }
 struct Owner {
@@ -56,7 +61,7 @@ fn restore(state:model::State)->Owner {
     for target, t in gs::action_targets {
         format(out, "    if m.jobs[", t, "].phase==1 {\n        tasks::service(m.jobs[", t, "].program); let result=m.jobs[", t, "].program.outcome;\n        if result.status!=q::PENDING {\n            if result.status==q::SUCCEEDED { m.writes.p", target.field, "=result.value; m.writes.mask|=", (1 as u64) << target.field, "; }\n            m.writes.p", target.pending, "=0; m.writes.mask|=", (1 as u64) << target.pending, ";\n            m.jobs[", t, "].phase=2; m.status=result.status; m.error=result.error;\n        }\n    }\n");
     }
-    out.append("    for job in m.jobs { if job.phase==1 { m.status=q::PENDING; } }\n}\nfn stage(m:Owner&,event:i32)->u64 {\n    if m.closed { return 0; }\n    retire(m);\n");
+    out.append("    for job in m.jobs { if job.phase==1 { m.status=q::PENDING; } }\n}\nfn launch_action(m:Owner&,event:i32)->u64 {\n    if m.closed { return 0; }\n    retire(m);\n");
     for call in gs::action_calls {
         let t = call.target; let target = gs::action_targets[t];
         format(out, "    if event==", call.event, " {\n        if m.jobs[", t, "].phase!=0 { return 0; }\n        let s:const model::State& = m.published; var payloads=payload::Store{};\n");
@@ -71,15 +76,35 @@ fn restore(state:model::State)->Owner {
         else { format(out, "];\n        m.writes.p", target.pending, "=1; m.writes.mask|=", (1 as u64) << target.pending, ";\n        m.jobs[", t, "].program=tasks::begin_arguments(", call.function, ",arguments,m.now,tasks::DEFAULT_TIMEOUT_MS,payloads);\n        m.jobs[", t, "].phase=1; m.status=q::PENDING; m.error=q::Error{}; service(m); return ", (1 as u64) << target.pending, ";\n    }\n"); }
     }
     out.append("""
-    return model::stage(m.published,m.writes,event,0,-1,[],false,model::commit);
+    return 0;
+}
+fn is_action_event(event:i32)->bool {
+""");
+    for call in gs::action_calls { format(out, "    if event==", call.event, " { return true; }\n"); }
+    out.append("    return false;\n}\nfn stage(m:Owner&,event:i32)->u64 { return stage_with_publish(m,event,[],false,-1) { ignored => 0 }; }\n");
+    out.append("""
+fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&) -> u64 {
+    if m.closed { s.active=0; return 0; }
+    m.writes=q; let changed=model::commit(m.published,m.writes); m.dirty|=changed; s=m.published;
+    Publish(0);
+    if m.closed { s.active=0; return changed; }
+    q=m.writes; s=m.published; return changed;
+}
+fn stage_with_publish<Publish>(m:Owner&,event:i32,input:const u8[:],text_input:bool,checked:i32)->u64 {
+    let action_event=is_action_event(event);
+    if !text_input && checked == -1 { let launched=launch_action(m,event); if launched!=0 { return launched; } }
+    if action_event { return 0; }
+    if m.closed { return 0; }
+    if !HAS_INLINE_FLUSH { return model::stage(m.published,m.writes,event,0,checked,input,text_input,model::commit); }
+    var projected=m.published; var event_writes=m.writes;
+    let result=model::stage_projected(projected,event_writes,event,projected,0,checked,input,text_input) { s,q => event_flush(s,q,m) { ignored => Publish(ignored) } };
+    if m.closed { return 0; } m.writes=event_writes; return result;
 }
 fn stage_text(m:Owner&,event:i32,input:const u8[:])->u64 {
-    if m.closed { return 0; }
-    return model::stage(m.published,m.writes,event,0,-1,input,true,model::commit);
+    return stage_with_publish(m,event,input,true,-1) { ignored => 0 };
 }
 fn stage_checked(m:Owner&,event:i32,checked:i32)->u64 {
-    if m.closed { return 0; }
-    return model::stage(m.published,m.writes,event,0,checked,[],false,model::commit);
+    return stage_with_publish(m,event,[],false,checked) { ignored => 0 };
 }
 fn flush(m:Owner&)->u64 {
     if m.closed { return 0; }
@@ -141,7 +166,7 @@ fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
     for imported, imported_index in gs::imported_modules { if !(gs::async_browser_emit && gs::async_server_module_start >= 0 && imported_index >= gs::async_server_module_start) && !imported.native_only { format(out, "import ", gs::view(imported.alias), " from \"", gs::view(gs::module_import_path(imported.path)), "\";\n"); } }
     gs::emit_frame_restore(out, module);
     out.append("fn drain(){loop{let work,ok=state::take_work(current);if !ok{break;}if work.kind==q::CANCEL_SCOPE{task_host_cancel_scope(work.ticket.owner);}else if work.kind==q::CANCEL{task_host_cancel(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store);}else if work.kind==q::CONTINUE{task_host_continue(work.ticket.owner);}else if !task_host_start(work.ticket.owner,work.ticket.slot,work.ticket.generation,work.ticket.store,work.request.operation,work.request.key,work.request.bytes[..work.request.size]){state::complete(current,work.ticket,503,\"\");if current.writes.mask!=0{host_schedule_flush();}}}}\n");
-    out.append("extern fn host_input_text(destination:u8[:])->i64;\nexport fn resume()->bool{if resumed||!restore_state_frame(image){return false;}current=state::restore(image[0]);if current.closed{return false;}resumed=true;run_effects(0);return true;}\nexport fn event(id:i32)->u64{if !resumed{return 0;}let result=state::stage(current,id);if result!=0{host_schedule_flush();}return result;}\nexport fn event_text(id:i32,generation:i64=0)->u64{if !resumed||generation!=0{return 0;}var bytes:u8[256]=[0;256];let size=host_input_text(bytes);if size<0||size>256{return 0;}let result=state::stage_text(current,id,bytes[..size]);if result!=0{host_schedule_flush();}return result;}\nexport fn event_checked(id:i32,checked:i32)->u64{if !resumed||checked<0||checked>1{return 0;}let result=state::stage_checked(current,id,checked);if result!=0{host_schedule_flush();}return result;}\nexport fn flush()->u64{if !resumed{return 0;}state::flush(current);drain();let dirty=state::publish(current);if dirty!=0{image[0]=current.published;publish(dirty);}return dirty;}\nexport fn completed(owner:i64,slot:i32,generation:i64,store:i32,status:i32)->bool{if !resumed{return false;}var body:u8[>..]=[];task_host_body(body);let result=state::complete(current,q::Token{owner:owner,slot:slot,generation:generation,store:store},status,body);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn advance(now:i64)->bool{if !resumed{return !current.closed;}let result=state::advance(current,now);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn deadline()->i64{return state::deadline(current);}\nexport fn status()->i32{return state::status(current);}\nexport fn error()->i32{return state::error(current);}\nexport fn pending()->u64{return state::pending(current);}\nexport fn read(index:i32)->i64{return model::read(image[0],index); }\nexport fn read_latest(index:i32)->i64{let projected=model::project(image[0],current.writes);return model::read(projected,index); }\nexport fn snapshot_size()->i64{return to_bytes(image).len;}\nexport fn dispose(){if !resumed{return;}state::dispose(current);drain();resumed=false;image[0].active=0;host_remove();}\n");
+    out.append("extern fn host_input_text(destination:u8[:])->i64;\nfn publish_inline()->u64{drain();let dirty=state::publish(current);if dirty!=0{image[0]=current.published;publish(dirty);}return dirty;}\nexport fn resume()->bool{if resumed||!restore_state_frame(image){return false;}current=state::restore(image[0]);if current.closed{return false;}resumed=true;run_effects(0);return true;}\nexport fn event(id:i32)->u64{if !resumed{return 0;}let result=state::stage_with_publish(current,id,[],false,-1){ignored=>publish_inline()};if result!=0{host_schedule_flush();}return result;}\nexport fn event_text(id:i32,generation:i64=0)->u64{if !resumed||generation!=0{return 0;}var bytes:u8[256]=[0;256];let size=host_input_text(bytes);if size<0||size>256{return 0;}let result=state::stage_with_publish(current,id,bytes[..size],true,-1){ignored=>publish_inline()};if result!=0{host_schedule_flush();}return result;}\nexport fn event_checked(id:i32,checked:i32)->u64{if !resumed||checked<0||checked>1{return 0;}let result=state::stage_with_publish(current,id,[],false,checked){ignored=>publish_inline()};if result!=0{host_schedule_flush();}return result;}\nexport fn flush()->u64{if !resumed{return 0;}state::flush(current);return publish_inline();}\nexport fn completed(owner:i64,slot:i32,generation:i64,store:i32,status:i32)->bool{if !resumed{return false;}var body:u8[>..]=[];task_host_body(body);let result=state::complete(current,q::Token{owner:owner,slot:slot,generation:generation,store:store},status,body);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn advance(now:i64)->bool{if !resumed{return !current.closed;}let result=state::advance(current,now);drain();if current.writes.mask!=0{host_schedule_flush();}return result;}\nexport fn deadline()->i64{return state::deadline(current);}\nexport fn status()->i32{return state::status(current);}\nexport fn error()->i32{return state::error(current);}\nexport fn pending()->u64{return state::pending(current);}\nexport fn read(index:i32)->i64{return model::read(image[0],index); }\nexport fn read_latest(index:i32)->i64{let projected=model::project(image[0],current.writes);return model::read(projected,index); }\nexport fn snapshot_size()->i64{return to_bytes(image).len;}\nexport fn dispose(){if !resumed{return;}state::dispose(current);drain();resumed=false;image[0].active=0;host_remove();}\n");
     out.append("export fn continue_work(owner:i64)->bool{if !resumed{return false;}let accepted=state::continue_work(current,owner);drain();if accepted{host_schedule_flush();}return accepted;}\n");
     out.append("extern fn host_text(id:i32,text:const u8[:]);extern fn host_attribute(id:i32,name:const u8[:],value:const u8[:]);extern fn host_property(id:i32,name:const u8[:],value:bool);extern fn host_text_property(id:i32,name:const u8[:],value:const u8[:]);extern fn host_remove();\n");
     gs::emit_publication(out, module);

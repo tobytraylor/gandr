@@ -976,7 +976,6 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         }
         if action.kind == FLUSH {
             if collection_mode { fail("event flush() is not supported in the client collection profile"); }
-            if actions_mode { fail("event flush() is not supported in the server-action profile"); }
             let instruction = instructions.len;
             instructions.push(Instruction { field: -1, code: Text {}, kind: FLUSH }); append(list, instruction);
             cursor = edges[cursor].next; continue;
@@ -1074,7 +1073,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         // drains the queue, then stages the caller assignment.  This keeps
         // ordinary reads after the scope committed and avoids a new State ABI.
         if !action.flag && action.a >= 0 && nodes[action.a].kind == FLUSH_SCOPE {
-            if actions_mode || collection_mode { fail("return-valued flush is supported only in the synchronous profile"); }
+            if collection_mode { fail("return-valued flush is supported only in the synchronous profile"); }
             if index < 0 || event_env.entries[index].kind != SIGNAL { fail("return-valued flush target must be a writable signal"); }
             let entry = event_env.entries[index]; let scope = nodes[action.a];
             if entry.value.typ >= RECORD_BASE { fail("return-valued flush targets must be scalar or owned UTF-8 signals"); }

@@ -347,7 +347,7 @@ recursive fn parse_action() -> i64 {
         if eq(op.value, "=") && at("flush") {
             let flush_name = take_name(); take("("); take(")");
             if !eat("{") { fail("return-valued flush requires a trailing block"); }
-            if actions_mode || collection_mode { fail("return-valued flush is supported only in the synchronous profile"); }
+            if collection_mode { fail("return-valued flush is supported only in the synchronous profile"); }
             var scope_body = List {}; var scope_result: i64 = -1;
             while !eat("}") {
                 let mark = position; let candidate = parse_expression();

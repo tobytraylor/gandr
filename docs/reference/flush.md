@@ -39,6 +39,20 @@ backend. This controlled test host does not establish production deployment. The
 Action/onSettled bodies, collections, dynamic owners and
 general async-dependent [`latest`](latest.md) remain outside this qualified slice.
 
+## Ordinary events on action pages
+
+A static `--actions` page also accepts statement and return-valued flush scopes
+in ordinary local event handlers. Local values publish inline, with DOM updates
+before effects, even while a server action is pending. The action result remains
+unchanged until its response settles. A return-valued scope queues its copied
+result after that drain, and owner disposal stops the rest of the handler.
+
+The handler that launches a server action retains its restricted assignment
+prefix and cannot flush before the final action call. This does not introduce
+async transaction scopes, `onFlush` or `onSettled`. See the
+[source-backed action-flush example](/learn/examples/action-flush) and
+`tests/action_flush.py` for native/generated-Wasm evidence.
+
 ## Synchronous scopes
 Use [`flush() { ... }`](flush.md) for a synchronous scope. Writes remain staged inside it;
 the scope drains when its block finishes. A nested scope drains independently,

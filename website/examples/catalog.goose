@@ -722,6 +722,15 @@ fn load() {
     entries[entries.len - 1].files[1] = gs::store("Functions.gsx");
     entries[entries.len - 1].files[2] = gs::store("Server.gsx");
     entries[entries.len - 1].files[3] = gs::store("capabilities.goose");
+    add("action-flush", "ExampleActionFlush", "Flush local state while an action is pending", "Async and safety",
+        "examples/actions/ActionFlush.gsx", "",
+        "Publish ordinary local event writes inline while a server action retains its pending result.",
+        "Code-only static action owner. Native and generated O2 Wasm checks cover statement and return-valued flush, DOM-before-effects, queued tail writes, busy submission rejection, response settlement and disposal. Action-launch prefixes still reject flush; this does not add onFlush, onSettled or full async transactions. The Wasm proof uses a controlled fetch and minimal DOM host, not a browser engine.", "B002, B014", "", "examples/actions", "tests/action_flush.py");
+    entries[entries.len - 1].file_count = 4;
+    entries[entries.len - 1].files[0] = gs::store("ActionFlush.gsx");
+    entries[entries.len - 1].files[1] = gs::store("OptimisticFunctions.gsx");
+    entries[entries.len - 1].files[2] = gs::store("OptimisticServer.gsx");
+    entries[entries.len - 1].files[3] = gs::store("OptimisticBackend.goose");
     add("nested-async-records", "ExampleNestedAsyncRecords", "Nested async record results", "Async and safety",
         "examples/async_records/NestedViewComponent.gsx", "",
         "Return a bounded nested record with owned text, then resume and refresh it in the browser.",

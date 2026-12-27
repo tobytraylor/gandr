@@ -53,8 +53,12 @@ and restore; no initial action is dispatched. Pending action images reject.
 
 The first profile has one static component, i64/bool results and zero to four
 bounded i64/bool/string arguments. It does not compose with reactive async reads,
-dynamic children or Loading/Errored/Reveal. Event flush scopes, general async
-handler continuations, automatic retries, rich failure UI, shared authentication
+dynamic children or Loading/Errored/Reveal. Ordinary local event handlers accept
+statement and return-valued flush scopes, including while an action request is
+pending; action-launch prefixes still reject them. See
+[local event publication](reactive-scheduling.md#local-event-flush-while-an-action-is-pending)
+and [the source example](/learn/examples/action-flush).
+General async handler continuations, automatic retries, rich failure UI, shared authentication
 and durable database writes remain pending. This is not full Solid 2 action
 conformance. See [Solid's server mutation guide](https://docs.solidjs.com/building-apps/server-functions/mutations-and-responses/)
 and [migration guidance](https://docs.solidjs.com/migration/from-solid-1/).

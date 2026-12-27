@@ -413,7 +413,6 @@ fn compile<T>(argv: T[:]) {
         if gs::effects_mode && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }
         if gs::actions_mode {
             gs::validate_actions();
-            for ins in gs::instructions { if ins.kind == gs::FLUSH { gs::fail("event flush scopes are not supported in the first --actions profile"); } }
         }
         if gs::actions_mode {
             if gs::instances.len != 1 || gs::action_calls.len == 0 || gs::action_targets.len > 4 { gs::fail("--actions requires one static component with one to four action result targets"); }

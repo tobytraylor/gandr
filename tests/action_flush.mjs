@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {createSolid} from '../packages/browser/solid-bridge.js';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const out=process.env.GANDR_ACTION_FLUSH_OUT||root+'build/action-flush';
+const plan=JSON.parse(readFileSync(`${out}/plan.json`));
+const fields=plan.fields,events=plan.events,manifest=JSON.parse(readFileSync(`${out}/generated/manifest.json`));
+const pendingField=Number(String(plan.action.pending).replace(/^v/,''));
+const wasm=new WebAssembly.Module(readFileSync(`${out}/app.wasm`));
+const image=readFileSync(`${out}/initial.bin`), pending=[], nodes=new Map(), effects=[]; let stdout='';
+function node(textContent=''){return {textContent,value:'',dataset:{},setAttribute(){},removeAttribute(){},remove(){},addEventListener(){},removeEventListener(){},querySelector(s){return nodes.get(s)||node();},contains(){return true;}};}
+for(const m of readFileSync(`${out}/initial.html`,'utf8').matchAll(/data-gs-text=["'](\d+)["'][^>]*>([^<]*)/g))nodes.set(`[data-gs-text="${m[1]}"]`,node(m[2]));
+const view=node(); view.querySelector=s=>nodes.get(s)||node();
+const dom={defaultView:{},querySelector(s){if(s==='#solid-view')return view;return nodes.get(s)||node();},addEventListener(){},removeEventListener(){}};
+const localBinding=manifest.bindings.find(b=>b.kind==='text'&&b.code===`s.v${fields.local}`);
+assert(localBinding);
+const localSelector=`[data-gs-text="${localBinding.id}"]`;
+const app=await createSolid(wasm,image,{document:dom,fetch:(url,options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject})),writeStdout:b=>{stdout+=new TextDecoder().decode(b);if(stdout.endsWith('\n')){effects.push({line:stdout.trim(),local:nodes.get(localSelector).textContent});stdout='';}}});
+assert(app.accepted); assert.equal(pending.length,0); assert.equal(app.metrics.textWrites.length,0);
+const read=()=>({draft:app.exports.read(fields.draft),proposal:app.exports.read(fields.proposal),confirmed:app.exports.read(fields.confirmed),local:app.exports.read(fields.local),seen:app.exports.read(fields.seen)});
+assert.deepEqual(read(),{draft:1n,proposal:0n,confirmed:0n,local:0n,seen:0n});
+assert.notEqual(app.exports.event(events.save),0n); app.exports.flush(); assert.equal(pending.length,1); assert.equal(app.exports.read(pendingField),1n); assert.deepEqual(read(),{draft:1n,proposal:1n,confirmed:0n,local:0n,seen:0n});
+assert.equal(app.exports.event(events.save),0n); assert.equal(app.exports.read_latest(fields.proposal),1n); assert.deepEqual(read(),{draft:1n,proposal:1n,confirmed:0n,local:0n,seen:0n});
+assert.notEqual(app.exports.event(events.flush),0n); assert.deepEqual(read(),{draft:1n,proposal:1n,confirmed:0n,local:2n,seen:0n}); assert.equal(app.exports.read_latest(fields.seen),2n); app.exports.flush(); assert.equal(app.exports.read(fields.seen),2n); assert.equal(pending.length,1);
+assert.deepEqual(effects.map(e=>[e.line,e.local]),[['action-flush-local=0','0'],['action-flush-local=1','1'],['action-flush-local=2','2']], 'DOM is published before each effect');
+const response=readFileSync(`${out}/rpc-success.txt`); pending.shift().resolve(new Response(response,{status:200})); for(let i=0;i<100&&app.exports.read(pendingField)!==0n;i++)await new Promise(r=>setTimeout(r,1)); app.exports.flush(); assert.equal(app.exports.read(fields.confirmed),10n); assert.equal(app.exports.read(pendingField),0n);
+assert.notEqual(app.exports.event(events.save),0n); app.exports.flush(); const late=pending[0]; app.dispose(); assert.equal(late.options.signal.aborted,true); late.resolve(new Response('2',{status:200})); await new Promise(r=>setTimeout(r,10)); assert.equal(app.exports.event(events.flush),0n); assert.equal(app.exports.flush(),0n);
+writeFileSync(`${out}/wasm-checks.json`,JSON.stringify({checks:['SSR no-refetch/no-write','pending action retained across inline flush','response settlement','disposal/late response'],native:readFileSync(`${out}/native-output.log`,'utf8').includes('PASS action pending')},null,2)+'\n');
+console.log('PASS generated O2 action inline flush/pending/disposal trace');

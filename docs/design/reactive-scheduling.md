@@ -52,6 +52,15 @@ Following the relevant [Leptos browser integration](https://book.leptos.dev/web_
 
 ## Explicit remaining scope
 
+The current [B002 completion audit](../roadmap/B002.md#completion-audit--december26)
+separates existing bounded behavior from lifecycle, transaction and dynamic
+ownership work. In particular, Solid 2 forbids `flush()` inside an action or
+`onSettled`; preserving that restriction is not a missing feature. Gandr's
+former profile-wide action restriction was broader than that contextual rule.
+Ordinary action-page event flushes now use the owner publisher as described
+below. Collections already expose statement
+flush; their callback/draft and async ownership integration remains separate.
+
 ### Host-neutral scheduler boundary — B002 bounded increment
 
 Generated native and browser hosts now use the same observation boundary in
@@ -103,11 +112,37 @@ seen = flush() {
 
 The final expression is copied before the scope drain; the queued writes are
 then committed and the outer assignment is staged afterward. This bounded
-synchronous slice does not cover the separate async-view owner path,
-server-action or collection profiles, and does not support record/list targets
-or general callback return projections. Async waiting,
+synchronous slice does not cover collection profiles or record/list targets.
+The static async-view owner path is described below; ordinary event handlers
+in the action profile also accept these scopes. General callback return
+projections and async waiting,
 `onFlush`, action/onSettled integration and record-draft scope semantics remain
 separate work.
+
+### Local event flush while an action is pending
+
+An ordinary event handler on a static `--actions` page accepts statement and
+return-valued flush scopes. Each drain commits its local writes through the
+action owner and publishes DOM bindings before effects. The scope's result is
+copied before publication and staged afterward; subsequent tail writes remain
+queued for the normal commit. Pending server-action results remain pending,
+and their later response settles through the existing action owner.
+
+Handlers that launch a server action retain the existing restricted prefix:
+they cannot flush between local preparation and the final action assignment.
+Busy duplicate submissions cannot apply prefix writes. Disposal inside an
+inline publisher marks the projected state inactive and discards the event
+tail, so local queue copies cannot revive a closed owner.
+
+[`ActionFlush.gsx`](../../examples/actions/ActionFlush.gsx) reuses the existing
+optimistic-action server/capability fixture. `npm test -- --action-flush-only`
+checks native publication/disposal, a resumed generated O2 Wasm client with a
+controlled fetch and minimal DOM host, DOM-before-effect ordering, queued tail
+writes, response settlement and source-located launch-prefix rejection with
+output preservation. The existing six native/executed-Wasm action checks also
+pass. This is not a browser-engine, full async transaction or lifecycle-hook
+claim. Both Goose directories were rechecked; reuse the existing B003 task and
+generated owner publisher rather than introducing another scheduler dependency.
 
 The same bounded scope forms are accepted inside static, non-keyed synchronous
 component callback bodies. Callback ownership remains with the declaring

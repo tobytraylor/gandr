@@ -8,6 +8,29 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## December26 — example trial cleanup
 
+**B002 completion audit — planning update:** reviewed current source/proofs and
+Solid 2's lifecycle/transaction references. Existing synchronous/static async/RPC
+slices are qualified; collection statement flush already exists. Enabling flush
+inside actions/onSettled is not a gap—Solid forbids it in those phases. The
+[ordered closure plan](../roadmap/B002.md#completion-audit--december26) ranks
+lifecycle hooks, broader latest consumers, transaction scheduling and dependent
+collection/dynamic ownership work. The full parent remains partial; no new
+syntax, runtime behavior or 0.1 cut line was adopted by this audit.
+
+**B002 ordinary action-page event flush — qualified bounded increment:** Toby
+prioritizes B002 closure. Separate Git worktrees supplied the compiler change
+and one focused native/generated O2 Wasm trace; the integrated
+`npm test -- --action-flush-only` passes. Ordinary UI events publish ready local
+changes before effects while an action request stays pending. Returned scope
+values remain queued, busy submissions cannot apply prefixes, and disposal
+during publication aborts the event tail. Action-launch prefixes still reject
+flush with a source-located diagnostic and unchanged generated output. The six
+existing native/executed-Wasm action checks also pass. Logs are under
+`build/dec26-continuous/B002-action-flush/`; the new source is
+`examples/actions/ActionFlush.gsx`. Unrelated arithmetic work remains parked.
+Lifecycle and broader latest work remain next in the closure plan; B002 stays
+partial. No full-suite, browser-engine, website rollout or SDK claim applies.
+
 **B084 Show/Loading/Errored profile provenance — qualified bounded increment:**
 the parallel Git lane anchors existing default-profile rejections at their
 authored tags without changing accepted profiles or error wording. The Loading
