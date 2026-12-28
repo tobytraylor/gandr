@@ -3,7 +3,7 @@
 from pathlib import Path
 import shutil
 import argparse,json,subprocess
-from example_profile import capture,finish,output_path
+from example_profile import capture,finish,output_path, build_test_fixtures
 ROOT=Path(__file__).resolve().parents[1]
 TOOL=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
 TITLES={'effect-cleanup':'Effect calls and cleanup','conditional-memo':'Conditional memo dependencies','string-store':'Owned strings in record stores','fragments':'Fragment groups','children-slots':'Children and forwarding','conditional-classes':'Conditional classes','string-effects':'String effect triggers','custom-attributes':'ARIA and data attributes','hidden-panel':'Hidden panels retain state','string-callbacks':'Typed string callbacks','named-users':'Keyed records with UTF-8 fields','textarea':'Controlled textarea values'}
@@ -40,7 +40,8 @@ fn main() {{
 }}
 '''
     (out/'fixture.goose').write_text(fixture)
-    subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(out/'fixture'),str(out/'fixture.goose')],cwd=ROOT,check=True)
+    if build_test_fixtures():
+        subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(out/'fixture'),str(out/'fixture.goose')],cwd=ROOT,check=True)
     finish(ROOT,slug,before,plan)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--profile',choices=TITLES);args=p.parse_args()

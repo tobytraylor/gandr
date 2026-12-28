@@ -8,14 +8,16 @@ function sourceRoot(root) {
   return existsSync(path.join(candidate,'.producer-files.json')) ? candidate : root;
 }
 
-// Return the compiler-proven source chain for a route and verify every byte.
+// Verify the complete compiler-proven source chain, then return the files
+// displayed inline. Shared components/global CSS live at /source/components.
 // The fallback is only for a pre-final route manifest produced before the
 // compiler emitted `sources`; it preserves the older focused fixture contract.
 export function routeSourcePaths(root, route) {
   root=sourceRoot(root);
   const required = [route.file, ...(route.layouts || []), ...(route.stylesheets || [])];
   const entries = route.sources;
-  if (!Array.isArray(entries)) return required;
+  const inline = file => file !== 'website/components.gsx' && file !== 'website/site.css';
+  if (!Array.isArray(entries)) return required.filter(inline);
   assert(entries.length >= required.length, `route source chain is incomplete: ${route.path}`);
   const paths = entries.map(entry => {
     assert.equal(typeof entry?.path, 'string', `route source path is invalid: ${route.path}`);
@@ -32,7 +34,7 @@ export function routeSourcePaths(root, route) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256,
       `route source hash is stale: ${entry.path}`);
   }
-  return paths;
+  return paths.filter(inline);
 }
 
 export function routeSourceBytes(root, route) {

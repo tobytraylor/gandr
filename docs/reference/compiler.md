@@ -77,10 +77,12 @@ Application developers use the installed [`gandr check`](compiler.md#build-and-c
 ### Development watch
 
 ```sh
-gandr dev --watch PROJECT
+cd my-project
+gandr dev --watch
 ```
 
-The `--watch` option is accepted only by [`gandr dev`](compiler.md#build-and-check).
+Commands use the current directory by default. The `--watch` option is
+accepted only by [`gandr dev`](compiler.md#build-and-check).
 It enables the native Goose coordinator for minimal and filesystem-site projects:
 debounced serialized rebuilds, content-verified per-route GSX/Wasm reuse, browser
 reload after successful builds and the last good backend on compilation failure.

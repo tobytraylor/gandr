@@ -129,7 +129,7 @@ configuration lives in the website application's `config.goose`.
 
 ## Build and inspect a route
 
-For a consumer project, run [`gandr build PROJECT`](../../reference/compiler.md#build-and-check) for native rendering or [`gandr export PROJECT`](../../reference/compiler.md#build-and-check) for a static directory with matched browser assets. See [the developer workflow](../building/development.md).
+From the project directory, run [`gandr build`](../../reference/compiler.md#build-and-check) for native rendering or [`gandr export`](../../reference/compiler.md#build-and-check) for a static directory with matched browser assets. See [the developer workflow](../building/development.md).
 
 Builds verify source and output hashes and reuse unchanged pages. Editing a
 layout invalidates its dependent pages. Generated files belong in `build/`,

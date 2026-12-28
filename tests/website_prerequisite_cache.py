@@ -82,6 +82,63 @@ print(json.dumps({'reused':reused,'result':s.last_result}))
     driver_text=driver.read_text()
     # No environment values are written to the marker.
     stored=marker.read_text();assert '/different/include' not in stored
+# The same coordinator can scope inputs to a feature rather than the repository.
+with tempfile.TemporaryDirectory(prefix='website-scoped-cache-', dir=ROOT/'build') as raw:
+    root=Path(raw);(root/'src').mkdir();(root/'build/private').mkdir(parents=True);(root/'build/public').mkdir()
+    (root/'src/input').write_text('one')
+    (root/'unrelated').write_text('page one')
+    scoped_driver=driver_text.replace('output_dirs=[p for p in outputs',
+                                     "source_prefixes=['src'],output_dirs=[p for p in outputs")
+    driver=root/'driver.py';driver.write_text(scoped_driver)
+    def scoped_run():
+        result=subprocess.run([sys.executable,str(driver),str(HELPER),str(root),'normal',stage],
+                              cwd=root,env=env,capture_output=True,text=True,check=True)
+        return json.loads(result.stdout.splitlines()[-1])['reused']
+    assert scoped_run() is False
+    assert scoped_run() is True
+    (root/'unrelated').write_text('page two');assert scoped_run() is True
+    (root/'src/new-import').write_text('added');assert scoped_run() is False
+    (root/'src/new-import').unlink();assert scoped_run() is False
+    (root/'src/input').write_text('two');assert scoped_run() is False
+    observations.append({'check':'scoped inputs ignore unrelated edits and track changed/added/deleted imports','passed':True})
+# The actual producer API follows its recipe helpers, without all-tests/scripts
+# invalidation, and fingerprints the website-only command environment.
+with tempfile.TemporaryDirectory(prefix='website-producer-',dir=ROOT/'build') as raw:
+    root=Path(raw)
+    for folder in ('scripts','tests','website/host','packages/runtime/streams','build/public'):
+        (root/folder).mkdir(parents=True,exist_ok=True)
+    (root/'packages/runtime/streams/input.goose').write_text('stream one')
+    recipe=root/'scripts/build-streams.py'
+    recipe.write_text("""from pathlib import Path
+import os
+from producer_helper import prefix
+r=Path(__file__).resolve().parents[1]
+assert os.environ['GANDR_WEBSITE_ARTIFACTS_ONLY']=='1'
+p=r/'build/count';p.write_text(str(int(p.read_text())+1) if p.exists() else '1')
+(r/'build/public/streams.wasm').write_text(prefix+(r/'packages/runtime/streams/input.goose').read_text())
+""")
+    helper=root/'scripts/producer_helper.py';helper.write_text("prefix='one:'\n")
+    driver=root/'driver.py';driver.write_text("""import sys
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+from session import BuildSession
+print(BuildSession(Path(sys.argv[2])).producer('streams-demo'))
+""")
+    def producer_run():
+        done=subprocess.run([sys.executable,str(driver),str(HELPER),str(root)],
+                            cwd=root,env=env,capture_output=True,text=True,check=True)
+        return done.stdout.splitlines()[-1]=='True'
+    assert not producer_run()
+    assert producer_run()
+    (root/'tests/unrelated.py').write_text('changed test')
+    (root/'scripts/unrelated.py').write_text('changed recipe')
+    (root/'website/host/unrelated.goose').write_text('changed host')
+    assert producer_run() and (root/'build/count').read_text()=='1'
+    helper.write_text("prefix='two:'\n");assert not producer_run()
+    (root/'build/public/streams.wasm').write_text('corrupt');assert not producer_run()
+    (root/'packages/runtime/streams/extra.goose').write_text('new import');assert not producer_run()
+    assert producer_run()
+    observations.append({'check':'producer tracks local recipe imports, application inventory, output bytes; ignores unrelated tests/scripts/hosts','passed':True})
 # SQLite dependency discovery is not guessed: the first run has no metadata,
 # and cacheable runs then track real header/library bytes and linker aliases.
 with tempfile.TemporaryDirectory(prefix='website-sqlite-cache-',dir=ROOT/'build') as raw:

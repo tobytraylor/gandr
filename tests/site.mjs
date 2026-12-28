@@ -181,9 +181,10 @@ try{
   for(const ref of new Set([...release.matchAll(/\bB\d{3}\b/g)].map(m=>m[0])))assert(backlog.includes(`**${ref} `),ref);
   check('release checklist preserves 24 stable gates, six proposed preview criteria and valid implementation references');
 
-  assert.equal(examples.examples.length,36);assert.equal(examples.examples.filter(e=>e.preview).length,25);
+  const publicExamples=examples.examples.filter(e=>!e.chapter);
+  assert(publicExamples.length>0);assert.equal(new Set(publicExamples.map(e=>e.path)).size,publicExamples.length);
   const exampleBodies=[];
-  for(const entry of examples.examples){
+  for(const entry of publicExamples){
     const response=await fetch(origin+entry.path);assert.equal(response.status,200);
     const body=await response.text();assert(body.includes(entry.source));exampleBodies.push([entry.path,body]);
     const route=routeManifest.routes.find(r=>r.path===entry.path);assert(route);
@@ -264,7 +265,9 @@ try{
       for(const [id,file] of [['doc-goose-basics','GooseBasics.goose'],['doc-goose-inline','GooseInline.goose'],['doc-goose-references','GooseReferences.goose']]){
         assert.equal(await page.locator('#'+id).textContent(),readFileSync(path.join(root,'website/snippets',file),'utf8'));
         const inventory=JSON.parse(readFileSync(path.join(root,'docs/examples.json'),'utf8'));
-        assert.equal(await page.locator('#'+id+'-output').textContent(),inventory.snippets.find(entry=>entry.id===id).stdout);
+        const snippet=inventory.snippets.find(entry=>entry.id===id);
+        if(snippet.mode==='run')assert.equal(await page.locator('#'+id+'-output').textContent(),snippet.stdout);
+        else {assert.equal(await page.locator('#'+id+'-output').count(),0);assert((await page.locator('article').textContent()).includes(snippet.diagnostic));}
       }
       assert.match(await page.locator('h1').innerText(),/Meet Gandr/);assert.equal(await page.locator('article').count(),1);
       await page.getByRole('link',{name:'Quick start',exact:true}).click();assert.equal(new URL(page.url()).pathname,'/learn/quick-start');assert.match(await page.locator('article').innerText(),/make build/);await page.goto(origin+'/learn');

@@ -6,18 +6,18 @@ Markdown, one stylesheet and interactive counters. Build configuration is ordina
 With Gandr installed:
 
 ```sh
-gandr check .
-gandr build .
-gandr export .
-gandr dev .
+gandr check
+gandr build
+gandr export
+gandr dev
 ```
 
-From the framework checkout, pass `examples/apps/filesystem-site` as the project
-path to `scripts/gandr`. The build output is `build/gandr` inside this project.
+From the framework checkout, enter `examples/apps/filesystem-site` first.
+The build output is `build/gandr` inside this project.
 Run its native executable with that directory as the working directory. Copy
 the whole output tree to relocate it; copying only the executable omits assets.
 
-`gandr export .` writes a clean static site under `build/gandr/static`. Serve
+`gandr export` writes a clean static site under `build/gandr/static`. Serve
 that directory with a normal static host: it contains HTML, CSS and the counter's
 Wasm/browser assets. It needs no Gandr server at request time. A failed export
 retains the last successful static tree; deleting a route removes its old HTML

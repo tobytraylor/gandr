@@ -14,9 +14,12 @@ for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   await page.goto(origin+'/source/page');
   const root=readFileSync('website/routes/index.gsx','utf8');
   assert.equal(await page.locator('.source-input').first().locator('pre code').textContent(),root);
+  assert(!(await page.locator('.source-input h2').allTextContents()).some(name=>name==='site.css'||name==='components.gsx'));
+  assert.equal(await page.getByRole('link',{name:'Shared components and global CSS',exact:true}).count(),1);
   const nav=page.locator('a.source-component-link[href="/source/components#component-SiteNav"]').first();assert.equal(await nav.count(),1);
   assert.equal(await page.locator('a.source-component-link[href*="component-Title"]').count(),0);
   await nav.click();await page.waitForURL('**/source/components#component-SiteNav');assert.equal(await page.locator('#component-SiteNav').count(),1);
+  assert.deepEqual(await page.locator('.source-input pre code').allTextContents(),[readFileSync('website/components.gsx','utf8'),readFileSync('website/site.css','utf8')]);
   const ids=await page.locator('[id^="component-"]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);
   await page.goto(origin+'/source/page/extensions/ui');
   const uiRoot=readFileSync('docs/extensions/ui/index.md','utf8');

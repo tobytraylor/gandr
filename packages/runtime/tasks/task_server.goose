@@ -17,7 +17,7 @@ struct Frame {
 var frames: Frame[128];
 var html:   u8[>..] = []; var wasm: u8[>..] = []; var bridge: u8[>..] = [];
 fn load_assets() {
-    assert(read_file("examples/interop/public/tasks.html", html));
+    assert(read_file("website/host/demo-assets/tasks.html", html));
     assert(read_file("build/public/tasks.wasm", wasm));
     assert(read_file("packages/browser/task-bridge.js", bridge));
 }

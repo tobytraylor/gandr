@@ -33,7 +33,7 @@ statements keyed by the typed primary-key predicate, and `MutationResult` with
 changed/missing/failed outcomes. It remains native/server-only and does not
 make the ToDo sample persistent. See
 [database-mutations.md](../../docs/design/database-mutations.md) and
-`examples/database_mutations`.
+`tests/fixtures/database-mutations`.
 
 Run `python3 extensions/db/check.py` for the focused proof, or
 `python3 extensions/db/build.py` to populate `build/packages/db` with generated

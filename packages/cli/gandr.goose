@@ -999,7 +999,7 @@ fn new_project() {
         if !write_file_atomic(str(root, "/.gandr-version"), str(sdk_version, "\n")) { fail("cannot pin the project's SDK version"); }
     }
     print("Created Gandr project at ", root);
-    var next: u8[>..] = []; next.append("Next: gandr check "); quoted(next, root); next.append(" && gandr build "); quoted(next, root); print(next);
+    var next: u8[>..] = []; next.append("Next: cd "); quoted(next, root); next.append(" && gandr check && gandr build"); print(next);
 }
 
 fn value(name: const u8[:]) -> u8[>..] {

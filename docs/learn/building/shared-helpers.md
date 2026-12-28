@@ -79,3 +79,23 @@ resolution works.
 
 See [shared modules and Goose helpers](modules.md) for GSX imports,
 records and the current supported value shapes.
+
+
+## Repair a helper contract one layer at a time
+
+The [helper import and diagnostic walkthrough](/learn/examples/helper-imports)
+keeps the error and correction beside each other. Start with the authored
+import path: the compiler must find the helper before its fields or function
+body can be checked. Then align the namespace and portable package metadata,
+check the declared value shape, and follow the dependency graph.
+
+A missing path, a mismatched namespace, an unsupported imported field and a
+cyclic helper dependency are different repairs. The walkthrough keeps their
+source cases and offline diagnostic guides directly accessible rather than
+presenting each as another tiny application.
+
+The final [local synchronous helper case](/learn/examples/helper-imports#sync-helper-diagnostics)
+uses the standalone async compiler profile. Its supported local operations are
+narrower than ordinary imported portable Goose; changing an import spelling
+cannot make an unsupported local record operation valid. Follow that case's
+supported async repair instead of assuming all helper profiles are equivalent.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the bounded keyed-record GSX example and its native oracle."""
 from pathlib import Path
+from example_profile import build_test_fixtures
 import json
 import subprocess
 
@@ -53,5 +54,6 @@ fn main() {
 }
 '''.replace("FIELD_COUNT", str(len(manifest["fields"])))
 (out / "fixture.goose").write_text(fixture)
-subprocess.run([str(root / "scripts/goose"), "build", "--debug", "-o", str(out / "fixture"),
-                str(out / "fixture.goose")], cwd=root, check=True)
+if build_test_fixtures():
+    subprocess.run([str(root / "scripts/goose"), "build", "--debug", "-o", str(out / "fixture"),
+                    str(out / "fixture.goose")], cwd=root, check=True)

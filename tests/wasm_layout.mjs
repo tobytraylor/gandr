@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {restoreGoose} from './fixtures/wasm-layout/bridge.mjs';
+const out=new URL('../build/wasm-layout/',import.meta.url);
+const module=new WebAssembly.Module(readFileSync(new URL('probe.wasm',out)));
+const image=readFileSync(new URL('image.bin',out));
+const noDom={querySelector(){throw Error('layout restoration must not render');}};
+const restored=await restoreGoose(module,image,{document:noDom});
+assert(restored.accepted);assert.equal(restored.metrics.copies,1);
+assert.deepEqual(Buffer.from(restored.exportState()),image);
+const exact=Buffer.from(image);exact.writeBigInt64LE(9007199254740993n,8);
+const large=await restoreGoose(module,exact,{document:{querySelector:()=>({textContent:''})}});
+assert(large.accepted);assert.equal(large.exports.increment(),9007199254740994n);
+writeFileSync(new URL('large.bin',out),large.exportState());
+console.log('PASS native/Wasm fixed layout and exact 64-bit round trip; no browser server');

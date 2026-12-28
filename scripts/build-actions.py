@@ -7,6 +7,7 @@ this script only supplies the canonical sources and packages the browser Wasm.
 from pathlib import Path
 import json
 import subprocess
+import shutil
 from example_profile import capture,finish
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,11 +25,7 @@ def build():
         "--support", "examples/actions/Backend.goose",
         "--namespace", "action_model", "--out", str(OUT),
     ], cwd=ROOT, check=True)
-    template = (ROOT / "examples/actions/page.goose.in").read_text()
-    template = template.replace("__SERVER_NAMESPACE__", "action_model_page")
-    template = template.replace("__MODEL_NAMESPACE__", "action_model")
-    template = template.replace("__OWNER_NAMESPACE__", "action_model_owner")
-    (OUT / "action_model_page.goose").write_text(template)
+    shutil.copyfile(ROOT / "examples/actions/page.goose", OUT / "action_model_page.goose")
     subprocess.run([
         str(TOOL / "bin/goosew"), str(OUT / "client.goose"),
         "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256",

@@ -1,3 +1,4 @@
+// This example intentionally fails to compile at the final print.
 import std;
 
 fn main() {
@@ -6,5 +7,5 @@ fn main() {
         for index in 3 { labels.push(str("page-", index)); }
         print(labels);
     }
-    print("scope finished");
+    print(labels); // Error: labels is out of scope here.
 }

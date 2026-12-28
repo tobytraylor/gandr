@@ -17,7 +17,7 @@ import docs_navigation.learn_examples;
 import docs_navigation.isolated_previews;
 import dev_pages from "./development";
 import ports from "../../build/config";
-import customer_server from "../../examples/legacy/reactive";
+import demo_assets;
 import solid_server from "../../examples/reactivity";
 import stream_server from "../../packages/runtime/streams";
 import async_tasks from "../../packages/runtime/tasks";
@@ -234,8 +234,7 @@ fn request(id: i64, port: i32, path: const u8[:]) {
     if record_function_page::handle(id, port, path) { return; }
     if server_function_model_rpc::handle(id, port, path) { return; }
     if server_function_page::handle(id, port, path) { return; }
-    if graph_server::handle(id, path) { return; }
-    if customer_server::handle(id, path) { return; }
+    if demo_assets::handle(id, path) { return; }
     if path == "/health" { reply(id, 200, "ok"); return; }
     if path == "/stats" {
         var data: u8[>..] = [];
@@ -312,8 +311,6 @@ fn complete(id: i64, token: i32, status: i32, data: const u8[:]) {
     if server_function_model_rpc::complete(id, token, status, data) { return; }
     if server_function_page::complete(id, token, status, data) { return; }
     if task_server::complete(id, token, status, data) { return; }
-    if graph_server::complete(id, token, status, data) { return; }
-    if customer_server::complete(id, token, status, data) { return; }
     let slot = id % 8192;
     if frames[slot].id != id { return; }
     let kind = frames[slot].kind;
@@ -352,8 +349,7 @@ fn main() {
     branch_server::load_assets();
     branch_independent_server::load_assets();
     auth_app_dispatch::load_assets();
-    customer_server::load_assets();
-    graph_server::load_assets();
+    demo_assets::load_assets();
     solid_server::load_assets();
     stream_server::load_assets();
     task_server::load_assets();
@@ -480,9 +476,7 @@ fn main() {
             record_function_page::closed(id);
             server_function_page::closed(id);
             task_server::closed(id);
-            customer_server::closed(id);
             demo_sources::closed(id);
-            graph_server::closed(id);
             if frames[id % 8192].id == id { frames[id % 8192] = Frame {}; }
         }
         // Includes synthetic worker wakeups (kind 4); the transport alone pumps libuv.

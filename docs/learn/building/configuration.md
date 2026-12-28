@@ -65,12 +65,12 @@ fn main() {
 ```
 <!-- /gandr:example -->
 
-[`gandr build .`](../../reference/compiler.md#build-and-check) generates the
+[`gandr build`](../../reference/compiler.md#build-and-check) generates the
 selected HTML while other pages remain request-rendered. Interactive static
 pages still activate their matching browser Wasm. Unknown, duplicate or
 overlapping selections fail the build.
 
-[`gandr export .`](../../reference/compiler.md#build-and-check) creates the
+[`gandr export`](../../reference/compiler.md#build-and-check) creates the
 static directory and hosting manifest. See [rendering modes](rendering.md) for
 output paths, mixed static/server hosting, and host requirements.
 Development watch builds use request-time rendering rather than rerunning
@@ -86,14 +86,14 @@ publication, rather than unrestricted request-time filesystem access.
 
 ## Configure the native development server
 
-[`gandr dev --watch .`](../../reference/compiler.md#build-and-check) runs the
+[`gandr dev --watch`](../../reference/compiler.md#build-and-check) runs the
 development coordinator and retains the last good generation after build
 failure. The native development server binds to loopback. Its default port is
 5590; `GANDR_DEV_PORT` selects another port in the currently supported
 5575–5599 block:
 
 ```sh
-GANDR_DEV_PORT=5580 gandr dev --watch .
+GANDR_DEV_PORT=5580 gandr dev --watch
 ```
 
 The `host` selection names a custom host program; it is not a hostname or bind

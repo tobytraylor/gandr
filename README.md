@@ -6,8 +6,8 @@
 
 The prepared 0.1 SDK includes a compact [offline authoring pack](docs/sdk/index.md)
 with agent guidance, profile limits, editor setup and recovery/reporting
-instructions. [Release reference projects](examples/release/README.md) use the
-matching installed tools. See the [release-readiness record](docs/design/core-0.1-readiness-pack.md)
+instructions. [SDK delivery checks](docs/design/sdk-delivery-checks.md) compile the same
+canonical Learning sources with the matching installed tools. See the [release-readiness record](docs/design/core-0.1-readiness-pack.md)
 for exact local qualification; final release version/channel remain separate.
 
 See [release notes](CHANGELOG.md) for SDK versions and installation changes.
@@ -194,7 +194,7 @@ The [component source and ordinary-function expansion](docs/design/component-str
 | Conditional CSS classes | Static strings, boolean class objects and arrays in synchronous GSX; SSR/resumption and changed-token DOM writes | Literal class names, strict booleans and nonoverlapping tokens; no general dynamic object maps or stylesheet type checking. [Contract](docs/design/conditional-classes.md) |
 | Typed component callbacks | Synchronous owner handlers, keyed forwarding, bounded inherited operations and pure returning projections retain their original owner dependencies; static void async-view callbacks support inline flush | Synchronous keyed flush rechecks generations; async-view publication holds pending frames. General async handlers, actions and escaping closures remain outside this slice. [Contract](docs/design/component-callbacks.md) |
 | Typed DOM refs | Static per-instance HTMLElement slots use matched scoped browser bindings for checked focus/blur without serializing DOM handles | Sixteen slots; standalone blur or one leading focus followed by pure i64/bool writes in a static default handler. Focus failure preserves the queued writes, and focus events defer until the outer export returns. Dynamic, async/keyed/action refs and broader mixed operations remain unsupported. [Contract](docs/design/logical-dom-refs.md) |
-| Developer workflow | Goose-written `new/check/build/export/dev` commands, an external single-root starter and a filesystem-site profile with per-page browser Wasm or plain-host static export | The local Linux-x64 tool bundle includes pinned Goose/native-Wasm tools and runs without consumer Python/Node; system C/pkg-config/libuv remain required. The single-root profile has four content-verified cached stages; filesystem sites reuse verified unchanged page GSX, Wasm and native hosts. `gandr dev --watch PROJECT` debounces normal app edits, retains the current backend on compilation failure and reloads the browser after success. CSS refresh and opt-in single-root scalar replacement preserve their supported browser values. General rich/async state migration and package visibility remain pending. [Commands](docs/design/developer-cli.md) |
+| Developer workflow | Goose-written `new/check/build/export/dev` commands, an external single-root starter and a filesystem-site profile with per-page browser Wasm or plain-host static export | The local Linux-x64 tool bundle includes pinned Goose/native-Wasm tools and runs without consumer Python/Node; system C/pkg-config/libuv remain required. The single-root profile has four content-verified cached stages; filesystem sites reuse verified unchanged page GSX, Wasm and native hosts. From the project directory, `gandr dev --watch` debounces normal app edits, retains the current backend on compilation failure and reloads the browser after success. CSS refresh and opt-in single-root scalar replacement preserve their supported browser values. General rich/async state migration and package visibility remain pending. [Commands](docs/design/developer-cli.md) |
 | Cross-target tasks | Typed owned results, parallel joins, deadlines, cancellation and stale-completion protection | Shared runtime; compiler integration currently limited to the scalar profile below |
 | Compiled async functions | Goose-written `--async` profile generates scalar function frames, independent/dependent calls, explicit await, branch barriers and owned completion on native/Wasm | Signature-derived bounded scalar/text arguments, nominal fieldless enums and supported records; bounded text/nested record results and typed local enum helpers; bounded frames/tasks and explicit capability adapters; separate async signal bridge below; no local recovery. [Contract](docs/design/async-compiler.md) |
 | Async GSX signals | Separate `--async-view` profile starts user-defined functions, holds coherent refreshes, supports explicit same-input retries, cancels affected work, and resumes completed SSR without refetch; one source/memo-selected conditional async initializer starts only its selected call | Static child lifetimes, independent updates and coherent shared changes; up to eight total async signals in the ordinary profile. A bounded Show slice mounts/removes nested unkeyed boolean children; arbitrary dynamic lists and partial activation remain open. Bounded Loading/Errored/Reveal composition is available in the static boundary profile. Nested Loading adds nearest-boundary first-readiness fallback and retained refresh content. [Contract](docs/design/async-signals.md) |
@@ -311,8 +311,8 @@ Open `http://127.0.0.1:5575` with one of these paths:
 | `/learn/examples/async-functions` | First compiler-generated async-function source and executing HTTP/Wasm preview |
 | `/source` | Escaped views of actual website/project source |
 | `/solid` | Compiler-generated reactive GSX components |
-| `/solid/examples` | Three adaptations of Solid documentation examples |
-| `/solid/examples/keyed` | Live keyed records, independent row updates and retained child state |
+| `/learn/by-example` | Learning sequence, including Solid/JavaScript comparison examples |
+| `/learn/examples/keyed` | Live keyed records, independent row updates and retained child state |
 | `/benchmarks` | Latest complete Gandr/Solid/Leptos/React/Vue/Svelte comparison with raw samples |
 | `/optimizations` | Implemented mechanisms, current experiment and ordered planned investigations |
 | `/roadmap` | Full-stack release checklist, proposed developer-preview acceptance and open decisions |
@@ -332,7 +332,7 @@ npx playwright install chromium firefox
 npm test
 ```
 
-For the component-output slice only: `npm test -- --regions-only`. For the site: `npm test -- --site-only`. The [interop guide](examples/interop/README.md) has further setup and execution details.
+For the component-output slice only: `npm test -- --regions-only`. For the site: `npm test -- --site-only`. The standalone interop/customer prototypes have been retired; their useful fixed-layout check is `npm run test:layout`.
 
 The current bounded core increments have a focused native/Wasm/browser run:
 `npm test -- --release-core-only`. This is a subset of the complete suite.

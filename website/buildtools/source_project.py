@@ -100,7 +100,8 @@ def export(output=DEFAULT):
     mounts.append({'directory':'build/site-capabilities/roadmap-pages','prefix':'/roadmap','layout':'website/layouts/roadmap.gsx'})
     for name in ('auth','database','i18n','ui','search','prompts'):
         mounts.append({'directory':'docs/extensions/'+name,'prefix':'/extensions/'+name,'layout':'website/layouts/extension.gsx'})
-    mounts.append({'directory':'build/doc-examples/previews','prefix':'/_docs/previews','layout':'-'})
+    # Documentation previews use their verified HTML/state/Wasm via the
+    # existing preview host; do not compile the same examples as routes again.
     command=[str(ROOT/'build/gsroutes'),'website/routes',str(plan_dir),'build/public/pages']
     for m in mounts:command+=['--mount',m['directory'],m['prefix'],m['layout']]
     subprocess.run(command,cwd=ROOT,env=os.environ|{'GANDR_SOURCE_ROOT':str(ROOT)},check=True,stdout=subprocess.DEVNULL)

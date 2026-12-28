@@ -32,7 +32,7 @@ def reservation(config):
     }
     ports = [
         {'port': config['development']['reactor'], 'purpose': 'Gandr native reactor, landing site and documentation', 'status': 'configured'},
-        {'port': config['development']['prototype'], 'purpose': 'Original Goose/Wasm prototype server', 'status': 'configured'},
+        {'port': config['development']['prototype'], 'purpose': 'Reserved historical Goose/Wasm prototype port', 'status': 'documented'},
         {'port': config['development']['alternate'], 'purpose': 'Documented alternate prototype preview', 'status': 'documented'},
     ]
     ports += [{'port': port, 'purpose': purposes[key], 'status': 'configured'} for key, port in config['tests'].items()]
@@ -45,7 +45,6 @@ def reservation(config):
         'note': 'Gandr reserves 5575–5599. Native development servers use strict configured ports; integration/load tests stay within the block instead of arbitrary ephemeral listeners. Replaces 8877/8765 development defaults and 18765–18775 test defaults. Historical listeners are not automatically stopped.',
         'serverLaunch': {'status': 'configured', 'commands': [
             {'file': 'Makefile', 'target': 'run', 'command': 'make run'},
-            {'file': 'Makefile', 'target': 'run-interop', 'command': 'make run-interop'},
         ]},
     }
 

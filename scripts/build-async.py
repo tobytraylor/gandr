@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the first compiler-generated scalar async program and its parity fixture."""
 from pathlib import Path
+from example_profile import build_test_fixtures
 import subprocess
 root=Path(__file__).resolve().parents[1]
 out=root/'build/compiled_async'
@@ -10,8 +11,13 @@ subprocess.run([str(root/'scripts/gsxc'),'examples/async/Parallel.gsx','--async'
 # Remove outputs from the development-only copied-runtime layout; use one shared package.
 for name in ['async_tasks.goose','async_frames.goose']:
     (out/name).unlink(missing_ok=True)
-(out/'conformance.goose').write_bytes((root/'examples/async/conformance.goose').read_bytes())
 (out/'compiled_async_server.goose').write_bytes((root/'examples/async/server.goose').read_bytes())
+if not build_test_fixtures():
+    subprocess.run([str(tool/'bin/goosew'),str(out/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2',
+                    '--wasm-max-pages','256','-o',str(root/'build/public/compiled-async.wasm')],cwd=root,check=True)
+    raise SystemExit(0)
+(out/'conformance.goose').write_bytes((root/'examples/async/conformance.goose').read_bytes())
+
 subprocess.run([str(root/'scripts/goose'),'build','--debug','-o',str(out/'conformance'),str(out/'conformance.goose')],cwd=root,check=True)
 for source,target in [('conformance.goose',out/'conformance.wasm'),('client.goose',root/'build/public/compiled-async.wasm')]:
     subprocess.run([str(tool/'bin/goosew'),str(out/source),'--stdlib',str(tool/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(target)],cwd=root,check=True)

@@ -35,11 +35,16 @@ answer=42 count=1
 ```
 <!-- /gandr:example -->
 
-## Inline storage and scopes
-Goose stores dynamic values inline on compiler-managed data stacks. These are distinct from the ordinary function-call stack. Storage is reclaimed when its owning scope ends.
+## Scope errors are caught before running
+
+`labels` is declared inside the inner block. The first `print(labels)` is in
+that block and is valid. The final print tries to use the same name after the
+closing brace, where it is no longer in scope. The compiler rejects the whole
+program before either print runs.
 
 <!-- gandr:example {"ref":"DocGooseInline"} -->
 ```goose
+// This example intentionally fails to compile at the final print.
 import std;
 
 fn main() {
@@ -48,18 +53,19 @@ fn main() {
         for index in 3 { labels.push(str("page-", index)); }
         print(labels);
     }
-    print("scope finished");
+    print(labels); // Error: labels is out of scope here.
 }
 ```
 <!-- /gandr:example -->
 
-**Output**
-<!-- gandr:example {"ref":"DocGooseInlineOutput"} -->
+**Compiler error at the final print**
 ```text
-["page-0", "page-1", "page-2"]
-scope finished
+error: unknown identifier: labels
+    print(labels); // Error: labels is out of scope here.
+          ^~~~~~
 ```
-<!-- /gandr:example -->
+
+Remove the final print, or move it inside the block, to make the program valid.
 
 ## Safe references
 The .= binding in this example keeps a reference to an entry while its containing array grows. Goose checks the reference lifetime without authored Rust-style lifetime annotations.

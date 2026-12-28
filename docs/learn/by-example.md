@@ -18,37 +18,10 @@ the language foundation; this guide explains what Gandr adds.
 
 ## 1. Start with an ordinary Goose program
 
-Before GSX, learn the language that the compiler emits. The checked examples
-for values, inline strings, references, records, blocks and results are listed
-in [Goose foundations](goose.md). This program doubles a number and increments a mutable counter:
-
-<!-- gandr:example {"ref":"DocGooseBasics"} -->
-
-```goose
-import std;
-
-fn twice(value: i64) -> i64 { value * 2 }
-
-fn main() {
-    let answer = twice(21);
-    var count = 0;
-    count += 1;
-    print("answer=", answer, " count=", count);
-}
-```
-
-<!-- /gandr:example -->
-
-**Output**
-<!-- gandr:example {"ref":"DocGooseBasicsOutput"} -->
-```text
-answer=42 count=1
-```
-<!-- /gandr:example -->
-
-In [`GooseBasics.goose`](../../website/snippets/GooseBasics.goose), the immutable
-`answer` holds 42 while the mutable `count` increases to 1. These are ordinary
-Goose bindings; reactive signals come next.
+[Goose foundations](goose.md) contains the checked programs for values, scope,
+references, records, function blocks and owned results. Read the values and
+scope examples there first. The next step adds component output to that same
+language; it does not introduce a second expression or type system.
 
 ## 2. Render a component
 
@@ -160,6 +133,26 @@ not a database or production authentication system.
 The [ToDo guide](building/todo.md) is the complete sample. It links to the
 actual project files, build configuration and running preview. Start with the
 browser-persistent version; a persistent backend is a later release goal.
+
+## Coming from Solid or JavaScript
+
+These comparisons live in Learn alongside the other examples. Each page shows
+the actual GSX source and its running preview; there is no separate comparison
+gallery to follow.
+
+| Start with | What to compare | Solid reference |
+| --- | --- | --- |
+| [Shipping estimate](/learn/examples/shipping) | Derive subtotal, shipping and total from quantity instead of synchronizing several writable values. | [Reactivity](https://docs.solidjs.com/concepts/reactivity/#try-it-a-shipping-estimate) |
+| [Derived cart](/learn/examples/cart) | Compute discount and total as derivations rather than writing them from effects. | [Avoid unnecessary effects](https://docs.solidjs.com/guides/avoid-unnecessary-effects/) |
+| [Live component props](/learn/examples/props) | Pass reactive values through component boundaries without turning them into snapshots. | [Component props](https://docs.solidjs.com/concepts/components-and-jsx/#props) |
+| [Conditional classes](/learn/examples/conditional-classes) | Change semantic CSS classes from reactive conditions. | [Class properties](https://docs.solidjs.com/reference/solid-web/jsx-properties/class/) |
+
+Gandr uses [`signal`](../reference/signal.md) declarations and bare reads where Solid uses signal and
+memo accessors. The linked Solid examples are adapted within Gandr's supported
+scope. These are language comparisons, not performance results or full compatibility
+claims. Continue with [typed callbacks](/learn/examples/callbacks),
+[draft updates](/learn/examples/stores) and [keyed rows](/learn/examples/keyed)
+for the related Gandr examples.
 
 ## What to read next
 

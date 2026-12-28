@@ -11,8 +11,8 @@ The current build has two different dependency classes:
 
 * The pinned Goose native compiler is downloaded from a GitHub release archive
   and checked by SHA-256. The browser compiler is a separate pinned
-  `goose-to-wasm` archive, also checked by SHA-256. `goose-net` is a pinned Git
-  checkout used by the interop build.
+  `goose-to-wasm` archive, also checked by SHA-256. The standalone interop
+  prototype was retired December27; normal setup no longer clones goose-net.
 * Native builds use the host C compiler/linker and development files for libuv.
   The reactor checks `pkg-config --exists libuv` before compiling. The current
   proven machine uses GCC, `pkg-config`, Python 3 and libuv; Make is only a

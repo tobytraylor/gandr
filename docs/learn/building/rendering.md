@@ -33,10 +33,11 @@ The synchronous filesystem-site profile can render its routes during export:
 
 ```sh
 gandr new my-site --template filesystem-site
-gandr export my-site
+cd my-site
+gandr export
 ```
 
-The resulting `my-site/build/gandr/static/` directory contains URL-shaped
+The resulting `build/gandr/static/` directory inside the project contains URL-shaped
 `index.html` files and their CSS, JavaScript and page Wasm assets. A normal static
 host can serve it without running Gandr. Interactive counters still work; static
 generation describes when HTML is rendered, not whether a page is interactive.
@@ -71,7 +72,7 @@ serves those bytes without running their component renderers on requests. Other
 routes continue rendering on each request. The counter still activates its
 matching Wasm and works interactively in the browser.
 
-[`gandr export .`](../../reference/compiler.md#build-and-check) places the selected static routes and assets under
+[`gandr export`](../../reference/compiler.md#build-and-check) places the selected static routes and assets under
 `build/gandr/static/`. Its `hosting.json` records the native renderer identity and lists every route as `static` (with a
 file and SHA-256) or `server`. A host can serve static files directly and forward
 server routes to the native application. This is a host-neutral plan. The
@@ -195,7 +196,7 @@ hello from public assets
 <!-- /gandr:example -->
 
 Start from the filesystem-site template and add the shown files. Run
-[`gandr build .`](../../reference/compiler.md#build-and-check) for native serving, or [`gandr export .`](../../reference/compiler.md#build-and-check) to include the same
+[`gandr build`](../../reference/compiler.md#build-and-check) for native serving, or [`gandr export`](../../reference/compiler.md#build-and-check) to include the same
 public files in `build/gandr/static/`. The export's `hosting.json` adds asset
 paths, Content-Type values, byte counts and SHA-256 hashes using format 2; an
 export without public assets retains format 1. Selected static pages and server

@@ -15,8 +15,6 @@
 /learn/concepts/async
 
 - [Async loop continuations](05-saved-async-loops/) — source-only
-- [Owned async record replacements](06-async-mutable-record/) — source-only
-- [Awaited mutable initialization](07-async-var-initializer/) — source-only
 - [Examples/Async/Capabilities.Goose](08-examples-async-capabilities-goose/) — source-only
 - [Async signals in a component](../../01-getting-started/17-async-signals/) — source-only
 - [Async functions without arguments](09-zero-arguments/) — source-only
@@ -40,7 +38,6 @@
 - [Examples/Async_Records/Nestedviewfunctions.Gsx](25-examples-async-records-nestedviewfunctions-gsx/) — source-only
 - [Examples/Async_Records/Nestedviewsupport.Goose](26-examples-async-records-nestedviewsupport-goose/) — source-only
 - [Saved async local assignments](27-async-mutable-assignment/) — source-only
-- [Owned async text replacements](28-async-mutable-text/) — source-only
 
 ## Selected dependencies
 

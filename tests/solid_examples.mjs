@@ -52,11 +52,12 @@ try {
     await new Promise(resolve => setTimeout(resolve, 30));
   }
   assert(ready, log);
-  assert.equal((await fetch(`${origin}/solid/examples`)).status, 200);
+  assert.equal((await fetch(`${origin}/solid/examples`)).status, 404);
   for (const c of cases) {
     const response = await fetch(`${origin}/solid/examples/${c.slug}`);
     assert.equal(response.status, 200);
     const html = await response.text();
+    assert(html.includes(`/learn/examples/${c.slug}`), "preview links back to its Learn walkthrough");
     const image = Buffer.from(html.match(/id="solid-state"[^>]*>([^<]+)</)[1], 'base64');
     const wasm = readFileSync(path.join(root, `build/public/solid-${c.slug}.wasm`));
     assert.deepEqual(Buffer.from(await(await fetch(`${origin}/solid-${c.slug}.wasm`)).arrayBuffer()),wasm);

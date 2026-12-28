@@ -23,7 +23,8 @@ function executable(name, type) {
 const manifest = JSON.parse(readFileSync(path.join(root, 'build/website-source/build/gandr/manifest.json')));
 const route = manifest.routes.find(item => item.path === '/demos/modules');
 assert(route, 'modules route provenance is required');
-const expected = route.sources.map(item => readFileSync(path.join(root, item.path), 'utf8'));
+const expected = route.sources.filter(item => !['website/components.gsx', 'website/site.css'].includes(item.path))
+  .map(item => readFileSync(path.join(root, item.path), 'utf8'));
 const appIndex = route.sources.findIndex(item => item.path === "examples/modules/app.gsx");
 const cardIndex = route.sources.findIndex(item => item.path === "examples/modules/shared/card.gsx");
 assert(appIndex >= 0 && cardIndex >= 0);

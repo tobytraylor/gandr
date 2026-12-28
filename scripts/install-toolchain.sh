@@ -27,13 +27,4 @@ if hashlib.sha256(archive.read_bytes()).hexdigest() != 'b82c4d414c970dad8f34e13b
 PY
   tar -xzf .tools/downloads/goose-to-wasm-v2026.6-10-linux-x64.tar.gz -C .tools
 fi
-if [[ ! -d .tools/research/goose-net ]]; then
-  git clone --depth 1 --branch v1.8.8 https://github.com/josephheinz/goose-net.git .tools/research/goose-net
-fi
-python3 - <<'PY'
-import subprocess
-actual = subprocess.check_output(['git', '-C', '.tools/research/goose-net', 'rev-parse', 'HEAD'], text=True).strip()
-if actual != 'f9b7902809899dd1c608680688ab82885f577a76':
-    raise SystemExit('Unexpected goose-net revision; preserve the checkout and resolve its version before building')
-PY
-printf 'Prototype tools ready. Run: python3 scripts/build-interop.py\n'
+printf 'Goose tools ready. Run: make build\n'

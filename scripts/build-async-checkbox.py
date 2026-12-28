@@ -2,6 +2,7 @@
 """Build the focused async-view checkbox native/Wasm proof."""
 from pathlib import Path
 import subprocess
+import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/async_checkbox'
@@ -14,6 +15,7 @@ native=subprocess.check_output([str(OUT/'conformance')],cwd=ROOT,text=True)
 (OUT/'native.stdout').write_text(native)
 subprocess.run([str(TOOL/'bin/goosew'),str(OUT/'conformance.goose'),'--stdlib',str(TOOL/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'conformance.wasm')],cwd=ROOT,check=True)
 subprocess.run([str(TOOL/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(TOOL/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(OUT/'client.wasm')],cwd=ROOT,check=True)
-subprocess.run([str(TOOL/'bin/goosew'),str(OUT/'client.goose'),'--stdlib',str(TOOL/'stdlib-web'),'-O2','--wasm-max-pages','256','-o',str(ROOT/'build/public/async-checkbox.wasm')],cwd=ROOT,check=True)
+public=ROOT/'build/public/async-checkbox.wasm';public.parent.mkdir(parents=True,exist_ok=True)
+temporary=public.with_name(public.name+'.tmp');shutil.copyfile(OUT/'client.wasm',temporary);temporary.replace(public)
 (OUT/'async_checkbox_server.goose').write_bytes((ROOT/'examples/async_checkbox/server.goose').read_bytes())
 print('B264 async checkbox native/Wasm artifacts built')

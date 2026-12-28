@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 root=Path(__file__).resolve().parents[1]
 public=root/'build/public';public.mkdir(parents=True,exist_ok=True)
-for source in [root/'packages/browser',root/'examples/interop/public']:
+for source in [root/'packages/browser',root/'website/host/demo-assets']:
     for path in source.rglob('*'):
         if not path.is_file():continue
         target=public/path.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True)

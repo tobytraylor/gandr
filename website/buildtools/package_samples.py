@@ -85,8 +85,8 @@ for relative in FILES:
     if Path(relative).is_absolute() or '\\' in relative or '..' in Path(relative).parts or not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(APP.resolve()):
         raise SystemExit('invalid or missing filesystem-site source file: ' + relative)
 OUT.mkdir(parents=True, exist_ok=True)
-instruction = ('Gandr Filesystem-site sample\n\nExtract this archive as an independent project, then run:\n'
-               '  gandr check .\n  gandr build .\n  gandr export .\n  gandr dev .\n\n'
+instruction = ('Gandr Filesystem-site sample\n\nExtract this archive, enter its project directory, then run:\n'
+               '  cd examples/apps/filesystem-site\n  gandr check\n  gandr build\n  gandr export\n  gandr dev\n\n'
                'The project contains its own build.goose selection and does not require a Gandr checkout.\n').encode()
 staged = ARCHIVE.with_suffix('.zip.tmp')
 with ZipFile(staged, 'w', compression=ZIP_DEFLATED) as archive:
@@ -98,7 +98,7 @@ staged.replace(ARCHIVE)
 with ZipFile(ARCHIVE) as archive:
     expected = [f'examples/apps/{name}/' + item for item in FILES]
     if archive.namelist() != expected + ['GANDR-SAMPLE-INSTRUCTIONS.txt', 'LICENSE-APACHE-2.0.txt']: raise SystemExit('filesystem-site archive names/order mismatch')
-manifest = {'format': 1, 'name': 'gandr-filesystem-site-source', 'archive': str(ARCHIVE.relative_to(ROOT)), 'url': '/downloads/samples/filesystem-site-source.zip', 'bytes': ARCHIVE.stat().st_size, 'sha256': digest(ARCHIVE.read_bytes()), 'files': [{'path': f'examples/apps/{name}/' + item, 'sha256': digest((APP / item).read_bytes()), 'bytes': (APP / item).stat().st_size} for item in FILES], 'instructions': 'Extract as an independent project, then run gandr check ., gandr build ., and gandr dev .'}
+manifest = {'format': 1, 'name': 'gandr-filesystem-site-source', 'archive': str(ARCHIVE.relative_to(ROOT)), 'url': '/downloads/samples/filesystem-site-source.zip', 'bytes': ARCHIVE.stat().st_size, 'sha256': digest(ARCHIVE.read_bytes()), 'files': [{'path': f'examples/apps/{name}/' + item, 'sha256': digest((APP / item).read_bytes()), 'bytes': (APP / item).stat().st_size} for item in FILES], 'instructions': 'Extract as an independent project, then run gandr check, gandr build, and gandr dev'}
 (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 template = (ROOT / 'website/host/sample_downloads.goose.in').read_text().replace('sample_downloads', 'filesystem_site_downloads').replace('todo-source', 'filesystem-site-source')
 template = template.replace('@@ARCHIVE_PATH@@', str(ARCHIVE.relative_to(ROOT))).replace('@@ARCHIVE_HASH@@', manifest['sha256']).replace('@@MANIFEST_PATH@@', str((OUT / 'manifest.json').relative_to(ROOT))).replace('@@MANIFEST_HASH@@', digest((OUT / 'manifest.json').read_bytes()))

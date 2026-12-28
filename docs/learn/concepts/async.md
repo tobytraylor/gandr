@@ -255,125 +255,96 @@ export async function nestedLoopReturn(id, fetchNumber) {
 ```
 <!-- /gandr:example -->
 
-## Replace an owned record across waits
+## Save locals and snapshots across awaits
 
-A standalone --async function can replace a bounded declared record local
-with an explicitly awaited record result. A let snapshot retains the previous
-immutable handle while the var local receives the next record, including its
-owned UTF-8 fields. This is whole-record replacement, not field mutation or an
-escaping mutable alias.
+An ordinary mutable local belongs to one async invocation. It is different
+from a component signal: replacing it does not itself publish a reactive view.
+A `let` snapshot keeps its earlier value while the mutable local changes.
+Use explicit [`await`](../../reference/async.md#let-and-await) where replacement requires a completed async result.
 
-For App(0), the first record remains Ada π 🪿, while the replacement is
-Bea π 🪿 with its updated scalar fields. Disposing an invocation cancels its
-pending request and rejects a later completion. Record and text handles remain
-in the invocation's append-only bounded store until disposal; exhaustion is a
-structured CAPACITY failure rather than reclamation or truncation. The
-handwritten JavaScript comparison uses ordinary promises for equivalent
-sequencing and snapshots; it is not automatically joined to the compiler
-source.
+<!-- gandr:example {"ref":"ExampleAsyncMutableAssignmentPlayer"} -->
 
-<!-- gandr:example {"ref":"ExampleAsyncMutableRecordPlayer"} -->
-
-**MutableRecord.gsx**
+**`examples/async/MutableAssignment.gsx`**
 
 ```gsx
-extern async fn fetchNumber(id: i64) -> i64;
-
-struct Person { name: string, visits: i64, active: bool }
-
-async fn loadPerson(id: i64) -> Person {
-    await fetchNumber(id);
-    if id > 0 { return Person { name: "Bea π 🪿", visits: 2, active: true }; }
-    return Person { name: "Ada π 🪿", visits: 1, active: false };
-}
-
-async fn App(id: i64) -> string {
-    var person = await loadPerson(id);
-    let snapshot = person;
-    person = await loadPerson(id + 1);
-    print(snapshot.name);
-    print(person.name);
-    print(snapshot.visits);
-    print(person.active);
-    return person.name;
-}
-
-async fn capacityRecords(id: i64) -> i64 {
-    var person = await loadPerson(id);
-    for i in 40 { person = await loadPerson(id + i + 1); }
-    return person.visits;
-}
-```
-
-**MutableRecord.js**
-
-```javascript
-export async function app(id, fetchNumber, observe = () => {}) {
-    const loadPerson = async key => {
-        await fetchNumber(key);
-        return key > 0
-            ? {name: 'Bea π 🪿', visits: 2, active: true}
-            : {name: 'Ada π 🪿', visits: 1, active: false};
-    };
-    let person = await loadPerson(id);
-    const snapshot = person;
-    person = await loadPerson(id + 1);
-    observe(snapshot.name);
-    observe(person.name);
-    observe(snapshot.visits);
-    observe(person.active);
-    return person.name;
-}
-```
-
-**capabilities.goose**
-
-```goose
-// Host binding policy is ordinary Goose; the compiler does not recognize fetch names.
-namespace async_support;
-import std;
-import async_tasks;
-fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
-    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
-    return async_tasks::request(1, path, argument);
-}
-```
-
-<!-- /gandr:example -->
-
-## A mutable value across two waits
-
-The first result initializes `value`. `saved` keeps a copy, while `value` can
-change after the second result arrives. The JavaScript version expresses the
-same sequencing and snapshot. The ordinary Goose adapter describes requests;
-the native/Wasm proof supplies their controlled results.
-
-<!-- gandr:example {"ref":"ExampleAsyncVarInitializerPlayer"} -->
-
-**`examples/async/VarInitializer.gsx`**
-
-```gsx
+// Ordinary `=` replacement is bounded to mutable i64/bool cells.
 extern async fn fetchNumber(id: i64) -> i64;
 
 async fn App(id: i64) -> i64 {
-    var value = await fetchNumber(id);
-    let saved = value;
-    let other = await fetchNumber(id + 1);
-    value += other;
-    return saved + value;
+    var value = 0;
+    value = await fetchNumber(id);
+    let snapshot = value;
+    var ready = false;
+    ready = true;
+    let next = await fetchNumber(id + 1);
+    value = next;
+    if ready { return snapshot + value; }
+    return 0;
+}
+
+async fn loopReplace(id: i64) -> i64 {
+    var total = 0;
+    for i in 2 {
+        var current = 0;
+        current = await fetchNumber(id + i + current);
+        total = await fetchNumber(id + i + 10) + total;
+    }
+    return total;
+}
+
+async fn boolValue(id: i64) -> bool {
+    let value = await fetchNumber(id);
+    return value != 0;
+}
+
+async fn boolReplace(id: i64) -> i64 {
+    var ready = true;
+    ready = await boolValue(id);
+    if ready { return 1; }
+    return 0;
+}
+
+async fn plusEquals(id: i64) -> i64 {
+    var total = 0;
+    total += fetchNumber(id);
+    return total;
 }
 ```
 
-**`examples/async/VarInitializer.js`**
+**`examples/async/MutableAssignment.js`**
 
-```javascript
-// JavaScript comparison for VarInitializer.gsx.
-export async function App(id, fetchNumber) {
-  let value = await fetchNumber(id);
-  const saved = value;
-  const other = await fetchNumber(id + 1);
-  value += other;
-  return saved + value;
+```js
+export async function app(id, fetchNumber) {
+  let value = 0;
+  value = await fetchNumber(id);
+  const snapshot = value;
+  let ready = false;
+  ready = true;
+  const next = await fetchNumber(id + 1);
+  value = next;
+  return ready ? snapshot + value : 0;
+}
+
+export async function loopReplace(id, fetchNumber) {
+  let total = 0;
+  for (let i = 0; i < 2; i++) {
+    let current = 0;
+    current = await fetchNumber(id + i + current);
+    total = await fetchNumber(id + i + 10) + total;
+  }
+  return total;
+}
+
+export async function boolReplace(id, fetchNumber) {
+  let ready = true;
+  ready = (await fetchNumber(id)) !== 0;
+  return ready ? 1 : 0;
+}
+
+export async function plusEquals(id, fetchNumber) {
+  let total = 0;
+  total += await fetchNumber(id);
+  return total;
 }
 ```
 
@@ -389,8 +360,28 @@ fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
     return async_tasks::request(1, path, argument);
 }
 ```
-
 <!-- /gandr:example -->
+
+The [saved-locals and mutation walkthrough](/learn/examples/async-mutable-assignment)
+connects the cases in order:
+
+1. [Awaited initialization](/learn/examples/async-mutable-assignment#async-var-initializer)
+   starts a mutable scalar from a result and preserves an immutable snapshot.
+2. [Text replacement](/learn/examples/async-mutable-assignment#async-mutable-text)
+   owns bounded UTF-8 across waits; a snapshot does not become an alias to a
+   later replacement.
+3. [Whole-record replacement](/learn/examples/async-mutable-assignment#async-mutable-record)
+   replaces the live record while the old record stays readable.
+4. [Field accumulation](/learn/examples/async-mutable-assignment#async-record-compound)
+   and [nested updates](/learn/examples/async-mutable-assignment#async-mutable-updates)
+   use owned copy-on-write paths. Integer arithmetic and bool/text replacement
+   have different allowed operations; a record is not an unbounded mutable heap.
+5. [Enum leaves](/learn/examples/async-mutable-assignment#async-mutable-enum-record)
+   retain their nominal type inside both flat and nested records.
+
+Each section links its real standalone source and states its bounded payload,
+capacity and cancellation limits. Do not treat these saved frame values as a
+shared store or assume a failed capacity allocation partially publishes state.
 
 ## Async signals
 An async function result can initialize a signal. The async-view profile waits for each coherent update group, retaining its previous completed values during refresh. Zero-argument initializers run once per owner, and their completed SSR values resume without refetch.
@@ -930,199 +921,6 @@ integers, booleans or owned strings. Nested records in server/action wire codecs
 collection results and general nested parameters remain separate work. This
 example is code-only on the website; its native-image resumption and refresh
 are executed by the focused Wasm proof.
-
-## Keep mutable local values across waits
-
-Use an integer or boolean `var` when an async function needs to replace a local
-value. An immutable `let` still captures its current value: in `App`, `snapshot`
-keeps the first result after `value` receives the second. These locals belong
-to the function invocation; they are not reactive signals.
-
-An async RHS of `=` requires explicit [`await`](../../reference/async.md).
-The existing integer `+=` operation waits for its RHS as a sequencing consumer.
-Independent async `let` declarations still start eagerly. Bounded text replacement
-is supported as shown below; escaping mutable captures remain unsupported.
-
-In `loopReplace`, `current` starts at zero on each iteration while `total`
-retains the preceding iteration's sum. `boolReplace` also distinguishes a
-completed false result from pending work. The source group includes an
-equivalent JavaScript version; controlled native and Wasm tests supply the
-external responses, so this example is Code-only.
-
-<!-- gandr:example {"ref":"ExampleAsyncMutableAssignmentPlayer"} -->
-
-**`examples/async/MutableAssignment.gsx`**
-
-```gsx
-// Ordinary `=` replacement is bounded to mutable i64/bool cells.
-extern async fn fetchNumber(id: i64) -> i64;
-
-async fn App(id: i64) -> i64 {
-    var value = 0;
-    value = await fetchNumber(id);
-    let snapshot = value;
-    var ready = false;
-    ready = true;
-    let next = await fetchNumber(id + 1);
-    value = next;
-    if ready { return snapshot + value; }
-    return 0;
-}
-
-async fn loopReplace(id: i64) -> i64 {
-    var total = 0;
-    for i in 2 {
-        var current = 0;
-        current = await fetchNumber(id + i + current);
-        total = await fetchNumber(id + i + 10) + total;
-    }
-    return total;
-}
-
-async fn boolValue(id: i64) -> bool {
-    let value = await fetchNumber(id);
-    return value != 0;
-}
-
-async fn boolReplace(id: i64) -> i64 {
-    var ready = true;
-    ready = await boolValue(id);
-    if ready { return 1; }
-    return 0;
-}
-
-async fn plusEquals(id: i64) -> i64 {
-    var total = 0;
-    total += fetchNumber(id);
-    return total;
-}
-```
-
-**`examples/async/MutableAssignment.js`**
-
-```js
-export async function app(id, fetchNumber) {
-  let value = 0;
-  value = await fetchNumber(id);
-  const snapshot = value;
-  let ready = false;
-  ready = true;
-  const next = await fetchNumber(id + 1);
-  value = next;
-  return ready ? snapshot + value : 0;
-}
-
-export async function loopReplace(id, fetchNumber) {
-  let total = 0;
-  for (let i = 0; i < 2; i++) {
-    let current = 0;
-    current = await fetchNumber(id + i + current);
-    total = await fetchNumber(id + i + 10) + total;
-  }
-  return total;
-}
-
-export async function boolReplace(id, fetchNumber) {
-  let ready = true;
-  ready = (await fetchNumber(id)) !== 0;
-  return ready ? 1 : 0;
-}
-
-export async function plusEquals(id, fetchNumber) {
-  let total = 0;
-  total += await fetchNumber(id);
-  return total;
-}
-```
-
-**`examples/async/capabilities.goose`**
-
-```goose
-// Host binding policy is ordinary Goose; the compiler does not recognize fetch names.
-namespace async_support;
-import std;
-import async_tasks;
-fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
-    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
-    return async_tasks::request(1, path, argument);
-}
-```
-<!-- /gandr:example -->
-
-## Replace owned text across waits
-
-A mutable text local can receive an explicitly awaited bounded string. Copying
-it into an immutable `let` retains that value even after a later replacement.
-For `App(0)`, the snapshot prints `古い値` and the replacement prints `新しい値`.
-The JavaScript counterpart uses explicit promises for the same two requests.
-
-Each string belongs to the invocation's bounded payload store. Replacement does
-not reclaim an earlier payload while that program is alive; repeated allocation
-can produce a structured `CAPACITY` failure. Disposing an invocation cancels its
-pending work and rejects a later completion from that invocation.
-
-<!-- gandr:example {"ref":"ExampleAsyncMutableTextPlayer"} -->
-
-**`MutableText.gsx`**
-
-```gsx
-extern async fn fetchNumber(id: i64) -> i64;
-
-async fn childName(id: i64) -> string {
-    await fetchNumber(id);
-    if id > 0 { return "新しい値"; }
-    return "古い値";
-}
-
-async fn App(id: i64) -> string {
-    var title = "最初の値";
-    title = await childName(id);
-    let snapshot = title;
-    title = await childName(id + 1);
-    print(snapshot);
-    print(title);
-    return title;
-}
-
-async fn capacityText(id: i64) -> string {
-    var text = "";
-    for i in 70 { text = "0123456789"; }
-    return text;
-}
-```
-
-**`MutableText.js`**
-
-```javascript
-export async function app(id, fetchNumber, observe = () => {}) {
-    const childName = async key => {
-        await fetchNumber(key);
-        return key > 0 ? '新しい値' : '古い値';
-    };
-    let title = '最初の値';
-    title = await childName(id);
-    const snapshot = title;
-    title = await childName(id + 1);
-    observe(snapshot);
-    observe(title);
-    return title;
-}
-```
-
-**`capabilities.goose`**
-
-```goose
-// Host binding policy is ordinary Goose; the compiler does not recognize fetch names.
-namespace async_support;
-import std;
-import async_tasks;
-fn request(name: const u8[:], argument: i64) -> async_tasks::Request {
-    var path: u8[>..] = []; format(path, "/compiled-async/input/", argument);
-    return async_tasks::request(1, path, argument);
-}
-```
-
-<!-- /gandr:example -->
 
 ## Explicit local contracts and branch chains
 

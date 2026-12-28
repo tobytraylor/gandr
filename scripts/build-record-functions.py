@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the compiler-generated owned record/string server-function component and native registry."""
 from pathlib import Path
+from example_profile import build_test_fixtures
 import subprocess
 root=Path(__file__).resolve().parents[1]; out=root/'build/async_records'
 tool=root/'.tools/goose-to-wasm-v2026.6-10-linux-x64'
@@ -8,6 +9,11 @@ subprocess.run([str(root/'scripts/gsxc'),'examples/async_records/Component.gsx',
     '--functions','examples/async_records/Functions.gsx','--server-functions','examples/async_records/Server.gsx',
     '--support','examples/async_records/capabilities.goose','--namespace','record_function_model','--out',str(out)],cwd=root,check=True)
 (out/'record_function_page.goose').write_bytes((root/'examples/async_records/page.goose').read_bytes())
+if not build_test_fixtures():
+    subprocess.run([str(tool/'bin/goosew'),str(out/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2',
+                    '--wasm-max-pages','256','-o',str(root/'build/public/async-records.wasm')],cwd=root,check=True)
+    raise SystemExit(0)
+
 (out/'conformance.goose').write_bytes((root/'examples/async_records/conformance.goose').read_bytes())
 subprocess.run([str(root/'scripts/goose'),'build','--debug','-o',str(out/'conformance'),str(out/'conformance.goose')],cwd=root,check=True)
 subprocess.run([str(tool/'bin/goosew'),str(out/'client.goose'),'--stdlib',str(tool/'stdlib-web'),'-O2',

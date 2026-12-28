@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import subprocess
 import sys
-from example_profile import capture, finish, output_path
+from example_profile import capture, finish, output_path, build_test_fixtures
 root = Path(__file__).resolve().parent.parent
 bool_raw, bool_plan = capture(root, 'bool-callbacks')
 teaching_plans = {slug: capture(root, slug) for slug in ['shipping', 'cart', 'props']}
@@ -15,8 +15,9 @@ subprocess.run([str(root / 'scripts/gsxc'),
                 str(root / 'examples/reactivity/Counter.gsx'), '--out', str(out)], check=True)
 subprocess.run([str(tool / 'bin/goosew'), str(out / 'client.goose'), '--stdlib', str(tool / 'stdlib-web'),
                 '-O2', '--wasm-max-pages', '256', '-o', str(public / 'solid.wasm')], cwd=root, check=True)
-subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o',
-                'build/solid-fixture', 'examples/reactivity/fixture.goose'], cwd=root, check=True)
+if build_test_fixtures():
+    subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o',
+                    'build/solid-fixture', 'examples/reactivity/fixture.goose'], cwd=root, check=True)
 
 for slug, source in [('shipping', 'examples/ShippingEstimate.gsx'),
                      ('cart', 'examples/DerivedCart.gsx'),
@@ -62,8 +63,9 @@ fn main() {{
 }}
 '''
     (example_out / 'fixture.goose').write_text(fixture)
-    subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o', str(example_out / 'fixture'),
-                    str(example_out / 'fixture.goose')], cwd=root, check=True)
+    if build_test_fixtures():
+        subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o', str(example_out / 'fixture'),
+                        str(example_out / 'fixture.goose')], cwd=root, check=True)
 
 for slug, (raw, plan) in teaching_plans.items():
     finish(root, slug, raw, plan)
@@ -101,8 +103,9 @@ fn main() {{
 }}
 '''
 (example_out / 'fixture.goose').write_text(fixture)
-subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o', str(example_out / 'fixture'),
-                str(example_out / 'fixture.goose')], cwd=root, check=True)
+if build_test_fixtures():
+    subprocess.run([str(root / 'scripts/goose'), 'build', '--debug', '-o', str(example_out / 'fixture'),
+                    str(example_out / 'fixture.goose')], cwd=root, check=True)
 finish(root, 'bool-callbacks', bool_raw, bool_plan)
 
 subprocess.run([sys.executable, str(root / 'scripts/build-keyed.py')], cwd=root, check=True)

@@ -9,7 +9,8 @@ To try stylesheet refresh too, create `app.css` before starting the server.
 Start the opt-in scalar development session:
 
 ```sh
-GANDR_DEV_STATE=1 gandr dev /tmp/reload-demo
+cd /tmp/reload-demo
+GANDR_DEV_STATE=1 gandr dev --watch
 ```
 
 Open http://localhost:5590 and click Increment until Count is 7. Change

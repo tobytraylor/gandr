@@ -5,7 +5,6 @@
 /learn/concepts/reactivity
 
 - [The introductory counter](../../01-getting-started/04-intro-counter/) — gandr-project
-- [Owned text cleanup captures](01-effect-text-cleanup/) — source-only
 - [Examples/Reactivity/Effect Text Support.Goose](02-examples-reactivity-effect-text-support-goose/) — source-only
 - [Imported enum effects](03-enum-effects/) — gandr-project
 - [Examples/Server_Enums/Messages.Goose](04-examples-server-enums-messages-goose/) — source-only
@@ -17,7 +16,6 @@
 
 - [Owned text signals](06-owned-text/) — gandr-project
 - [Text input and textarea](07-text-inputs/) — source-only
-- [Controlled multiline text](08-textarea/) — source-only
 
 ## Collections and identity
 

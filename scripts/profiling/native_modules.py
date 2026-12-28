@@ -119,7 +119,7 @@ def main():
         sources.mkdir(exist_ok=True)
         for name in ['a', 'b']:
             if not (sources / f'{name}.gsx').exists():
-                shutil.copyfile(ROOT / f'examples/development-modules/{name}.gsx', sources / f'{name}.gsx')
+                shutil.copyfile(ROOT / f'tests/fixtures/development-modules/{name}.gsx', sources / f'{name}.gsx')
     report = {'format': 1, 'scope': 'isolated Linux B333 prototype', 'resultsWrites': False, 'routes': []}
     if args.build_host:
         report['hostSeconds'] = run([GOOSE, 'build', '--debug', '-o', output / 'host', HOST], output / 'host-build.log')

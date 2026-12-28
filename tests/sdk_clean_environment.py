@@ -36,6 +36,9 @@ def main():
     assert (downloads / version / 'SHA256SUMS').read_text().split()[0] == digest
     with tarfile.open(archive, 'r:gz') as packed:
         assert packed.extractfile('sdk/manifest.json').read() == expected_manifest
+    from sdk_reference_cases import prepare
+    canonical = out/'canonical-inputs'
+    prepare(canonical)
     tag = 'gandr-sdk-clean-proof:ubuntu24.04'
     started = time.time()
     commands = []
@@ -54,7 +57,8 @@ def main():
         '--memory=2g', '--pids-limit=256',
         '--security-opt=no-new-privileges', '--user', f'{os.getuid()}:{os.getgid()}',
         '--mount', f'type=bind,source={downloads},target=/input,readonly',
-        '--mount', f'type=bind,source={out},target=/proof', image['Id']])
+        '--mount', f'type=bind,source={out},target=/proof',
+        '--mount', f'type=bind,source={canonical},target=/references,readonly', image['Id']])
     installed = out / 'installed-manifest.json'
     manifest = json.loads(installed.read_text())
     assert hashlib.sha256(installed.read_bytes()).hexdigest() == expected_manifest_sha
@@ -74,7 +78,7 @@ def main():
         'repositoryMounted': False, 'freshDistroPrerequisitesInstalled': True,
         'consumerPythonNode': False, 'runtimeNetwork': 'isolated; loopback only',
         'port': 5590, 'nativeHttpAndExactWasmDelivery': True,
-        'shippedReferencesNativeAndO2Builds': 4,
+        'canonicalReferencesNativeAndO2Builds': 4,
         'browserEngineExecutedInContainer': False, 'fullSuiteRun': False,
         'hostInstalledSdkChanged': False,
     }

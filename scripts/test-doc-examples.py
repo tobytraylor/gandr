@@ -110,8 +110,17 @@ if result.returncode == 0 and args.site_output:
             temporary_preview = destination.with_suffix('.gsx.tmp')
             temporary_preview.write_bytes(data_preview)
             os.replace(temporary_preview, destination)
+        assets = {}
+        for key, name in [('body', 'preview.html'), ('state', 'preview.bin'), ('wasm', 'client.wasm')]:
+            data_asset = (Path(case['directory'])/name).read_bytes()
+            path_asset = target.parent/'preview-assets'/case['id']/name
+            path_asset.parent.mkdir(parents=True, exist_ok=True)
+            if not path_asset.exists() or path_asset.read_bytes() != data_asset:
+                path_asset.write_bytes(data_asset)
+            assets[key] = {'file': path_asset.relative_to(ROOT).as_posix(),
+                           'bytes': len(data_asset), 'sha256': hashlib.sha256(data_asset).hexdigest()}
         previews[case['id']] = {'file': str(destination), 'sha256': hashlib.sha256(data_preview).hexdigest(),
-                                'source': case['file'], 'sourceSha256': case['sourceSha256']}
+                                'source': case['file'], 'sourceSha256': case['sourceSha256'], 'assets': assets}
     if preview_dir.is_dir():
         for previous in preview_dir.glob('*.gsx'):
             if previous.stem not in previews:

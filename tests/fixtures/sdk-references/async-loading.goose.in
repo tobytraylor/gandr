@@ -1,0 +1,28 @@
+import std;
+import solid_model;
+import solid_model_owner;
+namespace model = solid_model;
+namespace owner = solid_model_owner;
+namespace q = async_tasks;
+fn finish(m: owner::Owner&) {
+    loop {
+        let work, ok = owner::take_work(m); if !ok { break; }
+        if work.kind == q::START {
+            var body: u8[>..] = []; format(body, work.request.key);
+            assert(owner::complete(m, work.ticket, 200, body));
+        }
+    }
+}
+fn main() {
+    var m = owner::begin(); finish(m);
+    assert(m.status == q::SUCCEEDED && m.published.error_visible == 0 && model::valid(m.published));
+    assert(m.published.v3 == 14 && m.published.v5 == 54);
+    assert(owner::stage(m, 5) != 0); owner::flush(m);
+    let failed, ok = owner::take_work(m); assert(ok && failed.kind == q::START);
+    assert(owner::complete(m, failed.ticket, 503, "")); finish(m);
+    assert(m.published.error_visible != 0 && m.published.v5 == 54);
+    assert(owner::stage(m, 6) != 0); owner::flush(m); finish(m);
+    assert(m.status == q::SUCCEEDED && m.published.error_visible == 0 && m.published.v3 == 14);
+    assert(!owner::complete(m, failed.ticket, 200, "999")); owner::dispose(m);
+    print("PASS release canonical Loading/Errored recovery and stale rejection");
+}

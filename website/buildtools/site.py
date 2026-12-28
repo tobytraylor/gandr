@@ -57,33 +57,30 @@ if project_site and not args.dev_fast:
     # built. The checker reads repository Markdown only and does not alter the
     # generated site or consumer build path.
     subprocess.run(['python3', str(root/'tests/api_links.py')], cwd=root, check=True)
-    subprocess.run(['python3', str(root/'tests/async_dependencies.py')], cwd=root, check=True)
-    subprocess.run(['python3', str(root/'tests/gsx_modules.py')], cwd=root, check=True)
-    subprocess.run(['python3', str(root/'tests/server_record_parameters.py')], cwd=root, check=True)
+    shared_session.proof('async-dependencies-proof')
+    shared_session.proof('modules-proof')
+    shared_session.proof('server-record-parameters-proof')
     subprocess.run(['python3',str(root/'website/buildtools/site_nav.py')],cwd=root,check=True)
     shared_session.shared('ui-extension')
     shared_session.shared('auth')
     shared_session.shared('auth-reads')
     shared_session.shared('database-reads')
     shared_session.shared('branch-dependencies')
-    subprocess.run(['python3', str(root/'tests/independent_branches.py')], cwd=root, check=True)
+    shared_session.proof('independent-branches-proof')
     shared_session.shared('nested-draft')
     shared_session.shared('nested-record-effect')
     shared_session.shared('nested-record-callback')
     shared_session.shared('imported-record-text')
     subprocess.run([str(root/'scripts/gandr'), 'build', str(root/'examples/routing/public-assets')], cwd=root, check=True)
     auth_publication=json.loads((root/'build/auth-app/build-manifest.json').read_text())
-    subprocess.run(['python3', str(root/'extensions/i18n/build.py'), '--generate-only'], cwd=root, check=True)
-    subprocess.run(['python3', str(root/'scripts/build-i18n-gsx.py')], cwd=root, check=True)
+    shared_session.proof('i18n-proof')
     # Publish new live examples only after their actual authored source passes
     # the matching native/Wasm proof; display files are generated below.
-    for proof in ('tests/async_checkbox.py',
-                  'scripts/build-callback-reset.py',
-                  'scripts/build-nested-records.py', 'tests/keyed_checkbox.py',
-                  'scripts/build-indexed-draft.py', 'scripts/build-record-callback.py',
-                  'scripts/build-enum-callback.py', 'scripts/build-record-effect.py',
-                  'scripts/build-imported-record.py', 'scripts/build-record-arguments.py'):
-        subprocess.run(['python3', str(root/proof)], cwd=root, check=True)
+    for proof in ('checkbox-proof', 'callback-reset-proof', 'nested-records-proof',
+                  'keyed-checkbox-proof', 'indexed-draft-proof', 'record-callback-proof',
+                  'enum-callback-proof', 'record-effect-proof', 'imported-record-proof',
+                  'record-arguments-proof'):
+        shared_session.proof(proof)
     shared_session.shared('async-choice')
     shared_session.shared('async-constants')
     shared_session.shared('async-focus')
@@ -97,8 +94,20 @@ if project_site and not args.dev_fast:
     db_publication=json.loads((root/'build/packages/db/dependencies.json').read_text())
     subprocess.run(['python3', str(root/'scripts/package-vscode.py')], cwd=root, check=True)
     subprocess.run(['python3', str(root/'tests/vscode_downloads.py')], cwd=root, check=True)
-    subprocess.run(['python3', str(root/'scripts/test-doc-examples.py'),
-                    '--site-output', 'build/doc-examples/snippets.gsx'], cwd=root, env={**os.environ,**db_publication['environment']}, check=True)
+    # Cache the successful selected-source verification and its published assets.
+    # Registry-listed Markdown is an input; unrelated articles are not.
+    registry = json.loads((root/'docs/examples.json').read_text())
+    doc_sources = (*registry['files'], *(row['file'] for row in registry['snippets']))
+    doc_log = root/'build/website-verification/documentation-proof.log'
+    from session import COMMON_INPUTS
+    shared_session.run('documentation-proof',
+                       ['python3', str(root/'scripts/test-doc-examples.py'),
+                        '--site-output', 'build/doc-examples/snippets.gsx'],
+                       ('build/doc-examples', 'build/documentation-examples.json', str(doc_log.relative_to(root))),
+                       cwd=root, env={**os.environ, **db_publication['environment']}, persistent=True,
+                       output_dirs=('build/doc-examples',), log_path=doc_log,
+                       source_prefixes=(*COMMON_INPUTS, *doc_sources, 'docs/examples.json',
+                                        'examples', 'extensions', 'build/packages/db', 'build/packages/i18n'))
     doc_publication = json.loads((root/'build/doc-examples/snippets.json').read_text())
     def verify_doc_publication():
         for group in ('sourcesSha256','outputsSha256'):
@@ -125,6 +134,10 @@ if project_site and not args.dev_fast:
         for info in doc_publication.get('previews',{}).values():
             if hashlib.sha256(Path(info['file']).read_bytes()).hexdigest()!=info['sha256']:
                 raise ValueError('Verified inline preview changed during publication: '+info['file'])
+            for asset in info['assets'].values():
+                data = (root/asset['file']).read_bytes()
+                if len(data)!=asset['bytes'] or hashlib.sha256(data).hexdigest()!=asset['sha256']:
+                    raise ValueError('Verified inline preview artifact changed: '+asset['file'])
         for info in doc_publication['sources'].values():
             if hashlib.sha256((root/info['file']).read_bytes()).hexdigest() != info['sha256']:
                 raise ValueError('Documentation source changed during the site build: '+info['file'])
@@ -270,9 +283,6 @@ if project_site:
                           '--mount','build/site-capabilities/roadmap-pages','/roadmap','website/layouts/roadmap.gsx']
     for name in ('auth','database','i18n','ui','search','prompts'):
         documentation_mounts.extend(['--mount','docs/extensions/'+name,'/extensions/'+name,'website/layouts/extension.gsx'])
-    previews=root/'build/doc-examples/previews'
-    if previews.is_dir() and any(previews.glob('*.gsx')):
-        documentation_mounts.extend(['--mount',str(previews.relative_to(root)),'/_docs/previews','-'])
 
 def scan(emit=False):
     subprocess.run([str(root/'scripts/gsroutes'), args.routes, args.out, args.public,

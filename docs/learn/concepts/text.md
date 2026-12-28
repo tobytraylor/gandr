@@ -105,33 +105,15 @@ wire limits. [Full-stack async UI](../building/full-stack-boundaries.md) covers
 Loading, Errored, Reveal and cancellation across native/browser targets.
 
 
-## Multiline text
+## Multiline values use the same contract
 
-A controlled textarea uses the same string signal and `event.currentTarget.value` input handler as a text field. Native rendering places the value inside the textarea and escapes it as text. Browser updates write its live value; the reset button updates the existing element rather than creating a replacement.
+The example above already connects an input and a textarea to the same signal.
+Their edits flow through the same typed `onInput` event and staged publication.
+A textarea differs in presentation and native HTML escaping, not in how its
+value becomes reactive.
 
-<!-- gandr:example {"ref":"ExampleTextAreaPlayer"} -->
-
-**`examples/reactivity/TextArea.gsx`**
-
-```gsx
-fn TextArea() {
-    signal text = "First line\nSecond π <&>";
-    return (
-        <main>
-            <label>Notes<textarea
-                    value={text}
-                    onInput={(event) => text = event.currentTarget.value}
-                />
-            </label>
-            <p>{text}</p>
-            <button onClick={() => text = "Reset\n東京 & <>"}>Reset text</button>
-        </main>
-    );
-}
-
-fn App() { return (
-        <TextArea />
-    );
-}
-```
-<!-- /gandr:example -->
+The [multiline and Unicode section](/learn/examples/text-inputs#textarea) adds
+line breaks, escaped text and a controlled reset on the existing element.
+Its source remains available as an advanced variant within the same
+[controlled-text walkthrough](/learn/examples/text-inputs). Use one owned string
+and ordinary control properties; there is no second binding model to learn.

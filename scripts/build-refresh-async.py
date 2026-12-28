@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 import shutil
-from example_profile import capture, finish, output_path
+from example_profile import capture, finish, output_path, build_test_fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
 before_raw, plan = capture(ROOT, "async-refresh")
@@ -54,9 +54,12 @@ def main():
     support = OUT / (SUPPORT_NS + ".goose")
     support.write_text((ROOT / plan["capabilityTemplate"]).read_text().replace("namespace async_signal_model_support;", "namespace " + SUPPORT_NS + ";", 1))
     subprocess.run([str(ROOT / "scripts/gsxc"), str(ROOT / plan["entry"]), "--async-view", "--functions", str(ROOT / plan["functions"]), "--support", str(support), "--support-namespace", SUPPORT_NS, "--namespace", plan["namespace"], "--out", str(OUT)], cwd=ROOT, check=True)
-    (OUT / "conformance.goose").write_text(CONFORMANCE.replace("__PROJECT_ROOT__", ROOT.as_posix()))
-    subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(OUT / "conformance"), str(OUT / "conformance.goose")], cwd=OUT, check=True)
+    if build_test_fixtures():
+        (OUT / "conformance.goose").write_text(CONFORMANCE.replace("__PROJECT_ROOT__", ROOT.as_posix()))
+        subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(OUT / "conformance"), str(OUT / "conformance.goose")], cwd=OUT, check=True)
     for source, target, pages in [("conformance.goose", "conformance.wasm", "1024"), ("client.goose", "client.wasm", "256")]:
+        if source == "conformance.goose" and not build_test_fixtures():
+            continue
         subprocess.run([str(TOOL / "bin/goosew"), str(OUT / source), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", pages, "-o", str(OUT / target)], cwd=ROOT, check=True)
     public = ROOT / "build/public"; public.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(OUT / "client.wasm", output_path(ROOT, plan, "publicWasm"))
@@ -71,6 +74,9 @@ def main():
     adapter = adapter.replace("build/public/async-signals.wasm", "build/public/refresh-async.wasm")
     adapter = adapter.replace("/examples/refresh-async", "/examples/async-refresh")
     (OUT / "refresh_async_server.goose").write_text(adapter)
+    if not build_test_fixtures():
+        finish(ROOT, "async-refresh", before_raw, plan)
+        return
     image=OUT / "state.bin"
     output=subprocess.check_output([str(OUT / "conformance"), str(image)], cwd=OUT, text=True)
     (OUT / "native-output.txt").write_text(output)

@@ -26,7 +26,7 @@ test -s minimal/build/gandr/app.wasm
 reference_sdk="$GANDR_HOME/versions/$(cat minimal/.gandr-version)"
 unset GANDR_RELEASE_SDK
 for reference in sync-signals async-loading server-call action; do
-    bash "$reference_sdk/examples/run.sh" "$reference" "/tmp/reference-$reference"
+    bash /references/run.sh "$reference_sdk" /references "$reference" "/tmp/reference-$reference"
     cp "/tmp/reference-$reference/native-output.txt" "/proof/reference-$reference.txt"
 done
 gandr dev minimal > /proof/dev.stdout 2> /proof/dev.stderr &

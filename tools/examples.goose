@@ -285,6 +285,29 @@ fn documentation_code_player(out: u8[>..]&, entry: example_catalog::Entry, files
     for file, index in files { project_file(out, entry.project, gs::view(file), index); }
     out.append("</div></div></section></div>); }\n");
 }
+// A supporting case is a source section, not another application or iframe.
+fn chapter_sections(out: u8[>..]&, owner: example_catalog::Entry) {
+    var children: example_catalog::Entry[>..] = [];
+    for entry in example_catalog::entries { if gs::same(entry.chapter, owner.slug) && entry.chapter.len > 0 { children.push(entry); } }
+    sort(children) { a, b => a.chapter_order < b.chapter_order };
+    for child in children {
+        out.append("<section class=\"example-chapter-section\" id=\""); out.append(gs::view(child.slug));
+        out.append("\"><h2>"); text(out, gs::view(child.title)); out.append("</h2><p>"); text(out, gs::view(child.summary));
+        out.append("</p><details><summary>Source and supported profile</summary><p>"); text(out, gs::view(child.limits)); out.append("</p>");
+        if child.project.len > 0 {
+            let files = entry_files(child);
+            for file, index in files {
+                out.append("<p class=\"example-filename\">"); text(out, gs::view(child.project)); out.push('/'); text(out, gs::view(file));
+                format(out, "</p><pre><", gs::view(child.component), "File", index, "Source /></pre>");
+            }
+        } else {
+            out.append("<p class=\"example-filename\">"); text(out, gs::view(child.source));
+            format(out, "</p><pre><", gs::view(child.component), "Source /></pre>");
+        }
+        if child.preview.len > 0 { out.append("<p><a href="); json::format_string(out, gs::view(child.preview)); out.append(">Run this source variant →</a></p>"); }
+        out.append("</details></section>");
+    }
+}
 fn output_module(index: u8[>..]&, path: const u8[:], body: const u8[:], symbols: const gs::Text[:]) {
     if index.len > 0 { index.push(','); }
     write_changed(path, body);
@@ -327,7 +350,7 @@ fn main() {
         var route:   u8[>..] = []; format(route, "website/routes/", if gs::eq(entry.section, "examples") { "learn/examples" } else { gs::view(entry.section) }, "/", if entry.slug.len == 0 { "index" } else { gs::view(entry.slug) }, ".gsx");
         var wrapper: u8[>..] = [];
         if !read_file(route, wrapper) || find(wrapper, gs::view(entry.component)) < 0 { gs::fail("example needs a matching authored website/routes page wrapper"); }
-        if gs::eq(entry.section, "samples") { continue; }
+        if gs::eq(entry.section, "samples") || entry.chapter.len > 0 { continue; }
         if !gs::same(entry.group, group) {
             if group.len > 0 { out.append("</ul></li>"); }
             out.append("<li><strong>"); text(out, gs::view(entry.group)); out.append("</strong><ul>"); group = entry.group;
@@ -338,11 +361,11 @@ fn main() {
     out.append("</ul></li></ul></nav><p class=\"example-tree-note\">Examples grow with the language. Each page labels its implemented scope.</p><a href=\"/roadmap\">Release checklist →</a></aside>); }\n");
     out.append("fn DocsExampleLinks() {return(<details class=\"docs-nav-group docs-example-links\"><summary>Examples</summary><div class=\"docs-nav-content\"><a href=\"/learn/examples\">All examples</a>");
     var last_group = gs::Text {};
-    for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul></details>"); } out.append("<details><summary>"); text(out, gs::view(entry.group)); out.append("</summary><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a></li>"); }
+    for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") || entry.chapter.len > 0 { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul></details>"); } out.append("<details><summary>"); text(out, gs::view(entry.group)); out.append("</summary><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a></li>"); }
     out.append("</ul></details></div></details>); }\n");
     out.append("fn DocsExamplesIndex() {return(<div class=\"site\"><Title>Examples / Learn / Gandr</Title><SiteNav /><main id=\"content\" class=\"container docs-layout\"><DocsSidebar /><article class=\"docs-content\"><p class=\"eyebrow\">LEARN / EXAMPLES</p><h1>Examples</h1><p class=\"docs-lead\">Working examples use the same source and Code/Preview players as the guides.</p>");
     last_group = gs::Text {};
-    for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul>"); } out.append("<h2>"); text(out, gs::view(entry.group)); out.append("</h2><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a><p>"); text(out, gs::view(entry.summary)); out.append("</p></li>"); }
+    for entry in example_catalog::entries { if !gs::eq(entry.section, "examples") || entry.chapter.len > 0 { continue; } if !gs::same(last_group, entry.group) { if last_group.len > 0 { out.append("</ul>"); } out.append("<h2>"); text(out, gs::view(entry.group)); out.append("</h2><ul>"); last_group = entry.group; } out.append("<li><a href=\""); page_path(out, entry.section, entry.slug); out.append("\">"); text(out, gs::view(entry.title)); out.append("</a><p>"); text(out, gs::view(entry.summary)); out.append("</p></li>"); }
     out.append("</ul><p><a href=\"/samples\">Complete application samples →</a></p></article><DocsOnThisPage /></main><SiteFooter /></div>); }\n");
     out.append("fn SamplesTree(active: i64) { return (<aside class=\"examples-sidebar\"><nav aria-label=\"Sample applications\"><p class=\"eyebrow\">SAMPLES</p><ul class=\"example-tree\"><li><strong>Applications</strong><ul>");
     var sample_tree_index: i64 = 0;
@@ -387,39 +410,48 @@ fn main() {
         }
         if live { documentation_player(out, entry, files, default_file); }
         if !live && files.len > 0 { documentation_code_player(out, entry, files, default_file); }
-        format(out, "fn ", gs::view(entry.component), "() {\n");
-        if live { out.append("    signal preview = false;\n    signal previewStarted = false;\n"); }
-        if files.len > 0 { file_state(out, files, default_file); }
-        out.append("    return (<div class=\"site\"><Title>");
-        var title: u8[>..] = []; format(title, gs::view(entry.title), if gs::same(entry.section, gs::store("samples")) { " / Samples / Gandr" } else { " / Examples / Gandr" }); text(out, title);
-        if gs::eq(entry.section, "samples") { format(out, "</Title><SiteNav /><main id=\"content\" class=\"container examples-layout\"><SamplesTree active={", sample_component_index, "} /><article class=\"example-content\">"); }
-        else { out.append("</Title><SiteNav /><main id=\"content\" class=\"container docs-layout\"><DocsSidebar /><article class=\"docs-content\">"); }
-        out.append("<p class=\"eyebrow\">"); out.append(if gs::same(entry.section, gs::store("samples")) { "COMPLETE APPLICATION" } else { "LEARN BY RUNNING" }); out.append("</p><h1>"); text(out, gs::view(entry.title));
-        out.append("</h1><p class=\"example-lead\">"); text(out, gs::view(entry.summary)); out.append("</p><p class=\"example-scope\">"); text(out, gs::view(entry.limits));
-        out.append("</p><p class=\"example-verification\">Verification: "); out.append(if entry.output.len > 0 { "verified (profile: native-output)" } else if has_receipt { "verified (profile: " } else if entry.preview.len > 0 { "receipt not linked (profile: browser-preview)" } else { "source-only (profile: source-only)" }); if has_receipt && entry.output.len == 0 { text(out, gs::view(entry.profile)); out.append(")"); } out.append("</p>");
-        if gs::same(entry.section, gs::store("samples")) && entry.download.len > 0 { out.append("<p class=\"sample-download\"><a href=\""); out.append(gs::view(entry.download)); out.append("\">Download exact sample source (.zip) ↗</a></p>"); }
-        if entry.credit.len > 0 { out.append("<p class=\"docs-attribution\">Adapted from the Goose authors’ <a href={"); json::format_string(out, gs::view(entry.credit)); out.append("}>Goose by example tutorial</a>. We took these examples from there and adapted them for Gandr readers.</p>"); }
-        if has_receipt { out.append("<p class=\"example-verification\">Evidence scope: "); text(out, gs::view(coverage)); out.append(".</p>"); }
-        if live {
-            out.append("<div class=\"example-tabs\" role=\"group\" aria-label=\"Example view\"><button id=\"example-code\" type=\"button\" class={preview ? \"example-tab\" : \"example-tab selected\"} aria-pressed={!preview} onClick={() => preview = false}>Code</button><button id=\"example-preview\" type=\"button\" class={preview ? \"example-tab selected\" : \"example-tab\"} aria-pressed={preview} onClick={() => { previewStarted = true; preview = true; }}>Preview</button><a href=\""); out.append(gs::view(entry.preview)); out.append("\">Open demo ↗</a></div>");
-            out.append("<section id=\"example-code-panel\" aria-label=\"Example source\" class={preview ? \"example-code-panel is-hidden\" : \"example-code-panel\"}>");
-        } else { out.append("<div class=\"example-tabs\"><strong>Code</strong><span>Preview not available here</span></div><section id=\"example-code-panel\" class=\"example-code-panel\" aria-label=\"Example source\">"); }
-        if files.len > 0 {
-            out.append("<div class=\"example-project-files\">"); file_explorer(out, files); out.append("<div class=\"example-source-files\">");
-            for file, index in files { project_file(out, entry.project, gs::view(file), index); }
-            out.append("</div></div>");
+        if entry.chapter.len > 0 {
+            format(out, "fn ", gs::view(entry.component), "() { return(<main><Title>Example moved / Gandr</Title><h1>");
+            text(out, gs::view(entry.title)); out.append("</h1><p>This source is now part of a fuller walkthrough.</p><a href=");
+            let destination = gs::cat(gs::store("/learn/examples/"), entry.chapter, gs::store("#"), entry.slug);
+            json::format_string(out, gs::view(destination));
+            out.append(">Continue to the walkthrough →</a></main>); }\n");
         } else {
-            out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
-            out.append("</p><pre><code class=\""); out.append(if ends_with(gs::view(entry.source), ".gsx") { "language-gsx" } else if ends_with(gs::view(entry.source), ".md") { "language-markdown" } else if ends_with(gs::view(entry.source), ".py") { "language-python" } else { "language-goose" }); out.append("\">"); text(out, source); out.append("</code></pre>");
+            format(out, "fn ", gs::view(entry.component), "() {\n");
+            if live { out.append("    signal preview = false;\n    signal previewStarted = false;\n"); }
+            if files.len > 0 { file_state(out, files, default_file); }
+            out.append("    return (<div class=\"site\"><Title>");
+            var title: u8[>..] = []; format(title, gs::view(entry.title), if gs::same(entry.section, gs::store("samples")) { " / Samples / Gandr" } else { " / Examples / Gandr" }); text(out, title);
+            if gs::eq(entry.section, "samples") { format(out, "</Title><SiteNav /><main id=\"content\" class=\"container examples-layout\"><SamplesTree active={", sample_component_index, "} /><article class=\"example-content\">"); }
+            else { out.append("</Title><SiteNav /><main id=\"content\" class=\"container docs-layout\"><DocsSidebar /><article class=\"docs-content\">"); }
+            out.append("<p class=\"eyebrow\">"); out.append(if gs::same(entry.section, gs::store("samples")) { "COMPLETE APPLICATION" } else { "LEARN BY RUNNING" }); out.append("</p><h1>"); text(out, gs::view(entry.title));
+            out.append("</h1><p class=\"example-lead\">"); text(out, gs::view(entry.summary)); out.append("</p><p class=\"example-scope\">"); text(out, gs::view(entry.limits));
+            out.append("</p><p class=\"example-verification\">Verification: "); out.append(if entry.output.len > 0 { "verified (profile: native-output)" } else if has_receipt { "verified (profile: " } else if entry.preview.len > 0 { "receipt not linked (profile: browser-preview)" } else { "source-only (profile: source-only)" }); if has_receipt && entry.output.len == 0 { text(out, gs::view(entry.profile)); out.append(")"); } out.append("</p>");
+            if gs::same(entry.section, gs::store("samples")) && entry.download.len > 0 { out.append("<p class=\"sample-download\"><a href=\""); out.append(gs::view(entry.download)); out.append("\">Download exact sample source (.zip) ↗</a></p>"); }
+            if entry.credit.len > 0 { out.append("<p class=\"docs-attribution\">Adapted from the Goose authors’ <a href={"); json::format_string(out, gs::view(entry.credit)); out.append("}>Goose by example tutorial</a>. We took these examples from there and adapted them for Gandr readers.</p>"); }
+            if has_receipt { out.append("<p class=\"example-verification\">Evidence scope: "); text(out, gs::view(coverage)); out.append(".</p>"); }
+            if live {
+                out.append("<div class=\"example-tabs\" role=\"group\" aria-label=\"Example view\"><button id=\"example-code\" type=\"button\" class={preview ? \"example-tab\" : \"example-tab selected\"} aria-pressed={!preview} onClick={() => preview = false}>Code</button><button id=\"example-preview\" type=\"button\" class={preview ? \"example-tab selected\" : \"example-tab\"} aria-pressed={preview} onClick={() => { previewStarted = true; preview = true; }}>Preview</button><a href=\""); out.append(gs::view(entry.preview)); out.append("\">Open demo ↗</a></div>");
+                out.append("<section id=\"example-code-panel\" aria-label=\"Example source\" class={preview ? \"example-code-panel is-hidden\" : \"example-code-panel\"}>");
+            } else { out.append("<div class=\"example-tabs\"><strong>Code</strong><span>Preview not available here</span></div><section id=\"example-code-panel\" class=\"example-code-panel\" aria-label=\"Example source\">"); }
+            if files.len > 0 {
+                out.append("<div class=\"example-project-files\">"); file_explorer(out, files); out.append("<div class=\"example-source-files\">");
+                for file, index in files { project_file(out, entry.project, gs::view(file), index); }
+                out.append("</div></div>");
+            } else {
+                out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
+                out.append("</p><pre><code class=\""); out.append(if ends_with(gs::view(entry.source), ".gsx") { "language-gsx" } else if ends_with(gs::view(entry.source), ".md") { "language-markdown" } else if ends_with(gs::view(entry.source), ".py") { "language-python" } else { "language-goose" }); out.append("\">"); text(out, source); out.append("</code></pre>");
+            }
+            if !live && entry.output.len > 0 {
+                out.append("<div class=\"example-output\"><h2>Output</h2><pre><code>"); text(out, gs::view(output)); out.append("</code></pre><p class=\"example-output-note\">Verified native stdout from the documentation build.</p></div>");
+            }
+            out.append("</section>");
+            if live {
+                out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><p>This is the running native page or Wasm demo. Available controls belong to the example. Switching tabs keeps its state. A reload or another example starts a fresh page.</p><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
+            }
+            chapter_sections(out, entry);
+            out.append("</article>"); if gs::eq(entry.section, "examples") { out.append("<DocsOnThisPage />"); } out.append("</main><SiteFooter /></div>);\n}\n");
         }
-        if !live && entry.output.len > 0 {
-            out.append("<div class=\"example-output\"><h2>Output</h2><pre><code>"); text(out, gs::view(output)); out.append("</code></pre><p class=\"example-output-note\">Verified native stdout from the documentation build.</p></div>");
-        }
-        out.append("</section>");
-        if live {
-            out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><p>This is the running native page or Wasm demo. Available controls belong to the example. Switching tabs keeps its state. A reload or another example starts a fresh page.</p><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
-        }
-        out.append("</article>"); if gs::eq(entry.section, "examples") { out.append("<DocsOnThisPage />"); } out.append("</main><SiteFooter /></div>);\n}\n");
         var symbols: gs::Text[>..] = [entry.component, gs::cat(entry.component, gs::store("Source"))];
         if live || files.len > 0 { symbols.push(gs::cat(entry.component, gs::store("Player"))); }
         for file, index in files { symbols.push(gs::cat(entry.component, gs::store("File"), gs::number(index), gs::store("Source"))); }
@@ -427,6 +459,7 @@ fn main() {
         output_module(module_index, module_file, out[module_start..], symbols);
         if i > 0 { manifest.push(','); }
         manifest.append("{\"path\":"); var path: u8[>..] = []; page_path(path, entry.section, entry.slug); json::format_string(manifest, path);
+        member(manifest, "chapter", entry.chapter);
         member(manifest, "title", entry.title); member(manifest, "group", entry.group); member(manifest, "section", entry.section); member(manifest, "download", entry.download);
         member(manifest, "verificationCoverage", coverage);
         member(manifest, "source", entry.source); member(manifest, "preview", entry.preview); member(manifest, "capability", entry.capability); member(manifest, "output", output); member(manifest, "outputId", entry.output); member(manifest, "project", entry.project); member(manifest, "verificationSuite", entry.suite); member(manifest, "verificationReceipt", entry.receipt); member(manifest, "verificationTarget", entry.target); member(manifest, "verificationProfile", entry.profile);
@@ -458,6 +491,17 @@ fn main() {
         for name in names { var line = gs::cat(name, gs::store("|/source/example/")); line = gs::cat(line, entry.component); line = gs::cat(line, gs::store("|generated-\n")); format(source_map, "    out.append(", gs::view(gs::quoted(line)), ");\n"); }
     }
     source_map.append("}\n");
+    source_map.append("fn canonical_example(path:u8[>..]&) {\n");
+    for entry in example_catalog::entries {
+        if entry.chapter.len == 0 { continue; }
+        for prefix in ["/learn/examples/", "/source/page/learn/examples/"] {
+            let old = gs::cat(gs::store(prefix), entry.slug);
+            let next = gs::cat(gs::store(prefix), entry.chapter);
+            format(source_map, "    if path==", gs::view(gs::quoted(old)), " || path==", gs::view(gs::quoted(gs::cat(old, gs::store("/")))), " { path.clear(); path.append(", gs::view(gs::quoted(next)), "); return; }\n");
+        }
+    }
+    source_map.append("}\n");
+
     source_map.append("fn source(name:const u8[:], out:u8[>..]&) -> bool {\n");
     for name in ["Counter", "DocCounterSource"] {
         format(source_map, "    if name==", gs::view(gs::quoted(gs::store(name))), " { out.append(", gs::view(gs::quoted(gs::store(counter_source))), "); return true; }\n");

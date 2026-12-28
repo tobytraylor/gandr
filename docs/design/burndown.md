@@ -5410,3 +5410,183 @@ source fidelity and useful teaching/regression coverage. See the
 [queued review scope](../roadmap/B045.md#december27--queued-example-redundancy-and-publication-cost-review).
 No example deletion, broad test removal or additional website rebuild starts
 as part of recording this request.
+
+**December27 B045 — first redundancy review complete:** the completed website
+export contains 538 page Source views totaling 517 MB; 506 MB is repeated
+highlighted global CSS/shared components. Link to the existing shared Source
+view before removing useful lessons. The review also identifies duplicate
+checkbox/branch/i18n builds, unconditional regression and SDK packaging work,
+global shared-prerequisite invalidation and whole-inventory Learn preparation.
+All 244 catalog entries have distinct primary source paths. See the
+[ranked findings and implementation order](website-example-cost-review.md).
+Evidence: `build/website-redundancy-review/inventory.json`. No build/test suite,
+example deletion or deployment was run; B045 remains partial. Next proposed
+increment: remove repeated shared source sections while retaining page-specific
+source and a direct link to the shared view.
+
+**December27 B045 — shared Source duplication removed, second review complete:**
+static and watched Source pages now link to the existing shared components/CSS
+view rather than expanding the two global files. The native Source-navigation
+check exercises the actual renderer functions and preserves exact page/layout/
+local-CSS bytes, original definition indices and shared bytes. Browser source
+expectations still hash the full provenance before filtering inline display.
+The follow-up review identifies additional walkthrough, Markdown-preview and
+application-publication compile overlap, with SDK relocation checks treated as
+distinct evidence. Ranked content candidates are helper/import repairs, static
+fallback variants, basic callback types and mutable-async variants. No teaching
+content was deleted and no production rebuild/deployment was run. See
+[the review](website-example-cost-review.md). Next proposed increment: eliminate
+the exact duplicate async-checkbox client compilation and repeated preparation,
+then address broader prerequisite reuse. B045 remains partial.
+
+**December27 B045 — build-source overlay proposal recorded:** Toby asks whether
+the language compiler/build environment could resolve a frozen base plus agent
+overrides/deletions, reducing checkout/copy and cache duplication. The
+[workspace review](agent-workspaces.md#december27-proposal-explicit-build-source-views)
+now compares this with OS-layered source/cache views. All import/discovery/asset
+and native/Wasm build inputs must use one pinned view; cache keys and source
+diagnostics must preserve logical identity. This is design discussion only,
+with no backend selection, source-overlay implementation or upstream change.
+
+**December27 B045 — exact duplicate preparations removed:** the outer website
+build defers checkbox/independent-branch preparation to their existing inner
+proofs, and checkbox client Wasm is compiled once then copied to the public
+path. Redundant site/helper i18n calls are removed; unchanged generated messages
+reuse checked input/generator/output hashes. Focused native/Wasm proofs and a
+small generator invalidation/recovery check pass. No whole-site build or
+deployment. Evidence: `build/website-exact-repeats/qualification.json`.
+
+**December27 B091/B001 — scope lesson explains a compile-time failure:** the
+existing Goose scope example now uses `labels` after its inner block ends.
+Both Learn presentations explain why the entire program is rejected and show
+`unknown identifier: labels`, replacing the uninformative runtime output.
+The same canonical source is registered as a rejection example and its lesson
+metadata no longer claims native execution. One documentation rejection and a
+control with the invalid line removed pass; source fences match exactly.
+Evidence: `build/goose-scope-example/report.json`.
+
+**December27 B085/B091 — project-root commands in teaching material:** Quick
+Start now enters the scaffolded directory once and runs pathless check/build/
+watch commands. Current Learn/Reference guides, templates, source/example
+READMEs and download-instruction generators use the same convention; scaffold
+next-step output also says to enter the project first. Internal tooling may
+still select an explicit project when that is its actual purpose. The older
+local SDKs predate optional project arguments, so one fresh private current-SDK
+candidate was used to verify real pathless project checks/builds and extracted
+ZIP execution. Watch parsing selects the current directory without starting a
+listener. This is not a new installed SDK, release or website deployment.
+Evidence: `build/project-root-docs/qualification.json`.
+
+**December27 B045 — selected build reuse implemented:** at Toby's direction,
+leave the single counter walkthrough rebuild unchanged. Markdown verification
+now supplies the HTML/state/client trio served by the existing checked preview
+host; both site preparation paths omit the duplicate GSX preview routes. The
+application-publication helper reuses freshly feature-built clients and falls
+back to compilation when needed. Successful installed-SDK checks have a
+project/recipe/actual-SDK keyed cache with checked proof logs and no failure
+caching; the whole-inventory shortcut includes that identity. Focused Markdown,
+native preview/client, record-effect publication and Learn project checks pass.
+Warm Learn preparation executes zero SDK commands; one edited project executes
+only its check/build pair, and corrupt evidence is rejected. No full site build,
+SDK replacement or deployment. Evidence:
+`build/website-prerequisite-reuse/qualification.json`. Remaining B045 work stays
+partial; next proposed increment is the exact checkbox/branch/i18n prerequisite
+duplication already identified, without starting content deletion.
+
+
+**December27 B045 — narrower prerequisites and cached delivery preparation:**
+shared website prerequisites now fingerprint declared feature roots and shared
+tooling, so unrelated pages/lessons/examples do not invalidate them. Fifteen
+formerly unconditional proof programs plus selected documentation verification
+reuse successful logs/artifacts with input/output checks. SDK assembly and
+archive publication are cached separately; i18n, enum-callback and record-text
+installed-SDK previews reuse independently. Cold/warm actual preview checks,
+one-preview corruption recovery, native/O2 proof reuse, scoped input checks and
+a bounded SDK/archive integration pass. The first run primes the new caches;
+explicit prerequisite rebuild remains available. No full site build, full SDK
+repackaging for validation or deployment. Evidence:
+`build/website-cache-followup/`. B045 remains partial; next proposed work is the
+review of teaching-content duplication, with B335/B336 dependency narrowing
+tracked separately.
+
+
+**December27 B045 — Learning content redundancy comparison:** inventoried the
+244 catalog entries and compared related sources and their lesson placement.
+Recorded ten ranked presentation-consolidation candidates, starting with
+repeated overview Goose blocks, duplicate controlled-text/textarea demos,
+static fallbacks and cleanup variants. Keep the deliberately different counters,
+full apps, async/server/stream profiles and ownership/recovery semantics.
+Diagnostic cases and offline repair guides remain important agent-facing
+material even when their public catalog entries are grouped. No source/test/
+route deletion, build or deployment. Detailed decisions:
+`docs/design/learning-example-redundancy-review.md`. Next proposed increment is
+the small overview/text-control consolidation, pending Toby's direction.
+
+
+**December27 B045 — seven approved content consolidations implemented:** the
+Meet Gandr/By Example overview no longer repeats full Goose foundation programs.
+Six coherent walkthroughs replace 31 peer-level variant presentations; 25 cases
+are now supporting sections. Public navigation has 219 entries including the
+three apps, while all 244 source/verification identities remain addressable.
+Learn associations select the walkthrough owner; old URLs and direct demos are
+retained. Lessons now explain the transitions between ownership, callback
+payloads, snapshots/COW, static fallback composition and helper profiles.
+Focused native source rendering/routing and selected documentation checks pass;
+no full site/SDK build or deployment. Evidence:
+`build/example-consolidation/qualification.json`. No example fixture was removed.
+The outside-site inventory proposes test-fixture relocations and a discussion
+of legacy prototype retirement; it does not perform them. See
+`docs/design/examples-outside-website-review.md`. B045 remains partial.
+
+**December27 B045 — remaining example caller review:** traced unlisted fixtures,
+interop, legacy customer/graph prototypes and SDK references. Found that normal
+`make build` still invokes five standalone interop builds, and website preparation
+adds two legacy client builds. The legacy customer handler also serves shared
+CSS/vendor JS used by current demos; extract those assets before retirement.
+Recommended six test-fixture relocations, prototype retirement and canonical
+Learning sources for the SDK's four delivery cases, retaining its smoke harness.
+Other app support stays with its app; pure conformance controls belong under
+tests. Concrete source/caller plan is in
+`docs/design/examples-outside-website-review.md`. No source deletion/move,
+build, test execution or deployment; implementation awaits the removal discussion.
+
+
+**December27 B045 — approved example retirement implemented:** moved the six
+DB/module test fixtures; removed standalone interop and handwritten customer/
+graph applications, their bridges and prototype-only suites/build tools. Normal
+`make build` omits seven prototype build commands and setup omits goose-net.
+Shared active assets and CSS/vendor handlers now belong to the current website
+host; a small native/Wasm layout fixture replaces the old interop application.
+SDK delivery checks use the canonical Learning sources, with tests-only probes
+instead of a shipped source fork. Four native/O2 delivery cases pass with the
+new 344-file private SDK, along with moved-fixture, asset and layout checks.
+Raw flat-host checking hits a cached route/helper `messages` identity conflict;
+retain that log and require normal regeneration before a site publication.
+No full site/Docker/browser campaign, deployment, installed-SDK replacement or
+results mutation. Evidence: `build/example-retirement/qualification.json`.
+B045 remains partial for broader dependency/content organization follow-ups.
+
+**December27 B045 — follow-up cleanup:** removed ten unassociated installed
+Learn workcopies and the obsolete teaching-style test. Replaced the unused
+action-host placeholder/fixed-name template pair with one ordinary Goose
+module. Retired the standalone Solid comparison menu; Learn groups the
+comparisons and executing previews link back to the matching walkthrough.
+Focused native response and action adapter/input-plan checks pass. No full
+site rebuild or deployment; evidence: `build/example-retirement/followup.json`.
+
+**December27 B045 — remaining website producer work:** all 31 outer demo
+producer stages now use the validated prerequisite cache. Website preparation
+omits test binaries, which are prepared by their consuming test suites. Recipe
+and canonical profile dependencies replace all-tests/all-scripts/all-host cache
+inputs. Focused cache and real task/stream client checks pass. Added total/stage
+timing metadata; the requested clean website integration build follows.
+
+**December28 B045 — clean website integration:** the local bootstrap-preview
+build passes 535 routes in 259.42s after clearing website output/prerequisite
+caches, retaining independent SDK/toolchain caches. Native website compilation
+takes 95.14s; fresh Learn delivery validation measured 230.12s on an earlier
+preserved attempt. Guide/reference links found by integration are corrected.
+Affected HTTP/source checks pass, local 5575 is refreshed with normal watchers,
+and staging is stopped. Separate watch-library startup is outside the timing;
+the exact measured native is retained. No full suite/browser campaign or remote
+deployment. Evidence: `build/dec27-clean-site/qualification.json`.

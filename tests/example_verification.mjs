@@ -8,7 +8,7 @@ const report = JSON.parse(fs.readFileSync("build/documentation-examples.json", "
 const passed = new Map(report.cases.filter((item) => item.status === "passed").map((item) => [item.id, item]));
 const output = manifest.examples.filter((item) => item.outputId);
 const expectedOutputIds = [
-  "doc-goose-basics", "doc-goose-inline", "doc-goose-references",
+  "doc-goose-basics", "doc-goose-references",
   "doc-goose-records", "doc-goose-blocks", "doc-goose-results",
   "doc-failure-runtime", "doc-auth-email-password", "doc-auth-sessions",
   "doc-i18n-variants", "doc-database-tasks", "doc-i18n-messages",

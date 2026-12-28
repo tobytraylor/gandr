@@ -16,3 +16,6 @@ getting-started page; the explanatory prose on that page is original. The page
 credits and links the upstream tutorial. These ordinary Goose examples teach
 Goose foundations, not an assertion that every construct is supported inside
 Gandr's current bounded GSX component parser.
+
+`GooseInline.goose` deliberately uses its inner `labels` binding after the
+block ends. Its registered result is a compiler rejection, not program output.

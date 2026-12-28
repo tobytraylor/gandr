@@ -14,7 +14,7 @@ struct Binding { tag: i32 = 0, ticket: q::Token = q::Token {} }
 struct Frame { id: i64 = 0, port: i32 = 0, model: model::Program = model::empty(), next: i32 = 1, continuation_pending: bool = false, continuation_owner: i64 = 0, bindings: Binding[64] = [Binding {}; 64] }
 struct Input { id: i64 = 0, value: i64 = 0 }
 var requests: Frame[16]; var inputs: Input[128]; var html: u8[>..] = []; var wasm: u8[>..] = [];
-fn load_assets() { assert(read_file("examples/interop/public/compiled-async.html", html)); assert(read_file("build/public/compiled-async.wasm", wasm)); }
+fn load_assets() { assert(read_file("website/host/demo-assets/compiled-async.html", html)); assert(read_file("build/public/compiled-async.wasm", wasm)); }
 fn drain(f: Frame&) {
     loop {
         let w, ok = q::take_work(f.model.scope); if !ok { break; }

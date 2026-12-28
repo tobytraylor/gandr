@@ -20,4 +20,4 @@ state.reserve = instance.exports['goose.reserve'];
 instance.exports._start();
 assert.equal(output, readFileSync(path.join(out, 'native-output.txt'), 'utf8'));
 assert.match(output, /^PASS release /);
-console.log('PASS shipped reference native/executed O2 Wasm exact parity');
+console.log('PASS canonical source with SDK native/executed O2 Wasm exact parity');

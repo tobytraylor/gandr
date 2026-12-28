@@ -1,0 +1,11 @@
+import std;
+import solid_model;
+namespace model = solid_model;
+fn main() {
+    var s = model::initial(); var q = model::Writes {};
+    assert(model::valid(s) && s.v0 == 0 && s.v1 == 0);
+    assert(model::stage(s, q, 0, 0, -1, [], false, model::commit) != 0);
+    assert(s.v0 == 0 && s.v1 == 0);
+    assert(model::commit(s, q) != 0 && s.v0 == 1 && s.v1 == 2);
+    print("PASS release canonical counter queued writes and memo settlement");
+}

@@ -42,6 +42,61 @@ def files(directory, project=False):
     return sorted(p for p in directory.rglob('*') if p.is_file() and not p.is_symlink()
                   and not (p.relative_to(directory).parts[0] in SKIP if project else any(v in SKIP for v in p.relative_to(directory).parts)))
 
+class SDKChecks:
+    """Successful delivery checks, independent of curriculum-wide packaging."""
+    def __init__(self, root, sdk, cache=None):
+        self.root=root;self.sdk=sdk
+        self.cache=cache or root/'build/cache/learn-sdk-checks'
+        manifest=json.loads((sdk/'manifest.json').read_text())
+        inputs={}
+        for name,record in sorted(manifest['files'].items()):
+            path=sdk/name
+            actual=digest(path)
+            if actual!=record['sha256']:
+                raise ExportError('SDK input differs from its manifest: '+name)
+            inputs[name]=[actual,path.stat().st_mode & 0o111]
+        identity={'sdk':str(sdk),'manifest':digest(sdk/'manifest.json'),'files':inputs,'recipe':digest(Path(__file__)),
+                  'environment':{key:os.environ.get(key,'') for key in ('PATH','CC','CFLAGS','CXXFLAGS','LDFLAGS','GOOSE_CC','GOOSE_STDLIB','CPATH','LIBRARY_PATH','LD_LIBRARY_PATH')}}
+        self.identity=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+
+    def verify(self):
+        if type(self)(self.root,self.sdk,self.cache).identity!=self.identity:
+            raise ExportError('SDK changed during Learn verification')
+
+    def key(self, project, kind, expected=None):
+        inputs={p.relative_to(project).as_posix():[digest(p),p.stat().st_mode & 0o111]
+                for p in files(project,project=True)}
+        return hashlib.sha256(json.dumps({'sdk':self.identity,'kind':kind,'expected':expected,'inputs':inputs},sort_keys=True).encode()).hexdigest()
+
+    def reuse(self, key, logs):
+        base=self.cache/key
+        try:
+            record=json.loads((base/'receipt.json').read_text())
+            if record.get('key')!=key or record.get('passed') is not True:return False
+            if set(record['logs']) not in ({'check.log','build.log'},{'native-build.log','native-output.log'}):return False
+            captured={}
+            for name,sha in record['logs'].items():
+                if name not in ('check.log','build.log','native-build.log','native-output.log'):return False
+                data=(base/name).read_bytes()
+                if hashlib.sha256(data).hexdigest()!=sha:return False
+                captured[name]=data
+        except (OSError,ValueError,KeyError,TypeError):return False
+        logs.mkdir(parents=True,exist_ok=True)
+        for name,data in captured.items():(logs/name).write_bytes(data)
+        print('Reused installed-SDK check:',key[:16])
+        return True
+
+    def store(self, key, logs):
+        base=self.cache/key;base.mkdir(parents=True,exist_ok=True);captured={}
+        for name in ('check.log','build.log','native-build.log','native-output.log'):
+            path=logs/name
+            if path.is_file():
+                data=path.read_bytes();(base/name).write_bytes(data)
+                captured[name]=hashlib.sha256(data).hexdigest()
+        temporary=base/('receipt.tmp-'+str(os.getpid()))
+        save(temporary,{'key':key,'passed':True,'logs':captured})
+        temporary.replace(base/'receipt.json')
+
 def run(command, cwd, log, env=None):
     log.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run([str(v) for v in command], cwd=cwd, env=env,
@@ -91,7 +146,7 @@ def package_project(root, out, project, relative):
     return {'archive': archive.relative_to(out).as_posix(), 'downloadUrl':'/downloads/learn/'+archive.name,
             'sha256':digest(archive), 'bytes':archive.stat().st_size}
 
-def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, lesson, snippets):
+def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, lesson, snippets, checks):
     project=out/relative
     if project.exists():
         raise ExportError('fresh output required; refusing to overwrite '+str(project))
@@ -175,12 +230,19 @@ def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, less
                 text+='fn App() { return (<'+root_name+' />); }\n'
                 wrapper.write_text(text);selected=wrapper.relative_to(project)
             write_build(project,selected.as_posix())
-            check=run([sdk/'gandr','check','.'],project,logs/'check.log')
-            if check.returncode==0:
-                build=run([sdk/'gandr','build','.'],project,logs/'build.log')
-                if build.returncode==0:
-                    provenance.update(executionClass='gandr-project',commands=['gandr check .','gandr build .','gandr dev --watch .'],localVerification='check-and-build-passed')
-                    reason='Run these commands from this project folder. The entry wrapper only connects the original lesson component to the standard project root.'
+            key=checks.key(project,'gandr-project')
+            passed=checks.reuse(key,logs)
+            if not passed:
+                check=run([sdk/'gandr','check'],project,logs/'check.log')
+                if check.returncode==0:
+                    build=run([sdk/'gandr','build'],project,logs/'build.log')
+                    passed=build.returncode==0
+                if passed:
+                    if checks.key(project,'gandr-project')!=key:raise ExportError('Learn project changed during SDK verification: '+identity)
+                    checks.store(key,logs)
+            if passed:
+                provenance.update(executionClass='gandr-project',commands=['gandr check','gandr build','gandr dev --watch'],localVerification='check-and-build-passed')
+                reason='Run these commands from this project folder. The entry wrapper only connects the original lesson component to the standard project root.'
             if provenance['executionClass']=='source-only':
                 (project/'build.goose').unlink()
                 if wrapper:wrapper.unlink()
@@ -191,11 +253,17 @@ def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, less
     if 'stdout' in verified:expected=verified['stdout']
     if Path(primary).suffix=='.goose' and expected is not None:
         native=project/'build/native';native.parent.mkdir(parents=True,exist_ok=True)
-        result=run([sdk/'toolchains/goose/goose','build','--debug','--stdlib',sdk/'toolchains/goose/stdlib','-o',native,project/'src/tree'/primary],project,logs/'native-build.log',dict(os.environ,GOOSE_HOME=str(out/'goose-home')))
-        if result.returncode==0:
-            result=run([native],project,logs/'native-output.log')
-            if result.returncode!=0 or result.stdout.decode()!=expected:
-                raise ExportError('documented native output differs: '+identity)
+        key=checks.key(project,'native-goose',expected)
+        passed=checks.reuse(key,logs)
+        if not passed:
+            result=run([sdk/'toolchains/goose/goose','build','--debug','--stdlib',sdk/'toolchains/goose/stdlib','-o',native,project/'src/tree'/primary],project,logs/'native-build.log',dict(os.environ,GOOSE_HOME=str(out/'goose-home')))
+            if result.returncode==0:
+                result=run([native],project,logs/'native-output.log')
+                if result.returncode!=0 or result.stdout.decode()!=expected:
+                    raise ExportError('documented native output differs: '+identity)
+                if checks.key(project,'native-goose',expected)!=key:raise ExportError('Learn project changed during SDK verification: '+identity)
+                passed=True;checks.store(key,logs)
+        if passed:
             text='''#!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
@@ -230,6 +298,7 @@ def export(root, nav_path, associations_path, out, sdk=DEFAULT_SDK, only=None):
     snippets={r['file']:r for r in json.loads((root/'docs/examples.json').read_text()).get('snippets',[]) if r.get('file')}
     inspect_tool=root/'build/gslearn'
     if not inspect_tool.is_file():raise ExportError('run scripts/gslearn to prepare the shared AST inspector')
+    checks=SDKChecks(root,sdk)
     recipe=digest(Path(__file__));nav_hash=digest(nav_path);association_hash=digest(associations_path)
     lessons=[];homes={};sections=[]
     for si,section in enumerate(nav['sections'],1):
@@ -277,7 +346,7 @@ def export(root, nav_path, associations_path, out, sdk=DEFAULT_SDK, only=None):
             name=item.get('slug') or home['identity'].split(':')[-1]
             relative=group/f'{counts[str(group)]:02d}-{slug(name)}'
             if requested and requested.isdisjoint(home['identities']):continue
-            record=prepare_project(root,out,sdk,inspect_tool,item,home['identity'],relative,row,snippets)
+            record=prepare_project(root,out,sdk,inspect_tool,item,home['identity'],relative,row,snippets,checks)
             record['identities']=home['identities'];record['lessonUrls']=home['lessonUrls']
             meta_path=out/relative/'.learn-project.json';meta=json.loads(meta_path.read_text())
             meta.update(identities=record['identities'],lessonUrls=record['lessonUrls']);save(meta_path,meta)
@@ -304,6 +373,7 @@ def export(root, nav_path, associations_path, out, sdk=DEFAULT_SDK, only=None):
     for record in records:
         for source in record['sourceFiles']:
             if digest(root/source['path'])!=source['sha256']:raise ExportError('canonical source changed during preparation: '+source['path'])
+    checks.verify()
     if digest(Path(__file__))!=recipe or digest(nav_path)!=nav_hash or digest(associations_path)!=association_hash:
         raise ExportError('preparation inputs changed while projects were being checked')
     if sum(r['bytes'] for r in records)>16777216:raise ExportError('Learn ZIP total exceeds 16MiB')
@@ -315,7 +385,7 @@ def export(root, nav_path, associations_path, out, sdk=DEFAULT_SDK, only=None):
     assets={'format':1,'assets':[{'url':r['downloadUrl'],'file':'build/learn-projects/'+r['archive'],'sha256':r['sha256'],'bytes':r['bytes']} for r in records],
             'lessons':[{'url':l['url'],'examples':[{'title':r['title'],'download':r['downloadUrl'],'executionClass':r['executionClass'],'project':r['project']} for r in records if r['project'] in l['projects']]} for l in lessons]}
     save(out/'assets.json',assets)
-    lines=['# Learn examples','','The directory order, subtopics and example sequence follow the full Learn sidebar. Reused code/context has one project, linked from every applicable lesson.','','Enter one numbered leaf before running its README commands. `gandr-project` folders use `gandr check .`, `gandr build .` and `gandr dev --watch .`. Native programs and specialized source bundles are labeled separately.','','For the local prerelease SDK, run `source examples/env.sh` once from the repository root before entering a project. A normal installed SDK needs no repository activation.','','The numbered sections below are the examples to browse and run. Unnumbered directories contain shared canonical website/test sources, helpers and compiler fixtures; they are contributor inputs, not a second set of independent starter projects. The earlier six trial copies have been removed.','']
+    lines=['# Learn examples','','The directory order, subtopics and example sequence follow the full Learn sidebar. Reused code/context has one project, linked from every applicable lesson.','','Enter one numbered leaf before running its README commands. `gandr-project` folders use `gandr check`, `gandr build` and `gandr dev --watch`. Native programs and specialized source bundles are labeled separately.','','For the local prerelease SDK, run `source examples/env.sh` once from the repository root before entering a project. A normal installed SDK needs no repository activation.','','The numbered sections below are the examples to browse and run. Unnumbered directories contain shared canonical website/test sources, helpers and compiler fixtures; they are contributor inputs, not a second set of independent starter projects. The earlier six trial copies have been removed.','']
     lines+=['- ['+section['title']+']('+relative.name+'/README.md)' for section,relative,_ in sections]
     if requested:lines[0]='# Selected Learn examples';lines.insert(2,'This partial batch is for focused development. It cannot replace the complete website download inventory.')
     (out/'examples/README.md').write_text('\n'.join(lines)+'\n')

@@ -29,15 +29,18 @@ After installation, run:
 ```sh
 gandr doctor
 gandr new /tmp/hello-gandr
-gandr check /tmp/hello-gandr
-gandr build /tmp/hello-gandr
-gandr dev --watch /tmp/hello-gandr
+cd /tmp/hello-gandr
+gandr check
+gandr build
+gandr dev --watch
 ```
 
 Open [localhost:5590](http://127.0.0.1:5590). Stop the app before starting another
 preview on that port. The starter writes ordinary `build.goose` configuration,
 `src/App.gsx` and a Goose helper. The optional UI overlay also supplies `app.css`;
 generated files live under `build/gandr`.
+Run the remaining commands from the project root; Gandr uses that directory
+when you omit a project path.
 No Git repository is initialized. The [`gandr dev`](../reference/compiler.md#build-and-check) watch option rebuilds changed inputs and reloads the browser after success; a failed compilation keeps the previous app running. See the [development workflow](building/development.md#watch-a-normal-application).
 
 ## Choose options interactively
@@ -64,7 +67,8 @@ The minimal starter can include the current UI Button package source:
 
 ```sh
 gandr new /tmp/hello-ui --with=ui
-gandr dev /tmp/hello-ui
+cd /tmp/hello-ui
+gandr dev --watch
 ```
 
 This copies the actual Button component, styles and a small click-counter page.

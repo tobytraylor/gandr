@@ -6,8 +6,7 @@ import hashlib, importlib.util, json, os, shutil, subprocess, tempfile
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('learn_export',ROOT/'scripts/prepare-learn-examples.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-PINNED=ROOT/'build/dec25-release/project-root-fix/sdk-candidate'
-SDK=Path(os.environ.get('GANDR_LEARN_SDK',PINNED if PINNED.is_dir() else ROOT/'build/tool-dist')).resolve()
+SDK=Path(os.environ.get('GANDR_LEARN_SDK',ROOT/'build/tool-dist')).resolve()
 if not (SDK/'gandr').is_file() and SDK==ROOT/'build/tool-dist':
     subprocess.run(['python3',ROOT/'scripts/package-tool-dist.py'],cwd=ROOT,check=True)
 OUT=ROOT/'build/learn-example-project-checks';OUT.mkdir(parents=True,exist_ok=True)
@@ -24,13 +23,36 @@ inputs={'examples':{k:registry['examples'][k] for k,_ in selected},'lessons':{ur
 inputs['lessons']['/learn/reading']={'classification':'reading-only','examples':[]}
 with tempfile.TemporaryDirectory(prefix='run-',dir=OUT) as tmp:
     base=Path(tmp);navpath=base/'nav.json';navpath.write_text(json.dumps(nav));assoc=base/'associations.json';assoc.write_text(json.dumps(inputs))
+    cache_type=module.SDKChecks
+    module.SDKChecks=lambda root,sdk:cache_type(root,sdk,cache=base/'sdk-cache')
     first=module.export(ROOT,navpath,assoc,base/'first',SDK)
     assert first['format']==2 and len(first['lessons'])==6 and len(first['projects'])==5
     assert not first['lessons'][-1]['projects']
+    original_run=module.run; sdk_calls=[]
+    def counted(command,*args,**kwargs):
+        if '--inspect' not in command:sdk_calls.append([str(v) for v in command])
+        return original_run(command,*args,**kwargs)
+    module.run=counted
+    warm=module.export(ROOT,navpath,assoc,base/'warm',SDK)
+    assert sdk_calls==[],sdk_calls
+    receipt=next((base/'sdk-cache').glob('*/receipt.json'))
+    record=json.loads(receipt.read_text());cached_log=receipt.parent/next(iter(record['logs']))
+    saved_log=cached_log.read_bytes();cached_log.write_bytes(b'corrupt cached proof')
+    checker=module.SDKChecks(ROOT,SDK)
+    assert not checker.reuse(record['key'],base/'corrupt-cache-check')
+    cached_log.write_bytes(saved_log)
+    changed=json.loads(json.dumps(inputs))
+    context=changed['examples']['doc-inline:first-counter']['sourceContext']
+    context['body']=context['body'].replace('Clicked','Pressed')
+    edited=base/'edited.json';edited.write_text(json.dumps(changed))
+    module.export(ROOT,navpath,edited,base/'edited',SDK)
+    assert [c[1] for c in sdk_calls]==['check','build'],sdk_calls
+    (OUT/'sdk-cache-proof.json').write_text(json.dumps({'passed':True,'sdk':str(SDK),'sdkVersion':(SDK/'VERSION').read_text().strip(),'warmSDKCommands':0,'editedProjectSDKCommands':len(sdk_calls),'corruptProofRejected':True},indent=2)+'\n')
+    module.run=original_run
     byid={r['identity']:r for r in first['projects']}
     for identity in ('doc-inline:first-counter','snippet:doc-effects','catalog:starter'):
         assert byid[identity]['executionClass']=='gandr-project',(identity,byid[identity]['executionClass'])
-        assert byid[identity]['commands']==['gandr check .','gandr build .','gandr dev --watch .']
+        assert byid[identity]['commands']==['gandr check','gandr build','gandr dev --watch']
     assert byid['snippet:doc-goose-basics']['executionClass']=='native-goose'
     assert byid['catalog:interactive-scaffold']['executionClass']=='source-only'
     assert not byid['catalog:interactive-scaffold']['commands']
@@ -86,7 +108,7 @@ with tempfile.TemporaryDirectory(prefix='run-',dir=OUT) as tmp:
         with ZipFile(base/'first'/starter['archive']) as archive:archive.extractall(extract)
         project=extract/Path(starter['project']).name
         for command in ('check','build'):
-            result=subprocess.run([str(SDK/'gandr'),command,'.'],cwd=project,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            result=subprocess.run([str(SDK/'gandr'),command],cwd=project,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             (OUT/(command+'.log')).write_bytes(result.stdout)
             assert result.returncode==0,result.stdout.decode()
         assert (project/'build/gandr/native').is_file()

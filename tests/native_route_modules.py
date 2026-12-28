@@ -44,7 +44,7 @@ def main():
     sources = output / 'sources'; sources.mkdir()
     logs = output / 'logs'; logs.mkdir()
     for name in ['a', 'b']:
-        shutil.copyfile(ROOT / f'examples/development-modules/{name}.gsx', sources / f'{name}.gsx')
+        shutil.copyfile(ROOT / f'tests/fixtures/development-modules/{name}.gsx', sources / f'{name}.gsx')
     report = {'format': 1, 'passed': False, 'checks': [], 'builds': [], 'memory': {},
               'scope': 'Linux-x64 isolated two-route proof, not SDK integration',
               'quietMachine': False, 'resultsWrites': False, 'websiteUpdated': False}
@@ -52,7 +52,7 @@ def main():
                ROOT / 'packages/server/development/modules/module.goose.in',
                ROOT / 'packages/server/development/modules/host.build',
                ROOT / 'packages/server/transport.c', ROOT / 'packages/runtime/tasks/async_tasks.goose',
-               ROOT / 'examples/development-modules/a.gsx', ROOT / 'examples/development-modules/b.gsx',
+               ROOT / 'tests/fixtures/development-modules/a.gsx', ROOT / 'tests/fixtures/development-modules/b.gsx',
                Path(__file__), ROOT / 'tests/native_route_modules.mjs', ROOT / 'scripts/profiling/native_modules.py']
     report['sourceHashes'] = {str(p.relative_to(ROOT)): digest(p) for p in tracked}
     host = None; log = None; pending = None

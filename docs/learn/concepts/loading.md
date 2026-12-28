@@ -73,11 +73,11 @@ in Wasm without refetching or rewriting the initial DOM. The visible fallback
 in this example belongs to a newly mounted browser child. Pending images cannot
 resume; streaming SSR and pending-work transfer are outside this profile.
 
-This bounded profile accepts one component or direct Show/Loading/Reveal/Errored child, a static intrinsic HTML fallback
+This bounded profile accepts one component or direct Show/Loading/Reveal/Errored child, compile-time static fallback markup
 and up to eight boundaries, including nesting. The async signal belongs in the child;
 passing an unresolved async value from outside is not supported yet. Loading
 can be returned by a Show child. For inside Loading,
-reactive/component Loading fallbacks, `on`/reset and pending indicators
+reactive fallback components, `on`/reset and pending indicators
 are outside this profile. A bounded Errored supplies failure UI and composes with Loading/Reveal.
 See [Composing async boundaries](boundary-composition.md). Read the [Reference](../../reference/loading.md) for exact rules.
 
@@ -94,10 +94,21 @@ jobs use those same owned records and generation-checked reset capabilities.
 This is internal lifecycle machinery: Loading still supplies no error view or
 retry button. Use the separate [Errored boundary](errored.md) for the implemented typed fallback and scoped reset UI.
 
-## Reuse static fallback markup
+## Compose a fallback without creating another owner
 
-The [static Children fallback source](/learn/examples/static-loading-children)
-passes markup and literal props through pure fallback components. Forwarded
-content resolves in the caller's literal environment before receiving props
-can shadow it. This is compile-time expansion with the existing size/depth
-bounds; it does not capture live caller state or create a runtime child slot.
+The [static fallback walkthrough](/learn/examples/static-loading-fallback)
+starts with a pure `Pending` component. Its markup is expanded at compile time;
+it does not own a second set of signals, events or async work. The component
+inside Loading still owns the request and the content lifetime.
+
+Add [literal props](/learn/examples/static-loading-fallback#static-loading-props)
+when the waiting message needs text, a count or a boolean. The values must be
+supported compile-time literals or declared literal forwarding; reading live
+caller state is a different operation and is rejected here.
+
+Then add [Children](/learn/examples/static-loading-fallback#static-loading-children)
+for static caller-supplied markup. Forwarded content resolves in the caller's
+literal environment before receiving props can shadow it. The source shows
+nested markup, explicit Children and an empty default. The same size/depth and
+purity bounds apply throughout; this is not a runtime child slot or an
+interactive fallback component.

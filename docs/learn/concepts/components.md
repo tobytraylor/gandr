@@ -94,135 +94,36 @@ The [Show slice](conditional-children.md) mounts one component from a
 synchronous boolean condition, removes its DOM on hide and resets its local
 state on remount. It does not supply nested Show, fallback UI, keyed dynamic
 component types or general Loading/Errored/Reveal boundaries.
-## Zero-argument callbacks
+## Send an intent or a typed value to the owner
 
-A reusable component can accept a synchronous `fn()` callback when it only
-needs to notify its parent that an intent occurred. The parent keeps ownership
-of its signal and defines the callback; the child invokes it from its event.
-See the source-backed [ResetButton example](../../../examples/callbacks/ResetButton.gsx)
-and its live [demo](../../../examples/callbacks/ResetButton.gsx).
+The [component callback walkthrough](/learn/examples/callbacks) groups the
+complete source variants in one progression. A callback gives the child an
+operation; it does not give the child permission to assign to a readonly prop.
+The parent still owns the writable signal and decides how to change it.
 
-<!-- gandr:example {"ref":"ExampleZeroArgCallbacksPlayer"} -->
+Start with [a reset intent](/learn/examples/callbacks#zero-argument-callbacks):
+the child invokes `fn()` and the owner resets its counter. Add a typed argument
+when the owner needs a new value or an identity. The main callback source sends
+a user id; the owner uses it to update its own count.
 
-**`examples/callbacks/ResetButton.gsx`**
+Then follow these transitions:
 
-```gsx
-// A zero-argument callback is useful when a child only signals an intent.
-// The parent owns the mutable signal; the child only receives the callback.
-fn ResetButton<onReset: fn()>() {
-    return (
-        <button onClick={() => onReset()}>Reset</button>
-    );
-}
+- [Forward a boolean](/learn/examples/callbacks#bool-callbacks) through two child
+  boundaries. Two owners keep independent state; forwarding does not create a
+  shared writable cell.
+- [Send text](/learn/examples/callbacks#string-callbacks) from a literal or a live
+  prop. The callback reads the value at the event's supported snapshot; a prop
+  is not an escaping pointer to arbitrary mutable storage.
+- [Send a record](/learn/examples/callbacks#record-callback), then a
+  [nested record](/learn/examples/callbacks#nested-record-callback), when one
+  update should replace several related fields together. The declared record
+  type is the contract, not just a coincidentally matching set of fields.
+- [Send an enum](/learn/examples/callbacks#enum-callback) when the owner accepts
+  a fixed set of choices. Its nominal imported type must match on both sides.
 
-fn App() {
-    signal count = 3;
-    fn reset() { count = 0; }
-    return (
-        <main>
-            <p>{count}</p>
-            <button onClick={() => count++}>Increment</button>
-            <ResetButton onReset={reset} />
-        </main>
-    );
-}
-```
-<!-- /gandr:example -->
-
-## Passing a typed result back
-
-A callback can carry a whole flat record, rather than requiring one callback
-per field. In the [profile editor](../../../examples/components/RecordCallback.gsx), the child
-passes a `Profile` to `fn(Profile)` and the parent replaces its own signal.
-The child still reads its prop without gaining permission to modify it.
-
-<!-- gandr:example {"ref":"ExampleRecordCallbackPlayer"} -->
-
-**`examples/components/RecordCallback.gsx`**
-
-```gsx
-struct Profile { name: string, age: i64 }
-
-fn ProfileEditor<onSave: fn(Profile)>(profile: Profile) {
-    return (
-        <button
-            onClick={() => onSave(Profile { name: "Bea", age: 38 })}
-        >Save profile</button>
-    );
-}
-
-fn App() {
-    signal profile = Profile { name: "Ada", age: 37 };
-    fn save(next: Profile) { profile = next; }
-    return (
-        <main>
-            <ProfileEditor profile={profile} onSave={save} />
-            <p>{profile.name} ({profile.age})</p>
-        </main>
-    );
-}
-```
-<!-- /gandr:example -->
-
-Callbacks can also carry a declared nested record. The child receives an owned
-value snapshot and the parent handler remains the authority that assigns its
-signal; ordinary parent reads stay committed until publication.
-
-<!-- gandr:example {"ref":"ExampleNestedRecordCallbackPlayer"} -->
-
-**`examples/components/NestedRecordCallback.gsx`**
-
-```gsx
-struct Address { city: string, active: bool, visits: i64 }
-struct Profile { address: Address }
-
-fn ProfileEditor<onChange: fn(Profile)>(profile: Profile) {
-    return (
-        <section>
-            <button
-                onClick={
-                    () => onChange(
-                        Profile {
-                            address: Address {
-                                city: "Boulder",
-                                active: true,
-                                visits: profile.address.visits + 1
-                            }
-                        }
-                    )
-                }
-            >Send changed profile</button>
-            <button onClick={() => onChange(profile)}>Repeat profile</button>
-        </section>
-    );
-}
-
-fn App() {
-    signal profile: Profile = Profile {
-        address: Address { city: "Denver", active: false, visits: 0 }
-    };
-    fn receive(next: Profile) {
-        profile = next;
-    }
-    return (
-        <section>
-            <p>City: {profile.address.city}</p>
-            <p>Active: {profile.address.active}</p>
-            <p>Visits: {profile.address.visits}</p>
-            <ProfileEditor profile={profile} onChange={receive} />
-        </section>
-    );
-}
-```
-<!-- /gandr:example -->
-
-This exact nominal `Profile` callback carries nested city, boolean and visit
-values as one owned snapshot. The parent assigns the received value; the child
-cannot mutate its read-only prop or retain an escaping callback.
-
-Callbacks also preserve [imported enum types](../../../examples/components/EnumCallback.gsx),
-such as the locale from a generated message library. See the
-[callback reference](../../reference/callbacks.md) for the supported signatures.
+These are synchronous event operations. A callback that *returns a projection*
+for rendering follows a different contract below; async server actions likewise
+have their own ownership and completion rules.
 
 ### Callbacks in keyed rows
 

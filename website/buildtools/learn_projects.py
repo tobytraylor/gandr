@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Contributor preparation/publication of the full Learn example hierarchy."""
 from pathlib import Path
-import argparse, hashlib, json, os, subprocess
+import argparse, hashlib, json, os, runpy, subprocess
 from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[2]
 TARGET=ROOT/'build/learn-projects'
@@ -89,11 +89,13 @@ def prepare(sdk,adopt=None,install=False):
     subprocess.run([ROOT/'scripts/gslearn',ROOT/'website/components.gsx',nav],cwd=ROOT,check=True)
     subprocess.run(['python3',ROOT/'scripts/refresh-learn-example-inventory.py'],cwd=ROOT,check=True)
     dependencies=[Path(__file__),ROOT/'scripts/prepare-learn-examples.py',ROOT/'tools/learn_curriculum.goose',ROOT/'website/learn/examples.json',ROOT/'docs/examples.json',ROOT/'LICENSE',ROOT/'NOTICE',sdk/'manifest.json',nav]
-    key=hashlib.sha256(json.dumps({str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):digest(p) for p in dependencies},sort_keys=True).encode()).hexdigest()
+    checks=runpy.run_path(str(ROOT/'scripts/prepare-learn-examples.py'))['SDKChecks'](ROOT,sdk)
+    key=hashlib.sha256(json.dumps({'sdkChecks':checks.identity,'inputs':{str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):digest(p) for p in dependencies}},sort_keys=True).encode()).hexdigest()
     stamp=TARGET/'preparation.json'
     if not adopt and stamp.is_file():
         previous=json.loads(stamp.read_text());candidate=ROOT/previous['candidate']
         if previous['inputsSha256']==key:
+            checks.verify()
             manifest=publish(candidate,install);print('Learn projects current:',len(manifest['projects']));return manifest
     if adopt:
         candidate=adopt.resolve()
@@ -106,6 +108,7 @@ def prepare(sdk,adopt=None,install=False):
         if result.returncode:raise RuntimeError('Learn preparation failed; see '+str(parent/(candidate.name+'.log')))
     meta=json.loads((candidate/'manifest.json').read_text())
     if meta.get('recipeSha256')!=digest(ROOT/'scripts/prepare-learn-examples.py') or meta['navSha256']!=digest(nav) or meta['associationsSha256']!=digest(ROOT/'website/learn/examples.json') or meta['sdkVersion']!=(sdk/'VERSION').read_text().strip():raise ValueError('candidate no longer matches curriculum/source map/SDK')
+    checks.verify()
     manifest=publish(candidate,install)
     write(stamp,(json.dumps({'inputsSha256':key,'candidate':str(candidate.relative_to(ROOT)),'projects':len(manifest['projects'])},indent=2)+'\n').encode())
     print('Prepared Learn projects:',len(manifest['projects']))

@@ -852,9 +852,9 @@
     "catalog:async-mutable-assignment": {
       "component": "ExampleAsyncMutableAssignment",
       "contract": {
-        "kind": "native-goose-project",
+        "kind": "source-only-project",
         "preview": "",
-        "profile": "",
+        "profile": "async",
         "projectFiles": [
           {
             "path": "examples/async/MutableAssignment.gsx",
@@ -876,10 +876,10 @@
           "verificationSuite": "tests/async_mutable_assignment.py"
         }
       },
-      "execution": "native-only",
+      "execution": "code-only",
       "kind": "catalog",
       "preview": "",
-      "profile": "",
+      "profile": "async",
       "projectFiles": [
         {
           "path": "examples/async/MutableAssignment.gsx",
@@ -887,7 +887,7 @@
           "sha256": "b7bb79d844666db6caac36d143858b8a995b6d1f1f0ae6f0233a20076a22347d"
         }
       ],
-      "projectKind": "native-goose-project",
+      "projectKind": "source-only-project",
       "siteExecution": "source-only",
       "slug": "async-mutable-assignment",
       "sourceFiles": [
@@ -897,7 +897,7 @@
           "sha256": "b7bb79d844666db6caac36d143858b8a995b6d1f1f0ae6f0233a20076a22347d"
         }
       ],
-      "title": "Saved async local assignments",
+      "title": "Saved locals and owned mutation across awaits",
       "verification": {
         "verificationMode": "source-only",
         "verificationStatus": "source-only",
@@ -905,6 +905,7 @@
       }
     },
     "catalog:async-mutable-record": {
+      "chapter": "catalog:async-mutable-assignment",
       "component": "ExampleAsyncMutableRecord",
       "contract": {
         "kind": "native-goose-project",
@@ -960,6 +961,7 @@
       }
     },
     "catalog:async-mutable-text": {
+      "chapter": "catalog:async-mutable-assignment",
       "component": "ExampleAsyncMutableText",
       "contract": {
         "kind": "native-goose-project",
@@ -1356,6 +1358,7 @@
       }
     },
     "catalog:async-var-initializer": {
+      "chapter": "catalog:async-mutable-assignment",
       "component": "ExampleAsyncVarInitializer",
       "contract": {
         "kind": "native-goose-project",
@@ -1584,6 +1587,7 @@
       }
     },
     "catalog:bool-callbacks": {
+      "chapter": "catalog:callbacks",
       "component": "ExampleBoolCallbacks",
       "contract": {
         "kind": "browser-project",
@@ -1810,7 +1814,7 @@
           "sha256": "c14312c1438feca9981abe5dfab224af33bed0d54efad1151b9166ffd4365647"
         }
       ],
-      "title": "Typed callback props",
+      "title": "Component callbacks and typed values",
       "verification": {
         "verificationMode": "browser-preview",
         "verificationReceipt": "build/example-verification/callbacks.json",
@@ -2660,7 +2664,67 @@
         "verificationStatus": "source-only"
       }
     },
+    "catalog:effect-cleanup": {
+      "component": "ExampleEffectCleanup",
+      "contract": {
+        "kind": "source-only-project",
+        "preview": "/effect-cleanup",
+        "profile": "wasm-browser",
+        "projectFiles": [
+          {
+            "path": "examples/reactivity/EffectCleanup.gsx",
+            "role": "primary",
+            "sha256": "55b3afb948592ab57ad41a1ed9c33e37d5facf1d74fc371992ff0722de1d35db"
+          }
+        ],
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "examples/reactivity/EffectCleanup.gsx",
+            "role": "primary",
+            "sha256": "55b3afb948592ab57ad41a1ed9c33e37d5facf1d74fc371992ff0722de1d35db"
+          }
+        ],
+        "verification": {
+          "verificationMode": "browser-preview",
+          "verificationReceipt": "build/example-verification/effect-cleanup.json",
+          "verificationStatus": "not-recorded",
+          "verificationSuite": "tests/core_examples.mjs",
+          "verificationTarget": "effect-cleanup"
+        }
+      },
+      "execution": "code-only",
+      "kind": "catalog",
+      "preview": "/effect-cleanup",
+      "profile": "wasm-browser",
+      "projectFiles": [
+        {
+          "path": "examples/reactivity/EffectCleanup.gsx",
+          "role": "primary",
+          "sha256": "55b3afb948592ab57ad41a1ed9c33e37d5facf1d74fc371992ff0722de1d35db"
+        }
+      ],
+      "projectKind": "source-only-project",
+      "siteExecution": "browser-preview",
+      "slug": "effect-cleanup",
+      "sourceFiles": [
+        {
+          "path": "examples/reactivity/EffectCleanup.gsx",
+          "role": "primary",
+          "sha256": "55b3afb948592ab57ad41a1ed9c33e37d5facf1d74fc371992ff0722de1d35db"
+        }
+      ],
+      "title": "Effects, cleanup and captured values",
+      "verification": {
+        "verificationMode": "browser-preview",
+        "verificationReceipt": "build/example-verification/effect-cleanup.json",
+        "verificationStatus": "not-recorded",
+        "verificationSuite": "tests/core_examples.mjs",
+        "verificationTarget": "effect-cleanup"
+      }
+    },
     "catalog:effect-text-cleanup": {
+      "chapter": "catalog:effect-cleanup",
       "component": "ExampleEffectTextCleanup",
       "contract": {
         "kind": "native-goose-project",
@@ -2771,6 +2835,7 @@
       }
     },
     "catalog:enum-callback": {
+      "chapter": "catalog:callbacks",
       "component": "ExampleEnumCallback",
       "contract": {
         "kind": "browser-project",
@@ -3328,6 +3393,141 @@
       "verification": {
         "verificationMode": "native-output",
         "verificationStatus": "verified"
+      }
+    },
+    "catalog:helper-imports": {
+      "component": "ExampleHelperImports",
+      "contract": {
+        "kind": "source-only-project",
+        "preview": "",
+        "profile": "",
+        "projectFiles": [
+          {
+            "path": "examples/tooling/helper-imports/Builtin.gsx",
+            "role": "primary",
+            "sha256": "91804c9ea3ff861462eb09d8b27621d0ccc1c6dda6ac7d25297f4387f9a32512"
+          },
+          {
+            "path": "examples/tooling/helper-imports/unsupported/unsupported.goose",
+            "role": "support",
+            "sha256": "eea8dee36dada652cc9caafbc667c57b3fe99e1f0286128024637403260fc61a"
+          },
+          {
+            "path": "examples/tooling/helper-imports/Path.gsx",
+            "role": "support",
+            "sha256": "7dc63e51f46b3820b8d4cd83f1093c32203e8ca1271f6e5c7b8e6ce61cd5ea62"
+          },
+          {
+            "path": "examples/tooling/helper-imports/nonrelative/nonrelative.goose",
+            "role": "support",
+            "sha256": "c546c9d8c0c354912fe972f637d6942b795cd5e7b3546bd8fc7dc0325ef5b3c5"
+          },
+          {
+            "path": "examples/modules/transitive/App.gsx",
+            "role": "support",
+            "sha256": "dcfd057a6d93d3a7ecf78449932218a57a80fa70efc10c3ce1279a5c0473ddf4"
+          },
+          {
+            "path": "examples/modules/transitive/helpers/math.goose",
+            "role": "support",
+            "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb"
+          },
+          {
+            "path": "examples/modules/transitive/helpers/detail/detail.goose",
+            "role": "support",
+            "sha256": "c680f652f611dbbfe6788adcb2405f9864b10e2e526994fb0bc7ef220baa4ac7"
+          },
+          {
+            "path": "examples/tooling/helper-imports/Missing.gsx",
+            "role": "support",
+            "sha256": "c65a695e9c1603e7dde49b584711ecdf1abadf218125b7f467cea5d90b403734"
+          },
+          {
+            "path": "examples/tooling/helper-imports/missing/helpers.goose",
+            "role": "support",
+            "sha256": "f18af81dd38b67050ddc2b04095b9947eb0346ba7fe28f207f0534b695af047e"
+          }
+        ],
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "examples/tooling/helper-imports/Builtin.gsx",
+            "role": "primary",
+            "sha256": "91804c9ea3ff861462eb09d8b27621d0ccc1c6dda6ac7d25297f4387f9a32512"
+          }
+        ],
+        "verification": {
+          "verificationMode": "source-only",
+          "verificationStatus": "source-only",
+          "verificationSuite": "tests/imported_helper_import_guides.py"
+        }
+      },
+      "execution": "code-only",
+      "kind": "catalog",
+      "preview": "",
+      "profile": "",
+      "projectFiles": [
+        {
+          "path": "examples/tooling/helper-imports/Builtin.gsx",
+          "role": "primary",
+          "sha256": "91804c9ea3ff861462eb09d8b27621d0ccc1c6dda6ac7d25297f4387f9a32512"
+        },
+        {
+          "path": "examples/tooling/helper-imports/unsupported/unsupported.goose",
+          "role": "support",
+          "sha256": "eea8dee36dada652cc9caafbc667c57b3fe99e1f0286128024637403260fc61a"
+        },
+        {
+          "path": "examples/tooling/helper-imports/Path.gsx",
+          "role": "support",
+          "sha256": "7dc63e51f46b3820b8d4cd83f1093c32203e8ca1271f6e5c7b8e6ce61cd5ea62"
+        },
+        {
+          "path": "examples/tooling/helper-imports/nonrelative/nonrelative.goose",
+          "role": "support",
+          "sha256": "c546c9d8c0c354912fe972f637d6942b795cd5e7b3546bd8fc7dc0325ef5b3c5"
+        },
+        {
+          "path": "examples/modules/transitive/App.gsx",
+          "role": "support",
+          "sha256": "dcfd057a6d93d3a7ecf78449932218a57a80fa70efc10c3ce1279a5c0473ddf4"
+        },
+        {
+          "path": "examples/modules/transitive/helpers/math.goose",
+          "role": "support",
+          "sha256": "1790ab323e4666d19660197ea60b7d79b6c569e445a0936e0a7667eaf119d7bb"
+        },
+        {
+          "path": "examples/modules/transitive/helpers/detail/detail.goose",
+          "role": "support",
+          "sha256": "c680f652f611dbbfe6788adcb2405f9864b10e2e526994fb0bc7ef220baa4ac7"
+        },
+        {
+          "path": "examples/tooling/helper-imports/Missing.gsx",
+          "role": "support",
+          "sha256": "c65a695e9c1603e7dde49b584711ecdf1abadf218125b7f467cea5d90b403734"
+        },
+        {
+          "path": "examples/tooling/helper-imports/missing/helpers.goose",
+          "role": "support",
+          "sha256": "f18af81dd38b67050ddc2b04095b9947eb0346ba7fe28f207f0534b695af047e"
+        }
+      ],
+      "projectKind": "source-only-project",
+      "siteExecution": "source-only",
+      "slug": "helper-imports",
+      "sourceFiles": [
+        {
+          "path": "examples/tooling/helper-imports/Builtin.gsx",
+          "role": "primary",
+          "sha256": "91804c9ea3ff861462eb09d8b27621d0ccc1c6dda6ac7d25297f4387f9a32512"
+        }
+      ],
+      "title": "Importing helpers and repairing diagnostics",
+      "verification": {
+        "verificationMode": "source-only",
+        "verificationStatus": "source-only",
+        "verificationSuite": "tests/imported_helper_import_guides.py"
       }
     },
     "catalog:hidden-panel": {
@@ -4793,6 +4993,7 @@
       }
     },
     "catalog:nested-record-callback": {
+      "chapter": "catalog:callbacks",
       "component": "ExampleNestedRecordCallback",
       "contract": {
         "kind": "browser-project",
@@ -5412,6 +5613,7 @@
       }
     },
     "catalog:record-callback": {
+      "chapter": "catalog:callbacks",
       "component": "ExampleRecordCallback",
       "contract": {
         "kind": "browser-project",
@@ -6541,6 +6743,7 @@
       }
     },
     "catalog:static-loading-children": {
+      "chapter": "catalog:static-loading-fallback",
       "component": "ExampleStaticLoadingChildren",
       "contract": {
         "kind": "source-only-project",
@@ -6614,6 +6817,81 @@
         "verificationMode": "source-only",
         "verificationStatus": "source-only",
         "verificationSuite": "tests/static_loading_children.py"
+      }
+    },
+    "catalog:static-loading-fallback": {
+      "component": "ExampleStaticLoadingFallback",
+      "contract": {
+        "kind": "source-only-project",
+        "preview": "",
+        "profile": "async-view",
+        "projectFiles": [
+          {
+            "path": "examples/async/StaticLoadingFallback.gsx",
+            "role": "primary",
+            "sha256": "33377ac9d285af237241e11d979a0c03b34f641a548a35cf402cad7a64c2e099"
+          },
+          {
+            "path": "examples/async/Parallel.gsx",
+            "role": "support",
+            "sha256": "5a3a29be3ccff4d28231f06d96558977483f34adcf92111f0bb0809d0dde98bf"
+          },
+          {
+            "path": "examples/async/signal-capabilities.goose",
+            "role": "support",
+            "sha256": "ccd977640aa4bf8218b0974dcc3c5031496c35740b547ade1e36ec43b22778e2"
+          }
+        ],
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "examples/async/StaticLoadingFallback.gsx",
+            "role": "primary",
+            "sha256": "33377ac9d285af237241e11d979a0c03b34f641a548a35cf402cad7a64c2e099"
+          }
+        ],
+        "verification": {
+          "verificationMode": "source-only",
+          "verificationStatus": "source-only",
+          "verificationSuite": "tests/static_loading_fallback.py"
+        }
+      },
+      "execution": "code-only",
+      "kind": "catalog",
+      "preview": "",
+      "profile": "async-view",
+      "projectFiles": [
+        {
+          "path": "examples/async/StaticLoadingFallback.gsx",
+          "role": "primary",
+          "sha256": "33377ac9d285af237241e11d979a0c03b34f641a548a35cf402cad7a64c2e099"
+        },
+        {
+          "path": "examples/async/Parallel.gsx",
+          "role": "support",
+          "sha256": "5a3a29be3ccff4d28231f06d96558977483f34adcf92111f0bb0809d0dde98bf"
+        },
+        {
+          "path": "examples/async/signal-capabilities.goose",
+          "role": "support",
+          "sha256": "ccd977640aa4bf8218b0974dcc3c5031496c35740b547ade1e36ec43b22778e2"
+        }
+      ],
+      "projectKind": "source-only-project",
+      "siteExecution": "source-only",
+      "slug": "static-loading-fallback",
+      "sourceFiles": [
+        {
+          "path": "examples/async/StaticLoadingFallback.gsx",
+          "role": "primary",
+          "sha256": "33377ac9d285af237241e11d979a0c03b34f641a548a35cf402cad7a64c2e099"
+        }
+      ],
+      "title": "Composing static Loading fallbacks",
+      "verification": {
+        "verificationMode": "source-only",
+        "verificationStatus": "source-only",
+        "verificationSuite": "tests/static_loading_fallback.py"
       }
     },
     "catalog:stores": {
@@ -6998,7 +7276,7 @@
           "sha256": "5950cbc143d8d916278bbb331823f5beaef53dbfbeb139f051ed83cb0c4108f3"
         }
       ],
-      "title": "Text input and textarea",
+      "title": "Controlled text and multiline input",
       "verification": {
         "verificationMode": "browser-preview",
         "verificationReceipt": "build/example-verification/text-inputs.json",
@@ -7008,6 +7286,7 @@
       }
     },
     "catalog:textarea": {
+      "chapter": "catalog:text-inputs",
       "component": "ExampleTextArea",
       "contract": {
         "kind": "browser-project",
@@ -7320,6 +7599,7 @@
       }
     },
     "catalog:zero-argument-callbacks": {
+      "chapter": "catalog:callbacks",
       "component": "ExampleZeroArgCallbacks",
       "contract": {
         "kind": "browser-project",
@@ -7453,7 +7733,7 @@
         "verification": {
           "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
           "mode": "compile",
-          "nativeSha256": "0c8d96e9fc4ba999111d48e14b0f3c62b58aa085f34fb910b15f32b5fdad6861",
+          "nativeSha256": "4c8d9bf812f01ba55e02fca960861f43a736a8c7e5b0afcc2d829d3d2545b146",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7484,7 +7764,7 @@
       "verification": {
         "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
         "mode": "compile",
-        "nativeSha256": "0c8d96e9fc4ba999111d48e14b0f3c62b58aa085f34fb910b15f32b5fdad6861",
+        "nativeSha256": "4c8d9bf812f01ba55e02fca960861f43a736a8c7e5b0afcc2d829d3d2545b146",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7513,7 +7793,7 @@
         "verification": {
           "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
           "mode": "compile",
-          "nativeSha256": "9157de4cdf127437fbc8c2b1b1039892f8e241b3ee6b74f3e1a72ff647191660",
+          "nativeSha256": "043d4aadb91f6b27832f6ac9d4b495edbd2885e75f4177d4c7c9fc9752de0ff1",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7544,7 +7824,7 @@
       "verification": {
         "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
         "mode": "compile",
-        "nativeSha256": "9157de4cdf127437fbc8c2b1b1039892f8e241b3ee6b74f3e1a72ff647191660",
+        "nativeSha256": "043d4aadb91f6b27832f6ac9d4b495edbd2885e75f4177d4c7c9fc9752de0ff1",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7633,7 +7913,7 @@
         "verification": {
           "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
           "mode": "run",
-          "nativeSha256": "8fce17332cfd13a9a4a60becc6f821a2f90276c78eb7d384ddbe9e90a4b11461",
+          "nativeSha256": "3ea4cf81cead61f4e7bc0fe9eeab7abdf8ccb099701de29eac4d055fce270b0b",
           "preview": false,
           "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
           "status": "passed",
@@ -7664,7 +7944,7 @@
       "verification": {
         "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
         "mode": "run",
-        "nativeSha256": "8fce17332cfd13a9a4a60becc6f821a2f90276c78eb7d384ddbe9e90a4b11461",
+        "nativeSha256": "3ea4cf81cead61f4e7bc0fe9eeab7abdf8ccb099701de29eac4d055fce270b0b",
         "preview": false,
         "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
         "status": "passed",
@@ -7693,7 +7973,7 @@
         "verification": {
           "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
           "mode": "compile",
-          "nativeSha256": "089cdf90a8fb19ac2dde4d5a61d099b7aa089001cc97c61de1157a012d4b3046",
+          "nativeSha256": "6abdcb72729f6f19b29f9904c11e930fe4cf35f663db9c58a9feaccee2caada1",
           "preview": true,
           "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
           "status": "passed",
@@ -7724,7 +8004,7 @@
       "verification": {
         "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
         "mode": "compile",
-        "nativeSha256": "089cdf90a8fb19ac2dde4d5a61d099b7aa089001cc97c61de1157a012d4b3046",
+        "nativeSha256": "6abdcb72729f6f19b29f9904c11e930fe4cf35f663db9c58a9feaccee2caada1",
         "preview": true,
         "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
         "status": "passed",
@@ -7840,24 +8120,24 @@
     },
     "snippet:doc-goose-inline": {
       "contract": {
-        "expectedStdout": "[\"page-0\", \"page-1\", \"page-2\"]\nscope finished\n",
+        "expectedDiagnostic": "unknown identifier: labels",
         "kind": "docs-snippet",
-        "profile": "run",
+        "profile": "reject",
         "root": "",
         "sourceFiles": [
           {
             "path": "website/snippets/GooseInline.goose",
-            "sha256": "e683f191be9ef28f0375f28427bd3b8b7fc54dbb6dfee84d5d6db20f7046933d"
+            "sha256": "b292b028dfb455a83e573cf9aebba64522920dfdac120697ed7d7525b60bf831"
           }
         ]
       },
-      "execution": "native-only",
+      "execution": "source-only",
       "id": "snippet:doc-goose-inline",
       "kind": "snippet",
-      "profile": "run",
+      "profile": "reject",
       "projectKind": "docs-snippet",
       "root": "",
-      "siteExecution": "documentation-run",
+      "siteExecution": "documentation-reject",
       "sourceContext": {
         "prefix": "",
         "root": "",
@@ -7866,12 +8146,13 @@
       "sourceFiles": [
         {
           "path": "website/snippets/GooseInline.goose",
-          "sha256": "e683f191be9ef28f0375f28427bd3b8b7fc54dbb6dfee84d5d6db20f7046933d"
+          "sha256": "b292b028dfb455a83e573cf9aebba64522920dfdac120697ed7d7525b60bf831"
         }
       ],
+      "title": "Scope errors at compile time",
       "verification": {
-        "mode": "run",
-        "stdout": "[\"page-0\", \"page-1\", \"page-2\"]\nscope finished\n"
+        "diagnostic": "unknown identifier: labels",
+        "mode": "reject"
       }
     },
     "snippet:doc-goose-records": {
@@ -8589,7 +8870,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "b2620be2ada66b97b23c58c3c502ffc1cb5bed021ca14df8967f9fd325c2f4bc"
+          "sha256": "2987ea35569a792fcd2c19069f56cb54284de8c250dee22ec95ab635eadc0e9a"
         }
       ],
       "sourceReference": "examples/catalog.goose"
@@ -8911,68 +9192,53 @@
       "classification": "demonstration",
       "examples": [
         {
-          "id": "snippet:doc-goose-basics",
+          "id": "catalog:intro-counter",
           "order": 1,
           "relation": "embedded-player"
         },
         {
-          "id": "snippet:doc-goose-inline",
+          "id": "snippet:doc-effects",
           "order": 2,
           "relation": "embedded-player"
         },
         {
-          "id": "snippet:doc-goose-references",
-          "order": 3,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:intro-counter",
-          "order": 4,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-effects",
-          "order": 5,
-          "relation": "embedded-player"
-        },
-        {
           "id": "catalog:documentation",
-          "order": 6,
+          "order": 3,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-functions",
-          "order": 7,
+          "order": 4,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-signals",
-          "order": 8,
+          "order": 5,
           "relation": "source-link"
         },
         {
           "id": "catalog:server-functions",
-          "order": 9,
+          "order": 6,
           "relation": "source-link"
         },
         {
           "id": "catalog:counter",
-          "order": 10,
+          "order": 7,
           "relation": "source-link"
         },
         {
           "id": "catalog:tasks",
-          "order": 11,
+          "order": 8,
           "relation": "source-link"
         },
         {
           "id": "catalog:streams",
-          "order": 12,
+          "order": 9,
           "relation": "source-link"
         },
         {
           "id": "catalog:output",
-          "order": 13,
+          "order": 10,
           "relation": "source-link"
         }
       ],
@@ -9315,6 +9581,11 @@
           "id": "source:examples/modules/transitive/helpers/math.goose",
           "order": 2,
           "relation": "source-link"
+        },
+        {
+          "id": "catalog:helper-imports",
+          "order": 3,
+          "relation": "source-link"
         }
       ],
       "sourceDoc": "docs/learn/building/shared-helpers.md",
@@ -9414,58 +9685,48 @@
       "classification": "demonstration",
       "examples": [
         {
-          "id": "snippet:doc-goose-basics",
+          "id": "catalog:intro-counter",
           "order": 1,
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:goose-basics",
+          "id": "source:examples/reactivity/Minimal.gsx",
           "order": 2,
           "relation": "source-link"
         },
         {
-          "id": "catalog:intro-counter",
-          "order": 3,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "source:examples/reactivity/Minimal.gsx",
-          "order": 4,
-          "relation": "source-link"
-        },
-        {
           "id": "catalog:counter",
-          "order": 5,
+          "order": 3,
           "relation": "source-link"
         },
         {
           "id": "catalog:props",
-          "order": 6,
+          "order": 4,
           "relation": "source-link"
         },
         {
           "id": "catalog:callbacks",
-          "order": 7,
+          "order": 5,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-signals",
-          "order": 8,
+          "order": 6,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-refresh",
-          "order": 9,
+          "order": 7,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-functions",
-          "order": 10,
+          "order": 8,
           "relation": "embedded-player"
         },
         {
           "id": "catalog:server-functions",
-          "order": 11,
+          "order": 9,
           "relation": "source-link"
         }
       ],
@@ -9482,143 +9743,128 @@
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:async-mutable-record",
+          "id": "catalog:async-mutable-assignment",
           "order": 2,
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:async-var-initializer",
-          "order": 3,
-          "relation": "embedded-player"
-        },
-        {
           "id": "source:examples/async/capabilities.goose",
-          "order": 4,
+          "order": 3,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-signals",
-          "order": 5,
+          "order": 4,
           "relation": "source-link"
         },
         {
           "id": "catalog:zero-arguments",
-          "order": 6,
+          "order": 5,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-records",
-          "order": 7,
+          "order": 6,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-record-args",
-          "order": 8,
+          "order": 7,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-capacity",
-          "order": 9,
+          "order": 8,
           "relation": "source-link"
         },
         {
           "id": "catalog:branch-dependencies",
-          "order": 10,
+          "order": 9,
           "relation": "embedded-player"
         },
         {
           "id": "source:examples/branch_dependencies/Functions.gsx",
-          "order": 11,
+          "order": 10,
           "relation": "source-link"
         },
         {
           "id": "source:examples/branch_dependencies/Capabilities.goose",
-          "order": 12,
+          "order": 11,
           "relation": "source-link"
         },
         {
           "id": "source:examples/branch_dependencies/page.goose",
-          "order": 13,
+          "order": 12,
           "relation": "source-link"
         },
         {
           "id": "catalog:independent-branches",
-          "order": 14,
+          "order": 13,
           "relation": "embedded-player"
         },
         {
           "id": "catalog:static-components",
-          "order": 15,
+          "order": 14,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-refresh",
-          "order": 16,
+          "order": 15,
           "relation": "source-link"
         },
         {
           "id": "catalog:streams",
-          "order": 17,
+          "order": 16,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-constants",
-          "order": 18,
+          "order": 17,
           "relation": "embedded-player"
         },
         {
           "id": "catalog:async-helpers",
-          "order": 19,
+          "order": 18,
           "relation": "embedded-player"
         },
         {
           "id": "source:examples/async_helpers/Functions.gsx",
-          "order": 20,
+          "order": 19,
           "relation": "source-link"
         },
         {
           "id": "source:examples/async_constants/capabilities.goose",
-          "order": 21,
+          "order": 20,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-many-arguments",
-          "order": 22,
+          "order": 21,
           "relation": "source-link"
         },
         {
           "id": "catalog:nested-async-records",
-          "order": 23,
+          "order": 22,
           "relation": "embedded-player"
         },
         {
           "id": "source:examples/async_records/NestedViewFunctions.gsx",
-          "order": 24,
+          "order": 23,
           "relation": "source-link"
         },
         {
           "id": "source:examples/async_records/NestedViewSupport.goose",
+          "order": 24,
+          "relation": "source-link"
+        },
+        {
+          "id": "catalog:async-typed-locals",
           "order": 25,
           "relation": "source-link"
         },
         {
-          "id": "catalog:async-mutable-assignment",
-          "order": 26,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:async-mutable-text",
-          "order": 27,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:async-typed-locals",
-          "order": 28,
-          "relation": "source-link"
-        },
-        {
           "id": "catalog:async-else-if",
-          "order": 29,
+          "order": 26,
           "relation": "source-link"
         }
       ],
@@ -9782,7 +10028,7 @@
           "relation": "source-link"
         },
         {
-          "id": "catalog:bool-callbacks",
+          "id": "catalog:callbacks",
           "order": 3,
           "relation": "source-link"
         },
@@ -9802,38 +10048,18 @@
           "relation": "source-link"
         },
         {
-          "id": "catalog:zero-argument-callbacks",
+          "id": "catalog:keyed-callbacks",
           "order": 7,
           "relation": "source-link"
         },
         {
-          "id": "catalog:record-callback",
-          "order": 8,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:nested-record-callback",
-          "order": 9,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:enum-callback",
-          "order": 10,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:keyed-callbacks",
-          "order": 11,
-          "relation": "source-link"
-        },
-        {
           "id": "catalog:returning-record-projections",
-          "order": 12,
+          "order": 8,
           "relation": "embedded-player"
         },
         {
           "id": "catalog:ref-blur",
-          "order": 13,
+          "order": 9,
           "relation": "source-link"
         }
       ],
@@ -9991,7 +10217,7 @@
           "relation": "source-link"
         },
         {
-          "id": "catalog:static-loading-children",
+          "id": "catalog:static-loading-fallback",
           "order": 4,
           "relation": "source-link"
         }
@@ -10053,7 +10279,7 @@
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:effect-text-cleanup",
+          "id": "catalog:effect-cleanup",
           "order": 2,
           "relation": "embedded-player"
         },
@@ -10184,11 +10410,6 @@
         {
           "id": "catalog:text-inputs",
           "order": 2,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:textarea",
-          "order": 3,
           "relation": "embedded-player"
         }
       ],
@@ -10352,7 +10573,7 @@
           "relation": "reading-reference"
         },
         {
-          "id": "catalog:bool-callbacks",
+          "id": "catalog:callbacks",
           "order": 3,
           "relation": "reading-reference"
         },
@@ -10535,6 +10756,7 @@
     "Navigation order is owned by the DocsSidebar-derived curriculum artifact.",
     "Examples are shared canonical identities; this file does not create project copies.",
     "Reading-only lessons intentionally have no invented runnable example.",
-    "Documentation output markers alias their verified source case and do not create projects."
+    "Documentation output markers alias their verified source case and do not create projects.",
+    "Supporting catalog variants share their chapter owner in lesson/project associations; legacy workcopies are retained pending review."
   ]
 }

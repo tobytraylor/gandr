@@ -11,8 +11,8 @@ Start with the filesystem-site template:
 ```sh
 gandr new my-site --template filesystem-site
 cd my-site
-gandr check .
-gandr dev --watch .
+gandr check
+gandr dev --watch
 ```
 
 The starter contains `build.goose`, `components.gsx` and `routes/`. Its executable

@@ -73,9 +73,9 @@
     {
       "id": "doc-goose-inline",
       "file": "website/snippets/GooseInline.goose",
-      "mode": "run",
+      "mode": "reject",
       "component": "DocGooseInline",
-      "stdout": "[\"page-0\", \"page-1\", \"page-2\"]\nscope finished\n"
+      "diagnostic": "unknown identifier: labels"
     },
     {
       "id": "doc-goose-references",

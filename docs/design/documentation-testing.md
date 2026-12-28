@@ -239,7 +239,7 @@ examples in [the reference](../contributing/documentation.md). There are two own
 - **Markdown-owned complete examples:** `gandr:example` metadata with `id`,
   `mode` and optional `preview:true` before a normal fence. `gsdoc` extracts the
   exact bytes, verifies the normal compile/run/reject/skip contract, and generates
-  display components and applicable preview routes under `build/doc-examples`.
+  display components and verified preview artifacts under `build/doc-examples`.
   The first inline browser preview accepts a complete default synchronous GSX
   component without hidden prefix/suffix. Native run examples retain verified
   output. Original Markdown paths/lines remain in the verification report.
@@ -262,8 +262,17 @@ and a readable text diagram fallback. It is not reported as compiled code.
 `gsdoc sync` refreshes only source-linked regions and preserves surrounding
 prose. Three-or-more backtick/tilde fences allow nested documentation examples.
 Inline preview publication checks verified source/artifact hashes and retires
-only recognized generated routes for removed examples. Failed verification does
-not publish replacement display components.
+only recognized generated preview sources for removed examples. Failed
+verification does not publish replacement display components.
+
+December27 build reuse: the verification fixture also writes the completed HTML
+and state image for a requested preview. The existing native preview host serves
+those bytes with the same verified client Wasm at `/_docs/previews/ID`; the site
+does not mount and compile a second GSX wrapper. Source, HTML, state and Wasm
+hashes remain checked. Documentation extraction/verdicts and preview HTML remain
+Goose-owned; Python only captures and copies their artifacts. A focused check of
+the three actual Markdown previews, native host checks and an executed client
+increment pass under `build/website-prerequisite-reuse/`.
 
 Focused proof: `python3 tests/standalone_docs.py` exercises mounted external
 content trees, native rendering, relative named-index links, stale-fence failure

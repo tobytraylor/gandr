@@ -5,9 +5,9 @@ ordinary Goose, and its page is GSX with a signal, derived value and imported
 helper.
 
 ```sh
-gandr check .
-gandr build .
-gandr dev .
+gandr check
+gandr build
+gandr dev
 ```
 
 The scaffold contains no generated output. `build/` is created by the first

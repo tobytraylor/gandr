@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,11 +34,34 @@ def plan_bytes(identifier):
     return subprocess.check_output(
         [str(ROOT / "scripts/gsexamples"), "--verification-plan", identifier], cwd=ROOT)
 
+def output_stamp(path):
+    if not path.is_file():return None
+    stat=path.stat()
+    return (stat.st_ino,stat.st_mtime_ns,stat.st_ctime_ns,stat.st_size)
+
+def reuse_client(candidates, before, public):
+    # These audited feature builders use the same client.goose and O2/256-page
+    # options as this wrapper. Reuse only outputs produced by this proof run;
+    # an unchanged file left by an older build is not evidence of a match.
+    for path in candidates:
+        if output_stamp(path) is None or output_stamp(path)==before[path]:continue
+        data=path.read_bytes()
+        if data[:8]!=b'\0asm\x01\0\0\0':raise RuntimeError('feature builder produced an invalid client: '+str(path))
+        if path!=public:
+            temporary=public.with_name(public.name+'.publication-tmp')
+            shutil.copyfile(path,temporary);temporary.replace(public)
+        print('Reused feature-builder client:',path.relative_to(ROOT))
+        return True
+    return False
+
 def build(identifier):
-    if identifier in ("i18n-gsx", "enum-callback"):
+    if identifier == "enum-callback":
         subprocess.run(["python3", "extensions/i18n/build.py", "--generate-only"], cwd=ROOT, check=True)
     raw = plan_bytes(identifier); plan = json.loads(raw)
     out = ROOT / plan["out"]; out.mkdir(parents=True, exist_ok=True)
+    public = ROOT / plan["publicWasm"]; public.parent.mkdir(parents=True, exist_ok=True)
+    clients=list(dict.fromkeys([public,out/'client.wasm']))
+    before={path:output_stamp(path) for path in clients}
     command = ["python3", PROOFS[identifier]]; log = out / "native-proof.log"
     environment = {**os.environ, "GANDR_TEST_RESULTS_DIR": "build"}
     with log.open("w") as stream:
@@ -80,10 +104,10 @@ def build(identifier):
                    cwd=ROOT, env=environment, check=True)
     state_path, html_path = out / "browser-state.bin", out / "browser-body.html"
     subprocess.run([str(native), str(state_path), str(html_path)], cwd=ROOT, env=environment, check=True)
-    public = ROOT / plan["publicWasm"]; public.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib",
-                    str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(public)],
-                   cwd=ROOT, env=environment, check=True)
+    if identifier=='modules' or not reuse_client(clients,before,public):
+        subprocess.run([str(TOOL / "bin/goosew"), str(out / "client.goose"), "--stdlib",
+                        str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(public)],
+                       cwd=ROOT, env=environment, check=True)
     if plan_bytes(identifier) != raw: raise RuntimeError(f"profile inputs changed during fixture build: {identifier}")
     (out / "source-inputs.json").write_bytes(raw)
     manifest = {"format": 1, "id": identifier, "planSha256": hashlib.sha256(raw).hexdigest(),

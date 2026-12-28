@@ -10,7 +10,7 @@ eyebrow: "START HERE / EARLY PREVIEW"
 
 A signal-native language experiment for complete websites: native backend binaries, reactive WebAssembly clients, and code you can keep in your head.
 
-Gandr is based on the Goose programming language. Start with the [Goose examples below](#goose-start), then move on to Gandr signals and components. You can learn the foundations here without leaving the page.
+Gandr is based on the Goose programming language. Start with the [Goose foundation lesson](goose.md), then move on to Gandr signals and components. This overview connects those ideas to a reactive interface.
 
 For a guided order, follow the [learning path](learning-path.md). The [glossary](glossary.md) explains the language and runtime terms, with current implementation limits.
 
@@ -30,93 +30,16 @@ Fewer repair cycles and smaller complete applications are goals to evaluate, not
 
 <a id="goose-start"></a>
 
-## Getting started with Goose
+## Start with the language foundation
 
-These examples adapt ideas from the Goose project's [Goose, by example](https://aardappel.github.io/goose/docs/tutorial.html) tutorial. Start with values and functions, then learn how Goose stores strings, references and records. Gandr adds signals and components on top of these foundations.
+Gandr adds signals and components to ordinary Goose. Start with
+[Getting started with Goose](goose.md) for typed functions and bindings, a
+compile-time scope error, and references that remain valid as an array grows.
+That lesson owns the complete programs and their checked output; this overview
+shows how the foundation connects to a reactive interface.
 
-### Values and functions
-
-Functions use typed parameters. A `let` binding cannot be reassigned; a `var` binding can. Neither makes an object's contents read-only by itself.
-
-<!-- gandr:example {"ref":"DocGooseBasics"} -->
-```goose
-import std;
-
-fn twice(value: i64) -> i64 { value * 2 }
-
-fn main() {
-    let answer = twice(21);
-    var count = 0;
-    count += 1;
-    print("answer=", answer, " count=", count);
-}
-```
-<!-- /gandr:example -->
-
-**Output**
-<!-- gandr:example {"ref":"DocGooseBasicsOutput"} -->
-```text
-answer=42 count=1
-```
-<!-- /gandr:example -->
-
-### Inline strings and scope-owned storage
-
-The outer array holds byte strings inline. Storage belongs to the enclosing scope and is reclaimed when that scope ends.
-
-<!-- gandr:example {"ref":"DocGooseInline"} -->
-```goose
-import std;
-
-fn main() {
-    {
-        var labels: u8[][>..] = [];
-        for index in 3 { labels.push(str("page-", index)); }
-        print(labels);
-    }
-    print("scope finished");
-}
-```
-<!-- /gandr:example -->
-
-**Output**
-<!-- gandr:example {"ref":"DocGooseInlineOutput"} -->
-```text
-["page-0", "page-1", "page-2"]
-scope finished
-```
-<!-- /gandr:example -->
-
-### References that survive array growth
-
-The `.=` binding keeps a reference to the first entry while the array grows. Goose checks its lifetime without manual lifetime annotations.
-
-<!-- gandr:example {"ref":"DocGooseReferences"} -->
-```goose
-import std;
-
-struct Entry { value: i64 }
-
-fn main() {
-    var entries: Entry[>..] = [];
-    let first .= entries.push(Entry { value: 1 });
-    for value in 2..10 { entries.push(Entry { value: value }); }
-    first.value += 10;
-    print(entries[0].value);
-}
-```
-<!-- /gandr:example -->
-
-**Output**
-<!-- gandr:example {"ref":"DocGooseReferencesOutput"} -->
-```text
-11
-```
-<!-- /gandr:example -->
-
-Goose's data stacks are distinct from the ordinary function-call stack. These are ordinary Goose programs; Gandr's current GSX parser supports a bounded subset and adds signals and component authoring.
-
-Credit: adapted from the Goose project's Apache-2.0 tutorial, with changed names, values and complete entry points. For more background, see [Why Goose](https://aardappel.github.io/goose/index.html#why-goose), [Features](https://aardappel.github.io/goose/index.html#features) and the [original tutorial](https://aardappel.github.io/goose/docs/tutorial.html).
+Use the [Quick start](quick-start.md) to install the SDK and run a project, or
+[Your first component](first-component.md) to begin with the smallest UI.
 
 <a id="state"></a>
 

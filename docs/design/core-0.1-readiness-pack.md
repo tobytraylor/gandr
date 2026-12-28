@@ -134,3 +134,11 @@ no new language, scheduler, package resolver or implementation library is
 needed. Reuse the existing Goose compiler tools, source-backed fixtures,
 manifest/checksum pipeline and editor adapters. No additional library was
 selected for adoption on the strength of a directory listing.
+
+
+December27 source cleanup: the earlier shipped reference-project results below
+remain historical. Current SDK delivery tests compile canonical Learning cases
+with tests-only probes; `examples/release` and SDK `examples/run.sh` are retired.
+The new private candidate passes native/O2 delivery checks; the clean Ubuntu
+container was not rerun for this cleanup. See [SDK delivery checks](sdk-delivery-checks.md)
+and `build/example-retirement/qualification.json` for the bounded current evidence.

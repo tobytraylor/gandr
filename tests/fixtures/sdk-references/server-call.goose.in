@@ -1,0 +1,14 @@
+import std;
+import solid_model;
+import solid_model_owner;
+namespace model = solid_model;
+namespace owner = solid_model_owner;
+namespace q = async_tasks;
+fn main() {
+    var m = owner::begin();
+    loop { let w, ok = owner::take_work(m); if !ok { break; } assert(w.kind != q::START); }
+    assert(m.status == q::SUCCEEDED && model::valid(m.published));
+    assert(m.published.v0 == 17 && m.published.v1 == 17);
+    owner::dispose(m);
+    print("PASS release canonical typed-record server call in process");
+}

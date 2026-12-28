@@ -25,12 +25,27 @@ def build(generate_only=False, wasm=False):
          '--input', GOOSE, '--tool', ROOT / '.tools/goose-v2026.6-linux-x64/goose',
          '--tool', ROOT / '.tools/goose-v2026.6-linux-x64/stdlib', '--',
          GOOSE, 'build', '--debug', '-o', '{output}', PACKAGE / 'src/generate.goose'])
-    run([OUTPUT / 'generate', PACKAGE / 'catalog.json', OUTPUT / 'messages.goose'])
-    inputs = [PACKAGE / 'catalog.json', PACKAGE / 'src/generate.goose', *sorted((PACKAGE / 'messages').glob('*.json'))]
+    def fingerprints():
+        inputs = [PACKAGE / 'catalog.json', PACKAGE / 'src/generate.goose', *sorted((PACKAGE / 'messages').glob('*.json'))]
+        return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    captured=fingerprints()
+    generator_hash=hashlib.sha256((OUTPUT/'generate').read_bytes()).hexdigest()
+    manifest_path=OUTPUT/'manifest.json';generated=OUTPUT/'messages.goose'
+    try:previous=json.loads(manifest_path.read_text())
+    except (OSError,ValueError):previous={}
+    if (previous.get('inputs')==captured and previous.get('generatorSha256')==generator_hash
+            and generated.is_file() and previous.get('generatedSha256')==hashlib.sha256(generated.read_bytes()).hexdigest()):
+        print('Reused generated i18n messages')
+    else:
+        run([OUTPUT / 'generate', PACKAGE / 'catalog.json', generated])
+    if fingerprints()!=captured or hashlib.sha256((OUTPUT/'generate').read_bytes()).hexdigest()!=generator_hash:
+        raise RuntimeError('i18n inputs changed during generation; manifest withheld')
     manifest = {'format': 'typed-messages-v1-icu-bounded', 'scope': 'explicit-locale interpolation plus bounded ICU select/integer-cardinal plural; no GSX integration',
-                'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
-                'generatedSha256': hashlib.sha256((OUTPUT / 'messages.goose').read_bytes()).hexdigest()}
-    (OUTPUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+                'inputs': captured, 'generatorSha256': generator_hash,
+                'generatedSha256': hashlib.sha256(generated.read_bytes()).hexdigest()}
+    data=json.dumps(manifest, indent=2)+'\n'
+    if not manifest_path.is_file() or manifest_path.read_text()!=data:
+        temporary=manifest_path.with_suffix('.json.tmp');temporary.write_text(data);temporary.replace(manifest_path)
     if generate_only:
         return
     example = PACKAGE / 'examples/Messages.goose'

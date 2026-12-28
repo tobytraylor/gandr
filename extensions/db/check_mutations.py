@@ -23,9 +23,9 @@ subprocess.run(["python3", str(ROOT / "extensions/db/build.py"), "--out", str(OU
 run = OUT.parent / "mutation"
 run.mkdir(parents=True, exist_ok=True)
 shutil.copy2(OUT / "db.goose", run / "db.goose")
-subprocess.run([str(TOOL), "build", "--debug", "--standalone", "-o", str(run / "app"), str(ROOT / "examples/database_mutations/Mutations.goose")], cwd=ROOT, env=env, check=True)
+subprocess.run([str(TOOL), "build", "--debug", "--standalone", "-o", str(run / "app"), str(ROOT / "tests/fixtures/database-mutations/Mutations.goose")], cwd=ROOT, env=env, check=True)
 executed = subprocess.run([str(run / "app")], cwd=ROOT, env=env, text=True, capture_output=True, check=True)
 assert executed.stdout.strip() == "typed sqlite mutation proof passed", executed.stdout
-invalid = subprocess.run([str(TOOL), "check", str(ROOT / "examples/database_mutations/InvalidMutation.goose")], cwd=ROOT, env=env, text=True, capture_output=True)
+invalid = subprocess.run([str(TOOL), "check", str(ROOT / "tests/fixtures/database-mutations/InvalidMutation.goose")], cwd=ROOT, env=env, text=True, capture_output=True)
 assert invalid.returncode != 0 and "cannot pass db::UsersRow as db::UsersUpdate" in invalid.stdout + invalid.stderr
 print("B304 generated mutation proof passed: update/delete outcomes and typed rejection")

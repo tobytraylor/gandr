@@ -8,6 +8,10 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+import shutil
+
+from gandr_build_cache import run_cached_stage
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DEFAULT = ROOT / "build/isolated-previews"
@@ -73,6 +77,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=OUT_DEFAULT)
+    parser.add_argument("--rebuild", action="store_true", help="Ignore valid preview cache entries")
     args = parser.parse_args()
     sdk = args.sdk.resolve()
     out = args.output if args.output.is_absolute() else ROOT / args.output
@@ -90,25 +95,40 @@ def main() -> int:
                 "GOOSE_HOME": str(out / "goose-home")})
     (out / "goose-home").mkdir(exist_ok=True)
     previews = []
-    log = out / "build.log"
     for case in CASES:
         slug = case["slug"]
         case_out = out / slug
         generated = case_out / "generated"
         generated.mkdir(parents=True, exist_ok=True)
-        namespace = slug.replace("-", "_") + "_model"
-        run([sdk / "bin/gsxc", case["source"], "--out", generated, "--namespace", namespace], ROOT, env, log)
-        package_import = os.path.relpath(case["packages"][0], generated)
-        model_file = generated / f"{namespace}.goose"
-        fixture_file = generated / "initial-proof.goose"
-        fixture_file.write_text(fixture(slug, namespace, package_import, case["package_alias"]), encoding="utf-8")
-        native = generated / "native-proof"
-        run([sdk / "toolchains/goose/goose", "build", "--debug", "--stdlib", sdk / "toolchains/goose/stdlib", "-o", native, fixture_file], generated, env, log)
-        native_log = case_out / "native-output.log"
-        with native_log.open("wb") as stream:
-            subprocess.run([str(native)], cwd=generated, env=env, check=True, stdout=stream, stderr=subprocess.STDOUT)
+        def build_case():
+            namespace = slug.replace("-", "_") + "_model"
+            run([sdk / "bin/gsxc", case["source"], "--out", generated, "--namespace", namespace], ROOT, env, case_out / "build.log")
+            package_import = os.path.relpath(case["packages"][0], generated)
+            fixture_file = generated / "initial-proof.goose"
+            fixture_file.write_text(fixture(slug, namespace, package_import, case["package_alias"]), encoding="utf-8")
+            native = generated / "native-proof"
+            run([sdk / "toolchains/goose/goose", "build", "--debug", "--stdlib", sdk / "toolchains/goose/stdlib", "-o", native, fixture_file], generated, env, case_out / "build.log")
+            native_log = case_out / "native-output.log"
+            with native_log.open("wb") as stream:
+                subprocess.run([str(native)], cwd=generated, env=env, check=True, stdout=stream, stderr=subprocess.STDOUT)
+            wasm = case_out / "client.wasm"
+            run([sdk / "toolchains/goosew/goosew", generated / "client.goose", "--stdlib", sdk / "toolchains/goosew/stdlib-web", "-O2", "--wasm-max-pages", "256", "-o", wasm], ROOT, env, case_out / "build.log")
+        cc = shutil.which(env.get("GOOSE_CC") or env.get("CC") or "cc")
+        result = run_cached_stage(
+            "isolated-" + slug,
+            inputs=[Path(__file__), sdk, case["source"], *case["packages"],
+                    *([Path(cc).resolve()] if cc else [])],
+            outputs=[], output_dirs=[case_out], root=ROOT,
+            cache_dir=out / "cache", force=args.rebuild,
+            context={"sdk": str(sdk), "output": str(case_out),
+                     "environment": {key: env.get(key, "") for key in (
+                         "CC", "GOOSE_CC", "CFLAGS", "LDFLAGS", "PATH", "CPATH", "LIBRARY_PATH",
+                         "C_INCLUDE_PATH", "LD_LIBRARY_PATH", "GANDR_COMPILER_MODE")},
+                     "sdkExecutableModes": {str(path.relative_to(sdk)): path.stat().st_mode & 0o111
+                                             for path in sorted(sdk.rglob("*")) if path.is_file()}},
+            run=build_case)
+        print("Isolated preview", slug + ":", result.status, "(" + result.reason + ")")
         wasm = case_out / "client.wasm"
-        run([sdk / "toolchains/goosew/goosew", generated / "client.goose", "--stdlib", sdk / "toolchains/goosew/stdlib-web", "-O2", "--wasm-max-pages", "256", "-o", wasm], ROOT, env, log)
         manifest = json.loads((generated / "manifest.json").read_text(encoding="utf-8"))
         assets = {}
         for key, path in (("body", case_out / "body.html"), ("state", case_out / "state.bin"), ("wasm", wasm)):
@@ -124,7 +144,10 @@ def main() -> int:
     if not version_file.is_file():
         raise SystemExit(f"SDK VERSION is missing: {version_file}")
     manifest = {"format": 1, "sdkVersion": version_file.read_text(encoding="utf-8").strip(), "previews": previews}
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest_path = out / "manifest.json"
+    manifest_text = json.dumps(manifest, indent=2) + "\n"
+    if not manifest_path.is_file() or manifest_path.read_text() != manifest_text:
+        manifest_path.write_text(manifest_text, encoding="utf-8")
     print(json.dumps({"previews": len(previews), "output": str(out), "manifestSha256": digest(out / "manifest.json")}, sort_keys=True))
     return 0
 

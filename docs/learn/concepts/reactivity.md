@@ -52,67 +52,7 @@ not re-register either cleanup, while changing `generation` releases the two
 old registrations in reverse order before acquiring the new label. Disposal
 releases the remaining registrations exactly once; native SSR remains inert.
 
-<!-- gandr:example {"ref":"ExampleEffectTextCleanupPlayer"} -->
-
-**`examples/reactivity/EffectTextCleanup.gsx`**
-
-```gsx
-fn App() {
-    signal label = "one";
-    signal generation = 0;
-    effect(label) {
-        value =>
-        print("label trigger ", value);
-    }
-    effect(generation) {
-        value =>
-        let subscription: i64 = subscribeLabel(label);
-        cleanup(subscription) { handle =>
-            unsubscribeLabel(handle, label);
-        }
-        let mirror: i64 = subscribeLabel(label);
-        cleanup(mirror) { handle =>
-            unsubscribeLabel(handle, label);
-        }
-    }
-    return (
-        <main>
-            <h1>Owned text cleanup</h1>
-            <p>{label}</p>
-            <button onClick={() => label = "two π 🪿"}>Rename</button>
-            <button onClick={() => generation += 1}>Trigger cleanup</button>
-            <button onClick={() => label = label}>Keep label</button>
-        </main>
-    );
-}
-```
-
-**`examples/reactivity/effect-text-support.goose`**
-
-```goose
-namespace text_effect_support;
-import std;
-var active:      bool[16] = [false; 16];
-var values:      u8[16][256];
-var lengths:     i64[16] = [0; 16];
-var next_handle: i64     = 1;
-fn subscribeLabel(value: const u8[:]) -> i64 {
-    if next_handle >= active.len { return 0; }
-    let handle = next_handle; next_handle += 1;
-    active[handle] = true; lengths[handle] = value.len;
-    for c, i in value { values[handle][i] = c; }
-    print("text subscribe handle=", handle, " value=", value);
-    return handle;
-}
-fn unsubscribeLabel(handle: i64, expected: const u8[:]) {
-    if handle > 0 && handle < active.len && active[handle] {
-        active[handle] = false;
-        print("text unsubscribe handle=", handle, " expected=", expected, " stored=", values[handle][..lengths[handle]]);
-    }
-}
-```
-
-<!-- /gandr:example -->
+Read the [owned text capture section](/learn/examples/effect-cleanup#effect-text-cleanup) of the complete effect-lifecycle walkthrough.
 
 Fieldless imported enums can also be synchronous effect triggers. The enum
 declaration is nominal, so only members of the declared `Locale` type can be
@@ -228,6 +168,26 @@ fn App() {
 }
 ```
 <!-- /gandr:example -->
+
+## Give an effect an owned lifetime
+
+The [effect and cleanup walkthrough](/learn/examples/effect-cleanup) starts
+with a helper returning a subscription handle. The effect runs after the
+committed DOM is published. An equal trigger keeps the current subscription;
+a changed trigger releases registered handles in reverse order before the next
+run. Disposal releases the final live handles.
+
+The next sections distinguish the handle from the values captured for cleanup.
+A [captured scalar](/learn/examples/effect-cleanup#effect-captured-cleanup)
+belongs to the effect run that registered it. A
+[boolean handle](/learn/examples/effect-cleanup#effect-bool-cleanup) changes the
+type contract, not the cleanup lifecycle. An
+[owned text capture](/learn/examples/effect-cleanup#effect-text-cleanup) keeps
+the old text for release even if the live label has since changed.
+
+A helper owns the external operation; Gandr owns when the effect acquires and
+releases its handle. These examples cover synchronous cleanup, not arbitrary
+escaping callbacks or asynchronous destructors.
 
 ## Current tracking limits
 Scalar dependencies use compiler-generated masks. Bounded keyed rows retain identity and whole-record tracking. Supported synchronous conditional memos now use their selected branch at settlement; wrapped/opaque expressions retain conservative masks. General dynamic graphs, fine-grained property subscriptions and nested reactive ownership are outside this profile. See the [scheduling reference](../../reference/flush.md) and [async guide](async.md).

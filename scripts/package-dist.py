@@ -163,7 +163,7 @@ def main() -> None:
         copy_tree(ROOT, stage, "build/public")
         copy_tree(ROOT, stage, "packages/browser")
         copy_tree(ROOT, stage, "website/public/graphics")
-        copy_tree(ROOT, stage, "examples/interop/public")
+        copy_tree(ROOT, stage, "website/host/demo-assets")
 
         # Completed work stays in the repository Markdown history; it is not
         # a runtime website asset and must not inflate the site distribution.

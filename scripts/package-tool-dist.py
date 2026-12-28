@@ -143,7 +143,6 @@ def main() -> None:
         (ROOT / "docs/sdk", "docs"),
         (ROOT / "packages/cli/sdk-agent-instructions.md", "AGENTS.md"),
         (ROOT / "SECURITY.md", "SECURITY.md"),
-        (ROOT / "examples/release", "examples"),
         (ROOT / "build/config/ports.goose", "framework/build/config/ports.goose"),
         (ROOT / "scripts/goose", "framework/scripts/goose"),
         (ROOT / "packages/cli/scaffolding.goose", "framework/packages/cli/scaffolding.goose"),

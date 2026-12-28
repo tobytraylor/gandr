@@ -223,6 +223,7 @@ fn commands(out: u8[>..]&, c: Case, dir: g::Text, source: g::Text, compile_sourc
         } else if g::eq(c.mode, "reject") { command(out, count, "check", [goose, g::store("check"), compile_source]); }
         else { command(out, count, "build", [goose, g::store("build"), g::store("--debug"), g::store("-o"), native, compile_source]); }
         if g::eq(c.mode, "run") { command(out, count, "execute", [native]); }
+        if c.preview { command(out, count, "preview", [native, path(dir, "preview.html"), path(dir, "preview.bin")]); }
     }
     out.push(']');
 }
@@ -234,7 +235,7 @@ fn emit(directory: g::Text, config: g::Text, config_hash: g::Text) {
         let source = path(dir, if g::eq(c.language, "goose") { "input.goose" } else { "input.gsx" });
         let code = g::cat(c.prefix, c.body, c.suffix); save(source, g::view(code));
         if g::eq(c.language, "gsx") {
-            save(path(dir, "fixture.goose"), "import std;\nimport os;\nimport doctest_model;\nfn main() { var state = doctest_model::initial(); var html: u8[>..] = []; doctest_model::html(html,state); write_stdout(html); }\n");
+            save(path(dir, "fixture.goose"), "import std;\nimport os;\nimport doctest_model;\nfn main() { var state = doctest_model::initial(); assert(doctest_model::valid(state)); var html: u8[>..] = []; doctest_model::html(html,state); let argv=args(); if argv.len==3 { let image:doctest_model::State[1]=[state]; assert(write_file(argv[1],html)); assert(write_file(argv[2],to_bytes(image))); } else { write_stdout(html); } }\n");
         }
         if c.preview {
             var preview: u8[>..] = []; preview.append("// Generated from a verified Markdown fence. Do not edit.\n"); preview.append(g::view(code));
@@ -319,7 +320,7 @@ fn verify(plan_path: g::Text, observations_path: g::Text) {
         let steps = json::member(r, "steps"); guard steps else { bad("missing step observations"); return; } array(steps); var step = steps.first; var required: g::Text[>..] = [];
         if !g::eq(mode, "skip") {
             required.push(g::store(if g::eq(language, "gsx") { "transpile" } else { if g::eq(mode, "reject") { "check" } else { "build" } }));
-            if !g::eq(mode, "reject") { if g::eq(language, "gsx") { required.push(g::store("build")); required.push(g::store("wasm")); } if g::eq(mode, "run") { required.push(g::store("execute")); } }
+            if !g::eq(mode, "reject") { if g::eq(language, "gsx") { required.push(g::store("build")); required.push(g::store("wasm")); } if g::eq(mode, "run") { required.push(g::store("execute")); } let preview, ok = json::as_bool(json::member(c, "preview")); if !ok { bad("missing preview flag"); } if preview { required.push(g::store("preview")); } }
         }
         for expected, index in required {
             if !step { issue(valid, why, g::store("missing required compilation/execution step")); break; }

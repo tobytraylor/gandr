@@ -13,7 +13,7 @@ through the shared List/Tree file picker directly above the code.
 
 # Website capability examples
 
-Open `/learn/examples` on the local site. The nested sidebar groups focused teaching examples by topic; every entry has a stable page. Runnable entries have Code and Preview view buttons. A preview embeds the existing native/Wasm demo and retains its state while switching views. Navigation/reload starts a new page. The Code view and direct demo links work without JavaScript; switching views uses a compiler-generated GSX signal.
+Open `/learn/examples` on the local site. The nested sidebar groups focused teaching examples by topic; each public walkthrough has a stable page. Supporting source variants are sections of that walkthrough, with their former URLs retained as compatibility pages. Runnable entries have Code and Preview view buttons. A preview embeds the existing native/Wasm demo and retains its state while switching views. Navigation/reload starts a new page. The Code view and direct demo links work without JavaScript; switching views uses a compiler-generated GSX signal.
 
 Complete applications live separately under `/samples`. The Todo sample is the first application there: its source, configuration, build script, README and stylesheet remain under `examples/apps/todo` and are read directly by the generated source view. The old `/examples/todo` path remains a compatibility alias while links move to `/samples/todo`. A deterministic exact-source archive is linked from the sample page; it requires the Gandr checkout and native Goose toolchain described in its README.
 
@@ -23,13 +23,13 @@ The small files in `website/routes/learn/examples/` and `website/routes/samples/
 
 ## When adding a capability
 
-1. Add or update a real source example and its capability-specific tests. A runtime-library demo must say that it uses explicit wiring; do not present design sketches as compiler-supported features.
+1. Update the smallest coherent walkthrough that teaches the capability before adding a peer-level example. Add or update its real source and focused capability tests. A runtime-library demo must say that it uses explicit wiring; do not present design sketches as compiler-supported features.
 2. Add/update a catalog entry with its group, stable slug/component, source path, explanation, exact limits and related backlog ID. Keep entries in contiguous topic groups. Use an empty preview route for code-only entries and explain why.
-3. For a new teaching entry, add the matching `website/routes/learn/examples/SLUG.gsx` wrapper selecting the named component. Complete applications use `website/routes/samples/SLUG.gsx` and the catalog Samples section. The empty slug is `index.gsx`. Use a working same-origin demo route when an executing web interface exists; the source must correspond to that demo. Supporting libraries and host harnesses are separate from the displayed entry source and must be identified in its explanation where relevant.
+3. For a genuinely new teaching topic, add the matching `website/routes/learn/examples/SLUG.gsx` wrapper selecting the named component. Complete applications use `website/routes/samples/SLUG.gsx` and the catalog Samples section. The empty slug is `index.gsx`. Use a working same-origin demo route when an executing web interface exists; the source must correspond to that demo. Supporting libraries and host harnesses are separate from the displayed entry source and must be identified in its explanation where relevant.
 4. Build with `python3 scripts/build-reactor.py` and run the capability's focused compiler/native/Wasm/browser and affected-page checks. During the current review workflow, defer the full suite and whole-site sweep until Toby agrees the increment; afterward run `npm test -- --site-only` and the consolidated checks. The explorer tests compare rendered source with the file, validate the tree/current entry, exercise each preview, check retained tab state, keyboard navigation, no-JS source/direct links and mobile layout. Extend the preview exercise when adding a new demo type.
 5. Update the backlog/capability documentation with the example URL and evidence. Updating an implementation's example is part of completing that capability.
 
-The current catalog has 35 teaching examples and one complete application sample, with 25 live previews across both sections, including
+An earlier catalog milestone had 35 teaching examples and one complete application sample, with 25 live previews across both sections, including
 three ordinary Goose foundation programs, three Solid-documentation adaptations,
 reactivity/composition/async/server examples and code-only bindings, formatting
 and documentation tools. Runtime-library demos still use explicit wiring. This
@@ -139,3 +139,25 @@ standalone article and authored example remain canonical. The aggregate is
 retained for documentation synchronization. Parallel page compilation changes
 neither source ownership nor Code/Preview behavior; see
 [incremental-builds.md](../../docs/design/incremental-builds.md).
+
+
+## Consolidated walkthroughs
+
+The authored `chapter(owner, title, summary, members)` groups existing sources
+under one public walkthrough. Supporting entries keep their primary source,
+project files, direct demo and verification identity; they are omitted from the
+example navigation and appear as ordered source sections on the owner page.
+Only the primary preview is embedded. A direct link can run a supporting
+variant without implying that different entrypoints/profiles form one app.
+
+Six walkthroughs now own 25 former peer-level variants: controlled text,
+static Loading fallbacks, effect cleanup, component callbacks, helper repairs,
+and saved async locals/mutation. The Meet Gandr overview links to the complete
+Goose foundation lesson instead of repeating those programs.
+
+Generated source aliases canonicalize old requests in the native host. Small
+compatibility pages retain links for static export. Source views and compiler
+repair sources remain available. Learn associations select the owner project;
+existing editable workcopies are not deleted when a source becomes a section.
+New feature increments should extend these progressions rather than reproduce
+this catalog's former one-page-per-increment pattern.

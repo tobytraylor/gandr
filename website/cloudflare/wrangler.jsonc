@@ -1,5 +1,6 @@
 {
   "name": "gandr-site",
+  "account_id": "6caaeb612a2e34d6ce8ab9319fbe930b",
   "main": "worker.js",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,

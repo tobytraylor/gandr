@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -90,3 +91,8 @@ def finish(root: Path, profile_id: str, before_raw: bytes, plan: dict[str, Any])
         except FileNotFoundError:
             pass
         raise
+
+
+def build_test_fixtures() -> bool:
+    """Website producer subprocesses need served artifacts, not test binaries."""
+    return os.environ.get("GANDR_WEBSITE_ARTIFACTS_ONLY") != "1"

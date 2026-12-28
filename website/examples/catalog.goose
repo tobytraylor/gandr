@@ -6,6 +6,7 @@ import common from "../../packages/compiler";
 struct Entry {
     slug:    gs::Text, component: gs::Text, title: gs::Text, group: gs::Text,
     source:  gs::Text, preview: gs::Text, summary: gs::Text, limits: gs::Text, capability: gs::Text,
+    chapter: gs::Text                     = gs::Text {}, chapter_order: i64 = 0,
     section: gs::Text, download: gs::Text = gs::Text {},
     credit:  gs::Text                     = gs::Text {},
     output:  gs::Text                     = gs::Text {},
@@ -26,16 +27,34 @@ fn add(slug: const u8[:], component: const u8[:], title: const u8[:], group: con
         group: gs::store(group), source: gs::store(source), preview: gs::store(preview),
         summary: gs::store(summary), limits: gs::store(limits), capability: gs::store(capability), section: gs::store("examples"), output: gs::store(output), project: gs::store(project), suite: gs::store(suite), receipt: gs::store(receipt), target: gs::store(target), profile: gs::store(profile) });
 }
+// Supporting sources stay addressable for guides/tests but share one teaching page.
+fn chapter(owner: const u8[:], title: const u8[:], summary: const u8[:], members: const gs::Text[:]) {
+    var found = false;
+    for entry, i in entries {
+        if gs::eq(entry.slug, owner) { entries[i].title = gs::store(title); entries[i].summary = gs::store(summary); found = true; }
+    }
+    if !found { gs::fail("missing example chapter owner"); }
+    for member, step in members {
+        var matched = false;
+        for entry, i in entries {
+            if gs::same(entry.slug, member) {
+                if entry.chapter.len > 0 || gs::eq(entry.slug, owner) { gs::fail("duplicate or recursive example chapter"); }
+                entries[i].chapter = gs::store(owner); entries[i].chapter_order = step; matched = true;
+            }
+        }
+        if !matched { gs::fail("missing supporting example source"); }
+    }
+}
 fn load() {
     add("goose-basics", "ExampleGooseBasics", "Goose values and functions", "Goose foundations",
         "website/snippets/GooseBasics.goose", "",
         "Start with ordinary Goose functions, typed parameters, let bindings and mutable var bindings before learning Gandr signals.",
         "Native example adapted from Goose by example, with upstream credit in the documentation. This exact source is compiled and run during the site build; its verified output is shown under Getting started with Goose in /docs. No browser app preview is supplied.", "B091, B001", "doc-goose-basics");
     entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
-    add("goose-inline", "ExampleGooseInline", "Goose inline strings and scopes", "Goose foundations",
+    add("goose-inline", "ExampleGooseInline", "Goose scope errors at compile time", "Goose foundations",
         "website/snippets/GooseInline.goose", "",
-        "Build an inline array of byte strings and see where its owning scope ends.",
-        "Ordinary Goose, adapted from its tutorial. The site build checks exact native stdout and generates the getting-started code/output from the same source. Compiler-managed data stacks differ from the function-call stack; this is not a GSX collection feature.", "B091, B001", "doc-goose-inline");
+        "Use a value inside its block, then see the compiler reject a reference after that block ends.",
+        "Deliberately invalid ordinary Goose, adapted from its tutorial. The documentation checker verifies the out-of-scope diagnostic. The whole program is rejected before execution and has no runtime output.", "B091, B001");
     entries[entries.len - 1].credit = gs::store("https://aardappel.github.io/goose/docs/tutorial.html");
     add("goose-references", "ExampleGooseReferences", "Goose references and growth", "Goose foundations",
         "website/snippets/GooseReferences.goose", "",
@@ -1549,4 +1568,11 @@ fn load() {
         "A complete browser-persistent Todo application built from the experimental client collection profile.",
         "Runnable client-only application. The Code view includes the actual App.gsx plus its helpers, configuration, build script, README and stylesheet. Persistence uses browser storage. The source archive builds inside a Gandr checkout using its Goose toolchain. There is no SSR, database, backend or general store claim.", "B009, B010, B013, B022", "", "examples/apps/todo");
     entries[entries.len - 1].download = gs::store("/downloads/samples/todo-source.zip");
+    // One public walkthrough per concept family; no copied source or mixed-profile app.
+    chapter("text-inputs", "Controlled text and multiline input", "Connect text fields and a textarea to the same owned value. Start with shared edits, then explore multiline text, Unicode and controlled reset behavior.", [gs::store("textarea")]);
+    chapter("static-loading-fallback", "Composing static Loading fallbacks", "Build a reusable waiting view in stages: a pure component, literal props and finally Children. These fallbacks are expanded at compile time and do not create another reactive owner.", [gs::store("static-loading-props"), gs::store("static-loading-children")]);
+    chapter("effect-cleanup", "Effects, cleanup and captured values", "Follow one effect lifetime: acquire a handle after publication, release it before rerun or disposal, then capture scalar and owned text values safely.", [gs::store("effect-captured-cleanup"), gs::store("effect-bool-cleanup"), gs::store("effect-text-cleanup")]);
+    chapter("callbacks", "Component callbacks and typed values", "Keep state in the owner and pass an operation to a child. Progress from intent-only callbacks through forwarded bool/text values to nominal record and enum payloads. Returning projections and keyed ownership have separate contracts.", [gs::store("zero-argument-callbacks"), gs::store("bool-callbacks"), gs::store("string-callbacks"), gs::store("record-callback"), gs::store("nested-record-callback"), gs::store("enum-callback")]);
+    chapter("helper-imports", "Importing helpers and repairing diagnostics", "Follow a portable helper from a valid import to actionable repairs for paths, namespaces, value shapes and dependency graphs. Each case keeps its compiler guide and source; the final async helper case uses a separate profile.", [gs::store("direct-helper-imports"), gs::store("module-packages"), gs::store("imported-record-diagnostics"), gs::store("import-boundaries"), gs::store("helper-import-graphs"), gs::store("helper-body-literals"), gs::store("sync-helper-diagnostics")]);
+    chapter("async-mutable-assignment", "Saved locals and owned mutation across awaits", "Start with a mutable scalar and an immutable snapshot, then replace text and whole records before editing nested fields. The sources remain separate standalone async cases, with explicit await, ownership and bounded failure rules.", [gs::store("async-var-initializer"), gs::store("async-mutable-text"), gs::store("async-mutable-record"), gs::store("async-record-compound"), gs::store("async-mutable-updates"), gs::store("async-mutable-enum-record")]);
 }

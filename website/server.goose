@@ -194,13 +194,20 @@ fn generated_example_source(out: u8[>..]&, name: const u8[:], source_map: const 
     while example_sources::file(name, index, path, file_bytes) { if starts_with(path, "build/") { out.append("<p class=\"source-intro\">Generated build output, captured with this example.</p>"); } var prefix: u8[>..] = []; format(prefix, "file", index, "-"); source_input_with_map(out, path, file_bytes, target, prefix, group_map); index++; path.clear(); file_bytes.clear(); }
     out.append("</main></body></html>"); return true;
 }
-fn page_source(out: u8[>..]&, source_id: i64, route: const u8[:]) {
+fn page_source_head(out: u8[>..]&) {
     head(out, "Gandr / Page sources");
-    out.append("<main class=\"container source-content\"><a href=\"/learn\">Documentation</a> · <a href=\"/source/components\">Shared components</a><h1>Page sources</h1><p>The exact authored page, layout and associated CSS files captured by this build. CSS discovery does not imply automatic stylesheet application.</p>");
+    out.append("<main class=\"container source-content\"><a href=\"/learn\">Documentation</a> · <a href=\"/source/components\">Shared components and global CSS</a><h1>Page sources</h1><p>The exact authored page, layout and page-specific CSS files captured by this build. Shared components and global CSS are shown once in the linked shared Source view. CSS discovery does not imply automatic stylesheet application.</p>");
+}
+fn page_source_input(out: u8[>..]&, file: const u8[:], bytes: const u8[:], target: const u8[:], prefix: const u8[:], source_map: const u8[:]) {
+    if file == "website/components.gsx" || file == "website/site.css" { return; }
+    source_input_with_map(out, file, bytes, target, prefix, source_map);
+}
+fn page_source(out: u8[>..]&, source_id: i64, route: const u8[:]) {
+    page_source_head(out);
     var target:     u8[>..] = []; target.append("/source/page"); target.append(route);
     var source_map: u8[>..] = []; generated_map(source_map);
     for index in page_routes::source_count(source_id) { let file = page_routes::source_file(source_id, index); let bytes = page_routes::source_bytes(source_id, index); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); if file != "website/components.gsx" { append_source_map(source_map, file, bytes, target, prefix); } }
-    for index in page_routes::source_count(source_id) { let file = page_routes::source_file(source_id, index); let bytes = page_routes::source_bytes(source_id, index); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); source_input_with_map(out, file, bytes, if file == "website/components.gsx" { "/source/components" } else { target }, prefix, source_map); }
+    for index in page_routes::source_count(source_id) { let file = page_routes::source_file(source_id, index); let bytes = page_routes::source_bytes(source_id, index); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); page_source_input(out, file, bytes, target, prefix, source_map); }
     if page_routes::source_count(source_id) > 0 && page_routes::source_file(source_id, 0) == "website/routes/features.gsx" { var listing_source: u8[>..] = []; feature_assets::listing_source(listing_source); source_input(out, "website/features/catalog.goose", listing_source, target, "catalog-"); }
     if page_routes::source_count(source_id) > 0 && page_routes::source_file(source_id, 0) == "website/routes/roadmap.gsx" { var roadmap_source: u8[>..] = []; feature_assets::roadmap_source(roadmap_source); source_input(out, "website/roadmap/roadmap_catalog.goose", roadmap_source, target, "catalog-"); }
     out.append("</main></body></html>");
@@ -234,6 +241,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/samples" { path.clear(); path.append("/samples/todo"); }
     if path == "/examples" || starts_with(path, "/examples/") { var next: u8[>..] = []; next.append("/learn"); next.append(path); path.clear(); path.append(next); }
     if path == "/source/page/examples" || starts_with(path, "/source/page/examples/") { var next: u8[>..] = []; next.append("/source/page/learn"); next.append(path[12..]); path.clear(); path.append(next); }
+    example_sources::canonical_example(path);
     // A persistent development host must serve the current stylesheet on the
     // initial request too, before the browser's CSS replacement poll runs.
     if path == "/site.css" {
@@ -384,8 +392,8 @@ fn dev_source(out: u8[>..]&, path: const u8[:]) -> bool {
     guard items else { return false; }
     var target: u8[>..] = []; format(target, "/source/page", path); var map: u8[>..] = []; generated_map(map);
     var item = items.first; var index: i64 = 0;
-    while item { let file, ok = json::as_string(json::member(item, "file")); let bytes, good = json::as_string(json::member(item, "bytes")); if !ok || !good { return false; } var prefix: u8[>..] = []; format(prefix, "file", index, "-"); append_source_map(map, file, bytes, target, prefix); index++; item .= item.next; }
-    head(out, "Gandr / Page sources"); out.append("<main class=\"container source-content\"><h1>Page sources</h1>"); item .= items.first; index = 0;
-    while item { let file, _ = json::as_string(json::member(item, "file")); let bytes, _ = json::as_string(json::member(item, "bytes")); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); source_input_with_map(out, file, bytes, target, prefix, map); index++; item .= item.next; }
+    while item { let file, ok = json::as_string(json::member(item, "file")); let bytes, good = json::as_string(json::member(item, "bytes")); if !ok || !good { return false; } var prefix: u8[>..] = []; format(prefix, "file", index, "-"); if file != "website/components.gsx" { append_source_map(map, file, bytes, target, prefix); } index++; item .= item.next; }
+    page_source_head(out); item .= items.first; index = 0;
+    while item { let file, _ = json::as_string(json::member(item, "file")); let bytes, _ = json::as_string(json::member(item, "bytes")); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); page_source_input(out, file, bytes, target, prefix, map); index++; item .= item.next; }
     out.append("</main></body></html>"); return true;
 }

@@ -2,7 +2,7 @@
 
 The directory order, subtopics and example sequence follow the full Learn sidebar. Reused code/context has one project, linked from every applicable lesson.
 
-Enter one numbered leaf before running its README commands. `gandr-project` folders use `gandr check .`, `gandr build .` and `gandr dev --watch .`. Native programs and specialized source bundles are labeled separately.
+Enter one numbered leaf before running its README commands. `gandr-project` folders use `gandr check`, `gandr build` and `gandr dev --watch`. Native programs and specialized source bundles are labeled separately.
 
 For the local prerelease SDK, run `source examples/env.sh` once from the repository root before entering a project. A normal installed SDK needs no repository activation.
 

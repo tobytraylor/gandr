@@ -1,5 +1,10 @@
 # Contributor workspace direction
 
+December27 reevaluation: the December17 worktree preference below is historical.
+Toby is revisiting source/cache copying with the Slipstream thread. Both an
+OS-layered filesystem and explicit compiler/build source overlays are proposals
+for comparison; no replacement backend has been selected or implemented here.
+
 Decision: December 17, 2026. Prefer native Git worktrees with uncommitted worker
 changes for local multi-agent development. Keep the working OverlayFS prototype
 as an alternative backend. This concerns contributor/coordinator tooling, not a
@@ -149,3 +154,51 @@ throughput comparison against the old shared-tree workflow, and these records
 do not prove generalized crash recovery, automatic merge correctness or cloud
 filesystem compatibility. The separate BeyondGit implementation report remains
 separate evidence. Read-only review: `build/build-latency-dec17/deep/worktree-review.json`.
+
+## December27 proposal: explicit build source views
+
+Toby proposes letting a build consume a frozen accepted source snapshot plus
+only a subagent's changed/new files and deletions. This is a development/build
+capability, not new language syntax or authorization to implement an overlay.
+
+Define the source view independently of its storage backend: immutable base
+identity, override contents, deletion markers, and private mutable outputs.
+Import lookup, directory enumeration, route discovery, assets and compiler
+dependency fingerprints must all resolve through that same view. Pin the view
+for the lifetime of a build rather than falling back to the coordinator's live
+files. Directory membership, removals and relative imports matter as much as
+individual file reads.
+
+Cache identity should include the resolved logical input contents, toolchain
+and options. Keep logical project paths stable across workers so worker-specific
+temporary paths do not invalidate otherwise matching builds. Diagnostics need
+to map those logical paths to the editor's actual override/base files. Share
+verified immutable artifacts; retain private writable caches/output staging and
+publish completed cache entries atomically.
+
+Start the design at the build-driver/source-provider boundary. A GSX-parser
+overlay alone would leave generated Goose, the native/Wasm Goose compilers,
+native C/header builds, embedded assets and child tools reading a different
+filesystem. Those tools need explicit source-view support or a physical merged
+view supplied by a mount, namespace or materialization of declared inputs.
+The OS-layered and explicit-build approaches can therefore complement each
+other. Source overrides alone do not make a mutable compiler cache portable or
+provide process/port/security isolation.
+
+There is a compiler precedent: Clang's
+[`-ivfsoverlay`](https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-ivfsoverlay)
+accepts a virtual-filesystem overlay description. Linux
+[OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) instead presents
+a merged filesystem to ordinary file-reading tools. Neither establishes that
+Gandr or either Goose backend currently supports the proposed explicit view.
+
+Reuse the existing source-snapshot authority, dependency checks and cache
+contracts; do not create another production source authority in Gandr. Consulted
+the existing ecosystem integration review and both Goose directories; this is
+a workspace/build contract evaluation, not a new library adoption.
+
+A later bounded comparison should exercise one changed GSX file, one imported
+Goose helper and an added/deleted input, measuring setup and warm build reuse
+separately. Compare with a normal materialized tree and check resolved inputs,
+diagnostic locations and output equivalence. Recording this proposal does not
+start that experiment or an upstream compiler change.
