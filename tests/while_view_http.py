@@ -132,6 +132,8 @@ fn main() {
     transport += '\nint64_t r_test_ops_at_error(void) { return test_ops_at_error; }\n'
     # Fault injection and counters exist only in this copied test transport.
     (HOST / "transport.c").write_text(transport)
+    shutil.copytree(SOURCE / "packages/server/native", HOST / "native", dirs_exist_ok=True)
+    shutil.copytree(SOURCE / "packages/server/third_party/picohttpparser", HOST / "third_party/picohttpparser", dirs_exist_ok=True)
     (HOST / "runner.build").write_text('c_sources = ["transport.c"];\nc_libs = ["uv", "pthread", "dl"];\nc_flags_cc = ["-Wall", "-Wextra"];\n')
     subprocess.run([str(SOURCE / "scripts/goose"), "build", "--debug", "-o", str(OUT / "native"),
                     str(HOST / "runner.goose")], cwd=SOURCE, env=env, check=True,

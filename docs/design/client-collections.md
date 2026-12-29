@@ -178,7 +178,12 @@ ordinary staged writes and distinct lifecycle registrations. Event preflight
 counts the expanded actions before any write. Component setup may call a local
 function too, while retaining its protected-phase rules. Recursion rejects at
 the call token; expansion allows at most 32 call levels and 4096 actions.
-Parameters, return values and root collection callbacks remain unsupported.
+Synchronous rows also accept one `i64` or `bool` parameter with a void result.
+The argument is evaluated once at invocation and remains that committed value
+across an inline flush. Parameters are read-only. Typed callback bodies cannot
+contain collection updates or lifecycle registrations; async rows and component
+setup retain zero-argument callbacks. Return values and root collection callbacks
+remain unsupported.
 
 There are at most 16 compiled lifecycle sites per template and 16 pending
 registrations per row generation, including initial setup. An event that would
@@ -251,3 +256,32 @@ transactions, nested lists, native rendering or SSR/resumption.
 See [the contract](async-collection-rows.md),
 [the actual source](../../examples/async_rows/Rows.gsx) and
 `tests/async_collection_rows.py` for the focused O2/Chromium trace.
+
+## Selected records in synchronous collections — December 28
+
+A nonempty initial helper can seed a runtime collection used by
+`signal selectedUser = users[selectedIndex]`. The selected record is an owned,
+read-only copy; direct `i64`, `bool` and bounded string field projections remain
+reactive. Text uses the existing owned 256-byte collection string and compares
+live UTF-8 contents through `same_text`. The source
+list and writable integer index conservatively determine invalidation. Root
+projections update before dependent row bindings in the same publication.
+
+An invalid index assignment or draft that removes the selected position rejects
+before replacing earlier queued work. Initial unavailable selections fail before
+host mounting. This reuses collection diagnostic 1 and the existing three-buffer
+transaction. It does not add mutable lenses, stable-key selection, async
+collection projection, native collection rendering or SSR/resumption.
+`tests/collection_selected_projection.py` executes the O2 client and verifies
+selection, readonly/type diagnostics and retained generated output.
+
+Selected record/scalar values can be forwarded through pure component props,
+including renamed props and a second forwarding level. They retain the root
+projection and its previous-value snapshot. Reading rendered fields stays live;
+writing those props rejects. Integer/boolean row-local memos track root selection
+changes through these props. The compiler refreshes root projections before row
+memos and conservatively invalidates dependent rows; `untrack(...)` remains an
+independent seed. Text row locals and general cross-owner subscription tracking
+remain outside this slice. Calling a known value
+as a getter, such as `selectedName()`, reports source-located `GANDR-R001` before
+Goose/Wasm generation; use the bare value.

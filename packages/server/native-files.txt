@@ -1,0 +1,26 @@
+# Native server source closure; data-only input for staging and cache keys.
+packages/server/gzip_module.goose
+packages/server/native/compression.h
+packages/server/native/encoding.h
+packages/server/native/gzip.h
+packages/server/native/third_party/README.md
+packages/server/native/third_party/brotli/LICENSE
+packages/server/native/third_party/brotli/c/include/brotli/encode.h
+packages/server/native/third_party/brotli/c/include/brotli/port.h
+packages/server/native/third_party/brotli/c/include/brotli/shared_dictionary.h
+packages/server/native/third_party/brotli/c/include/brotli/types.h
+packages/server/third_party/goose_compress/LICENSE-APACHE
+packages/server/third_party/goose_compress/LICENSE-MIT
+packages/server/third_party/goose_compress/checksum.goose
+packages/server/third_party/goose_compress/compress.build
+packages/server/third_party/goose_compress/compress.goose
+packages/server/third_party/goose_compress/deflate.goose
+packages/server/third_party/goose_compress/huffman.goose
+packages/server/third_party/goose_compress/shim/crc32.c
+packages/server/third_party/goose_compress/shim/deflate.c
+packages/server/third_party/goose_compress/zstd.goose
+packages/server/third_party/goose_compress/zstd_fse.goose
+packages/server/third_party/goose_compress/zstd_literals.goose
+packages/server/third_party/picohttpparser/LICENSE
+packages/server/third_party/picohttpparser/picohttpparser.c
+packages/server/third_party/picohttpparser/picohttpparser.h

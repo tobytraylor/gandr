@@ -1,9 +1,12 @@
 # Contributor workspace direction
 
-December27 reevaluation: the December17 worktree preference below is historical.
-Toby is revisiting source/cache copying with the Slipstream thread. Both an
-OS-layered filesystem and explicit compiler/build source overlays are proposals
-for comparison; no replacement backend has been selected or implemented here.
+December28 update: the December17 worktree preference below is historical.
+Toby requested a maintained Slipstream layered-filesystem trial after a Gandr
+checkpoint, then an hour of parallel development with measured setup/build/
+capture costs and feedback to the producer thread. The bounded CLI is available;
+full-repository size and a missing local source-attempt issuer currently gate
+that trial. See [B322](../roadmap/B322.md). No completed trial, production
+adoption or comparative speedup is claimed.
 
 Decision: December 17, 2026. Prefer native Git worktrees with uncommitted worker
 changes for local multi-agent development. Keep the working OverlayFS prototype

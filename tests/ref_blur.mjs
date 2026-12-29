@@ -9,6 +9,7 @@ const html=readFileSync(path.join(out,'initial.html'),'utf8');
 const frame=readFileSync(path.join(out,'initial.bin')).toString('base64');
 const manifest=JSON.parse(readFileSync(path.join(out,'manifest.json')));
 const focused=manifest.fields.find(field=>field.name==='focused').id;
+const blurRequested=manifest.fields.find(field=>field.name==='blurRequested').id;
 const origin=`http://127.0.0.1:${ports.site}`;
 const report=[];
 for(const [engine,type] of [['chromium',chromium],['firefox',firefox]]){
@@ -26,7 +27,7 @@ for(const [engine,type] of [['chromium',chromium],['firefox',firefox]]){
     const image=Uint8Array.from(atob(${JSON.stringify(frame)}),c=>c.charCodeAt(0));
     window.app=await createSolid(module,image,{bindingUrl:'/bindings.js'});app.bind();
     window.input=document.querySelector('input');window.buttons=[...document.querySelectorAll('button')];
-    window.value=()=>Number(app.exports.read(${focused}));window.ready=true;
+   window.value=()=>Number(app.exports.read(${focused}));window.blurRequested=()=>Number(app.exports.read(${blurRequested}));window.ready=true;
    </script>`});
    if(pathname==='/favicon.ico')return route.fulfill({status:204,body:''});
    const generated=['/client.wasm','/bindings.js','/browser-host.js'].includes(pathname);
@@ -39,22 +40,21 @@ for(const [engine,type] of [['chromium',chromium],['firefox',firefox]]){
   assert.equal(await page.evaluate(()=>app.metrics.textWrites.length),0);
   const result=await page.evaluate(async()=>{
    buttons[0].click();await Promise.resolve();await Promise.resolve();
-   const initial={focused:document.activeElement===input,value:value()};trace.length=0;
-   const original=input.blur;input.blur=function(){inBlur++;try{return original.call(this);}finally{inBlur--;}};
-   buttons[1].click();const synchronous=trace.slice();await Promise.resolve();await Promise.resolve();
-   const blurred={focused:document.activeElement===input,value:value(),trace:trace.slice(),diagnostic:app.exports.ref_diagnostic()};
-   buttons[0].click();await Promise.resolve();await Promise.resolve();
+   const initial={focused:document.activeElement===input,value:value(),blurRequested:blurRequested()};trace.length=0;
+   const original=input.blur;let blurCalls=0;const wrappedBlur=function(){blurCalls++;inBlur++;try{return original.call(this);}finally{inBlur--;}};input.blur=wrappedBlur;
    input.blur=function(){throw new Error('controlled blur failure');};trace.length=0;
    const beforeWrites=app.metrics.textWrites.length;buttons[1].click();await Promise.resolve();await Promise.resolve();
-   const failed={focused:document.activeElement===input,value:value(),trace:trace.slice(),diagnostic:app.exports.ref_diagnostic(),beforeWrites,afterWrites:app.metrics.textWrites.length};
+   const failed={focused:document.activeElement===input,value:value(),blurRequested:blurRequested(),trace:trace.slice(),diagnostic:app.exports.ref_diagnostic(),beforeWrites,afterWrites:app.metrics.textWrites.length};
+   input.blur=wrappedBlur;trace.length=0;buttons[1].click();const synchronous=trace.slice();await Promise.resolve();await Promise.resolve();
+   const blurred={focused:document.activeElement===input,value:value(),blurRequested:blurRequested(),blurCalls,trace:trace.slice(),diagnostic:app.exports.ref_diagnostic()};
    app.dispose();const afterDispose={trace:trace.length,writes:app.metrics.textWrites.length};buttons[1].click();app.exports.event(Number(buttons[1].dataset.gsClick));app.exports.flush();await Promise.resolve();
    return {initial,synchronous,blurred,failed,afterDispose,late:{trace:trace.length,writes:app.metrics.textWrites.length},text:document.querySelector('p')?.textContent};
   });
-  assert.deepEqual(result.initial,{focused:true,value:1});
+  assert.deepEqual(result.initial,{focused:true,value:1,blurRequested:0});
   assert.equal(result.synchronous.length,1,'blur callback waits until outer export returns');
   assert.deepEqual(result.blurred.trace.map(item=>item.inBlur),[0,0]);
-  assert.equal(result.blurred.focused,false);assert.equal(result.blurred.value,0);assert.equal(result.blurred.diagnostic,0);
-  assert.equal(result.failed.focused,true);assert.equal(result.failed.value,1);assert.equal(result.failed.trace.length,1);
+  assert.equal(result.blurred.focused,false);assert.equal(result.blurred.value,0);assert.equal(result.blurred.blurRequested,1);assert.equal(result.blurred.blurCalls,1);assert.equal(result.blurred.diagnostic,0);
+  assert.equal(result.failed.focused,true);assert.equal(result.failed.value,1);assert.equal(result.failed.blurRequested,0);assert.equal(result.failed.trace.length,1);
   assert.notEqual(result.failed.diagnostic,0);assert.equal(result.failed.afterWrites,result.failed.beforeWrites);
   // Direct export invocation is visible to instrumentation but performs no live work.
   assert.equal(result.late.trace,result.afterDispose.trace+1);assert.equal(result.late.writes,result.afterDispose.writes);

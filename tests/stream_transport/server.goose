@@ -12,6 +12,7 @@ extern fn r_stream_write(id: i64, body: const u8[:]) -> i32;
 extern fn r_stream_end(id: i64) -> i32;
 extern fn r_stream_abort(id: i64) -> bool;
 extern fn r_reply(id: i64, status: i32, body: const u8[:]) -> bool;
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
 extern fn r_stats(out: u8[>..]&);
 extern fn r_finish() -> i32;
 struct Frame { id: i64 = 0, phase: i32 = 0, ready: bool = false, bulk: bool = false }
@@ -44,6 +45,7 @@ fn main() {
     let argv = args(); assert(argv.len == 2);
     let port, ok = parse_int(argv[1]); assert(ok && port >= 5575 && port <= 5599);
     assert(r_start(port as i32, 64, 1500, 2) == 0);
+    var document: u8[>..] = []; for i in 128 { document.append("<p>Résumé — repeated content for compression.</p>\n"); }
     var data: u8[>..] = [];
     loop {
         let kind = r_next(); if kind == 0 { break; }
@@ -51,6 +53,7 @@ fn main() {
         if kind == 1 {
             if data == "/stats" { var stats: u8[>..] = []; r_stats(stats); r_reply(id, 200, stats); continue; }
             if data == "/plain" { assert(r_reply(id, 200, "ordinary reply")); continue; }
+            if data == "/compressed" { assert(r_reply_type(id, 200, 1, document)); continue; }
             if data != "/stream" && data != "/bulk" { r_reply(id, 404, "missing"); continue; }
             let started = r_stream_begin(id, 200, 1);
             if started < 0 { r_reply(id, 400, "stream requires HTTP/1.1"); continue; }

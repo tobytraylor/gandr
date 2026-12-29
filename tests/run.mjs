@@ -93,8 +93,8 @@ const releaseCoreChecks={
   '--optimistic-actions-only':[['python3',['tests/optimistic_action_reconciliation.py']],['python3',['tests/optimistic_action_prefix_rejection.py']]],
   '--solid-example-catalog-only':[['python3',['tests/solid_example_catalog.py']]],
   '--foreign-enum-view-only':[['python3',['tests/async_foreign_enum_view.py']]],
-  '--computed-keys-only':[['python3',['tests/computed_keyed_keys.py']]],
-  '--selected-record-only':[['python3',['tests/selected_record_projection.py']]],
+  '--computed-keys-only':[['python3',['tests/computed_keyed_keys.py']],['python3',['tests/nested_keyed.py']]],
+  '--selected-record-only':[['python3',['tests/selected_record_projection.py']],['python3',['tests/collection_selected_projection.py']]],
 };
 const addedChecks={
   '--test-runner-only':[['node',['tests/test_runner_selectors.mjs']]],

@@ -2181,7 +2181,7 @@
       "status": "queued",
       "proposedDisposition": "preserve-later",
       "queueOrder": null,
-      "remainingGap": "Evaluate fast JSON parsing and typed decoding.",
+      "remainingGap": "Low priority: retain Goose JSON/number parsing; revisit useful stdlib improvements later.",
       "dependsOn": [],
       "cost": {
         "candidateQualification": "S",

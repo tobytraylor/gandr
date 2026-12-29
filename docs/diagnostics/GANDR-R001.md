@@ -24,3 +24,8 @@ fn App() {
     return (<p>{count}</p>);
 }
 ```
+
+The experimental collection profile applies this guard to known source values,
+item props and selected projections as well. Ordinary support helper function
+calls remain distinct from these values. The selected-projection fixture checks
+the authored location and preserves generated output on rejection.

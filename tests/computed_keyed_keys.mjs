@@ -11,14 +11,16 @@ const same = Number(process.env.GANDR_COMPUTED_KEYED_SAME);
 const changed = Number(process.env.GANDR_COMPUTED_KEYED_CHANGED);
 const duplicate = Number(process.env.GANDR_COMPUTED_KEYED_DUPLICATE);
 const click = Number(process.env.GANDR_COMPUTED_KEYED_CLICK);
+const clear = Number(process.env.GANDR_COMPUTED_KEYED_CLEAR);
+const reset = Number(process.env.GANDR_COMPUTED_KEYED_RESET);
 const clickEvent = manifest.events.find(e => e.instructions.some(i => i.field === `v${click}`)).id;
 const initial = readFileSync(`${root}/initial.bin`);
 const badKeyFrame = readFileSync(`${root}/bad-key.bin`);
 function start(frame=initial) {
-  const state={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(state); let writes=0;
-  const imports={goose:createGooseImports(mem,{writeStdout(){},writeStderr:b=>{throw Error(new TextDecoder().decode(b));}}),env:{host_copy_frame_v1(...args){const dst=mem.readSliceView(args);if(frame.length>dst.len)return 0n;dst.view.set(frame);return BigInt(frame.length);},host_text(){writes++;},host_attribute(){writes++;},host_class(){writes++;},host_property(){writes++;},host_remove(){writes++;},host_row_remove(){writes++;},host_row_place(){writes++;},host_schedule_flush(){}}};
+  const state={memory:null,memory64:false,reserve:null}; const mem=createMemoryAccess(state); let writes=0; const attributes=[];
+  const imports={goose:createGooseImports(mem,{writeStdout(){},writeStderr:b=>{throw Error(new TextDecoder().decode(b));}}),env:{host_copy_frame_v1(...args){const dst=mem.readSliceView(args);if(frame.length>dst.len)return 0n;dst.view.set(frame);return BigInt(frame.length);},host_text(){writes++;},host_attribute(id,...args){const name=mem.readSliceUtf8(args); const value=mem.readSliceUtf8(args,name.next).text; attributes.push({id:Number(id),name:name.text,value}); writes++;},host_class(){writes++;},host_property(){writes++;},host_remove(){writes++;},host_row_remove(){writes++;},host_row_place(){writes++;},host_schedule_flush(){}}};
   const api=new WebAssembly.Instance(module,imports).exports; state.memory=api.memory; state.reserve=api['goose.reserve']; api._start();
-  return {api,writes:()=>writes};
+  return {api,writes:()=>writes,attributes};
 }
 const app=start(); assert.equal(app.api.resume(),1); assert.equal(app.writes(),0);
 const firstA=app.api.group_generation(0,0n), firstB=app.api.group_generation(0,1n);
@@ -51,6 +53,16 @@ assert.equal(duplicateApp.api.event(duplicate),0n,'duplicate computed key reject
 assert.deepEqual([duplicateApp.api.group_generation(0,0n),duplicateApp.api.group_generation(0,1n),duplicateApp.api.group_slot(0,0n),duplicateApp.api.group_slot(0,1n)],duplicateSnapshot);
 assert.deepEqual(manifest.fields.map(field=>duplicateApp.api.read(field.id)),beforeDuplicateReads);
 assert.equal(duplicateApp.writes(),beforeDuplicateWrites);
+const emptied=start(); assert.equal(emptied.api.resume(),1);
+const removedGeneration=emptied.api.group_generation(0,0n);
+assert.notEqual(emptied.api.event(clear),0n); emptied.api.flush();
+assert.equal(emptied.api.group_len(0),0n);
+assert.equal(emptied.attributes.filter(a=>a.name==='hidden').at(-1).value,'false','empty fallback becomes visible');
+assert.equal(emptied.api.event_scoped(clickEvent,removedGeneration),0n);
+assert.notEqual(emptied.api.event(reset),0n); emptied.api.flush();
+assert.equal(emptied.api.group_len(0),2n);
+assert.equal(emptied.attributes.filter(a=>a.name==='hidden').at(-1).value,'true','fallback hides when rows return');
+assert.notEqual(emptied.api.group_generation(0,0n),removedGeneration);
 const rejected=start(badKeyFrame); assert.equal(rejected.api.resume(),0,'duplicate computed-key frame rejects before callbacks'); assert.equal(rejected.writes(),0);
 app.api.dispose(); assert.equal(app.api.event(reverse),0n);
 console.log('PASS computed integer keys resume, reorder retention, same-key update, remount, stale/duplicate rejection, and forged-key-frame guard');

@@ -23,7 +23,7 @@ assert.equal(state.memory.buffer.byteLength, warmedBytes, 'warm ownership runs m
 const nativePath = join(dirname(wasmPath), 'native-output.log');
 assert.equal(output, readFileSync(nativePath, 'utf8'), 'Wasm output must exactly match native output');
 const lines = output.trim().split('\n');
-assert.equal(lines.length, 9, output);
+assert.equal(lines.length, 10, output);
 assert.equal(lines[0], 'PASS nested parent retirement cancels descendants and preserves sibling');
 assert.equal(lines.at(-1), 'PASS repeated slot reuse and scope disposal reject stale ownership');
 console.log('PASS executed Wasm dynamic task-child ownership proof');

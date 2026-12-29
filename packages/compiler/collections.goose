@@ -13,20 +13,25 @@ fn collection_helper(name: Text) -> Text {
 
 struct CollectionEvent { handler: i64, env: Env, row: bool, node: i64 = -1, actions: List = List {}, error_reset: bool = false }
 struct CollectionEventHook { event: i64, edge: i64, hook: i64 }
-struct CollectionCallback { name: Text, body: List, param_type: i32, result_type: i32, pos: i64 = -1 }
+struct CollectionCallback { name: Text, param: Text, body: List, param_type: i32, result_type: i32, pos: i64 = -1 }
 struct CollectionBinding { expression: i64, env: Env, row: bool, node: i64, attribute: Text, path: Text, tag: Text, async_kind: i32 = 0 }
 var collection_events:          CollectionEvent[>..]     = [];
 var collection_event_hooks:     CollectionEventHook[>..] = [];
 var collection_callbacks:       CollectionCallback[>..]  = [];
 var collection_callback_stack:  i64[>..]                 = [];
 var collection_callback_budget: i64                      = 0;
-var collection_bindings:        CollectionBinding[>..]   = [];
-var collection_node:            i64                      = 0;
-var collection_for:             i64                      = -1;
-var collection_decl:            i64                      = -1;
-var collection_record:          i32                      = -1;
-var collection_key:             Text                     = Text {};
-var collection_row:             i64                      = -1;
+// Synthetic captures are emitted immediately before an expanded callback
+// body.  They make a callback argument a single generated local, so a body
+// that crosses flush() never reevaluates the call-site expression.
+const COLLECTION_CALLBACK_CAPTURE: i32 = 10001;
+var collection_callback_capture_next: i64                    = 0;
+var collection_bindings:              CollectionBinding[>..] = [];
+var collection_node:                  i64                    = 0;
+var collection_for:                   i64                    = -1;
+var collection_decl:                  i64                    = -1;
+var collection_record:                i32                    = -1;
+var collection_key:                   Text                   = Text {};
+var collection_row:                   i64                    = -1;
 var collection_env = Env {};
 var collection_sources:    List = List {};
 var collection_input_node: i64  = -1;
@@ -35,17 +40,22 @@ var collection_input_slot: i64  = -1;
 // Negative Binding.field values identify template-local fields. Root source
 // declaration ids remain nonnegative and are never used as local mask bits.
 struct CollectionLocal { expression: i64, env: Env, typ: i32, derived: bool, deps: u64, props: bool, async: bool = false, async_dependent: bool = false }
-var collection_locals:              CollectionLocal[>..] = [];
-var collection_async_function:      i64                  = -1;
-var collection_async_local:         i64                  = -1;
-var collection_async_name:          Text                 = Text {};
-var collection_async_argument:      Text                 = Text {};
-var collection_async_loading_depth: i64                  = 0;
-var collection_error_depth:         i64                  = 0;
-var collection_error_fallback:      bool                 = false;
-var collection_error_name:          Text                 = Text {};
-var collection_error_reset:         Text                 = Text {};
-var collection_error_handled:       bool                 = false;
+// Root selected record/field projections are read-only. Their
+// generated value is refreshed after the committed collection/index snapshot;
+// the previous value is retained for ordinary binding comparisons.
+struct CollectionRootMemo { name: Text, index: Text, field: Text, typ: i32 }
+var collection_locals:              CollectionLocal[>..]    = [];
+var collection_root_memos:          CollectionRootMemo[>..] = [];
+var collection_async_function:      i64                     = -1;
+var collection_async_local:         i64                     = -1;
+var collection_async_name:          Text                    = Text {};
+var collection_async_argument:      Text                    = Text {};
+var collection_async_loading_depth: i64                     = 0;
+var collection_error_depth:         i64                     = 0;
+var collection_error_fallback:      bool                    = false;
+var collection_error_name:          Text                    = Text {};
+var collection_error_reset:         Text                    = Text {};
+var collection_error_handled:       bool                    = false;
 
 fn collection_error_binding_kind(id: i64, env: const Env&) -> i32 {
     let n = nodes[id]; if n.kind != MEMBER || nodes[n.a].kind != NAME || !collection_error_fallback || !same(nodes[n.a].text, collection_error_name) { return 0; }
@@ -118,7 +128,37 @@ fn collection_actions_have_callback(body: List, env: const Env&) -> bool {
     while edge >= 0 { let n = nodes[edges[edge].value]; if n.kind == ACTION && n.flag { let binding = lookup(env, n.text); if binding >= 0 && env.entries[binding].value.typ == CALLBACK_TYPE { return true; } } edge = edges[edge].next; }
     return false;
 }
-recursive fn collection_expand_actions(out: List&, body: List, env: const Env&, depth: i64 = 0) {
+recursive fn collection_clone_callback_node(id: i64, parameter: Text, capture: Text, depth: i64 = 0) -> i64 {
+    let source = nodes[id];
+    if depth > 128 { error_node(store("row callback expression depth exceeded"), source); }
+    if source.kind == UPDATE || source.kind == ON_FLUSH || source.kind == ON_SETTLED { error_node(store("typed row callback bodies may not contain collection updates or lifecycle hooks"), source); }
+    if source.kind == ACTION && !source.flag && same(source.text, parameter) { error_node(store("row callback parameters are read-only"), source); }
+    var clone = source;
+    if source.kind == NAME && same(source.text, parameter) { clone.text = capture; return node(clone); }
+    if source.kind == TYPED || source.kind == UNTRACK || source.kind == UNARY { clone.a = collection_clone_callback_node(source.a, parameter, capture, depth + 1); }
+    else if source.kind == BINARY || source.kind == INDEX { clone.a = collection_clone_callback_node(source.a, parameter, capture, depth + 1); clone.b = collection_clone_callback_node(source.b, parameter, capture, depth + 1); }
+    else if source.kind == CONDITIONAL { clone.a = collection_clone_callback_node(source.a, parameter, capture, depth + 1); clone.b = collection_clone_callback_node(source.b, parameter, capture, depth + 1); clone.c = collection_clone_callback_node(source.c, parameter, capture, depth + 1); }
+    else if source.kind == MEMBER { clone.a = collection_clone_callback_node(source.a, parameter, capture, depth + 1); }
+    else if source.kind == CALL {
+        var args = List {}; var edge = source.list.head;
+        while edge >= 0 { append(args, collection_clone_callback_node(edges[edge].value, parameter, capture, depth + 1)); edge = edges[edge].next; }
+        clone.list = args;
+    } else if source.kind == ACTION || source.kind == FLUSH_SCOPE {
+        if source.a >= 0 { clone.a = collection_clone_callback_node(source.a, parameter, capture, depth + 1); }
+        if source.kind == FLUSH_SCOPE && source.list.count > 0 {
+            var nested = List {}; var edge = source.list.head;
+            while edge >= 0 { append(nested, collection_clone_callback_node(edges[edge].value, parameter, capture, depth + 1)); edge = edges[edge].next; }
+            clone.list = nested;
+        }
+    }
+    return node(clone);
+}
+fn collection_clone_callback_body(body: List, parameter: Text, capture: Text) -> List {
+    var result = List {}; var edge = body.head;
+    while edge >= 0 { append(result, collection_clone_callback_node(edges[edge].value, parameter, capture)); edge = edges[edge].next; }
+    return result;
+}
+recursive fn collection_expand_actions(out: List&, body: List, env: Env&, depth: i64 = 0, event_capture: bool = true) {
     if depth > 32 && body.head >= 0 { error_node(store("row callback expansion depth exceeded"), nodes[edges[body.head].value]); }
     var edge = body.head;
     while edge >= 0 {
@@ -128,13 +168,32 @@ recursive fn collection_expand_actions(out: List&, body: List, env: const Env&, 
             if binding >= 0 && env.entries[binding].value.typ == CALLBACK_TYPE {
                 let callback_id = env.entries[binding].value.callback;
                 if callback_id < 0 || callback_id >= collection_callbacks.len { error_node(store("unknown row callback"), n); }
-                if n.a >= 0 { error_node(store("row callbacks currently support only zero arguments"), n); }
                 for active in collection_callback_stack { if active == callback_id { error_node(store("recursive row callbacks are not supported"), n); } }
                 let callback = collection_callbacks[callback_id];
-                if callback.param_type != RESET_TYPE || callback.result_type != RESET_TYPE { error_node(store("row callbacks currently support only void zero-argument functions"), n); }
+                if callback.result_type != RESET_TYPE || (callback.param_type != RESET_TYPE && callback.param_type != INT_TYPE && callback.param_type != BOOL_TYPE) { error_node(store("row callbacks support only void, i64 or bool parameters"), n); }
+                if callback.param_type == RESET_TYPE && n.a >= 0 { callback_arity_error(n.text, 0, 1, n); }
+                if callback.param_type != RESET_TYPE && n.a < 0 { callback_arity_error(n.text, 1, 0, n); }
+                var callback_body = callback.body;
+                if callback.param_type != RESET_TYPE {
+                    if collection_async_mode { error_node(store("typed row callbacks require synchronous collection rows"), n); }
+                    if !event_capture { error_node(store("typed row callback arguments are only supported in event handlers"), n); }
+                    let argument_type = collection_type(n.a, env);
+                    if argument_type != callback.param_type { expected_type_error("row callback argument type does not match its fn signature", n.text, callback.param_type, argument_type, nodes[n.a]); }
+                    var callback_statement = callback.body.head;
+                    while callback_statement >= 0 {
+                        let callback_node = nodes[edges[callback_statement].value];
+                        if callback_node.kind == UPDATE || callback_node.kind == ON_FLUSH || callback_node.kind == ON_SETTLED { error_node(store("typed row callback bodies may not contain collection updates or lifecycle hooks"), callback_node); }
+                        callback_statement = edges[callback_statement].next;
+                    }
+                    var capture = cat(store("__gsx_collection_callback_arg_"), number(collection_callback_capture_next)); collection_callback_capture_next++;
+                    while lookup(env, capture) >= 0 { capture = cat(store("__gsx_collection_callback_arg_"), number(collection_callback_capture_next)); collection_callback_capture_next++; }
+                    bind(env, Binding { name: capture, kind: CONSTANT, value: Value { code: capture, typ: callback.param_type } });
+                    append(out, node(Node { kind: COLLECTION_CALLBACK_CAPTURE, text: capture, a: n.a, b: callback.param_type, pos: n.pos, file: n.file, source_text: n.source_text }));
+                    callback_body = collection_clone_callback_body(callback.body, callback.param, capture);
+                }
                 if depth >= 32 { error_node(store("row callback expansion depth exceeded"), n); }
                 collection_callback_stack.push(callback_id);
-                collection_expand_actions(out, callback.body, env, depth + 1);
+                collection_expand_actions(out, callback_body, env, depth + 1, event_capture);
                 collection_callback_stack.pop();
                 edge = edges[edge].next; continue;
             }
@@ -228,6 +287,11 @@ recursive fn collection_hook_body(body: List, env: const Env&, site: const Node&
     if capture.len > 0 { error_node(store("row onSettled cleanup local must be followed by cleanup"), site); }
     return store(out);
 }
+fn collection_scalar_annotation(annotation: const Node&) -> i32 {
+    if eq(annotation.text, "bool") { return BOOL_TYPE; }
+    if eq(annotation.text, "string") { return STRING_TYPE; }
+    return INT_TYPE;
+}
 fn collection_effect_has_cleanup(decl: const Decl) -> bool {
     var at = decl.body.head;
     while at >= 0 { let kind = nodes[edges[at].value].kind; if kind == EFFECT_LET || kind == EFFECT_CLEANUP { return true; } at = edges[at].next; }
@@ -258,11 +322,11 @@ recursive fn collection_local_deps(id: i64, env: const Env&, track: bool = true,
         if at < 0 { error_node(cat(store("unknown row-local binding "), n.text), n); return 0, false; }
         let b = env.entries[at];
         if b.value.typ != INT_TYPE && b.value.typ != BOOL_TYPE { error_node(store("row-local expressions require i64/bool values or scalar record fields"), n); }
-        return if track && collection_is_local(b) { (1 as u64) << (-b.field - 1) } else { 0 }, track && b.kind == PROP;
+        return if track && collection_is_local(b) { (1 as u64) << (-b.field - 1) } else { 0 }, track && (b.kind == PROP || (b.kind == MEMO && b.field >= 0));
     }
     if n.kind == MEMBER && nodes[n.a].kind == NAME {
         let at = lookup(env, nodes[n.a].text);
-        if at < 0 || env.entries[at].kind != PROP { error_node(store("row-local record reads require a live item prop"), n); return 0, false; }
+        if at < 0 || (env.entries[at].kind != PROP && !(env.entries[at].kind == MEMO && env.entries[at].field >= 0)) { error_node(store("row-local record reads require a live item prop or selected projection"), n); return 0, false; }
         let typ = collection_type(id, env);
         if typ != INT_TYPE && typ != BOOL_TYPE { error_node(store("row-local expressions support only i64/bool record fields"), n); }
         return 0, track;
@@ -285,10 +349,10 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
                 while known >= 0 { let candidate = nodes[edges[known].value]; if same(candidate.text, callback_decl.name) { callback_node = edges[known].value; break; } known = edges[known].next; }
                 let callback_pos = if callback_node >= 0 { nodes[callback_node].pos } else { origin.pos };
                 let result_type = if callback_node >= 0 { nodes[callback_node].c as i32 } else { RESET_TYPE };
-                if callback_decl.param_type != RESET_TYPE || result_type != RESET_TYPE { error_node(store("row callbacks currently support only void zero-argument functions"), if callback_node >= 0 { nodes[callback_node] } else { origin }); }
+                if (callback_decl.param_type != RESET_TYPE && callback_decl.param_type != INT_TYPE && callback_decl.param_type != BOOL_TYPE) || result_type != RESET_TYPE { error_node(store("row callbacks support only void, i64 or bool parameters"), if callback_node >= 0 { nodes[callback_node] } else { origin }); }
                 if lookup(env, callback_decl.name) >= 0 { error_node(store("row callback shadows an existing binding"), if callback_node >= 0 { nodes[callback_node] } else { origin }); }
                 let callback_id = collection_callbacks.len;
-                collection_callbacks.push(CollectionCallback { name: callback_decl.name, body: callback_decl.body, param_type: callback_decl.param_type, result_type: result_type, pos: callback_pos });
+                collection_callbacks.push(CollectionCallback { name: callback_decl.name, param: callback_decl.setter, body: callback_decl.body, param_type: callback_decl.param_type, result_type: result_type, pos: callback_pos });
                 bind(env, Binding { name: callback_decl.name, kind: CONSTANT, value: Value { typ: CALLBACK_TYPE, callback: callback_id } });
             }
             callbacks = edges[callbacks].next;
@@ -303,7 +367,7 @@ fn collection_bind_locals(child: const Component&, env: Env&, row: bool, origin:
             if !row { error_node(store("collection onSettled is only supported inside a For row component"), site); }
             if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
             var expanded = d.body;
-            if collection_actions_have_callback(d.body, env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, d.body, env); }
+            if collection_actions_have_callback(d.body, env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, d.body, env, 0, false); }
             let hook = collection_row_hooks.len; collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: ON_SETTLED, initial: true });
             let body = collection_hook_body(expanded, env, site, store("flush() is not allowed inside row onSettled setup; its writes join the current flush continuation"), true, hook);
             collection_row_hooks[hook].body = body; at = edges[at].next; continue;
@@ -495,7 +559,15 @@ fn collection_write_local(out: u8[>..]&, b: const Binding&, value: Text) {
 
 fn collection_assign(out: u8[>..]&, b: const Binding&, name: Text, code: Text) {
     if collection_is_local(b) { if !collection_is_writable_local(b) { fail("row-local props and derived values are read-only"); } collection_write_local(out, b, code); }
-    else { format(out, "        next_", view(name), " = ", view(code), "; pending_", view(name), " = true;\n"); }
+    else {
+        for memo in collection_root_memos {
+            if same(memo.index, name) {
+                format(out, "        { let __gsx_projection_candidate_", view(name), " = ", view(code), "; let __gsx_projection_len_", view(name), " = if pending_items { collection_buffer(staged_buffer).len } else { collection_buffer(committed_buffer).len }; if __gsx_projection_candidate_", view(name), " < 0 || __gsx_projection_candidate_", view(name), " >= __gsx_projection_len_", view(name), " { diagnostic_code = 1; return; } next_", view(name), " = __gsx_projection_candidate_", view(name), "; pending_", view(name), " = true; diagnostic_code = 0; }\n");
+                return;
+            }
+        }
+        format(out, "        next_", view(name), " = ", view(code), "; pending_", view(name), " = true;\n");
+    }
 }
 fn collection_replace(out: u8[>..]&, needle: const u8[:], replacement: const u8[:], required: bool = true) {
     var next: u8[>..] = []; var i: i64 = 0; var count: i64 = 0;
@@ -511,13 +583,20 @@ fn collection_extend_locals(out: u8[>..]&, record: Text, items: Text) {
     format(helpers, "fn __gsx_publish_row_local_state(items:const ", view(record), "[:])->bool {\n__gsx_sync_row_locals();");
     if collection_row_hooks.len > 0 { helpers.append("__gsx_sync_row_hooks();"); }
     if collection_row_setup_cleanups.len > 0 { helpers.append("__gsx_sync_row_setup();"); }
+    helpers.append("let __gsx_root_projection_changed=false");
+    for memo in collection_root_memos {
+        if memo.field.len == 0 { format(helpers, " || !same_row(", view(memo.name), ",previous_", view(memo.name), ")"); }
+        else if memo.typ == STRING_TYPE { format(helpers, " || !gx_collection::same_text(", view(memo.name), ",previous_", view(memo.name), ")"); }
+        else { format(helpers, " || (", view(memo.name), "!=previous_", view(memo.name), ")"); }
+    }
+    helpers.append(";\n");
     format(helpers, "var changed=false;\nfor slot,position in plan.order {\nlet row:const ", view(record), "& = items[position];\nif __gsx_row_local_states[slot].generation!=plan.slots[slot].generation {\n");
     if collection_row_setup_cleanups.len > 0 { helpers.append("__gsx_cleanup_row_setup(slot); __gsx_row_setup[slot]=__GsxRowSetupState{generation:plan.slots[slot].generation};"); }
     helpers.append("__gsx_init_row_locals(slot,plan.slots[slot].generation,row);");
     if collection_row_hooks.len > 0 { helpers.append("__gsx_row_hook_generations[slot]=plan.slots[slot].generation; __gsx_row_hook_counts[slot]=0;"); }
     for hook, i in collection_row_hooks { if hook.initial && hook.kind == ON_SETTLED { format(helpers, "if !__gsx_register_row_hook(2,", i, ",slot,plan.slots[slot].generation) { return false; }"); } }
     helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];\n}else {\n");
-    helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]));\n");
+    helpers.append("__gsx_row_local_previous[slot]=__gsx_row_local_states[slot];let dirty=__gsx_commit_row_locals(slot,plan.slots[slot].generation);\n__gsx_settle_row_locals(slot,row,dirty,!same_row(row,cells[slot]) || __gsx_root_projection_changed);\n");
     for f, i in collection_locals { if !f.async { format(helpers, "if __gsx_row_local_previous[slot].v", i, "!=__gsx_row_local_states[slot].v", i, " {changed=true;}\n"); } }
     helpers.append("}\n}\nreturn changed;\n}\n"); out.append(helpers);
     collection_replace(out, "row = cells[slot]; }", "if slot>=__gsx_row_local_states.len || __gsx_row_local_states[slot].generation!=generation {return;} row = cells[slot]; }");
@@ -539,13 +618,16 @@ recursive fn collection_expr(id: i64, env: const Env&, previous: bool = false) -
         let index = lookup(env, n.text);
         if index < 0 { error(cat(store("unknown collection binding "), n.text)); }
         let binding = env.entries[index];
+        if n.kind == READ { hint_code("GANDR-R001", "use the bare value name"); error_node(cat(n.text, store(" is a value, not a callable getter")), n); }
         if binding.field == collection_decl && binding.kind == SIGNAL { fail("render collection.len or scalar item fields; whole-collection expressions are not supported in this profile"); }
         if collection_is_local(binding) {
-            if n.kind == READ { hint_code("GANDR-R001", "use the bare row-local signal name"); error_node(cat(n.text, store(" is a value, not a callable getter")), n); }
             let id = -binding.field - 1; let current = cat(store(if previous { "__gsx_previous_local.v" } else { "__gsx_row_local_states[slot].v" }), number(id));
             if collection_async_mode && id == collection_async_local { return store(if previous { "__gsx_async_rows[slot].previous_result" } else { "__gsx_async_rows[slot].result" }); }
             if n.kind == STAGED && binding.kind == SIGNAL && !previous { return cat(store("(if __gsx_row_local_writes[slot].generation==generation && (__gsx_row_local_writes[slot].mask&"), number(((1 as u64) << id) as i64), store(")!=0 {__gsx_row_local_writes[slot].v"), number(id), store("}else{"), current, store("})")); }
             return current;
+        }
+        if binding.kind == MEMO && binding.value.code.len > 0 {
+            return if previous { cat(store("previous_"), binding.value.code) } else { binding.value.code };
         }
         if binding.kind == PROP { return cat(store(if previous { "old_row" } else { "row" }), binding.value.code); }
         if previous { return cat(store("previous_"), n.text); }
@@ -572,6 +654,8 @@ recursive fn collection_expr(id: i64, env: const Env&, previous: bool = false) -
     if n.kind == BINARY { return cat(store("("), collection_expr(n.a, env, previous), store(" "), n.text, store(" "), collection_expr(n.b, env, previous), store(")")); }
     if n.kind == CONDITIONAL { return cat(store("(if "), collection_expr(n.a, env, previous), store(" { "), collection_expr(n.b, env, previous), store(" } else { "), collection_expr(n.c, env, previous), store(" })")); }
     if n.kind == CALL {
+        let bound = lookup(env, n.text);
+        if bound >= 0 && env.entries[bound].value.typ != CALLBACK_TYPE { hint_code("GANDR-R001", "use the bare value name"); error_node(cat(n.text, store(" is a value, not a callable getter")), n); }
         if eq(n.text, "inputValue") && n.list.count == 0 { return store("inputValue()"); }
         if eq(n.text, "inputValue") && n.list.count == 1 && nodes[edges[n.list.head].value].kind == STRING { return cat(store("inputValue("), quoted(nodes[edges[n.list.head].value].text), store(")")); }
         var code = cat(n.text, store("(")); var p = n.list.head;
@@ -586,6 +670,23 @@ fn collection_any(a: Text, b: Text) -> Text {
     if eq(a, "false") { return b; } if eq(b, "false") || same(a, b) { return a; }
     return cat(store("("), a, store(" || "), b, store(")"));
 }
+recursive fn collection_projection_text(id: i64, env: const Env&, depth: i64 = 0) -> bool {
+    if id < 0 || depth > 64 { return false; }
+    let n = nodes[id];
+    if n.kind == TYPED || n.kind == UNTRACK { return collection_projection_text(n.a, env, depth + 1); }
+    let base = if n.kind == MEMBER { n.a } else { id };
+    if nodes[base].kind != NAME { return false; }
+    let at = lookup(env, nodes[base].text);
+    if at < 0 || env.entries[at].kind != MEMO || env.entries[at].field < 0 { return false; }
+    let typ = env.entries[at].value.typ;
+    if n.kind == NAME { return typ == STRING_TYPE; }
+    if n.kind == MEMBER && typ >= RECORD_BASE && typ < LIST_BASE { return nodes[record_member(typ, n.text, id)].a == STRING_TYPE; }
+    return false;
+}
+fn collection_unequal(id: i64, env: const Env&, next: Text, previous: Text) -> Text {
+    if collection_projection_text(id, env) { return cat(store("!gx_collection::same_text("), next, store(","), previous, store(")")); }
+    return cat(next, store(" != "), previous);
+}
 // Conservative dependency union, including both conditional branches. Opaque
 // helper calls keep the old full-scan behavior; no purity/global-read assumption.
 recursive fn collection_delta(id: i64, env: const Env&, row_fields: bool) -> Text {
@@ -596,7 +697,7 @@ recursive fn collection_delta(id: i64, env: const Env&, row_fields: bool) -> Tex
         let at = lookup(env, n.text);
         if at < 0 { return store("true"); }
         if (env.entries[at].kind == PROP || collection_is_local(env.entries[at])) && !row_fields { return store("false"); }
-        return cat(store("("), collection_expr(id, env), store(" != "), collection_expr(id, env, true), store(")"));
+        return cat(store("("), collection_unequal(id, env, collection_expr(id, env), collection_expr(id, env, true)), store(")"));
     }
     if n.kind == MEMBER {
         if nodes[n.a].kind == NAME {
@@ -604,6 +705,9 @@ recursive fn collection_delta(id: i64, env: const Env&, row_fields: bool) -> Tex
             if at >= 0 && env.entries[at].kind == PROP {
                 if !row_fields { return store("false"); }
                 return cat(store("("), collection_expr(id, env), store(" != "), collection_expr(id, env, true), store(")"));
+            }
+            if at >= 0 && env.entries[at].kind == MEMO && env.entries[at].field >= 0 {
+                return cat(store("("), collection_unequal(id, env, collection_expr(id, env), collection_expr(id, env, true)), store(")"));
             }
             if at >= 0 && env.entries[at].field == collection_decl {
                 return store("(previous_item_count != item_count)");
@@ -657,7 +761,7 @@ fn collection_update(out: u8[>..]&, binding: const CollectionBinding&, index: i6
     let previous = if collection_async_mode && binding.async_kind == 1 { store("__gsx_async_rows[slot].previous_ready") } else if collection_async_mode && binding.async_kind == 2 { store("!__gsx_async_rows[slot].previous_ready") } else if collection_async_mode && binding.async_kind == 4 { store("!__gsx_async_rows[slot].previous_error_visible") } else if collection_async_mode && binding.async_kind == 5 { store("__gsx_async_rows[slot].previous_error_visible") } else if collection_async_mode && binding.async_kind == 6 { store("__gsx_async_rows[slot].previous_error_info.category as i64") } else if collection_async_mode && binding.async_kind == 7 { store("__gsx_async_rows[slot].previous_error_info.code as i64") } else if collection_async_mode && binding.async_kind == 8 { store("av::view(__gsx_async_rows[slot].previous_error_info.message)") } else if collection_async_mode && binding.async_kind == 9 { store("__gsx_async_rows[slot].previous_error_epoch") } else { collection_expr(binding.expression, binding.env, true) };
     let error_kind = collection_async_mode && binding.async_kind >= 4 && binding.async_kind <= 9;
     let delta = if collection_async_mode && error_kind { store("__gsx_async_error_changed(slot)") } else if collection_async_mode && (binding.async_kind == 1 || binding.async_kind == 2) { store("(__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready)") } else if collection_async_mode && binding.async_kind == 3 { cat(store("(__gsx_async_rows[slot].ready && (__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready || "), collection_delta(binding.expression, binding.env, true), store("))")) } else { collection_delta(binding.expression, binding.env, true) };
-    let unequal = if collection_async_mode && binding.async_kind == 8 { store("!av::same(__gsx_async_rows[slot].error_info.message,__gsx_async_rows[slot].previous_error_info.message)") } else { cat(next, store(" != "), previous) };
+    let unequal = if collection_async_mode && binding.async_kind == 8 { store("!av::same(__gsx_async_rows[slot].error_info.message,__gsx_async_rows[slot].previous_error_info.message)") } else { collection_unequal(binding.expression, binding.env, next, previous) };
     format(out, "            if ", view(delta), " {\n            if ", if collection_async_mode && binding.async_kind == 3 { "__gsx_async_rows[slot].ready != __gsx_async_rows[slot].previous_ready || " } else { "" }, view(unequal), " {\n                out.clear(); gx_collection::raw_value(out,", view(next), ");\n");
     format(out, "                gx_collection::host_collection_binding(slot as i32,", index, " as i32,out); if disposed { return; }\n");
     out.append("            }\n            }\n");
@@ -743,11 +847,11 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
             let attr = nodes[edges[p].value]; let value = nodes[attr.a];
             if value.kind != NAME || lookup(env, value.text) < 0 { fail("collection component props currently forward the item binding"); }
             let original = env.entries[lookup(env, value.text)];
-            if original.kind != PROP && !collection_is_local(original) { error_node(store("collection component props forward the item or a row-local scalar binding"), value); }
+            if original.kind != PROP && !(original.kind == MEMO && original.field >= 0) && !collection_is_local(original) { error_node(store("collection component props forward the item or a read-only root scalar/record projection"), value); }
             var found = false; var q = child.props.head;
             while q >= 0 { let prop = nodes[edges[q].value]; if same(prop.text, attr.text) { if prop.a != original.value.typ { fail("collection component prop type mismatch"); } found = true; } q = edges[q].next; }
             if !found || lookup(child_env, attr.text) >= 0 { fail("unknown or shadowed component prop"); }
-            bind(child_env, Binding { name: attr.text, kind: PROP, field: if collection_is_local(original) { original.field } else { -1 }, value: original.value }); p = edges[p].next;
+            bind(child_env, Binding { name: attr.text, kind: if original.kind == MEMO && original.field >= 0 { MEMO } else { PROP }, field: if original.kind == MEMO && original.field >= 0 { collection_decl } else if collection_is_local(original) { original.field } else { -1 }, value: original.value }); p = edges[p].next;
         }
         collection_bind_locals(child, child_env, row, n);
         collection_markup(out, child.tree, child_env, row, depth + 1, row_root, path, hidden); return;
@@ -825,6 +929,7 @@ recursive fn collection_markup(out: u8[>..]&, id: i64, env: const Env&, row: boo
 fn emit_collections(root: Text, support: Text) -> Text {
     collection_async_function = -1; collection_async_local = -1; collection_async_name = Text {}; collection_async_argument = Text {}; collection_async_loading_depth = 0;
     collection_error_depth = 0; collection_error_fallback = false; collection_error_name = Text {}; collection_error_reset = Text {}; collection_error_handled = false;
+    collection_root_memos.clear();
     let index = component_index(root);
     if index < 0 || components[index].props.count > 0 { fail("client collection root must be a parameterless component"); }
     let component = components[index];
@@ -832,10 +937,10 @@ fn emit_collections(root: Text, support: Text) -> Text {
     while p >= 0 {
         let id = edges[p].value; let decl = declarations[id];
         if decl.kind == EFFECT { if collection_effect_has_cleanup(decl) { fail("whole-collection effects do not support cleanup; place cleanup on a row-local effect"); } p = edges[p].next; continue; }
-        if decl.kind != INFERRED { fail("client collection root currently supports source signal declarations only"); }
+        if decl.kind != INFERRED { fail("client collection root currently supports source and read-only scalar projection declarations only"); }
         let expression = nodes[decl.expression];
         var scalar_typ: i32 = INT_TYPE;
-        if expression.kind == TYPED && !eq(expression.text, "i64") && !eq(expression.text, "bool") {
+        if expression.kind == TYPED && !eq(expression.text, "i64") && !eq(expression.text, "bool") && !eq(expression.text, "string") {
             if collection_decl >= 0 { fail("one client collection source is currently supported"); }
             if collection_async_mode && nodes[expression.a].kind == CALL { error_node(store("async collection rows require an empty literal initial collection"), expression); }
             let annotation = view(expression.text); collection_record = record_index(store(annotation[..annotation.len - 5]));
@@ -843,8 +948,68 @@ fn emit_collections(root: Text, support: Text) -> Text {
             collection_decl = id; scalar_typ = LIST_BASE + collection_record;
         } else {
             let value = if expression.kind == TYPED { nodes[expression.a] } else { expression };
-            if value.kind != NUM && value.kind != BOOL { fail("client collection scalar sources must have literal integer/bool seeds; derived values are not implemented in this profile"); }
+            var projection = value;
+            if collection_async_mode && (projection.kind == INDEX || (projection.kind == MEMBER && projection.a >= 0 && nodes[projection.a].kind == INDEX)) {
+                error_node(store("selected projections require synchronous collections"), projection);
+            }
+            if projection.kind == INDEX {
+                let indexed = projection;
+                if collection_decl < 0 || nodes[indexed.a].kind != NAME || !same(nodes[indexed.a].text, declarations[collection_decl].name) || nodes[indexed.b].kind != NAME {
+                    error_node(store("selected projections must index the declared collection with an i64 signal"), projection);
+                }
+                let index_name = nodes[indexed.b].text; let index_binding = lookup(env, index_name);
+                if index_binding < 0 || env.entries[index_binding].kind != SIGNAL || env.entries[index_binding].value.typ != INT_TYPE || env.entries[index_binding].field == collection_decl {
+                    error_node(store("selected projections require a writable i64 index signal"), nodes[indexed.b]);
+                }
+                if expression.kind == TYPED { error_node(store("record projections use inferred record types"), expression); }
+                let seed_expression = nodes[declarations[collection_decl].expression];
+                let seed_value = if seed_expression.kind == TYPED { nodes[seed_expression.a] } else { seed_expression };
+                if seed_value.kind == ARRAY { error_node(store("selected projections require a nonempty initial collection helper"), nodes[indexed.a]); }
+                collection_root_memos.push(CollectionRootMemo { name: decl.name, index: index_name, field: Text {}, typ: RECORD_BASE + collection_record });
+                bind(env, Binding { name: decl.name, kind: MEMO, field: collection_decl, value: Value { code: decl.name, typ: RECORD_BASE + collection_record } });
+                p = edges[p].next; continue;
+            }
+            if projection.kind == MEMBER && nodes[projection.a].kind == NAME {
+                let base = lookup(env, nodes[projection.a].text);
+                if base >= 0 && env.entries[base].kind == MEMO && env.entries[base].field == collection_decl {
+                    if env.entries[base].value.typ != RECORD_BASE + collection_record { error_node(store("selected field projections require a selected record, not a scalar value"), nodes[projection.a]); }
+                    let member = record_member(RECORD_BASE + collection_record, projection.text, projection.a);
+                    let member_type = nodes[member].a as i32;
+                    if member_type != INT_TYPE && member_type != BOOL_TYPE && member_type != STRING_TYPE { error_node(store("selected projections support only i64, bool or bounded string fields"), projection); }
+                    if expression.kind == TYPED { let annotated = collection_scalar_annotation(expression); if annotated != member_type { expected_type_error("selected projection annotation does not match its field", decl.name, annotated, member_type, projection); } }
+                    var projection_index = Text {};
+                    for memo in collection_root_memos { if same(memo.name, nodes[projection.a].text) { projection_index = memo.index; } }
+                    collection_root_memos.push(CollectionRootMemo { name: decl.name, index: projection_index, field: projection.text, typ: member_type });
+                    bind(env, Binding { name: decl.name, kind: MEMO, field: collection_decl, value: Value { code: decl.name, typ: member_type } });
+                    p = edges[p].next; continue;
+                }
+            }
+            if projection.kind == MEMBER && projection.a >= 0 && nodes[projection.a].kind == INDEX {
+                let indexed = nodes[projection.a];
+                if collection_decl < 0 || nodes[indexed.a].kind != NAME || !same(nodes[indexed.a].text, declarations[collection_decl].name) || nodes[indexed.b].kind != NAME {
+                    error_node(store("selected projections must index the declared collection with an i64 signal"), projection);
+                }
+                let index_name = nodes[indexed.b].text; let index_binding = lookup(env, index_name);
+                if index_binding < 0 || env.entries[index_binding].kind != SIGNAL || env.entries[index_binding].value.typ != INT_TYPE || env.entries[index_binding].field == collection_decl {
+                    error_node(store("selected projections require a writable i64 index signal"), nodes[indexed.b]);
+                }
+                let member = record_member(RECORD_BASE + collection_record, projection.text, projection.a);
+                let member_type = nodes[member].a as i32;
+                if member_type != INT_TYPE && member_type != BOOL_TYPE && member_type != STRING_TYPE { error_node(store("selected projections support only i64, bool or bounded string fields"), projection); }
+                if expression.kind == TYPED {
+                    let annotated = collection_scalar_annotation(expression);
+                    if annotated != member_type { expected_type_error("selected projection annotation does not match its field", decl.name, annotated, member_type, projection); }
+                }
+                let seed_node = nodes[declarations[collection_decl].expression]; let seed_value = if seed_node.kind == TYPED { nodes[seed_node.a] } else { seed_node };
+                if seed_value.kind == ARRAY { error_node(store("selected projections require a nonempty initial collection helper"), nodes[indexed.a]); }
+                collection_root_memos.push(CollectionRootMemo { name: decl.name, index: index_name, field: projection.text, typ: member_type });
+                scalar_typ = member_type;
+                bind(env, Binding { name: decl.name, kind: MEMO, field: collection_decl, value: Value { code: decl.name, typ: member_type } });
+                p = edges[p].next; continue;
+            }
+            if value.kind != NUM && value.kind != BOOL { error_node(store("client collection scalar sources require literal integer/bool seeds or a selected projection"), value); }
             scalar_typ = if value.kind == BOOL { BOOL_TYPE } else { INT_TYPE };
+            if expression.kind == TYPED && collection_scalar_annotation(expression) != scalar_typ { expected_type_error("collection source annotation does not match its initializer", decl.name, collection_scalar_annotation(expression), scalar_typ, value); }
             append(collection_sources, id);
         }
         bind(env, Binding { name: decl.name, kind: SIGNAL, field: id, value: Value { code: decl.name, typ: scalar_typ } }); p = edges[p].next;
@@ -860,15 +1025,26 @@ fn emit_collections(root: Text, support: Text) -> Text {
         header.append("}\n");
     }
     format(header, "var collection_buffer_0: ", view(record), "[>..] = [];\nvar collection_buffer_1: ", view(record), "[>..] = [];\nvar collection_buffer_2: ", view(record), "[>..] = [];\nvar committed_buffer: i64 = 0;\nvar staged_buffer: i64 = 1;\nvar scratch_buffer: i64 = 2;\nfn collection_buffer(id: i64) -> ", view(record), "[>..]& {\n    if id==0 { return collection_buffer_0; } if id==1 { return collection_buffer_1; } return collection_buffer_2;\n}\nvar cells: ", view(record), "[>..] = [];\nvar plan = gx_collection::Plan {};\nvar pending_items = false;\nvar diagnostic_code: i32 = 0;\nvar disposed = false;\n");
+    for memo in collection_root_memos {
+        if memo.field.len == 0 { format(header, "var ", view(memo.name), ": ", view(record), " = ", view(record), " {}; var previous_", view(memo.name), ": ", view(record), " = ", view(record), " {};\n"); }
+        else if memo.typ == BOOL_TYPE { format(header, "var ", view(memo.name), ": bool=false; var previous_", view(memo.name), ": bool=false;\n"); }
+        else if memo.typ == STRING_TYPE { format(header, "var ", view(memo.name), ": gx_collection::String=gx_collection::String{}; var previous_", view(memo.name), ": gx_collection::String=gx_collection::String{};\n"); }
+        else { format(header, "var ", view(memo.name), ": i64=0; var previous_", view(memo.name), ": i64=0;\n"); }
+    }
     let seed = nodes[declarations[collection_decl].expression];
     let seed_expr = if seed.kind == TYPED { seed.a } else { declarations[collection_decl].expression };
     if nodes[seed_expr].kind == CALL {
-        format(header, "fn load_initial_collection() {\n    var seed: ", view(record), "[>..] = ", view(collection_expr(seed_expr, env)), ";\n    if !valid_items(seed) { diagnostic_code = 1; return; }\n    for &row in seed { collection_buffer(staged_buffer).push(row); }\n}\n");
+        format(header, "fn load_initial_collection() {\n    var seed: ", view(record), "[>..] = ", view(collection_expr(seed_expr, env)), ";\n    if !valid_items(seed) || !valid_projection_items(seed) { diagnostic_code = 1; return; }\n    for &row in seed { collection_buffer(staged_buffer).push(row); }\n}\n");
     }
     p = collection_sources.head;
     while p >= 0 { let decl = declarations[edges[p].value]; let expr = if nodes[decl.expression].kind == TYPED { nodes[decl.expression].a } else { decl.expression };
         format(header, "var ", view(decl.name), " = ", view(collection_expr(expr, env)), ";\nvar next_", view(decl.name), " = ", view(decl.name), ";\nvar pending_", view(decl.name), " = false;\n"); p = edges[p].next;
     }
+    header.append("fn valid_projection_items(items: const "); header.append(view(record)); header.append("[:]) -> bool {\n");
+    for memo in collection_root_memos {
+        format(header, "    let __gsx_projection_check_", view(memo.name), " = if pending_", view(memo.index), " { next_", view(memo.index), " } else { ", view(memo.index), " }; if __gsx_projection_check_", view(memo.name), " < 0 || __gsx_projection_check_", view(memo.name), " >= items.len { return false; }\n");
+    }
+    header.append("    return true;\n}\n");
     header.append(view(support)); header.push('\n');
     var collection_effect: Text = Text {};
     p = component.declarations.head;
@@ -911,15 +1087,17 @@ fn emit_collections(root: Text, support: Text) -> Text {
     for event, event_index in collection_events {
         if event.error_reset { continue; }
         var expanded = nodes[event.handler].list;
-        if collection_actions_have_callback(expanded, event.env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, nodes[event.handler].list, event.env); }
+        var event_env = event.env;
+        if collection_actions_have_callback(expanded, event_env) { expanded = List {}; collection_callback_budget = 0; collection_callback_stack.clear(); collection_expand_actions(expanded, nodes[event.handler].list, collection_events[event_index].env, 0, true); event_env = collection_events[event_index].env; }
         collection_events[event_index].actions = expanded;
         if collection_async_mode && event.row {
             var validate_edge = expanded.head;
             while validate_edge >= 0 {
-                let candidate = nodes[edges[validate_edge].value]; let target = lookup(event.env, candidate.text);
-                let scalar_write = candidate.kind == ACTION && !candidate.flag && candidate.a >= 0 && target >= 0 && collection_is_local(event.env.entries[target]) && collection_is_writable_local(event.env.entries[target]) && !collection_async_uses(candidate.a, event.env);
+                let candidate = nodes[edges[validate_edge].value]; let target = lookup(event_env, candidate.text);
+                if candidate.kind == COLLECTION_CALLBACK_CAPTURE { validate_edge = edges[validate_edge].next; continue; }
+                let scalar_write = candidate.kind == ACTION && !candidate.flag && candidate.a >= 0 && target >= 0 && collection_is_local(event_env.entries[target]) && collection_is_writable_local(event_env.entries[target]) && !collection_async_uses(candidate.a, event_env);
                 if candidate.kind == UPDATE || (candidate.kind == ACTION && candidate.a >= 0 && nodes[candidate.a].kind == FLUSH_SCOPE) { error_node(store("async row handlers reject collection updates and return-valued flush scopes"), candidate); }
-                else if candidate.kind == REFRESH { if target < 0 || !collection_is_local(event.env.entries[target]) || event.env.entries[target].field != -collection_async_local - 1 { error_node(store("async row handlers require refresh(result) or an independent scalar assignment"), candidate); } }
+                else if candidate.kind == REFRESH { if target < 0 || !collection_is_local(event_env.entries[target]) || event_env.entries[target].field != -collection_async_local - 1 { error_node(store("async row handlers require refresh(result) or an independent scalar assignment"), candidate); } }
                 else if candidate.kind != FLUSH && !scalar_write && candidate.kind != ON_FLUSH && candidate.kind != ON_SETTLED { error_node(store("async row handlers require refresh(result), flush(), lifecycle hooks or an independent scalar assignment"), candidate); }
                 validate_edge = edges[validate_edge].next;
             }
@@ -933,7 +1111,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 if collection_row_hooks.len >= 16 { error_node(store("at most 16 row lifecycle sites are supported per template"), site); }
                 let hook = collection_row_hooks.len;
                 collection_row_hooks.push(CollectionRowHook { body: Text {}, kind: action.kind, initial: false });
-                let body = collection_hook_body(action.list, event.env, site, if action.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") }, false, hook);
+                let body = collection_hook_body(action.list, event_env, site, if action.kind == ON_SETTLED { store("flush() is not allowed inside row onSettled; its writes join the current flush continuation") } else { store("row onFlush callback bodies support only scalar local assignments without nested flush scopes") }, false, hook);
                 collection_row_hooks[hook].body = body;
                 if collection_async_mode && action.kind == ON_FLUSH && collection_row_hooks[hook].reads_async { error_node(store("async row onFlush bodies may not read the async result"), site); }
                 collection_event_hooks.push(CollectionEventHook { event: event_index, edge: edge, hook: hook });
@@ -966,6 +1144,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
     for event, i in collection_events { if event.error_reset { format(header, "    if id == ", i, " { return; }\n"); } }
     for event, i in collection_events {
         if event.error_reset { continue; }
+        var event_env = collection_events[i].env;
         format(header, "    if id == ", i, " && ", if event.row { "slot >= 0" } else { "slot < 0" }, " {\n");
         var hook_count: i64 = 0;
         for eh in collection_event_hooks { if eh.event == i { hook_count++; } }
@@ -977,7 +1156,10 @@ fn emit_collections(root: Text, support: Text) -> Text {
             let action = nodes[edges[q].value];
             var hook_id: i64 = -1;
             for eh in collection_event_hooks { if eh.event == i && eh.edge == q { hook_id = eh.hook; } }
-            if hook_id >= 0 {
+            if action.kind == COLLECTION_CALLBACK_CAPTURE {
+                let capture_type = if action.b == BOOL_TYPE { "bool" } else { "i64" };
+                format(header, "        let ", view(action.text), ": ", capture_type, " = ", view(collection_expr(action.a, collection_events[i].env)), ";\n");
+            } else if hook_id >= 0 {
                 let hook = collection_row_hooks[hook_id];
                 format(header, "        if !__gsx_register_row_hook(", if hook.kind == ON_FLUSH { 1 } else { 2 }, ",", hook_id, ",slot,generation) { return; }\n");
             } else if collection_async_mode && event.row && action.kind == REFRESH {
@@ -989,19 +1171,19 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 // view ends with this block, before a later draft can reset it.
                 if !same(action.aux, items) { format(header, "            let ", view(items), ": const ", view(record), "[:] = collection_buffer(committed_buffer)[..];\n"); }
                 // Bind the source-level row parameter in the synchronous draft block.
-                for binding in event.env.entries[..event.env.count] { if binding.kind == PROP && !collection_is_local(binding) { format(header, "            let ", view(binding.name), " = row;\n"); } }
-                for b in event.env.entries[..event.env.count] {
+                for binding in event_env.entries[..event_env.count] { if binding.kind == PROP && !collection_is_local(binding) { format(header, "            let ", view(binding.name), " = row;\n"); } }
+                for b in event_env.entries[..event_env.count] {
                     if collection_is_local(b) && !same(b.name, action.aux) { format(header, "            let ", view(b.name), "=__gsx_row_local_states[slot].v", -b.field - 1, ";\n"); }
                 }
-                format(header, view(nodes[action.a].text), "\n            if valid_items(", view(action.aux), ") { let prior_buffer = staged_buffer; staged_buffer = scratch_buffer; scratch_buffer = prior_buffer; pending_items = true; diagnostic_code = 0; } else { diagnostic_code = 1; gx_collection::host_schedule_flush(); return; }\n        }\n");
+                format(header, view(nodes[action.a].text), "\n            if valid_items(", view(action.aux), ") && valid_projection_items(", view(action.aux), ") { let prior_buffer = staged_buffer; staged_buffer = scratch_buffer; scratch_buffer = prior_buffer; pending_items = true; diagnostic_code = 0; } else { diagnostic_code = 1; gx_collection::host_schedule_flush(); return; }\n        }\n");
             } else if action.kind == FLUSH { header.append("        flush();\n        if disposed { return; }\n        if slot >= 0 { if !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n"); }
             else if action.kind == ACTION && !action.flag && action.a >= 0 && nodes[action.a].kind == FLUSH_SCOPE {
-                let scope = nodes[action.a]; let target = lookup(event.env, action.text);
-                if target < 0 || event.env.entries[target].kind != SIGNAL || event.env.entries[target].field == collection_decl {
+                let scope = nodes[action.a]; let target = lookup(event_env, action.text);
+                if target < 0 || event_env.entries[target].kind != SIGNAL || event_env.entries[target].field == collection_decl {
                     error_node(store("collection flush result target must be a writable scalar signal"), action);
                     q = edges[q].next; continue;
                 }
-                let typ = event.env.entries[target].value.typ;
+                let typ = event_env.entries[target].value.typ;
                 if typ != INT_TYPE && typ != BOOL_TYPE {
                     error_node(store("collection flush result targets require i64 or bool signals"), action);
                     q = edges[q].next; continue;
@@ -1009,7 +1191,7 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 if scope.a < 0 { error_node(store("collection flush result requires a final expression"), scope); q = edges[q].next; continue; }
                 // Collection declaration ids are not serialized field slots.
                 // Type-check as values, without constructing signal dependency masks.
-                let inferred_type = collection_type(scope.a, event.env);
+                let inferred_type = collection_type(scope.a, event_env);
                 if inferred_type != typ {
                     error_node(store("collection flush result expression type does not match its target signal"), nodes[scope.a]);
                     q = edges[q].next; continue;
@@ -1017,23 +1199,35 @@ fn emit_collections(root: Text, support: Text) -> Text {
                 let result = collection_expr(scope.a, event.env);
                 let result_type = if typ == BOOL_TYPE { "bool" } else { "i64" };
                 format(header, "        { let __gsx_collection_flush_result_", q, ": ", result_type, " = ", view(result), ";\n            flush();\n            if disposed { return; }\n            if slot >= 0 { if !plan.slots[slot].active || plan.slots[slot].generation != generation { return; } row = cells[slot]; }\n");
-                collection_assign(header, event.env.entries[target], action.text, cat(store("__gsx_collection_flush_result_"), number(q))); header.append("        }\n");
+                collection_assign(header, event_env.entries[target], action.text, cat(store("__gsx_collection_flush_result_"), number(q))); header.append("        }\n");
             }
             else {
-                let entry = lookup(event.env, action.text);
-                if entry < 0 || event.env.entries[entry].kind != SIGNAL || event.env.entries[entry].field == collection_decl || action.flag { error_node(store("collection assignments require a writable source signal; props and derived signals are read-only"), action); }
-                let b = event.env.entries[entry];
+                let entry = lookup(event_env, action.text);
+                if entry >= 0 && event_env.entries[entry].kind == MEMO && event_env.entries[entry].field >= 0 { error_node(store("selected projections are read-only"), action); }
+                if entry < 0 || event_env.entries[entry].kind != SIGNAL || event_env.entries[entry].field == collection_decl || action.flag { error_node(store("collection assignments require a writable source signal; props and derived signals are read-only"), action); }
+                let b = event_env.entries[entry];
                 if collection_is_local(b) {
                     collection_local_deps(action.a, event.env);
                     let typ = collection_type(action.a, event.env); if typ != b.value.typ { expected_type_error("row-local assignment type does not match its signal", action.text, b.value.typ, typ, action); }
                 }
-                collection_assign(header, b, action.text, collection_expr(action.a, event.env));
+                collection_assign(header, b, action.text, collection_expr(action.a, event_env));
             }
             q = edges[q].next;
         }
         header.append("        gx_collection::host_schedule_flush(); return;\n    }\n");
     }
     header.append("}\nexport fn flush() {\n    if disposed { return; }\n    let previous_item_count = collection_buffer(committed_buffer).len;\n");
+    for memo in collection_root_memos {
+        format(header, "    let __gsx_projection_index_", view(memo.name), " = if pending_", view(memo.index), " { next_", view(memo.index), " } else { ", view(memo.index), " };\n");
+        format(header, "    let __gsx_projection_len_", view(memo.name), " = if pending_items { collection_buffer(staged_buffer).len } else { collection_buffer(committed_buffer).len };\n");
+        format(header, "    if __gsx_projection_index_", view(memo.name), " < 0 || __gsx_projection_index_", view(memo.name), " >= __gsx_projection_len_", view(memo.name), " { diagnostic_code = 1; return; }\n");
+        format(header, "    previous_", view(memo.name), " = ", view(memo.name), ";\n");
+    }
+    if collection_root_memos.len > 0 {
+        header.append("    if pending_items { diagnostic_code = 0; }\n");
+        p = collection_sources.head;
+        while p >= 0 { let source_name = declarations[edges[p].value].name; format(header, "    if pending_", view(source_name), " { diagnostic_code = 0; }\n"); p = edges[p].next; }
+    }
     p = collection_sources.head;
     while p >= 0 { let name = declarations[edges[p].value].name;
         format(header, "    let previous_", view(name), " = ", view(name), "; if pending_", view(name), " { ", view(name), " = next_", view(name), "; pending_", view(name), " = false; }\n"); p = edges[p].next;
@@ -1056,6 +1250,14 @@ fn emit_collections(root: Text, support: Text) -> Text {
         format(header, "    if pending_items {\n        let incoming: const ", view(record), "[:] = collection_buffer(staged_buffer)[..]; let prior: const ", view(record), "[:] = collection_buffer(committed_buffer)[..];\n        semantic_items_changed = incoming.len != prior.len;\n        if !semantic_items_changed { for i in incoming.len { if !same_row(incoming[i],prior[i]) { semantic_items_changed = true; break; } } }\n    }\n");
     }
     format(header, "    if pending_items {\n        let prior_buffer = committed_buffer; committed_buffer = staged_buffer; staged_buffer = prior_buffer;\n        collection_buffer(staged_buffer).clear(); pending_items = false;\n        var keys: i64[>..] = []; for &row in collection_buffer(committed_buffer) { keys.push(row.", view(collection_key), "); }\n        structure_changed = !gx_collection::same_keys(plan,keys); if structure_changed { gx_collection::reconcile(plan,keys); if disposed { return; } } cells.resize(plan.slots.len, ", view(record), " {});\n    }\n    var ", view(items), " .= collection_buffer(committed_buffer);\n    var out: u8[>..] = []; var before: i32 = -1;\n    let item_count = ", view(items), ".len;\n    var full_refresh = structure_changed || ", view(scalar_scan), ";\n    if items_changed && !full_refresh { for slot,position in plan.order { if !same_row(", view(items), "[position],cells[slot]) { dirty_positions.push(position); if dirty_positions.len>=32 && dirty_positions.len*8>=plan.order.len { full_refresh=true; dirty_positions.clear(); break; } } } }\n    if ", view(scan), " {\n    var index = if full_refresh { plan.order.len } else { dirty_positions.len };\n    while index > 0 {\n        index--; let position = if full_refresh { index } else { dirty_positions[index] }; let slot = plan.order[position];\n        if plan.slots[slot].fresh {\n            var first = index;\n            while first > 0 && index-first+1 < gx_collection::INSERT_BATCH_SIZE && plan.slots[plan.order[first-1]].fresh { first--; }\n            out.clear(); gx_collection::packet_number(out,index-first+1,4);\n            for offset in index-first+1 {\n                let position = first+offset; let fresh_slot = plan.order[position];\n                let fresh_row: const ", view(record), "& = ", view(items), "[position];\n                row_values(out,fresh_row,fresh_slot,plan.slots[fresh_slot].generation);\n                cells[fresh_slot] = fresh_row; plan.slots[fresh_slot].fresh = false; plan.slots[fresh_slot].keep = true;\n            }\n            gx_collection::host_collection_clone(before,out); if disposed { return; }\n            before = plan.order[first] as i32; index = first;\n        } else {\n            let row: const ", view(record), "& = ", view(items), "[position]; let old_row: const ", view(record), "& = cells[slot];\n");
+    var projection_needle:      u8[>..] = []; format(projection_needle, "    var ", view(items), " .= collection_buffer(committed_buffer);\n");
+    var projection_replacement: u8[>..] = [];
+    for memo in collection_root_memos {
+        if memo.field.len == 0 { format(projection_replacement, "    ", view(memo.name), " = collection_buffer(committed_buffer)[", view(memo.index), "];\n"); }
+        else { format(projection_replacement, "    ", view(memo.name), " = collection_buffer(committed_buffer)[", view(memo.index), "].", view(memo.field), ";\n"); }
+    }
+    projection_replacement.append("    var "); projection_replacement.append(view(items)); projection_replacement.append(" .= collection_buffer(committed_buffer);\n");
+    collection_replace(header, projection_needle, projection_replacement);
     for binding, i in collection_bindings {
         if binding.row { collection_update(header, binding, i); }
     }
@@ -1073,14 +1275,14 @@ fn emit_collections(root: Text, support: Text) -> Text {
     for binding, i in collection_bindings {
         if binding.row { continue; }
         let next = collection_expr(binding.expression, binding.env); let previous = collection_expr(binding.expression, binding.env, true);
-        format(header, "    if ", view(next), " != ", view(previous), " { out.clear(); gx_collection::raw_value(out,", view(next), "); ");
+        format(header, "    if ", view(collection_unequal(binding.expression, binding.env, next, previous)), " { out.clear(); gx_collection::raw_value(out,", view(next), "); ");
         format(header, "gx_collection::host_collection_binding(-1,", i, " as i32,out); if disposed { return; } }\n");
     }
     if collection_row_effects.len > 0 { header.append("    __gsx_run_row_effects(); if disposed { return; }\n"); }
     if collection_effect.len > 0 { format(header, "    if semantic_items_changed || !collection_effect_initialized { run_collection_effect(); collection_effect_initialized = true; }\n"); }
     header.append("}\nexport fn diagnostic() -> i32 { return diagnostic_code; }\nexport fn row_count() -> i64 { return plan.order.len; }\nexport fn dispose() { disposed = true; }\nfn main() { ");
     if nodes[seed_expr].kind == CALL { header.append("load_initial_collection(); if diagnostic_code == 0 { pending_items = true; } "); }
-    header.append("var html: u8[>..] = []; root_html(html); gx_collection::host_collection_mount(html); html.clear(); row_template(html);\n");
+    header.append("if diagnostic_code != 0 { return; } var html: u8[>..] = []; root_html(html); gx_collection::host_collection_mount(html); html.clear(); row_template(html);\n");
     format(header, "    gx_collection::host_collection_template(html,", view(quoted(store(descriptors))), ");\n");
     if nodes[seed_expr].kind == CALL || collection_effect.len > 0 { header.append("    flush();\n"); }
     header.append("}\n");

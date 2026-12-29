@@ -9,11 +9,18 @@ fn App() {
         User { id: 2, address: Address { city: "Austin", active: true } }
     ];
     signal selectedUser = users[selectedIndex];
+    signal selectedActive = users[selectedIndex].address.active == true;
+    fn selectThenReject(next: i64) {
+        selectedIndex = next;
+        flush();
+        selectedIndex = 9;
+    }
     return (
         <main>
             <p>{selectedUser.address.city}</p>
-            <p>{selectedUser.address.active}</p>
+            <p>{selectedActive}</p>
             <button onClick={() => selectedIndex = 1}>Select second</button>
+            <button onClick={() => selectThenReject(1)}>Callback flush then bad index</button>
             <button onClick={() => users = [users[1], users[0]]}>Reverse list</button>
             <button onClick={
                 () => update(users) {
@@ -29,6 +36,11 @@ fn App() {
                     users[1]
                 ]
             }>Replace list</button>
+            <button onClick={() => selectedIndex = 9}>Bad index</button>
+            <button onClick={
+                () => update(users) { draft => remove_at(draft, 1); }
+            }>Shrink list</button>
+            <button onClick={() => selectedIndex = 0}>Recover index</button>
         </main>
     );
 }

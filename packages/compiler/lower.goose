@@ -10,7 +10,7 @@ import async;
 // used only when a value can select one of several dependency sets (currently
 // synchronous conditional expressions). Keeping both lets unsupported or
 // opaque expressions retain the established conservative behavior.
-struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
+struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, projection_bounds: i64 = -1, member_path: Text = Text {}, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
 struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {} }
 struct Env { entries: Binding[128] = [Binding {}; 128], count: i64 = 0 }
 // Compile-time composition handles capture lexical bindings, never runtime pointers.
@@ -19,6 +19,49 @@ var child_slots:      ChildSlot[>..] = [];
 var lexical_instance: i64            = -1;
 var output_depth:     i64            = 0;
 struct BoundCallback { name: Text, param: Text, param_type: i32 = INT_TYPE, result_type: i32 = RESET_TYPE, body: List, env: Env, owner: i64 = -1 }
+struct SelectedProjection { source: i64, index: i64 }
+var selected_projections: SelectedProjection[>..] = [];
+// Immutable compiler-only expression metadata. Leaves name source/index pairs;
+// union nodes share eager subexpressions without copying lists into every Value.
+struct ProjectionBounds { source: i64 = -1, index: i64 = -1, left: i64 = -1, right: i64 = -1, origin: i64 = -1 }
+var projection_nodes:      ProjectionBounds[>..] = [];
+var projection_registered: bool[>..]             = [];
+fn projection_context() -> bool {
+    return !collection_mode && !async_view_mode && !actions_mode && !stream_output_mode && !in_event && !in_effect_apply && !in_draft && current_owner < 0 && current_branch < 0 && current_loading < 0 && current_error < 0;
+}
+fn projection_budget(origin: i64) {
+    if projection_nodes.len >= 4096 { error_node(store("selected expression bounds exceed the 4096-node compiler budget"), nodes[origin]); }
+}
+fn projection_leaf(list: const Value&, index: const Value&, origin: i64) -> i64 {
+    if !projection_context() || list.root < 0 || index.root < 0 || list.root >= fields.len || index.root >= fields.len { return -1; }
+    if fields[list.root].kind != SIGNAL || fields[index.root].kind != SIGNAL || fields[list.root].owner >= 0 || fields[index.root].owner >= 0 { return -1; }
+    for bounds, id in projection_nodes { if bounds.source == list.root && bounds.index == index.root { return id; } }
+    projection_budget(origin); let id = projection_nodes.len;
+    projection_nodes.push(ProjectionBounds { source: list.root, index: index.root, origin: origin }); projection_registered.push(false); return id;
+}
+fn projection_union(a: i64, b: i64) -> i64 {
+    if a < 0 { return b; } if b < 0 || a == b { return a; }
+    let left = min(a, b); let right = max(a, b);
+    for bounds, id in projection_nodes { if bounds.source < 0 && bounds.left == left && bounds.right == right { return id; } }
+    let origin = projection_nodes[left].origin;
+    projection_budget(origin); let id = projection_nodes.len;
+    projection_nodes.push(ProjectionBounds { left: left, right: right, origin: origin }); projection_registered.push(false); return id;
+}
+recursive fn register_projection_bounds(id: i64, depth: i64 = 0) {
+    if id < 0 { return; }
+    if projection_registered[id] { return; }
+    projection_registered[id] = true;
+    let bounds = projection_nodes[id];
+    if depth > 256 { error_node(store("selected expression bounds exceed depth 256"), nodes[bounds.origin]); }
+    if bounds.source >= 0 {
+        for prior in selected_projections { if prior.source == bounds.source && prior.index == bounds.index { return; } }
+        selected_projections.push(SelectedProjection { source: bounds.source, index: bounds.index }); return;
+    }
+    register_projection_bounds(bounds.left, depth + 1); register_projection_bounds(bounds.right, depth + 1);
+}
+fn capture_projection_bounds(value: const Value&) {
+    if projection_context() && value.deps != 0 { register_projection_bounds(value.projection_bounds); }
+}
 struct CallbackScope { declaration: i64, instance: i64, env: Env, owner: i64 = -1 }
 fn lookup(env: const Env&, name: Text) -> i64 {
     for i in env.count { if same(env.entries[i].name, name) { return i; } }
@@ -119,14 +162,16 @@ struct LifecycleHook { kind: i32, body: Text = Text {}, writes: u64 = 0, owner: 
 struct ActionTarget { field: i64, pending: i64 = -1 }
 struct ActionCall { target: i64, function: i64, argument_base: i64 = 0, arity: i32 = 0, event: i64 = -1, source: i64 = -1 }
 struct ViewBinding { instance: i64 = -1, kind: i32, value: Value, node: i64 = -1, name: Text = Text {}, owner: i64 = -1 }
+fn add_view_binding(binding: ViewBinding) { capture_projection_bounds(binding.value); bindings.push(binding); }
 // Ref slots are browser-only logical handles. They have no State field.
 struct RefSlot { name: Text, interface_name: Text, node: i64 = -1 }
 var ref_slots: RefSlot[>..] = [];
 struct Instance { name: Text, props: Env, parent: i64 = -1, branch: i64 = -1, loading: i64 = -1, errored: i64 = -1, error_fallback: bool = false }
 struct Effect { instance: i64, trigger: Value, body: Text, owner: i64 = -1, apply: Text = Text {}, cleanup_start: i64 = 0, cleanup_count: i64 = 0, cleanup_arg_start: i64 = 0 }
 struct KeyedGroup {
-    source: Value, key: Text, key_expr: Text = Text {}, typ: i32, key_type: i32 = INT_TYPE,
-    items:  i64[8]                           = [-1; 8], rows: Text[8] = [Text {}; 8],
+    source:   Value, key: Text, key_expr: Text = Text {}, typ: i32, key_type: i32 = INT_TYPE,
+    capacity: i64                              = 8, parent_owner: i64 = -1,
+    items:    i64[8]                           = [-1; 8], rows: Text[8] = [Text {}; 8],
 }
 var keyed_groups:  KeyedGroup[>..] = [];
 var form_controls: bool            = false; var current_select: Value = Value {}; var in_select: bool = false;
@@ -136,6 +181,7 @@ var current_component: i64 = -1;
 var current_instance:  i64 = -1;
 struct ConditionalBranch { condition: Value, keyed: bool = false, key: Value = Value {}, parent: i64 = -1, first: i64 = -1, end: i64 = -1, html: Text = Text {} }
 fn keyed_conditions() -> bool { for b in conditional_branches { if b.keyed { return true; } } return false; }
+fn nested_keyed() -> bool { for group in keyed_groups { if group.parent_owner >= 0 { return true; } } return false; }
 var conditional_branches: ConditionalBranch[>..] = [];
 var current_branch:       i64                    = -1;
 fn resource_contract_index(name: Text, operation: i32) -> i32 {
@@ -341,19 +387,19 @@ fn stored(value: Value) -> Text {
 recursive fn lower_array(id: i64, env: const Env&, expected: i32 = -1) -> Value {
     let n = nodes[id];
     if n.list.count > LIST_CAPACITY { fail("keyed collection capacity exceeded (8 records in this prototype)"); }
-    var typ = expected; var deps: u64 = 0; var code = Text {}; var p = n.list.head;
+    var typ = expected; var deps: u64 = 0; var bounds: i64 = -1; var code = Text {}; var p = n.list.head;
     while p >= 0 {
         let value = lower_expression(edges[p].value, env);
         if value.typ < RECORD_BASE || value.typ >= LIST_BASE { fail("collections currently require scalar records"); }
         if typ < 0 { typ = value.typ; }
         if value.typ != typ { fail("collection items must have one record type"); }
-        deps |= value.deps; code = cat(code, value.code, store(",")); p = edges[p].next;
+        deps |= value.deps; bounds = projection_union(bounds, value.projection_bounds); code = cat(code, value.code, store(",")); p = edges[p].next;
     }
     if typ < 0 { fail("an empty collection needs an existing typed assignment target"); }
     for i in LIST_CAPACITY - n.list.count { code = cat(code, type_name(typ), store(" {},")); }
     var result: u8[>..] = [];
     format(result, view(type_name(LIST_BASE + typ - RECORD_BASE)), " { len: ", n.list.count, ", items: [", view(code), "] }");
-    return Value { code: store(result), typ: LIST_BASE + typ - RECORD_BASE, deps: deps, unfiltered_deps: deps };
+    return Value { code: store(result), typ: LIST_BASE + typ - RECORD_BASE, deps: deps, unfiltered_deps: deps, projection_bounds: bounds };
 }
 recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text {}, local: Value = Value {}) -> Value {
     let n = nodes[id];
@@ -499,7 +545,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                 var message: u8[>..] = []; format(message, "imported helper argument count does not match its declaration: ", view(imported_fn.module), "::", view(imported_fn.name), " expects ", imported_fn.arity, ", received ", n.list.count);
                 async_compiler::async_diagnostic_hint("GANDR-M024", "pass exactly the imported helper's declared arguments; do not rely on implicit or variadic parameters"); error_node(store(message), n);
             }
-            var args = List {}; var deps: u64 = 0; var p = n.list.head; var index: i32 = 0;
+            var args = List {}; var deps: u64 = 0; var bounds: i64 = -1; var p = n.list.head; var index: i32 = 0;
             while p >= 0 {
                 let arg_node = nodes[edges[p].value]; let arg = lower_expression(edges[p].value, env, local_name, local); let expected = imported_parameter_type(imported_fn, index);
                 if arg.typ != expected && !(expected == STRING_TYPE && arg.typ == OWNED_TEXT_TYPE) {
@@ -507,7 +553,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                     format(message, "imported helper argument type does not match its declaration: ", view(imported_fn.module), "::", view(imported_fn.name), " argument ", index + 1, " expects ", view(expected_name), ", received ", view(actual_name));
                     async_compiler::async_diagnostic_hint("GANDR-M023", "make the argument type match the imported helper signature, or add a typed wrapper with the expected nominal type"); error_node(store(message), if arg_node.pos >= 0 { arg_node } else { n });
                 }
-                let argument_id = imported_call_arguments.len; imported_call_arguments.push(arg); append(args, argument_id); deps |= arg.deps; index++; p = edges[p].next;
+                let argument_id = imported_call_arguments.len; imported_call_arguments.push(arg); append(args, argument_id); deps |= arg.deps; bounds = projection_union(bounds, arg.projection_bounds); index++; p = edges[p].next;
             }
             var uses_adapter = imported_fn.result >= RECORD_BASE && imported_fn.result < LIST_BASE;
             for i in imported_fn.arity { if imported_parameter_type(imported_fn, i) >= RECORD_BASE && imported_parameter_type(imported_fn, i) < LIST_BASE { uses_adapter = true; } }
@@ -519,7 +565,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                 else { code.append(view(argument.code)); }
             }
             code.append(")");
-            let imported_value = Value { code: store(code), typ: imported_fn.result, deps: deps, unfiltered_deps: deps };
+            let imported_value = Value { code: store(code), typ: imported_fn.result, deps: deps, unfiltered_deps: deps, projection_bounds: bounds };
             // Imported text crosses a module boundary as an owned value.  Use
             // the canonical runtime validator so malformed UTF-8 and values
             // exceeding TEXT_BYTES trap instead of being silently truncated.
@@ -559,7 +605,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             fail("component expressions cannot construct a private server record; declare or import the record in the shared functions input, or keep the constructor in server-only code", if n.member_name_pos >= 0 { n.member_name_pos } else { n.pos });
         }
         if n.list.count != record.fields.count { error_node(cat(store("record literal must initialize every declared field exactly once: "), async_compiler::source_type_name(typ), store(" expects "), number(record.fields.count), if record.fields.count == 1 { store(" field, received ") } else { store(" fields, received ") }, number(n.list.count)), n); }
-        var code = cat(type_name(typ), store(" {")); var deps: u64 = 0;
+        var code = cat(type_name(typ), store(" {")); var deps: u64 = 0; var bounds: i64 = -1;
         var p = n.list.head; var seen = List {};
         while p >= 0 {
             let attr = nodes[edges[p].value]; let member = record_member(typ, attr.text, edges[p].value);
@@ -572,12 +618,12 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
                 q = edges[q].next;
             }
             append(seen, member);
-            var value = lower_expression(attr.a, env, local_name, local);
+            var value = if nodes[attr.a].kind == ARRAY && nodes[member].a >= LIST_BASE && nodes[member].a < ENUM_BASE { lower_array(attr.a, env, (nodes[member].a - LIST_BASE + RECORD_BASE) as i32) } else { lower_expression(attr.a, env, local_name, local) };
             if value.typ == STRING_TYPE && nodes[member].a == STRING_TYPE { value = owned(value); }
             if value.typ != nodes[member].a && !(nodes[member].a == STRING_TYPE && value.typ == OWNED_TEXT_TYPE) { expected_type_error("record field initializer type mismatch", cat(async_compiler::source_type_name(typ), store("."), attr.text), nodes[member].a as i32, value.typ, nodes[attr.a]); }
-            code = cat(code, attr.text, store(": "), stored(value), store(",")); deps |= value.deps; p = edges[p].next;
+            code = cat(code, attr.text, store(": "), stored(value), store(",")); deps |= value.deps; bounds = projection_union(bounds, value.projection_bounds); p = edges[p].next;
         }
-        code = cat(code, store(" }")); return Value { code: code, typ: typ, deps: deps, unfiltered_deps: deps };
+        code = cat(code, store(" }")); return Value { code: code, typ: typ, deps: deps, unfiltered_deps: deps, projection_bounds: bounds };
     }
     if n.kind == MEMBER {
         if nodes[n.a].kind == NAME { let qualified = cat(nodes[n.a].text, store("."), n.text); let member = imported_member_index(qualified); if member >= 0 { let m = imported_members[member]; if m.typ >= ENUM_BASE && imported_type_is_server_private(m.typ) { fail("component expressions cannot read a private server enum; declare or import the enum in the shared functions input, or keep the value in server-only code", n.pos); } return Value { code: qualified, typ: m.typ }; } }
@@ -610,11 +656,11 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             if !eq(n.text, "checked") { fail("checkbox event targets only expose checked"); }
             return Value { code: store("(checked != 0)"), typ: BOOL_TYPE };
         }
-        if text_value(value) { if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("bounded strings currently expose len (UTF-8 bytes) only"), origin); } return Value { code: cat(store("("), value.code, store(").len")), typ: INT_TYPE, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps }; }
+        if text_value(value) { if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("bounded strings currently expose len (UTF-8 bytes) only"), origin); } return Value { code: cat(store("("), value.code, store(").len")), typ: INT_TYPE, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps, projection_bounds: value.projection_bounds }; }
         if value.typ >= LIST_BASE {
             if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("collection fields currently support len only"), origin); }
             let fallback = if value.leaf_deps == 0 { value.deps } else { 0 };
-            return Value { code: cat(store("("), value.code, store(").len")), deps: value.deps, unfiltered_deps: value.unfiltered_deps | fallback };
+            return Value { code: cat(store("("), value.code, store(").len")), deps: value.deps, unfiltered_deps: value.unfiltered_deps | fallback, projection_bounds: value.projection_bounds };
         }
         let member = nodes[record_member(value.typ, n.text, id)];
         let code = cat(store("("), value.code, store(")."), member.text);
@@ -632,7 +678,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         // proves it has a leaf token. Remove only the source bits represented
         // by this member; unrelated unfiltered operands remain conservative.
         let unfiltered = (value.unfiltered_deps & (~value.deps)) | fallback;
-        return Value { code: if member.a == BOOL_TYPE { cat(store("("), code, store(" != 0)")) } else { code }, typ: if member.a == STRING_TYPE && !async_view_mode { OWNED_TEXT_TYPE } else { member.a as i32 }, deps: value.deps, leaf_deps: leaf, leaf_sources: leaf_sources, unfiltered_deps: unfiltered, leaf_complete: leaf != 0, leaf_root_type: if can_leaf { root_typ } else { -1 }, leaf_path: if can_leaf { path } else { Text {} }, root: value.root };
+        return Value { code: if member.a == BOOL_TYPE { cat(store("("), code, store(" != 0)")) } else { code }, typ: if member.a == STRING_TYPE && !async_view_mode { OWNED_TEXT_TYPE } else { member.a as i32 }, deps: value.deps, leaf_deps: leaf, leaf_sources: leaf_sources, unfiltered_deps: unfiltered, leaf_complete: leaf != 0, leaf_root_type: if can_leaf { root_typ } else { -1 }, leaf_path: if can_leaf { path } else { Text {} }, root: value.root, projection_bounds: value.projection_bounds, member_path: if value.member_path.len > 0 { cat(value.member_path, store("."), n.text) } else { n.text } };
     }
     if n.kind == INDEX {
         let list = lower_expression(n.a, env, local_name, local); let index = if update_index_active && n.b == update_index_node && n.a >= 0 && nodes[n.a].kind == NAME && same(nodes[n.a].text, update_draft_name) { Value { code: store("__gsx_index"), typ: INT_TYPE } } else { lower_expression(n.b, env, local_name, local) };
@@ -640,7 +686,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         if index.typ != INT_TYPE { error_node(cat(store("indexing requires an i64 index; received "), async_compiler::source_type_name(index.typ)), nodes[n.b]); }
         let deps = list.deps | index.deps;
         return Value { code: cat(store("av::item_"), records[list.typ - LIST_BASE].name, store("("), list.code, store(", "), index.code, store(")")),
-            typ: RECORD_BASE + list.typ - LIST_BASE, deps: deps, unfiltered_deps: deps };
+            typ: RECORD_BASE + list.typ - LIST_BASE, deps: deps, unfiltered_deps: deps, projection_bounds: projection_leaf(list, index, id) };
     }
     if n.kind == LATEST {
         if in_draft { fail("latest(...) inside update is not supported; read the draft for queued target values"); }
@@ -686,6 +732,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         value.unfiltered_deps = 0; value.leaf_complete = false;
         value.leaf_root_type = -1; value.leaf_path = Text {};
         value.active_deps = Text {}; value.root = -1;
+        value.projection_bounds = -1; value.member_path = Text {};
         return value;
     }
     if n.kind == NUM {
@@ -746,7 +793,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         let a = lower_expression(n.a, env, local_name, local);
         let expected = if eq(n.text, "!") { BOOL_TYPE } else { INT_TYPE };
         if a.typ != expected { error_node(cat(n.text, store(" requires "), type_name(expected), store(", received "), async_compiler::source_type_name(a.typ)), n); }
-        return Value { code: cat(store("("), n.text, store("("), a.code, store("))")), typ: a.typ, deps: a.deps, leaf_deps: a.leaf_deps, leaf_sources: a.leaf_sources, unfiltered_deps: a.unfiltered_deps, leaf_complete: a.deps == 0 || a.leaf_complete, active_deps: a.active_deps };
+        return Value { code: cat(store("("), n.text, store("("), a.code, store("))")), typ: a.typ, deps: a.deps, leaf_deps: a.leaf_deps, leaf_sources: a.leaf_sources, unfiltered_deps: a.unfiltered_deps, leaf_complete: a.deps == 0 || a.leaf_complete, active_deps: a.active_deps, projection_bounds: a.projection_bounds };
     }
     if n.kind == BINARY {
         var a = lower_expression(n.a, env, local_name, local);
@@ -779,7 +826,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             active = cat(store("(("), dependency_mask(a), store(") | ("), dependency_mask(b), store("))"));
         }
         return Value { code: cat(store("(("), a.code, store(") "), n.text, store(" ("), b.code, store("))")),
-            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete, active_deps: active };
+            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete, active_deps: active, projection_bounds: if logical { -1 } else { projection_union(a.projection_bounds, b.projection_bounds) } };
     }
     if n.kind == CONDITIONAL {
         let condition = lower_expression(n.a, env, local_name, local);
@@ -977,7 +1024,7 @@ recursive fn lower_class_clause(id: i64, env: const Env&, node_id: i64) {
         let initial = quoted(html_escape(cat(member.text, store(" ")), true));
         html_flush();
         format(html_code, "    if ", view(value.code), " { out.append(", view(initial), "); }\n");
-        bindings.push(ViewBinding { instance: current_instance, kind: 4, value: value, node: node_id, name: member.text, owner: current_owner });
+        add_view_binding(ViewBinding { instance: current_instance, kind: 4, value: value, node: node_id, name: member.text, owner: current_owner });
         p = edges[p].next;
     }
 }
@@ -1057,6 +1104,8 @@ fn lower_lifecycle_body(body: List, env: const Env&, kind: i32) -> Text, u64 {
         var value = lower_expression(action.a, env); in_event = previous;
         if entry.value.typ == OWNED_TEXT_TYPE { value = owned(value); }
         if value.typ != entry.value.typ { expected_type_error("lifecycle callback assignment type does not match its signal", action.text, entry.value.typ, value.typ, action); }
+        if entry.value.typ >= LIST_BASE { format(code, "    if !selected_bounds_source_field_", entry.field, "(s,q,", view(stored(value)), ") { return 0; }\n"); }
+        else if entry.value.typ == INT_TYPE { format(code, "    if !selected_bounds_index_field_", entry.field, "(s,q,", view(stored(value)), ") { return 0; }\n"); }
         format(code, "    q.p", entry.field, " = ", view(stored(value)), "; if q.p", entry.field, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
         writes |= (1 as u64) << entry.field; cursor = edges[cursor].next;
     }
@@ -1182,11 +1231,11 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                         path_cursor = edges[path_cursor].next;
                     }
                 }
-                if nodes[member].a != INT_TYPE && nodes[member].a != BOOL_TYPE && nodes[member].a != STRING_TYPE && (nodes[member].a < ENUM_BASE) && (nodes[member].a < RECORD_BASE || nodes[member].a >= LIST_BASE) { fail("update leaves must be scalar, enum, or whole nested-record fields"); }
+                if nodes[member].a != INT_TYPE && nodes[member].a != BOOL_TYPE && nodes[member].a != STRING_TYPE && nodes[member].a < RECORD_BASE { fail("update leaves must be scalar, enum, record or record-list fields"); }
                 if is_list { format(code, "            { let __gsx_index: i64 = "); let index_value = lower_expression(edit.b, draft_env); if index_value.typ != INT_TYPE { error_node(cat(store("list draft indexes require i64; received "), async_compiler::source_type_name(index_value.typ)), nodes[edit.b]); } code.append(view(index_value.code)); code.append("; assert(__gsx_index >= 0 && __gsx_index < "); format(code, view(draft_name), ".len);\n"); }
                 in_draft = true;
                 if is_list { update_index_active = true; update_draft_name = action.aux; update_index_node = edit.b; }
-                let rhs = lower_expression(edit.a, draft_env);
+                let rhs = if nodes[edit.a].kind == ARRAY && nodes[member].a >= LIST_BASE && nodes[member].a < ENUM_BASE { lower_array(edit.a, draft_env, (nodes[member].a - LIST_BASE + RECORD_BASE) as i32) } else { lower_expression(edit.a, draft_env) };
                 update_index_active = false; update_index_node = -1;
                 in_draft = false;
                 var draft_rhs = rhs;
@@ -1203,8 +1252,10 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 else { format(code, "            "); code.append(target_code); format(code, " = ", view(stored(draft_rhs)), ";\n"); }
                 body = edges[body].next;
             }
-            if is_list { format(code, "            assert(valid_draft_", source.field, "(", view(draft_name), "));\n"); }
-            format(code, "            let next: ", view(type_name(if is_list { source.value.typ } else { record })), " = ", view(draft_name), ";\n",
+            format(code, "            if !valid_draft_", source.field, "(", view(draft_name), ") { q=before_event; selected_bounds_reject(s); return published; }\n");
+            format(code, "            let next: ", view(type_name(if is_list { source.value.typ } else { record })), " = ", view(draft_name), ";\n");
+            if is_list { format(code, "            if !selected_bounds_source_field_", source.field, "(s,q,next) { selected_bounds_reject(s); return published; }\n"); }
+            format(code,
                 "            q.p", source.field, " = next;\n",
                 "            if next != s.v", source.field, " { q.mask |= ", (1 as u64) << source.field, "; }\n",
                 "            else { q.mask &= ~(", (1 as u64) << source.field, " as u64); }\n        }\n");
@@ -1230,6 +1281,8 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             var code: u8[>..] = [];
             format(code, "        { let __gsx_flush_result: ", view(storage_type(entry.value.typ)), " = ", view(stored(assignment)), "; if preview_invalid { q = before_event; preview_invalid=false; return published; } published |= Flush(s, q); if s.active==0 { return published; }");
             if current_owner >= 0 { format(code, " if !(", view(owner_active(current_owner)), ") || generation != s.g", current_owner / 8, ".generation[", current_owner % 8, "] { return published; }"); }
+            if entry.value.typ >= LIST_BASE { format(code, " if !selected_bounds_source_field_", entry.field, "(s,q,__gsx_flush_result) { selected_bounds_reject(s); return published; }"); }
+            else if entry.value.typ == INT_TYPE { format(code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_flush_result) { selected_bounds_reject(s); return published; }"); }
             format(code, " q.p", entry.field, " = __gsx_flush_result; if __gsx_flush_result != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); } }\n");
             let instruction = instructions.len; instructions.push(Instruction { field: entry.field, code: store(code), kind: RETURN_FLUSH_INSTRUCTION }); append(list, instruction);
             cursor = edges[cursor].next; continue;
@@ -1258,6 +1311,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 let parameter_binding = lookup(callback_env, target.param);
                 callback_env.entries[parameter_binding].value = callback_argument;
             }
+            if target.owner >= 0 && current_owner >= 0 && target.owner != current_owner { error_node(store("callbacks cannot cross nested keyed owners in this slice"), action); }
             let callback_owner = if target.owner >= 0 { target.owner } else { current_owner };
             callback_code.append("        {\n");
             if callback_owner >= 0 { format(callback_code, "        if ", view(owner_active(callback_owner)), " && generation == s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] {\n"); }
@@ -1267,12 +1321,14 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             while body >= 0 {
                 let callback_action = nodes[edges[body].value];
                 if callback_action.kind == FLUSH {
+                    if target.owner >= 0 && current_owner >= 0 && target.owner != current_owner { error_node(store("cross-keyed-owner callbacks may not flush"), callback_action); }
                     callback_has_flush = true;
                     callback_code.append("            published |= Flush(s, q); if s.active==0 { return published; }\n");
                     if callback_owner >= 0 { format(callback_code, "            if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }\n"); }
                     body = edges[body].next; continue;
                 }
                 if callback_action.kind == FLUSH_SCOPE {
+                    if target.owner >= 0 && current_owner >= 0 && target.owner != current_owner { error_node(store("cross-keyed-owner callbacks may not flush"), callback_action); }
                     callback_has_flush = true;
                     callback_code.append("            published |= Flush(s, q); if s.active==0 { return published; }\n");
                     if callback_owner >= 0 { format(callback_code, "            if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }\n"); }
@@ -1288,6 +1344,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 if destination < 0 || callback_env.entries[destination].kind != SIGNAL { fail("callback may only update its owning writable signal"); }
                 let entry = callback_env.entries[destination]; let local = Value { code: staged_read(entry.field, entry.value.typ), typ: entry.value.typ };
                 if nodes[callback_action.a].kind == FLUSH_SCOPE {
+                    if target.owner >= 0 && current_owner >= 0 && target.owner != current_owner { error_node(store("cross-keyed-owner callbacks may not flush"), callback_action); }
                     callback_has_flush = true;
                     let scope = nodes[callback_action.a]; if scope.a < 0 { fail("return-valued flush requires a final expression"); }
                     in_event = true; var callback_result = lower_expression(scope.a, callback_env); in_event = false;
@@ -1296,13 +1353,18 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                     if callback_result.typ != entry.value.typ { expected_type_error("flush result type does not match its callback signal", callback_action.text, entry.value.typ, callback_result.typ, nodes[scope.a]); }
                     format(callback_code, "            { let __gsx_callback_flush_result", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(callback_result)), "; published |= Flush(s, q); if s.active==0 { return published; }");
                     if callback_owner >= 0 { format(callback_code, " if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }"); }
+                    if entry.value.typ >= RECORD_BASE && entry.value.typ < ENUM_BASE { format(callback_code, " if !selected_bounds_source_field_", entry.field, "(s,q,__gsx_callback_flush_result", callback_step, ") { selected_bounds_reject(s); return published; }"); }
+                    else if entry.value.typ == INT_TYPE { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_callback_flush_result", callback_step, ") { selected_bounds_reject(s); return published; }"); }
                     format(callback_code, " q.p", entry.field, " = __gsx_callback_flush_result", callback_step, "; if __gsx_callback_flush_result", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); } }\n");
                     callback_step++; body = edges[body].next; continue;
                 }
                 in_event = true; var value = if target.param_type == RESET_TYPE { lower_expression(callback_action.a, callback_env) } else { lower_expression(callback_action.a, callback_env, target.param, callback_argument) }; in_event = false;
                 if value.typ == STRING_TYPE && entry.value.typ == OWNED_TEXT_TYPE { value = owned(value); }
                 if value.typ != entry.value.typ { expected_type_error("callback assignment type does not match its signal", callback_action.text, entry.value.typ, value.typ, callback_action); }
-                format(callback_code, "            let callback_next", entry.field, "_", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(value)), "; q.p", entry.field, " = callback_next", entry.field, "_", callback_step, "; if callback_next", entry.field, "_", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
+                format(callback_code, "            let callback_next", entry.field, "_", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(value)), ";");
+                if entry.value.typ >= RECORD_BASE && entry.value.typ < ENUM_BASE { format(callback_code, " if !selected_bounds_source_field_", entry.field, "(s,q,callback_next", entry.field, "_", callback_step, ") { selected_bounds_reject(s); return published; }"); }
+                else if entry.value.typ == INT_TYPE { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,callback_next", entry.field, "_", callback_step, ") { selected_bounds_reject(s); return published; }"); }
+                format(callback_code, " q.p", entry.field, " = callback_next", entry.field, "_", callback_step, "; if callback_next", entry.field, "_", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
                 callback_step++; body = edges[body].next;
             }
             if callback_owner >= 0 { callback_code.append("        }\n"); }
@@ -1374,13 +1436,19 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
     // Native model::stage remains a projection and never performs DOM work.
     var ref_count: i64 = 0; var ref_cursor = list.head;
     while ref_cursor >= 0 { if instructions[edges[ref_cursor].value].kind == REF_FOCUS_INSTRUCTION { ref_count++; } ref_cursor = edges[ref_cursor].next; }
-    if blur_source_seen && list.count != 1 { error_node(store("blur handlers require one standalone blur() operation"), first_blur_node); }
+    // Blur may lead the same bounded scalar-write sequence as focus.  Keep
+    // the operation count/profile/order guards below shared so focusout
+    // reentry and failed DOM calls retain the existing transaction semantics.
     if ref_count > 0 && list.count > 1 {
         if async_view_mode || collection_mode || current_owner >= 0 || actions_mode || stream_output_mode {
             error_node(store("mixed ref focus handlers require the static default profile"), first_focus_node);
         }
-        if ref_count != 1 { error_node(store("mixed ref focus handlers require exactly one focus() operation"), first_focus_node); }
-        if instructions[edges[list.head].value].kind != REF_FOCUS_INSTRUCTION { error_node(store("ref focus handlers require focus() to be the first event operation"), first_focus_node); }
+        if ref_count != 1 {
+            error_node(if blur_source_seen { store("mixed ref blur handlers require exactly one blur() operation") } else { store("mixed ref focus handlers require exactly one focus() operation") }, first_focus_node);
+        }
+        if instructions[edges[list.head].value].kind != REF_FOCUS_INSTRUCTION {
+            error_node(if blur_source_seen { store("ref blur handlers require blur() to be the first event operation") } else { store("ref focus handlers require focus() to be the first event operation") }, first_focus_node);
+        }
         if previews.len > event_preview_start { error_node(store("mixed ref focus handlers may not use latest()"), first_focus_node); }
         var raw_cursor = edges[nodes[handler].list.head].next;
         while raw_cursor >= 0 {
@@ -1404,7 +1472,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     // Resident compiler requests may reuse the global token registry.  Reset
     // at each top-level component request so route order and cache hits cannot
     // change the masks assigned to the next compilation.
-    if depth == 0 { leaf_path_keys.clear(); }
+    if depth == 0 { leaf_path_keys.clear(); selected_projections.clear(); projection_nodes.clear(); projection_registered.clear(); }
     let index = component_index(name);
     if index < 0 { component_name_hint(); error(cat(store("unknown component "), name), source_pos); }
     if depth >= 32 || output_depth >= 32 { fail("recursive component expansion: maximum component depth exceeded"); }
@@ -1565,6 +1633,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             if async_view_mode && effects_mode && trigger.typ == STRING_TYPE && cleanup_count > 0 { error_node(store("async-view string effects do not support cleanup captures"), nodes[decl.expression]); }
             effects.push(Effect { instance: instance, trigger: trigger, body: store(body), owner: current_owner, cleanup_start: cleanup_start, cleanup_count: cleanup_count, cleanup_arg_start: cleanup_arg_start });
             in_effect_apply = false;
+            capture_projection_bounds(trigger);
             cursor = edges[cursor].next; continue;
         }
         if lookup(env, decl.name) >= 0 || (decl.setter.len > 0 && (lookup(env, decl.setter) >= 0 || same(decl.setter, decl.name))) {
@@ -1621,6 +1690,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             else { decl.kind };
         let id = fields.len;
         fields.push(Field { instance: instance, name: decl.name, kind: kind, value: value, owner: current_owner });
+        if kind == MEMO { capture_projection_bounds(value); }
         if async_function >= 0 {
             if async_signals.len >= 16 { fail("async-view supports at most sixteen async signals"); }
             async_signals.push(AsyncSignal { field: id, function: async_function, argument: async_argument, otherwise: other_function, other_argument: other_argument, selector: selector });
@@ -1630,6 +1700,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
         if decl.setter.len > 0 { bind(env, Binding { name: decl.setter, kind: SETTER, field: id, value: value }); }
         cursor = edges[cursor].next;
     }
+    if depth == 0 { keyed_page_top_groups = keyed_count_top_level_for(components[index].tree); }
     let previous_component = current_component; current_component = index;
     let previous_instance = current_instance; current_instance = instance;
     let previous_lexical_instance = lexical_instance; lexical_instance = instance;
@@ -1690,7 +1761,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
         let value = lower_pending_value(n.a, env);
         if stream_output_mode { stream_add(StreamNode { kind: STREAM_VALUE, value: value.code, typ: value.typ, deps: value.deps, binding: bindings.len, pos: n.pos }); }
         if value.typ >= RECORD_BASE && value.typ < ENUM_BASE { fail("render a scalar record field, not an entire record/collection"); }
-        let index = bindings.len; bindings.push(ViewBinding { instance: instance, kind: 0, value: value, owner: current_owner });
+        let index = bindings.len; add_view_binding(ViewBinding { instance: instance, kind: 0, value: value, owner: current_owner });
         html_text(cat(store("<span data-gs-text=\""), number(index), store("\">")));
         formatted(value); html_text(store("</span>")); return;
     }
@@ -1722,6 +1793,26 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     let slot = child_slots.len; child_slots.push(ChildSlot { tree: tree, env: env, component: current_component, lexical_instance: lexical_instance, depth: component_depth });
                     value = Value { typ: CHILDREN_TYPE, children: slot };
                 }
+            } else if declaration >= 0 && nodes[declaration].a >= LIST_BASE && nodes[declaration].a < ENUM_BASE {
+                if collection_mode || async_view_mode || actions_mode || stream_output_mode {
+                    error_node(store("record-list props require synchronous default components"), nodes[attr.a]);
+                }
+                if nodes[attr.a].kind != NAME && nodes[attr.a].kind != MEMBER { error_node(store("record-list props require a named source collection or a readonly record-list field"), nodes[attr.a]); }
+                value = lower_expression(attr.a, env);
+                if value.typ != nodes[declaration].a { expected_type_error("component prop type does not match its declaration", cat(n.text, store("."), attr.text), nodes[declaration].a as i32, value.typ, nodes[attr.a]); }
+                if value.root < 0 || (fields[value.root].kind != SIGNAL && fields[value.root].kind != CONSTANT && !(current_owner >= 0 && fields[value.root].kind == ITEM && fields[value.root].owner == current_owner && value.member_path.len > 0)) { error_node(store("record-list props require a source collection with an existing owner"), nodes[attr.a]); }
+            } else if declaration >= 0 && nodes[declaration].a == REF_TYPE {
+                if nodes[attr.a].kind != NAME {
+                    error_node(store("HTMLElement ref props require a direct named ref slot"), nodes[attr.a]);
+                }
+                let ref_binding = lookup(env, nodes[attr.a].text);
+                if ref_binding < 0 || env.entries[ref_binding].value.typ != REF_TYPE {
+                    error_node(store("HTMLElement ref props require a declared ref slot"), nodes[attr.a]);
+                }
+                if current_owner >= 0 || collection_mode || async_view_mode || actions_mode || stream_output_mode {
+                    error_node(store("HTMLElement ref props are supported only in the static default profile"), nodes[attr.a]);
+                }
+                value = env.entries[ref_binding].value;
             } else if declaration >= 0 && nodes[declaration].a == CALLBACK_TYPE {
                 if nodes[attr.a].kind != NAME { fail("callback props require a named local handler"); }
                 let handler_name = nodes[attr.a].text; var callback = -1; var local = components[current_component].callbacks.head;
@@ -1820,7 +1911,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             if current_owner >= 0 || collection_mode || async_view_mode { fail("refs are supported only in the static default profile"); }
             let slot, slot_ok = parse_int(view(env.entries[ref_binding].value.code));
             if !slot_ok || slot < 0 || slot >= ref_slots.len { fail("ref must name a declared HTMLElement slot"); }
-            if ref_slots[slot].node >= 0 { fail("a ref declaration may be attached only once per component instance"); }
+            if ref_slots[slot].node >= 0 { error_node(store("a ref declaration may be attached only once per component instance"), val); }
             ref_slots[slot].node = node_id;
             html_text(cat(store(" data-gs-ref=\""), number(slot), store("\"")));
             cursor = edges[cursor].next; continue;
@@ -1838,8 +1929,9 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let event = lower_event(attr.a, env, instance);
             html_text(cat(store(" data-gs-click=\""), number(event), store("\"")));
         } else if eq(attr.text, "onFocus") || eq(attr.text, "onBlur") {
-            if !focusable_element(n) { fail("onFocus/onBlur require a static focusable input, textarea, select or button"); }
-            if current_owner >= 0 || collection_mode { fail("onFocus/onBlur require component elements outside keyed rows and collections"); }
+            if !focusable_element(n) { fail("onFocus/onBlur require a focusable input, textarea, select or button"); }
+            if collection_mode { fail("onFocus/onBlur require component elements outside collections"); }
+            if current_owner >= 0 && (async_view_mode || actions_mode || stream_output_mode) { error_node(store("keyed focus handlers require the synchronous default profile"), attr); }
             if val.kind != HANDLER || nodes[attr.a].aux.len != 0 { fail("onFocus/onBlur require a no-argument arrow handler"); }
             let event = lower_event(attr.a, env, instance);
             html_text(cat(store(if eq(attr.text, "onFocus") { " data-gs-focus=\"" } else { " data-gs-blur=\"" }), number(event), store("\"")));
@@ -1916,7 +2008,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 let numeric = lower_expression(attr.a, env);
                 if numeric.typ != INT_TYPE { fail("progress value and max require an integer expression"); }
                 html_text(cat(store(" "), attr.text, store("=\""))); formatted(numeric); html_text(store("\""));
-                bindings.push(ViewBinding { instance: instance, kind: 1, value: numeric, node: node_id, name: attr.text, owner: current_owner });
+                add_view_binding(ViewBinding { instance: instance, kind: 1, value: numeric, node: node_id, name: attr.text, owner: current_owner });
                 cursor = edges[cursor].next; continue;
             }
             if eq(attr.text, "value") && (text_element(n) || eq(n.text, "select")) {
@@ -1924,7 +2016,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                 if eq(n.text, "textarea") { textarea_value = attr.a; }
                 else if eq(n.text, "select") { select_value = attr.a; }
                 else { html_text(store(" value=\"")); formatted(value); html_text(store("\"")); }
-                bindings.push(ViewBinding { instance: instance, kind: 3, value: value, node: node_id, name: attr.text, owner: current_owner }); cursor = edges[cursor].next; continue;
+                add_view_binding(ViewBinding { instance: instance, kind: 3, value: value, node: node_id, name: attr.text, owner: current_owner }); cursor = edges[cursor].next; continue;
             }
             if val.kind == STRING {
                 if eq(attr.text, "disabled") || eq(attr.text, "required") || eq(attr.text, "hidden") { expected_type_error("boolean attribute type mismatch", attr.text, BOOL_TYPE, STRING_TYPE, val); }
@@ -1936,7 +2028,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     if (!checkbox_element(n) && !radio_element(n)) || value.typ != BOOL_TYPE { fail("checked requires a boolean on checkbox or radio input"); }
                     html_flush();
                     format(html_code, "    if ", view(value.code), " { out.append(\" checked\"); }\n");
-                    bindings.push(ViewBinding { instance: instance, kind: 2, value: value, node: node_id, name: attr.text, owner: current_owner });
+                    add_view_binding(ViewBinding { instance: instance, kind: 2, value: value, node: node_id, name: attr.text, owner: current_owner });
                     cursor = edges[cursor].next; continue;
                 } else if eq(attr.text, "disabled") || eq(attr.text, "required") {
                     if value.typ != BOOL_TYPE { expected_type_error("boolean attribute type mismatch", attr.text, BOOL_TYPE, value.typ, val); }
@@ -1950,7 +2042,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
                     html_text(cat(store(" "), attr.text, store("=\""))); formatted(value); html_text(store("\""));
                 }
                 if value.typ >= RECORD_BASE && value.typ < ENUM_BASE { fail("attributes require scalar values"); }
-                bindings.push(ViewBinding { instance: instance, kind: 1, value: value, node: node_id, name: attr.text, owner: current_owner });
+                add_view_binding(ViewBinding { instance: instance, kind: 1, value: value, node: node_id, name: attr.text, owner: current_owner });
             }
         }
         cursor = edges[cursor].next;
@@ -1991,13 +2083,20 @@ fn keyed_member_type(typ: i32, name: Text) -> i32 {
     while p >= 0 { let member = nodes[edges[p].value]; if same(member.text, name) { return member.a as i32; } p = edges[p].next; }
     return -1;
 }
+recursive fn keyed_path_type(id: i64, parameter: Text, record: i32, depth: i64 = 0) -> i32 {
+    if id < 0 || depth > 64 { return -1; }
+    let n = nodes[id];
+    if n.kind == NAME { return if same(n.text, parameter) { record } else { -1 }; }
+    if n.kind != MEMBER { return -1; }
+    return keyed_member_type(keyed_path_type(n.a, parameter, record, depth + 1), n.text);
+}
 recursive fn keyed_integer_expression(id: i64, parameter: Text, record: i32, depth: i64 = 0) -> bool {
     if depth > 64 { return false; }
     if id < 0 { return false; }
     let n = nodes[id];
     if n.kind == NUM { return true; }
     if n.kind == NAME { return false; }
-    if n.kind == MEMBER { if n.a < 0 || nodes[n.a].kind != NAME || !same(nodes[n.a].text, parameter) { return false; } return keyed_member_type(record, n.text) == INT_TYPE; }
+    if n.kind == MEMBER { return keyed_path_type(id, parameter, record, depth) == INT_TYPE; }
     if n.kind == UNARY { return eq(n.text, "-") && keyed_integer_expression(n.a, parameter, record, depth + 1); }
     if n.kind == BINARY {
         if !eq(n.text, "+") && !eq(n.text, "-") && !eq(n.text, "*") { return false; }
@@ -2005,25 +2104,139 @@ recursive fn keyed_integer_expression(id: i64, parameter: Text, record: i32, dep
     }
     return false;
 }
+recursive fn keyed_contains_for(id: i64, visited: i64&, depth: i64 = 0) -> bool {
+    if id < 0 { return false; }
+    if depth > 64 || visited >= 4096 { error_node(store("keyed component discovery exceeds its bounded markup walk"), nodes[id]); }
+    visited++;
+    let n = nodes[id]; if n.kind == ELEMENT && eq(n.text, "For") { return true; }
+    // Only walk structural markup edges. Scalar expression fields on other
+    // nodes are metadata, not child trees, and may contain unrelated ids.
+    if n.kind != ELEMENT && n.kind != FRAGMENT && n.kind != ROW_BLOCK { return false; }
+    if n.kind == ELEMENT {
+        let component = component_index(n.text);
+        if component >= 0 && keyed_contains_for(components[component].tree, visited, depth + 1) { return true; }
+        var attribute = n.attrs.head;
+        while attribute >= 0 {
+            let value = nodes[edges[attribute].value].a;
+            if value >= 0 && (nodes[value].kind == ELEMENT || nodes[value].kind == FRAGMENT) && keyed_contains_for(value, visited, depth + 1) { return true; }
+            attribute = edges[attribute].next;
+        }
+    }
+    var p = n.list.head; while p >= 0 { if keyed_contains_for(edges[p].value, visited, depth + 1) { return true; } p = edges[p].next; }
+    if n.kind == ROW_BLOCK && n.a >= 0 && keyed_contains_for(n.a, visited, depth + 1) { return true; }
+    return false;
+}
+var keyed_page_top_groups: i64 = 1;
+struct KeyedCapacityEstimate { fields: i64 = 0, groups: i64 = 0, known: bool = true }
+fn keyed_estimate_add(total: KeyedCapacityEstimate&, next: KeyedCapacityEstimate) {
+    if total.fields > 63 || next.fields > 63 || total.fields + next.fields > 63 { total.fields = 64; total.known = false; } else { total.fields += next.fields; }
+    if total.groups > 16 || next.groups > 16 || total.groups + next.groups > 16 { total.groups = 17; total.known = false; } else { total.groups += next.groups; }
+    total.known = total.known && next.known;
+}
+recursive fn keyed_estimate_tree(id: i64, candidate: i64, depth: i64 = 0) -> KeyedCapacityEstimate {
+    var result = KeyedCapacityEstimate {};
+    if id < 0 || depth > 64 { result.known = false; return result; }
+    let n = nodes[id];
+    if n.kind == TEXT || n.kind == NUM || n.kind == BOOL { return result; }
+    if n.kind == ROW_BLOCK { return keyed_estimate_tree(n.a, candidate, depth + 1); }
+    if n.kind == ELEMENT && eq(n.text, "For") {
+        if n.list.count != 1 { result.known = false; return result; }
+        let row = nodes[edges[n.list.head].value];
+        if row.kind != ROW_BLOCK { result.known = false; return result; }
+        let body = keyed_estimate_tree(row.a, candidate, depth + 1);
+        if !body.known { result.known = false; return result; }
+        if body.fields > 63 || candidate > 0 && body.fields > (63 - candidate) / candidate { result.fields = 64; result.known = false; } else { result.fields = candidate * (1 + body.fields); }
+        if body.groups > 16 || candidate > 0 && body.groups > 16 / candidate { result.groups = 17; result.known = false; } else { result.groups = 1 + candidate * body.groups; }
+        return result;
+    }
+    if n.kind == ELEMENT {
+        let component = component_index(n.text);
+        if component >= 0 {
+            let c = components[component]; var cursor = c.declarations.head;
+            while cursor >= 0 {
+                let declaration = declarations[edges[cursor].value];
+                if declaration.kind == INFERRED || declaration.kind == CONSTANT { result.fields++; }
+                else if declaration.kind != CALLBACK && declaration.kind != EFFECT && declaration.kind != REF_DECL && declaration.kind != ON_SETTLED && declaration.kind != ON_FLUSH { result.known = false; }
+                cursor = edges[cursor].next;
+            }
+            keyed_estimate_add(result, keyed_estimate_tree(c.tree, candidate, depth + 1));
+            // Markup-valued Children are lowered at the call site in addition
+            // to the component tree's {children} slot. Count that attachment
+            // explicitly so a nested For cannot under-estimate its layout.
+            var attribute = n.attrs.head;
+            while attribute >= 0 {
+                let attr = nodes[edges[attribute].value];
+                if eq(attr.text, "children") {
+                    let child = nodes[attr.a];
+                    if child.kind == ELEMENT || child.kind == FRAGMENT { keyed_estimate_add(result, keyed_estimate_tree(attr.a, candidate, depth + 1)); }
+                    else { result.known = false; }
+                }
+                attribute = edges[attribute].next;
+            }
+        }
+    }
+    if n.kind != ELEMENT && n.kind != FRAGMENT && n.kind != ROW_BLOCK { return result; }
+    var cursor = n.list.head; while cursor >= 0 { keyed_estimate_add(result, keyed_estimate_tree(edges[cursor].value, candidate, depth + 1)); cursor = edges[cursor].next; }
+    return result;
+}
+recursive fn keyed_count_top_level_for(id: i64, depth: i64 = 0) -> i64 {
+    if id < 0 || depth > 64 { return 0; }
+    let n = nodes[id]; if n.kind == ELEMENT && eq(n.text, "For") { return 1; }
+    if n.kind == ELEMENT {
+        let component = component_index(n.text); if component >= 0 {
+            var count = keyed_count_top_level_for(components[component].tree, depth + 1);
+            var attribute = n.attrs.head;
+            while attribute >= 0 { let attr = nodes[edges[attribute].value]; if eq(attr.text, "children") { count += keyed_count_top_level_for(attr.a, depth + 1); } attribute = edges[attribute].next; }
+            var child = n.list.head; while child >= 0 { count += keyed_count_top_level_for(edges[child].value, depth + 1); child = edges[child].next; }
+            return count;
+        }
+    }
+    if n.kind != ELEMENT && n.kind != FRAGMENT && n.kind != ROW_BLOCK { return 0; }
+    var total: i64 = 0; var cursor = n.list.head; while cursor >= 0 { total += keyed_count_top_level_for(edges[cursor].value, depth + 1); cursor = edges[cursor].next; } return total;
+}
+fn keyed_capacity_for(row_root: i64, nested: bool, parent: i64, origin: Node) -> i64 {
+    if parent >= 0 { return keyed_groups[parent / LIST_CAPACITY].capacity; }
+    if !nested { return LIST_CAPACITY; }
+    // Preserve admitted mixed/sibling layouts. Greedily consuming the budget
+    // here would reject a later sibling that fitted the two-row contract.
+    if keyed_page_top_groups > 1 { return 2; }
+    var candidate: i64 = LIST_CAPACITY;
+    while candidate >= 2 {
+        let estimate = keyed_estimate_tree(row_root, candidate);
+        if estimate.known && fields.len + candidate * (1 + estimate.fields) <= 63 && keyed_groups.len + 1 + candidate * estimate.groups <= 16 { return candidate; }
+        candidate--;
+    }
+    let minimum = keyed_estimate_tree(row_root, 2);
+    if minimum.known && (fields.len + 2 * (1 + minimum.fields) > 63 || keyed_groups.len + 1 + 2 * minimum.groups > 16) { error_node(store("nested keyed layout exceeds the bounded field or group budget"), origin); }
+    return 2;
+}
 recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
     if reveal_groups.len > 0 { fail("Reveal does not support keyed children in the first slice"); }
     if current_error >= 0 || error_boundaries.len > 0 { fail("For and Errored cannot share a page in this bounded profile"); }
     if current_loading >= 0 { fail("For inside Loading requires nested dynamic ownership, which is not implemented"); }
     if current_branch >= 0 { fail("For inside Show requires nested dynamic ownership, which is not implemented"); }
-    if current_owner >= 0 { fail("nested For requires nested dynamic ownership; the first keyed slice supports sibling lists only"); }
-    if n.attrs.count != 2 || n.list.count != 1 { fail("For requires each, keyed, and exactly one child block"); }
-    var each: i64 = -1; var selector = Text {}; var p = n.attrs.head;
+    if current_owner >= 0 && (async_view_mode || actions_mode || stream_output_mode) { error_node(store("nested For requires the synchronous default profile"), n); }
+    if current_owner >= 0 {
+        var owner_depth: i64 = 1; var parent = keyed_groups[current_owner / LIST_CAPACITY].parent_owner;
+        while parent >= 0 { owner_depth++; parent = keyed_groups[parent / LIST_CAPACITY].parent_owner; }
+        if owner_depth >= 4 { error_node(store("nested keyed lists support at most four levels"), n); }
+    }
+    if (n.attrs.count != 2 && n.attrs.count != 3) || n.list.count != 1 { error_node(store("For requires each, keyed, exactly one child block and an optional static fallback"), n); }
+    var each: i64 = -1; var fallback: i64 = -1; var selector = Text {}; var p = n.attrs.head;
     while p >= 0 {
         let attr = nodes[edges[p].value];
-        if eq(attr.text, "each") { each = attr.a; }
-        else if eq(attr.text, "keyed") && nodes[attr.a].kind == NAME { selector = nodes[attr.a].text; }
+        if eq(attr.text, "each") && each < 0 { each = attr.a; }
+        else if eq(attr.text, "keyed") && nodes[attr.a].kind == NAME && selector.len == 0 { selector = nodes[attr.a].text; }
+        else if eq(attr.text, "fallback") && fallback < 0 { fallback = attr.a; }
         else { fail("For requires each and an explicit named keyed function"); }
         p = edges[p].next;
     }
-    if each < 0 || selector.len == 0 || nodes[each].kind != NAME { fail("For each currently requires a named source collection"); }
-    let source = lower_expression(each, env);
+    if each < 0 || selector.len == 0 || (nodes[each].kind != NAME && nodes[each].kind != MEMBER) { fail("For each currently requires a named source collection or parent record list"); }
+    var source = lower_expression(each, env);
     if source.typ < LIST_BASE || source.root < 0 { fail("For each requires a scalar-record source collection"); }
-    if fields[source.root].kind != SIGNAL && fields[source.root].kind != CONSTANT { fail("derived collections need reconciliation support beyond this first keyed slice"); }
+    let parent_list = current_owner >= 0 && fields[source.root].kind == ITEM && fields[source.root].owner == current_owner && source.member_path.len > 0;
+    if fields[source.root].kind != SIGNAL && fields[source.root].kind != CONSTANT && !parent_list { fail("derived collections need reconciliation support beyond this first keyed slice"); }
+    if current_owner >= 0 { source.deps |= keyed_groups[current_owner / LIST_CAPACITY].source.deps; }
     let record = RECORD_BASE + source.typ - LIST_BASE;
     var key = Text {}; var key_expr = Text {};
     for function in key_functions {
@@ -2047,8 +2260,14 @@ recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_dept
     if row_block.kind != ROW_BLOCK { fail("For requires a named child block: { item => <Child ... /> }"); }
     var key_type = INT_TYPE;
     for function in key_functions { if same(function.name, selector) { key_type = function.result; break; } }
-    let group = keyed_groups.len; keyed_groups.push(KeyedGroup { source: source, key: key, key_expr: key_expr, typ: record, key_type: key_type });
-    for slot in LIST_CAPACITY {
+    if keyed_groups.len >= 16 { error_node(store("keyed pages support at most sixteen specialized list groups"), n); }
+    let group = keyed_groups.len;
+    var discovered: i64 = 0;
+    let has_nested = keyed_contains_for(row_block.a, discovered);
+    let capacity = keyed_capacity_for(row_block.a, has_nested, current_owner, n);
+    let parent_owner = current_owner; keyed_groups.push(KeyedGroup { source: source, key: key, key_expr: key_expr, typ: record, key_type: key_type, capacity: capacity, parent_owner: parent_owner });
+    let prior_owner = current_owner;
+    for slot in capacity {
         let owner = group * LIST_CAPACITY + slot; current_owner = owner;
         if fields.len >= 63 { fail("prototype supports at most 63 reactive bindings per page, including keyed row slots"); }
         let item = fields.len;
@@ -2062,11 +2281,47 @@ recursive fn lower_keyed(n: Node, env: const Env&, instance: i64, component_dept
         lower_element(row_block.a, child_env, instance, component_depth, markup_depth + 1);
         keyed_groups[group].rows[slot] = html_capture(mark);
     }
-    current_owner = -1;
+    current_owner = prior_owner;
     html_text(cat(store("<template data-gs-list-start=\""), number(group), store("\"></template>")));
     html_flush();
-    format(html_code, "    html_group", group, "(out, s);\n");
+    format(html_code, "    html_group", group, "(out, s, include_nested);\n");
     html_text(cat(store("<template data-gs-list-end=\""), number(group), store("\"></template>")));
+    if fallback >= 0 {
+        // A literal empty view has no independent lifetime or callback state.
+        // Reuse normal boolean attribute publication, outside the row range.
+        if nodes[fallback].kind != ELEMENT { error_node(store("For fallback requires one static intrinsic root element"), nodes[fallback]); }
+        var visited: i64 = 0; var bytes: i64 = 0;
+        validate_keyed_fallback(fallback, visited, bytes);
+        var root = nodes[fallback]; var attrs = List {}; var cursor = root.attrs.head;
+        while cursor >= 0 {
+            let attr = nodes[edges[cursor].value];
+            if eq(attr.text, "hidden") { error_node(store("For fallback visibility is compiler-owned; omit hidden"), attr); }
+            append(attrs, edges[cursor].value); cursor = edges[cursor].next;
+        }
+        let length = node(Node { kind: MEMBER, text: store("len"), a: each, pos: n.pos });
+        let zero = node(Node { kind: NUM, text: store("0"), pos: n.pos });
+        let hidden = node(Node { kind: BINARY, text: store("!="), a: length, b: zero, pos: n.pos });
+        append(attrs, node(Node { kind: ATTR, text: store("hidden"), a: hidden, pos: n.pos }));
+        root.attrs = attrs;
+        lower_element(node(root), env, instance, component_depth, markup_depth + 1);
+    }
+}
+
+recursive fn validate_keyed_fallback(id: i64, visited: i64&, bytes: i64&, depth: i64 = 0) {
+    let n = nodes[id]; visited++; bytes += n.text.len;
+    if depth > 256 || visited > 4096 || bytes > 262144 { error_node(store("For static fallback exceeds its nesting, node or literal budget"), n); }
+    if n.kind == TEXT { return; }
+    if n.kind != ELEMENT || !allowed_tag(n.text) { error_node(store("For fallback requires static intrinsic HTML without components or expressions"), n); }
+    var cursor = n.attrs.head;
+    while cursor >= 0 {
+        let attr = nodes[edges[cursor].value];
+        if nodes[attr.a].kind != STRING { error_node(store("For fallback attributes require string literals without handlers or reactive values"), attr); }
+        bytes += attr.text.len + nodes[attr.a].text.len;
+        if bytes > 262144 { error_node(store("For static fallback exceeds its literal budget"), attr); }
+        cursor = edges[cursor].next;
+    }
+    cursor = n.list.head;
+    while cursor >= 0 { validate_keyed_fallback(edges[cursor].value, visited, bytes, depth + 1); cursor = edges[cursor].next; }
 }
 
 // First conditional slice: a boolean selector and exactly one static component template.

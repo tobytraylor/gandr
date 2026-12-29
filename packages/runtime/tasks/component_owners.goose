@@ -10,13 +10,19 @@ struct Binding {
     child:  component_scopes::Handle = component_scopes::Handle {},
     ticket: async_tasks::Token       = async_tasks::Token {},
 }
+struct StreamBinding {
+    child:  component_scopes::Handle = component_scopes::Handle {},
+    owner:  i64                      = 0, slot: i32 = -1, generation: i64 = 0,
+    active: bool                     = false,
+}
 struct Registry {
     scope_owner: i64                    = 0, capacity: i32 = 0, closed: bool = false,
     tree:        component_scopes::Tree = component_scopes::Tree {},
     keys:        i64[32]                = [0; 32], retiring: u64 = 0,
     // Indexed by canonical task slot, not component slot. One child may own
     // several tasks without copying the canonical queue or result stores.
-    bindings: Binding[32] = [Binding {}; 32],
+    bindings:        Binding[32]       = [Binding {}; 32],
+    stream_bindings: StreamBinding[32] = [StreamBinding {}; 32],
 }
 fn bound(r: const Registry&, s: const async_tasks::Scope&) -> bool {
     r.scope_owner > 0 && r.scope_owner == s.owner && r.capacity >= 1 &&
@@ -39,13 +45,23 @@ fn root(r: const Registry&) -> component_scopes::Handle { return component_scope
 fn accepts(r: const Registry&, s: const async_tasks::Scope&, child: component_scopes::Handle) -> bool {
     bound(r, s) && s.active && !r.closed && component_scopes::accepts(r.tree, child)
 }
-fn find(r: const Registry&, s: const async_tasks::Scope&, key: i64) -> component_scopes::Handle {
+fn find(r: const Registry&, s: const async_tasks::Scope&, key: i64, parent: component_scopes::Handle = component_scopes::Handle { tree: 0, slot: 0, generation: 0 }) -> component_scopes::Handle {
     if !bound(r, s) || !s.active || r.closed { return component_scopes::Handle {}; }
+    let scoped = parent.tree != 0 || parent.slot != 0 || parent.generation != 0;
+    if scoped && !component_scopes::accepts(r.tree, parent) { return component_scopes::Handle {}; }
+    let parent_slot = if scoped { parent.slot } else { -1 };
+    var found = component_scopes::Handle {};
+    var matches: i32 = 0;
     for i in r.capacity {
-        if r.keys[i] == key && component_scopes::live(r.tree, i + 1) {
-            return component_scopes::handle(r.tree, i + 1);
+        let slot = i + 1;
+        if r.keys[i] == key && component_scopes::live(r.tree, slot) &&
+            (!scoped || r.tree.nodes[slot].parent == parent_slot) {
+            matches++; found = component_scopes::handle(r.tree, slot);
         }
     }
+    // Unqualified lookup is retained for flat/global keys, but fails closed
+    // when nested parents make the key ambiguous.
+    if matches == 1 { return found; }
     return component_scopes::Handle {};
 }
 // The zero-tree/zero-slot/zero-generation parent is the existing flat-root
@@ -59,7 +75,8 @@ fn mount(r: Registry&, s: const async_tasks::Scope&, key: i64, parent: component
     if nested && parent_slot > 0 && (r.retiring & ((1 as u64) << (parent_slot - 1))) != 0 { return component_scopes::Handle {}; }
     for i in r.capacity {
         let retiring = (r.retiring & ((1 as u64) << i)) != 0;
-        if r.keys[i] == key && (retiring || component_scopes::live(r.tree, i + 1)) { return component_scopes::Handle {}; }
+        let existing_parent = r.tree.nodes[i + 1].parent;
+        if r.keys[i] == key && (retiring || component_scopes::live(r.tree, i + 1)) && existing_parent == parent_slot { return component_scopes::Handle {}; }
     }
     for i in r.capacity {
         let slot = i + 1;
@@ -118,6 +135,14 @@ fn reclaim(r: Registry&, s: async_tasks::Scope&) -> i32 {
         if (r.retiring & bit) == 0 { continue; }
         if async_tasks::valid(s, binding.ticket) && !async_tasks::release(s, binding.ticket) { blocked |= bit; }
         else { r.bindings[i] = Binding {}; }
+    }
+    // A live bound subscription is an external sink authority. Reclaim waits
+    // for the explicit retire_streams adapter to revoke it, even if the
+    // provider scope has already stopped and can no longer accept a callback.
+    for binding in r.stream_bindings {
+        if !binding.active || binding.child.tree != r.tree.identity || binding.child.slot < 1 || binding.child.slot > r.capacity { continue; }
+        let bit = (1 as u64) << (binding.child.slot - 1);
+        if (r.retiring & bit) != 0 { blocked |= bit; }
     }
     // A parent cannot be reused while any retired descendant remains blocked
     // by a join pin or an undrained task. Propagate blocked child slots through

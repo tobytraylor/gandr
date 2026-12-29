@@ -312,13 +312,14 @@ const ASYNC_SIGNAL:              i32 = 8;
 const CALL:                      i32 = 27; const UPDATE: i32 = 28; const UPDATE_FIELD: i32 = 29; const UPDATE_OP: i32 = 30; const REFRESH: i32 = 31; const RESET_ACTION: i32 = 4;
 const SERVER_ACTION_INSTRUCTION: i32 = 70;
 const RETURN_FLUSH_INSTRUCTION:  i32 = 71;
-// Checked ref action: empty code selects focus; "blur" selects standalone blur.
+// Checked ref action: empty code selects focus; "blur" selects blur.
 const REF_FOCUS_INSTRUCTION: i32 = 72;
 // A pure returning component callback is lowered at its call site.  It is an
 // expression node rather than an escaping Goose function value.
 const RETURN:      i32 = 71;
 const RECORD_BASE: i32 = 100; const LIST_BASE: i32 = 1000; const LIST_CAPACITY: i64 = 8;
 fn type_name(typ: i32) -> Text {
+    if typ == REF_TYPE { return store("HTMLElement"); }
     if typ >= ENUM_BASE { for item in imported_enums { if item.typ == typ { return item.name; } } return store("i64"); }
     if typ >= LIST_BASE { return cat(store("List_"), records[typ - LIST_BASE].name); }
     if typ >= RECORD_BASE { return cat(store("Record_"), records[typ - RECORD_BASE].name); }

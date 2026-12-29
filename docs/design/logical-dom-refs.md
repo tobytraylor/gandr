@@ -18,11 +18,14 @@ recorded by the bridge in `metrics.refFailures` (the generated client also
 exposes its numeric `ref_diagnostic()` status). Server rendering performs no
 ref operation.
 
-This bounded slice supports `HTMLElement.focus()` and standalone
+This bounded slice supports `HTMLElement.focus()` and
 `HTMLElement.blur()` in static default GSX event handlers. Blur uses the pinned
-WebIDL operation, checked scope and existing deferred focusout path; a blur
-handler cannot include writes or another ref operation. Refs in resumable
-state, props, keyed rows, async owners,
+WebIDL operation, checked scope and existing deferred focusout path. A blur
+handler may begin with one blur followed by scalar `i64`/`bool` writes, with the same failure and
+reentry ordering as focus/write handlers; another ref operation is rejected.
+Static components may receive a readonly alias of a parent-owned ref through a
+direct `HTMLElement` prop and forward it through static children. Refs in resumable
+state, keyed rows, async owners,
 SVG elements, arbitrary method calls, and ref callbacks remain unsupported.
 
 The installed SDK path is verified through an external filesystem app's normal
@@ -55,13 +58,13 @@ generic bridge and generated binding assets as other static ref routes.
 
 ## Qualified mixed focus/write boundary
 
-A bounded default-synchronous extension is qualified: one `focus()`
+A bounded default-synchronous extension is qualified: one `focus()` or `blur()`
 operation must be the first event operation, followed only by scalar `i64` or
 `bool` signal assignments. The browser export owns the focus preflight;
 native `model::stage`/`apply` remains a focus-inert scalar projection and does
 not claim DOM failure semantics. Text, record, collection, callback, `flush`,
 `latest`, async-view, keyed and multiple-focus handlers remain rejected. The
-generated client calls `ref_focus()` before `model::stage`, so a failed focus
+generated client calls the checked ref operation before `model::stage`, so failure
 leaves writes untouched; deferred focus events remain queued by the existing
 bridge until the outer export returns. Native/O2 and Chromium/Firefox proof
 covers success, failure, queued writes and disposal in
@@ -80,3 +83,8 @@ source and packaged SDK paths. Real HTTP delivery with SDK
 with exact matched asset bytes; see
 `build/dec26-three-hour/sdk-live-ref-fixed.json`. The host allowlist and
 binding ABI are unchanged.
+
+Mechanical keyed-row and branch DOM mutations use the same bounded focus-event
+deferral as generated ref calls. Focus restoration during a move cannot dispatch
+a generated handler inside the publishing Wasm import. Deferred events retain
+node identity, containment and generation checks and are discarded on disposal.

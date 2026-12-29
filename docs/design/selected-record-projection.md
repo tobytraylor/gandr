@@ -24,11 +24,78 @@ Boulder/false, including disposal and late-event rejection.
 
 Write authority remains with `users`. Assigning to `selectedUser` and calling
 `update(selectedUser)` are rejected. A direct member assignment through the
-selected expression is rejected by the existing `focus()`-only reference
+selected expression is rejected by the existing direct-member assignment
 grammar; this is a syntax guard, not a general field-write authority rule. No
-`untrack` seed, stable-key reattachment, mutable alias, invalid-index recovery,
-dynamic graph, or browser-engine conformance is claimed.
+stable-key reattachment, mutable alias, dynamic graph, or
+browser-engine conformance is claimed.
 
 Implementation reuses existing index lowering, owned record representation and
 conservative invalidation. Awesome Goose and Goose Index were reviewed; no
 compatible projection/ownership library was adopted.
+
+## Runtime collection profile
+
+The synchronous `--collections` profile now supports the same read-only
+`selectedUser = users[selectedIndex]` shape for its declared collection, plus
+direct integer, boolean and bounded UTF-8 string field projections. The initial collection comes from a
+nonempty helper. Index changes and collection drafts validate selection bounds
+before taking over the staged transaction; a rejected edit retains earlier
+valid queued work. Initial invalid selection fails before host mounting.
+
+[`CollectionSelectedProjection.gsx`](../../examples/reactivity/CollectionSelectedProjection.gsx)
+and `tests/collection_selected_projection.py` cover actual O2 execution and
+readonly/type rejection with output preservation. This profile remains
+client-only; the native/resumable default profile above is separate. It does
+not add a general store graph, writable aliases or async-row projections.
+
+## Named-source bounds in the default profile — December 28
+
+For the whole-record memo shape above or a direct field memo such as
+`signal selectedId = users[selectedIndex].id`, named writable list/index sources
+in a static synchronous component tree carry a bounds guard. Nested record
+fields and a selected text field's `.len` retain it too. Assignments and list
+drafts validate the queued selection before staging. A rejected edit preserves
+earlier valid queued writes.
+A callback can flush a valid selection and then reject an invalid tail write
+without undoing that publication. Saved frames with an invalid selected index
+fail validation before browser host writes. The schema records this bounds
+contract, and the generated client uses the existing list diagnostic.
+
+The same focused native/O2 fixture covers these cases and recovery. Lifecycle
+callbacks cannot mutate a guarded source/index in this slice. Literal or complex
+index expressions, keyed/dynamic owners, async/action/stream profiles and general
+recovery policies remain outside this addition.
+
+The default profile also carries guards through eager unary/binary operators,
+record/list constructors and imported helper arguments. Multiple indexed reads
+in one expression register every named source/index pair once. Inline text,
+property/class bindings and direct effect triggers activate the same guards.
+This is compiler metadata, not a new runtime graph, store or State copy. The
+guard contract is recorded by the `selected-bounds-v2` schema marker.
+
+Indices must still be named writable integer sources. Conditional expressions
+and short-circuit `&&`/`||` keep their existing assertion behavior: an inactive
+branch must not constrain its index, and bounds validation must not reevaluate
+selectors or helpers. Dynamic owners and general recovery remain separate work.
+The focused native/O2 control uses independent indices for field paths, both
+operands, inline text/property reads, a helper argument and an effect trigger;
+it also checks inactive lazy reads and one-time helper evaluation. A record
+seeded with `untrack(users[index])` keeps its independent snapshot when the
+original index later changes.
+
+The December28 continuation rechecked [Awesome Goose](https://github.com/carabistouflette/awesome-goose)
+and [Goose Index](https://github.com/safdafang/goose-index); no compatible GSX
+expression/bounds adapter was identified. Reuse Gandr's existing candidate
+admission and frame validation rather than adding a dependency or recovery API.
+
+Pure component props may forward the runtime collection projection without
+changing its owner, including renamed scalar/text props. The compiler retains
+the root previous-value snapshot across forwarding levels. Text comparisons
+reuse `gx_collection::same_text` and the existing 256-byte owned representation.
+Tracked integer/boolean row-local memos recompute when a root selection changes,
+including reads through readonly forwarding props. Root projections refresh
+before row memos, DOM bindings and effects. Invalidation conservatively compares
+the root projections; this does not introduce a general subscription graph.
+`untrack(...)` still creates an independent seed, and text row locals remain
+outside this slice.
+Known values used as callable getters now get `GANDR-R001` at the authored call.

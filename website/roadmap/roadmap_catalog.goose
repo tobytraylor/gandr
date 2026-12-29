@@ -31,7 +31,7 @@ fn load() {
     add("core", "Async and reactivity", "B004", "Async functions support typed locals, else-if chains, checked integer division/modulo, nominal enums, owned values, saved loops and owner-specific continuations. General iterators, dynamic ownership, fairness and recovery remain open.");
     add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; Loading accepts pure static fallback components with literal props and caller-resolved static Children forwarding. Dynamic lists, fallback escalation and broader reset controls remain open.");
     add("core", "Async and reactivity", "B006", "Synchronous selected masks survive unary/eager operators and lazy boolean RHS paths; untracked selectors and live prop/context reads now retain safe conservative dependencies. Static async branches accept synchronous memo selectors; general dynamic graphs and ownership remain open.");
-    add("core", "Async and reactivity", "B007", "A bounded internal registry supports nested child tasks with authority-first subtree cancellation, join-pinned ancestor reclamation and generation-safe reuse across 32 reserved slots. Dynamic GSX membership, effects and output cleanup remain open.");
+    add("core", "Async and reactivity", "B007", "Bounded child registries scope keys to parent lifetimes; nested task/output membership preserves cancellation, pinned bottom-up reclaim and generation-safe reuse. General dynamic GSX membership and ownership/cleanup composition remain open.");
     add("core", "Async and reactivity", "B008", "Private single-owner async views support scalar/bounded UTF-8 helper effects and synchronous scalar-handle cleanup after coherent DOM publication. Richer captures, asynchronous cleanup and dynamic effect lifetimes remain open.");
     add("core", "Async and reactivity", "B047", "Add stream transforms, richer payloads and automatic host/component wiring.");
     add("core", "Async and reactivity", "B051", "Diagnose runtime dependency cycles and verify bounded task admission.");
@@ -56,9 +56,9 @@ fn load() {
     add("core", "Server runtime and I/O", "B026", "Mixed-load checks cover bounded progress and disconnect cleanup; adversarial fairness, tail latency and broader backpressure evidence remain open.");
     add("core", "Shared modules", "B099", "Imported scalar, enum, text and record helpers have checked bridges and private-code guards; general module, async/server and layout integration remain open.");
     add("core", "Values, collections and composition", "B009", "Owned text, enums and records work in selected native/Wasm profiles; optional signal, component-let and async-local annotations preserve nominal identity and ownership. General collections, richer values and variable-size state remain open.");
-    add("core", "Values, collections and composition", "B010", "Bounded integer/UTF-8 and computed integer keys retain row state across reorder, with collision rejection and enum row data; nested, dynamic and async collections remain open.");
-    add("core", "Values, collections and composition", "B011", "Static HTMLElement refs provide checked focus and standalone blur with deferred focus events; focus may precede scalar writes. Dynamic refs, broader composition and async callbacks remain open.");
-    add("core", "Values, collections and composition", "B013", "Bounded read-only selected-record projections are verified; general stores and precise derived collection dependencies remain.");
+    add("core", "Values, collections and composition", "B010", "Bounded keyed lists support computed/nested-record keys, static empty views, budget-selected nested families, up to four ownership depths and declared record-list fields. Retention and parent-qualified generations remain bounded by 63 fields/16 groups; general dynamic, async and runtime-sized resumable nesting remain open.");
+    add("core", "Values, collections and composition", "B011", "Static readonly refs and list props forward through components; checked focus/blur may precede scalar writes. Keyed focus events use deferred generation-checked dispatch, and synchronous collection rows accept captured scalar callbacks. Dynamic refs and async callbacks remain open.");
+    add("core", "Values, collections and composition", "B013", "Readonly selections work in default and synchronous runtime collection profiles. Default eager formulas and inline bindings share named-index bounds recovery. Lazy recovery, general store graphs, writable lenses and async projection ownership remain open.");
     add("framework", "Content and styling", "B092", "Finish colocated CSS, scoping and component styling contracts.");
     add("framework", "Content and styling", "B098", "Expand typed Markdown collections and content layouts.");
     add("framework", "Content and styling", "B100", "Extend working static export with dynamic parameter enumeration, regeneration and general host integration.");
@@ -125,6 +125,11 @@ fn load() {
     add("performance", "Optimization", "B029", "Compare per-route, grouped and app-wide browser Wasm delivery.");
     add("performance", "Optimization", "B246", "Measure and optimize async frames, temporaries and copies.");
     add("performance", "Optimization", "B247", "Audit native backend performance on representative apps.");
+    add("performance", "Native server libraries", "B356", "Evaluate Zstandard against existing HTTP compression.");
+    add("performance", "Native server libraries", "B357", "Compare pico with Gandr/other Goose parsers, the original C parser and llhttp under matching policy.");
+    add("performance", "Native server libraries", "B358", "Evaluate simdutf against Goose text and Base64 primitives.");
+    add("performance", "Native server libraries", "B359", "Initial Ada C API/Goose timings and isolated scanner parity are recorded; prototype timing and URL-library migration remain open.");
+    add("performance", "Native toolchain", "B360", "Evaluate FTLC compatibility and matched native C build latency in isolation; compiler selection remains unchanged.");
     add("one", "Accessibility", "B086", "Verify accessibility and progressive enhancement.");
     add("one", "Compatibility and releases", "B085", "Local SDK/readiness evidence and verified local example import work; selected Learn preparation preserves numbering. Git descriptors, release/channel policy, private reporting and broader CI remain open.");
     add("one", "Language safety", "B349", "Review string-based contracts for generated types, validated values and compiler checks.");
@@ -159,7 +164,7 @@ fn load() {
     add("later", "Native toolchain", "B250", "Investigate remaining bounds-check and loop optimizations.", true);
     add("later", "Native toolchain", "B251", "Evaluate optional profile-guided release optimization.", true);
     add("later", "Text processing and SIMD", "B241", "Evaluate compiler-generated typed JSON serialization.", true);
-    add("later", "Text processing and SIMD", "B242", "Evaluate fast JSON parsing and typed decoding.", true);
+    add("later", "Text processing and SIMD", "B242", "Low priority: retain Goose JSON; revisit useful stdlib improvements later.", true);
     add("later", "Text processing and SIMD", "B243", "Investigate portable scanning and Wasm SIMD support.", true);
     add("later", "Text processing and SIMD", "B244", "Measure serialization/SSR changes and upstream reuse.", true);
     add("later", "Text processing and SIMD", "B245", "Measure browser SIMD size before adding configuration.", true);

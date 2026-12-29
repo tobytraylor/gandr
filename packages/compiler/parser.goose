@@ -512,7 +512,8 @@ recursive fn record_leaf_count(typ: i32, depth: i32 = 0) -> i64 {
     var total: i64 = 0; var p = records[typ - RECORD_BASE].fields.head;
     while p >= 0 {
         let field = nodes[edges[p].value];
-        if field.a >= RECORD_BASE && field.a < LIST_BASE { total += record_leaf_count(field.a as i32, depth + 1); }
+        if field.a >= LIST_BASE && field.a < ENUM_BASE { total += 8 * record_leaf_count((field.a - LIST_BASE + RECORD_BASE) as i32, depth + 1); }
+        else if field.a >= RECORD_BASE && field.a < LIST_BASE { total += record_leaf_count(field.a as i32, depth + 1); }
         else { total++; }
         if total > 32 { fail("nested record expanded field count exceeds the default-profile limit", position); }
         p = edges[p].next;
@@ -551,15 +552,17 @@ fn parse_record() {
     if record_index(name) >= 0 || imported_enum_type(name) >= 0 { error(cat(store("duplicate record type "), name), name_pos); }
     var fields = List {}; var has_nested = false; take("{");
     while !eat("}") {
-        let field_pos = peek().pos; let field = take_name(); take(":"); let type_pos = peek().pos; var typ = take_name(); if eat(":") { take(":"); typ = cat(typ, store("::"), take_name()); } let nested = record_index(typ); let imported_enum = imported_enum_type(typ);
+        let field_pos = peek().pos; let field = take_name(); take(":"); let type_pos = peek().pos; var typ = take_name(); if eat(":") { take(":"); typ = cat(typ, store("::"), take_name()); } var list_field = false; if eat("[") { take(">"); take("."); take("."); take("]"); list_field = true; } let nested = record_index(typ); let imported_enum = imported_enum_type(typ);
         if !eq(typ, "i64") && !eq(typ, "bool") && !eq(typ, "string") && nested < 0 && imported_enum < 0 { error(cat(store("record fields require i64, bool, string, a fieldless imported enum or a previously declared record; "), name, store("."), field, store(" received "), typ), type_pos); }
+        if list_field && nested < 0 { error(cat(store("record list fields require a previously declared record element type; "), name, store("."), field), type_pos); }
+        if list_field && (actions_mode || async_mode || async_view_mode || collection_mode || stream_output_mode) { fail("record list fields are supported only in the default synchronous profile", type_pos); }
         if nested >= 0 && (actions_mode || collection_mode) { fail("nested records are supported only in standalone async/async-view or default synchronous profiles"); }
         if async_view_mode && imported_enum >= 0 && imported_type_is_server_private(imported_enum) { fail("client/shared functions cannot declare a record field using a private server enum; declare or import the enum in the shared functions input, or keep the record server-only", position); }
         if imported_enum >= 0 && (actions_mode || collection_mode) { fail("record fields containing imported enums are supported in synchronous and async profiles, but not actions or collections"); }
-        if nested >= 0 { has_nested = true; }
+        if nested >= 0 || list_field { has_nested = true; }
         var p = fields.head;
         while p >= 0 { if same(nodes[edges[p].value].text, field) { error(cat(store("duplicate record field "), name, store("."), field), field_pos); } p = edges[p].next; }
-        append(fields, node(Node { kind: NAME, text: field, a: if nested >= 0 { RECORD_BASE + nested } else if imported_enum >= 0 { imported_enum } else if eq(typ, "bool") { BOOL_TYPE } else if eq(typ, "string") { STRING_TYPE } else { INT_TYPE }, pos: field_pos, member_name_pos: field_pos, member_name_end: field_pos + field.len }));
+        append(fields, node(Node { kind: NAME, text: field, a: if list_field { LIST_BASE + nested } else if nested >= 0 { RECORD_BASE + nested } else if imported_enum >= 0 { imported_enum } else if eq(typ, "bool") { BOOL_TYPE } else if eq(typ, "string") { STRING_TYPE } else { INT_TYPE }, pos: field_pos, member_name_pos: field_pos, member_name_end: field_pos + field.len }));
         if eat("}") { break; } take(",");
     }
     if fields.count == 0 { fail("records must have at least one field", position); }
@@ -676,7 +679,13 @@ fn parse() {
                 let record = record_index(annotation);
                 let imported_record = imported_record_type(annotation);
                 let imported_enum = imported_enum_type(annotation);
+                var list_prop = false;
+                if at("[") {
+                    if record < 0 || collection_mode || async_view_mode || actions_mode || stream_output_mode { fail("record-list props require a declared record in the static default profile", type_pos); }
+                    take("["); take(">"); take("."); take("."); take("]"); list_prop = true;
+                }
                 let children = eq(annotation, "Children"); var default_value: i64 = -1;
+                let ref_prop = eq(annotation, "HTMLElement");
                 if children && collection_mode { fail("Children slots are not supported in the experimental collection profile", position); }
                 let failure_info = async_view_mode && eq(annotation, "FailureInfo");
                 let reset = async_view_mode && eq(annotation, "fn");
@@ -686,10 +695,10 @@ fn parse() {
                     default_value = parse_element(0);
                     if nodes[default_value].kind != FRAGMENT || nodes[default_value].list.count != 0 { fail("Children defaults must be an empty fragment <></>", nodes[default_value].pos); }
                 }
-                if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") && record < 0 && imported_record < 0 && imported_enum < 0 && !children && !failure_info && !reset { fail("component parameters require i64, bool, string, Children, FailureInfo or a declared scalar record", position); }
+                if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") && record < 0 && imported_record < 0 && imported_enum < 0 && !children && !failure_info && !reset && !ref_prop { fail("component parameters require i64, bool, string, HTMLElement, Children, FailureInfo or a declared scalar record", position); }
                 var p = props.head;
                 while p >= 0 { if same(nodes[edges[p].value].text, prop) { error(cat(store("duplicate prop "), prop), prop_pos); } p = edges[p].next; }
-                append(props, node(Node { kind: NAME, text: prop, a: if children { CHILDREN_TYPE } else if reset { RESET_TYPE } else if failure_info { FAILURE_INFO_TYPE } else if record >= 0 { RECORD_BASE + record } else if imported_record >= 0 { imported_record } else if imported_enum >= 0 { imported_enum } else if eq(annotation, "bool") { BOOL_TYPE } else if eq(annotation, "string") { STRING_TYPE } else { INT_TYPE }, b: default_value, pos: prop_pos, type_name_pos: type_pos, type_name_end: type_end }));
+                append(props, node(Node { kind: NAME, text: prop, a: if children { CHILDREN_TYPE } else if reset { RESET_TYPE } else if failure_info { FAILURE_INFO_TYPE } else if ref_prop { REF_TYPE } else if list_prop { LIST_BASE + record } else if record >= 0 { RECORD_BASE + record } else if imported_record >= 0 { imported_record } else if imported_enum >= 0 { imported_enum } else if eq(annotation, "bool") { BOOL_TYPE } else if eq(annotation, "string") { STRING_TYPE } else { INT_TYPE }, b: default_value, pos: prop_pos, type_name_pos: type_pos, type_name_end: type_end }));
                 if eat(")") { break; } take(","); if eat(")") { break; }
             }
         }
@@ -803,7 +812,7 @@ fn parse() {
                     } else if record_index(annotation) >= 0 { annotation = type_name(RECORD_BASE + record_index(annotation));
                     } else if !collection_mode && imported_record_type(annotation) >= 0 { annotation = type_name(imported_record_type(annotation));
                     } else if !collection_mode && imported_enum_type(annotation) >= 0 { annotation = type_name(imported_enum_type(annotation));
-                    } else if !eq(annotation, "i64") && !eq(annotation, "bool") && !(!collection_mode && eq(annotation, "string")) { fail(if collection_mode { "client collection signal annotations require i64, bool or a declared record collection" } else { "signal type must be i64, bool, string, a declared record or an imported enum" }, annotation_pos); }
+                    } else if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") { fail(if collection_mode { "client collection signal annotations require i64, bool, string or a declared record collection" } else { "signal type must be i64, bool, string, a declared record or an imported enum" }, annotation_pos); }
                 }
                 take("="); expression = parse_expression();
                 if annotation.len > 0 { expression = node(Node { kind: TYPED, text: annotation, aux: annotation_label, a: expression, pos: nodes[expression].pos, member_name_pos: annotation_pos, member_name_end: annotation_end }); }

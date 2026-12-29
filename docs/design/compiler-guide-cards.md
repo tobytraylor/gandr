@@ -4,10 +4,16 @@ December26, 2026. Requested definition under B084/B001; related to the highest
 ranked LLM feedback work in B355 and later measurement under B033.
 
 **Status: implemented and qualified bounded first slice, December26.** Toby
-authorized implementation. Eleven cards are embedded in the current source compiler, available
+authorized implementation. Twelve cards are embedded in the current source compiler, available
 through `gandr guide` and `gsxc --guide`. Authored source is `docs/guide/`;
 selected diagnostic cards reuse `docs/diagnostics/`. This does not adopt the
 other parked Blood language features or complete broader B084 work.
+
+December28 adds `goose-authoring`, generated from the single authored
+[Goose/Gandr agent skill](../guide/goose-gandr-authoring/SKILL.md). The repository
+AGENTS and installed SDK agent instructions route implementation work to it;
+SDK packaging includes the skill file. Ownership, buffer reuse, aggregate layout
+and focused diagnostics are source-derived practices, not measured agent gains.
 
 ## Evidence and useful pattern
 

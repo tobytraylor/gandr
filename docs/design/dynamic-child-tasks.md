@@ -14,7 +14,7 @@ supplies all task nodes, typed stores, result validation and host commands.
 There is no child-specific task scheduler, work queue or copy of task results.
 
 The qualified registry reserves one root and between one and 32 flat child
-slots. The staged extension may reparent a fully reclaimed slot under a live
+slots. The nested extension may reparent a fully reclaimed slot under a live
 parent handle, while retaining the same 32-slot bound; this is not allocation
 of arbitrary nested components. A single 32-entry binding table follows the canonical task
 slot numbers and records each full task token and owning child handle. Thus the
@@ -34,18 +34,19 @@ are unverified and no dependency is added. Adapt the existing Gandr lifetime and
 task implementations rather than introducing a second executor. B054 output
 handles now carry generations and support explicit bottom-up reclamation; see
 [the output contract](region-runtime.md). This removes the append-only allocation
-constraint, but a transaction connecting task and output membership is still
-required before admitting dynamic GSX children.
+constraint. The bounded transaction described below connects task and output
+membership internally; integration with general dynamic GSX children remains
+separate work.
 
 ## Membership and authority
 
 `registry(scope, capacity)` binds metadata to exactly that scope identity.
 `mount(registry, scope, key)` activates a reserved child slot and renews its
-existing component generation. The staged internal form accepts an optional
+existing component generation. The nested internal form accepts an optional
 fourth `parent` handle; the all-zero tree/slot/generation sentinel retains the
 flat root default, while an empty invalid handle (`slot == -1`) is rejected.
 Explicit parents must be live, same-tree and same-generation, and cannot be
-retiring. Duplicate integer keys remain registry-global. `find` looks up a live
+retiring. Duplicate integer keys are scoped to the parent. `find` looks up a live
 key; mounting an already live key is not a second attachment or a
 reconciliation operation.
 
@@ -55,8 +56,16 @@ another registry and handles belonging to another task scope are rejected.
 The registry root can retire all of its children; it is not a child task target.
 Retirement still cancels registered tasks before publication authority is
 reused. A nested parent is held until every blocked descendant is drained and
-releasable; the staged reclaim path propagates descendant blocking through the
+releasable; the nested reclaim path propagates descendant blocking through the
 existing `Tree.parent` chain.
+
+The optional parent on `find` selects a live parent lifetime, including the
+explicit `root(registry)` handle. Without a parent it returns only a globally
+unique live match; ambiguous nested keys fail closed. `mount` still treats its
+zero parent sentinel as the root. Stale and foreign explicit parent handles
+reject, and same-parent retiring keys remain unavailable until reclaim. The
+focused dynamic-task-child trace checks two sibling parents with equal child
+keys and retirement/remount of only one subtree.
 
 `start<T>` validates child authority, delegates admission to canonical
 `async_tasks::start<T>`, then records the admitted full token. Failed task or
@@ -168,3 +177,24 @@ This does not yet connect runtime-sized GSX rows, dynamic effects/subscriptions,
 child async-function frames or SSR images. Those remain full B002 dependencies.
 Both Goose library directories were consulted; existing Gandr task/output
 primitives remain the reuse choice, with no second scheduler or package added.
+
+## Parent-qualified membership transaction — December 28
+
+The renderer-neutral keyed membership seam now has an internal
+`commit_nested(...)` path. Its parent vector is topological: `-1` selects the
+membership root and every other entry names an earlier row in the same
+candidate. Inserted rows mount their component and output handles under that
+parent. Retention matches the exact parent lifetime and key. Moving a key to another
+parent retires the old identity and admits a fresh one, subject to capacity;
+a retained row never changes its parent in place. Parent removal retires the subtree,
+while captured child authorities continue to reject late completions.
+
+Keys are scoped to their parent. Unqualified `row`/`active` lookup rejects
+ambiguous keys; an explicit live parent handle selects one sibling namespace.
+The focused trace includes equal child keys under different parents, a real
+zero-valued parent key, reader-pinned bottom-up reclaim and fresh generations.
+This remains a bounded internal contract with one initial typed task per row.
+It does not itself admit nested GSX `For`, dynamic component factories or
+collection SSR/resumption.
+The focused native/O2 proof is `NestedKeyedMembership.goose`, run alongside
+`tests/keyed_membership.py`; the flat membership contract remains unchanged.

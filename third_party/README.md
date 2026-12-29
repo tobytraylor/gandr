@@ -1,11 +1,11 @@
-# Pinned Goose dependencies
+# Pinned dependencies
 
 The manifest records exact upstream commits, licenses and byte hashes. Sources
 are vendored beside the packages importing them, so Goose relative imports
 and offline installed builds work without a separate package fetch. The core
-manifest's libraries use Apache-2.0; the website-only Markdown renderer below
-uses MIT. See each source directory for licenses and provenance. Most sources
-are unchanged; the documented goose-watch capacity patch is the exception.
+Goose libraries mostly use Apache-2.0; native dependencies and the website-only
+Markdown renderer have their own licenses. See each source directory and the
+manifest for exact notices and adaptations.
 
 - [goose-text](https://github.com/carabistouflette/goose-text) supplies strict
   UTF-8 validation. Gandr retains bounded storage, tail-byte and display rules.
@@ -30,6 +30,17 @@ are unchanged; the documented goose-watch capacity patch is the exception.
 - The matching Goose-to-Wasm browser runtime is pinned in the same manifest and
   stored in `packages/browser/vendor/`; it supplies runtime/memory/math imports,
   separately from Gandr's browser capability bridges.
+- [kaitk/goose-compress](https://github.com/kaitk/goose-compress) supplies the
+  native gzip/zlib encoder, including its C hot loops, under Apache-2.0/MIT.
+  The unchanged source is vendored under `packages/server/third_party`; explicit
+  builds compile a cached standalone Goose codec image, not an install hook.
+- [picohttpparser](https://github.com/h2o/picohttpparser) supplies native HTTP
+  syntax parsing under its MIT/Perl license choice. Gandr retains stricter
+  framing/method/admission rules around the parser.
+- [Google Brotli](https://github.com/google/brotli) public API headers and MIT
+  license are pinned under `packages/server/native/third_party`. Quoted sibling
+  includes are the documented header adaptation. The actual encoder is the
+  host's version-checked shared library, not a vendored implementation.
 
 The website additionally uses [goose-markdown](https://github.com/rekanalar/goose-markdown)
 v1.1.1 to render the project README. Its separate

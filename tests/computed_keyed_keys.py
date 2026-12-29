@@ -24,6 +24,9 @@ reverse = event_id("item_Row(s.v0, 1)")
 same = event_id("Ada updated")
 changed = event_id("Ada remounted")
 duplicate = event_id("Ada duplicate")
+clear = event_id("len: 0")
+reset = event_id('"Ada"')
+fallback = next(binding for binding in manifest["bindings"] if binding.get("name") == "hidden")
 click = next(field["id"] for field in manifest["fields"] if field["name"] == "clicks")
 
 fixture = OUT / "fixture.goose"
@@ -38,7 +41,7 @@ fn main() {{
     if a.len>3 && a[3]=="{duplicate}" {{ var before=computed_keyed_keys::initial(); before.list_error=s.list_error; assert(to_bytes([before])==to_bytes([s])); }}
     var image:computed_keyed_keys::State[1]=[s]; assert(write_file(a[1],to_bytes(image)));
     var html:u8[>..]=[]; computed_keyed_keys::html(html,s); assert(write_file(a[2],html));
-    var forged=computed_keyed_keys::initial(); forged.v0.items[1].group=2; forged.v0.items[1].rank=52; forged.v{item_fields[1]}=forged.v0.items[1];
+    var forged=computed_keyed_keys::initial(); forged.v0.items[1].identity.group=2; forged.v0.items[1].identity.rank=52; forged.v{item_fields[1]}=forged.v0.items[1];
     assert(computed_keyed_keys::valid_List_Row(forged.v0)); assert(forged.v{item_fields[0]}==forged.v0.items[0] && forged.v{item_fields[1]}==forged.v0.items[1]);
     assert(!computed_keyed_keys::keys_group0(forged.v0));
     assert(!computed_keyed_keys::valid(forged)); var bad_image:computed_keyed_keys::State[1]=[forged]; assert(write_file("{OUT}/bad-key.bin",to_bytes(bad_image)));
@@ -56,15 +59,24 @@ reordered, reordered_html = native("reordered", [reverse])
 same_state, same_html = native("same-key", [same])
 changed_state, changed_html = native("changed-key", [changed])
 duplicate_state, duplicate_html = native("duplicate", [duplicate])
+empty_state, empty_html = native("empty", [clear])
 assert "Ada" in initial_html and "Grace" in initial_html
 assert reordered_html.index("Grace") < reordered_html.index("Ada")
 assert "Ada updated" in same_html and "99" in same_html
 assert duplicate_html == initial_html
 assert changed_state != initial
+from html.parser import HTMLParser
+class EmptyView(HTMLParser):
+    def __init__(self, markup):
+        super().__init__(); self.hidden = None; self.feed(markup)
+    def handle_starttag(self, tag, attrs):
+        if dict(attrs).get("class") == "empty": self.hidden = "hidden" in dict(attrs)
+assert EmptyView(initial_html).hidden is True
+assert EmptyView(empty_html).hidden is False
 
 tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(OUT / "client.goose"), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(OUT / "app.wasm")], cwd=ROOT, check=True)
-env = {**os.environ, "GANDR_COMPUTED_KEYED_OUT": str(OUT), "GANDR_COMPUTED_KEYED_REVERSE": str(reverse), "GANDR_COMPUTED_KEYED_SAME": str(same), "GANDR_COMPUTED_KEYED_CHANGED": str(changed), "GANDR_COMPUTED_KEYED_DUPLICATE": str(duplicate), "GANDR_COMPUTED_KEYED_CLICK": str(click)}
+env = {**os.environ, "GANDR_COMPUTED_KEYED_OUT": str(OUT), "GANDR_COMPUTED_KEYED_REVERSE": str(reverse), "GANDR_COMPUTED_KEYED_SAME": str(same), "GANDR_COMPUTED_KEYED_CHANGED": str(changed), "GANDR_COMPUTED_KEYED_DUPLICATE": str(duplicate), "GANDR_COMPUTED_KEYED_CLICK": str(click), "GANDR_COMPUTED_KEYED_CLEAR": str(clear), "GANDR_COMPUTED_KEYED_RESET": str(reset)}
 subprocess.run(["node", str(ROOT / "tests/computed_keyed_keys.mjs")], cwd=ROOT, env=env, check=True)
 
 valid_bytes = initial
@@ -76,13 +88,17 @@ def snapshot_outputs():
 
 source = SOURCE.read_text()
 cases = [
-    ("call", "return row.group * -100 + row.rank * 2 - 1;", "return helper(row.group);"),
-    ("conditional", "return row.group * -100 + row.rank * 2 - 1;", "return row.rank > 0 ? row.group : row.rank;"),
-    ("text", "return row.group * -100 + row.rank * 2 - 1;", "return row.label;"),
-    ("division", "return row.group * -100 + row.rank * 2 - 1;", "return row.group / row.rank;"),
-    ("modulo", "return row.group * -100 + row.rank * 2 - 1;", "return row.group % row.rank;"),
-    ("logical", "return row.group * -100 + row.rank * 2 - 1;", "return row.group && row.rank;"),
-    ("depth", "return row.group * -100 + row.rank * 2 - 1;", "return " + " + ".join(["row.group"] * 70) + ";"),
+    ("readonly-list-prop", "<ul>", '<ul onClick={() => rows = []}>'),
+    ("wrong-list-prop", '<ForwardedRows rows={rows} />', '<ForwardedRows rows={rows[0]} />'),
+    ("fallback-expression", "No users yet", "{rows.len}"),
+    ("fallback-handler", 'class="empty"', 'class="empty" onClick={() => rows = []}'),
+    ("call", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return helper(row.identity.group);"),
+    ("conditional", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return row.identity.rank > 0 ? row.identity.group : row.identity.rank;"),
+    ("text", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return row.label;"),
+    ("division", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return row.identity.group / row.identity.rank;"),
+    ("modulo", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return row.identity.group % row.identity.rank;"),
+    ("logical", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return row.identity.group && row.identity.rank;"),
+    ("depth", "return row.identity.group * -100 + row.identity.rank * 2 - 1;", "return " + " + ".join(["row.identity.group"] * 70) + ";"),
 ]
 for name, old, replacement in cases:
     bad = bad_dir / f"{name}.gsx"
@@ -93,10 +109,14 @@ for name, old, replacement in cases:
     assert not result.stderr, (name, result.stderr)
     diagnostic = json.loads(result.stdout)
     expected = "key functions must return an i64 or string field matching the selected record member" if name == "text" else "key functions require a direct i64 or string field, or pure integer arithmetic"
+    if name == "readonly-list-prop": expected = "rows is not a writable signal; props and memos are read-only"
+    if name == "wrong-list-prop": expected = "record-list props require a named source collection or its readonly prop"
+    if name == "fallback-expression": expected = "For fallback requires static intrinsic HTML without components or expressions"
+    if name == "fallback-handler": expected = "For fallback attributes require string literals without handlers or reactive values"
     assert diagnostic["message"] == expected, (name, diagnostic)
     location = diagnostic["location"]
     assert location["file"] == str(bad) and location["line"] > 0, (name, diagnostic)
     assert snapshot_outputs() == before, name
 
-(OUT / "qualification.json").write_text(json.dumps({"native": True, "wasmExecuted": True, "compositeExpression": "group * -100 + rank * 2 - 1", "duplicateRejected": True, "sourceLocatedRejections": len(cases), "fullSuiteRun": False}, indent=2) + "\n")
+(OUT / "qualification.json").write_text(json.dumps({"native": True, "wasmExecuted": True, "compositeExpression": "identity.group * -100 + identity.rank * 2 - 1", "duplicateRejected": True, "sourceLocatedRejections": len(cases), "fullSuiteRun": False}, indent=2) + "\n")
 print("PASS computed integer keyed native/Wasm, reorder, same-key update, remount, stale/duplicate and rejection proofs")

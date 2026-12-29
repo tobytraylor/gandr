@@ -255,7 +255,17 @@ export async function createSolid(source, image, { document: dom = globalThis.do
     host_remove() { closed = true; epoch++; queued = false; deferredFocusEvents.length=0; listeners?.abort(); tasks.dispose(); viewRoot?.remove(); },
   } };
   let result,accepted,bindingHost=null;
-  let bindingCallDepth=0, deferredFocusEvents=[], deferredFocusDrainQueued=false;
+  let bindingCallDepth=0, domMutationDepth=0, deferredFocusEvents=[], deferredFocusDrainQueued=false;
+  // Moving a focused keyed row can synchronously raise focus events while
+  // Wasm is publishing. Reuse the bounded deferred-focus queue for these imports.
+  for (const name of ['host_row_remove','host_row_place','host_branch_remove','host_branch_place']) {
+    const mutate=imports.env[name];
+    imports.env[name]=(...args)=>{
+      domMutationDepth++;
+      try { return mutate(...args); }
+      finally { domMutationDepth--; }
+    };
+  }
   try {
     const needsBindings=WebAssembly.Module.imports(module).some(item=>item.module==='env'&&item.name.startsWith('host_bind_'));
     if(needsBindings){
@@ -335,7 +345,7 @@ export async function createSolid(source, image, { document: dom = globalThis.do
         }
       };
       const dispatchFocusEvent = (node, attribute) => {
-        if(bindingCallDepth>0){
+        if(bindingCallDepth>0 || domMutationDepth>0){
           if(deferredFocusEvents.length>=64){metrics.droppedFocusEvents++;return;}
           deferredFocusEvents.push(focusSnapshot(node,attribute));metrics.deferredFocusEvents++;
           if(!deferredFocusDrainQueued){deferredFocusDrainQueued=true;queueMicrotask(drainDeferredFocus);}

@@ -19,6 +19,8 @@ def main():
     run([ROOT / 'scripts/gsxc', SOURCE, '--out', OUT, '--namespace', 'ref_blur_model'])
     manifest = json.loads((OUT / 'manifest.json').read_text())
     assert len(manifest['browserRefs']) == 1
+    ref_props = [instance['props']['field'] for instance in manifest['instances'] if 'field' in instance['props']]
+    assert len(ref_props) == 2 and all(prop['type'] == 'HTMLElement' for prop in ref_props)
     assert len(manifest['events']) == 4
     assert 'HTMLElement_call_blur' in (OUT / 'client.goose').read_text()
     fixture = OUT / 'native.goose'
@@ -34,9 +36,11 @@ def main():
          '--debug', '-o', OUT / 'client.wasm'])
     snapshot = {p.relative_to(OUT): p.read_bytes() for p in OUT.rglob('*') if p.is_file()}
     for name, source, message in [
-        ('mixed', SOURCE.read_text().replace('field.blur()', '{ field.blur(); focused = true; }'), 'one standalone blur() operation'),
-        ('multiple', SOURCE.read_text().replace('field.blur()', '{ field.blur(); field.focus(); }'), 'one standalone blur() operation'),
+        ('multiple', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'field.blur(); field.focus();'), 'exactly one blur() operation'),
+        ('blur-not-first', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'blurRequested = true; field.blur();'), 'blur() to be the first event operation'),
         ('nonref', SOURCE.read_text().replace('field.blur()', 'focused.blur()'), 'blur() requires a declared HTMLElement ref slot'),
+        ('ref-prop-literal', SOURCE.read_text().replace('<ForwardedInput field={field} />', '<ForwardedInput field={1} />'), 'HTMLElement ref props require a direct named ref slot'),
+        ('duplicate-attachment', SOURCE.read_text().replace('<button onClick={() => field.focus()}>Focus input</button>', '<button ref={field} onClick={() => field.focus()}>Focus input</button>'), 'a ref declaration may be attached only once'),
     ]:
         path = OUT.parent / ('ref-blur-' + name + '.gsx')
         path.write_text(source)

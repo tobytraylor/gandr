@@ -36,6 +36,35 @@ fn write_output(directory: const u8[:], name: const u8[:], data: const u8[:]) {
     var path: u8[>..] = []; format(path, directory, "/", name);
     if !write_file_atomic(path, data) { gs::fail("cannot write compiler output"); }
 }
+// Collection helpers are embedded in the generated client. Resolve their
+// leading relative Goose imports from the authored helper, not its output dir.
+fn collection_helper_source(path: gs::Text, raw: const u8[:], packages: u8[>..]&) -> gs::Text {
+    let saved_source = gs::store(gs::source); let saved_file = gs::store(gs::filename); let saved_position = gs::position;
+    gs::source.clear(); gs::source.append(raw); gs::filename.clear(); gs::filename.append(gs::view(path)); gs::position = 0;
+    var output: u8[>..] = []; var copied: i64 = 0;
+    while gs::at("import") || gs::at("namespace") {
+        let importing = gs::at("import"); let first = gs::token(); var package = false;
+        output.append(raw[copied..first.pos]); copied = first.pos; let statement = output.len;
+        while !gs::at(";") {
+            let part = gs::token();
+            if part.value.len == 0 { gs::fail("unterminated collection helper import", part.pos); }
+            if importing && gs::eq(part.value, "from") {
+                let target = gs::token();
+                if target.kind != 3 { gs::fail("collection helper import requires a quoted path", target.pos); }
+                let bytes = gs::view(target.value);
+                let resolved = if bytes.len > 0 && bytes[0] == '/' { target.value } else { gs::absolute_module_path(gs::module_join(path, target.value)) };
+                output.append(raw[copied..target.pos]); output.append(gs::view(gs::quoted(resolved))); copied = gs::position; package = true;
+            }
+        }
+        gs::token(); output.append(raw[copied..gs::position]); copied = gs::position;
+        // Goose requires transitive package roots to be declared by the entry
+        // file too. Preserve the exact alias/path identity in that declaration.
+        if importing && package { packages.append(output[statement..]); packages.push('\n'); }
+    }
+    output.append(raw[copied..]);
+    gs::source.clear(); gs::source.append(gs::view(saved_source)); gs::filename.clear(); gs::filename.append(gs::view(saved_file)); gs::position = saved_position;
+    return gs::store(output);
+}
 // Async declarations are parsed by the bounded async profile rather than the
 // normal GSX parser, so ordinary Goose imports in --functions cannot go
 // through module_load (which would try to parse the file as GSX). Discover
@@ -309,7 +338,8 @@ fn compile_async_collection(main_file: gs::Text, functions_path: gs::Text, suppo
     gs::module_emit_root = gs::store(output);
     // Helpers remain in the ordinary async support module. They are never
     // pasted a second time into the collection's compilation unit.
-    let client = gs::emit_collections(root, gs::Text {});
+    var support_packages: u8[>..] = []; let helpers = collection_helper_source(support_path, support, support_packages);
+    let client = gs::cat(gs::store(support_packages), gs::emit_collections(root, gs::Text {}));
     let tasks = async_compiler::emit_model(gs::async_program_namespace, entry);
     var inputs: u8[>..] = []; format(inputs, "async-collection-rows-v1\n", gs::view(functions_source), "\n", support, "\n", gs::source, "\n", gs::view(root));
     for path, index in gs::module_loaded { format(inputs, "\n", gs::view(path), ":", gs::view(gs::module_hashes[index])); }
@@ -318,7 +348,7 @@ fn compile_async_collection(main_file: gs::Text, functions_path: gs::Text, suppo
     // Source/type rejection must preserve an existing output tree.
     ensure_directory(output); var name: u8[>..] = [];
     format(name, gs::view(gs::async_program_namespace), ".goose"); write_output(output, name, tasks); name.clear();
-    format(name, gs::view(support_name), ".goose"); write_output(output, name, support);
+    format(name, gs::view(support_name), ".goose"); write_output(output, name, gs::view(helpers));
     write_output(output, "client.goose", gs::view(client)); write_output(output, "manifest.json", manifest);
     if gs::diagnostics_mode == 0 { print(gs::view(main_file), ": generated owned async collection rows → ", output); }
 }
@@ -571,7 +601,9 @@ fn compile<T>(argv: T[:]) {
         if includes.len > 0 { gs::fail("client collections currently use explicit source/support files, not --include"); }
         var support: u8[>..] = [];
         if support_path.len > 0 && !read_file(gs::view(support_path), support) { gs::fail("cannot read collection helper file"); }
-        let client = gs::emit_collections(root, gs::store(support));
+        var support_packages: u8[>..] = [];
+        let helpers = if support_path.len > 0 { collection_helper_source(support_path, support, support_packages) } else { gs::Text {} };
+        let client = gs::emit_collections(root, helpers);
         ensure_directory(output);
         write_output(output, "client.goose", gs::view(client));
         write_output(output, "manifest.json", "{\"format\":4,\"profile\":\"client-collections\",\"domProtocol\":\"cached-template-v3\",\"resumption\":false}\n");
@@ -599,6 +631,16 @@ fn compile<T>(argv: T[:]) {
     if gs::child_slots.len > 0 { signature.append("\nchildren-slots-v1\n"); let children_digest = sha256::hex(signature); schema = gs::store(children_digest[..16]); }
     if gs::has_owned_text() { signature.append("\nowned-text-v1\n"); let text_digest = sha256::hex(signature); schema = gs::store(text_digest[..16]); }
     if gs::forms_profile() { signature.append("\nforms-v1\n"); let form_digest = sha256::hex(signature); schema = gs::store(form_digest[..16]); }
+    if gs::selected_projections.len > 0 {
+        signature.append("\nselected-bounds-v2\n");
+        for projection in gs::selected_projections { format(signature, projection.source, ":", projection.index, "\n"); }
+        let selected_digest = sha256::hex(signature); schema = gs::store(selected_digest[..16]);
+    }
+    if gs::nested_keyed() {
+        signature.append("\nnested-keyed-v1\n");
+        for group, g in gs::keyed_groups { format(signature, "nested-group:", g, ":capacity:", group.capacity, ":parent:", group.parent_owner, "\n"); }
+        let nested_digest = sha256::hex(signature); schema = gs::store(nested_digest[..16]);
+    }
     gs::module_emit_root = gs::store(output);
     let model = gs::emit_model(module_name, schema);
     let client = gs::emit_client(module_name);

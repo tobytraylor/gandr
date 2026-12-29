@@ -5,6 +5,11 @@ embeds those cards; a topic query such as `gandr guide profiles` or
 `gandr guide GANDR-R002` needs no project, documentation files or network.
 Keep the reported compiler build and guide-set identity with diagnostic evidence.
 
+For Goose/Gandr implementation and resource-sensitive design, load
+`skills/goose-gandr-authoring/SKILL.md`, or use `gandr guide goose-authoring`
+without a checkout. It covers SDK ownership/buffer/layout patterns and the
+focused diagnostic loop; it does not require an optimization campaign.
+
 Read `docs/index.md`, `docs/authoring-guide.md` and `docs/profile-matrix.md` relative to this
 SDK root. Use the root `VERSION` and the project's `.gandr-version`; do not infer
 supported syntax from another framework or a newer online example. Use one

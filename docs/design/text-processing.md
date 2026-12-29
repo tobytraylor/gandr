@@ -7,6 +7,11 @@ are implemented.
 
 ## Implementation and upstream direction
 
+December28 user decision: retain Goose's JSON and shared number parsing.
+JSON/number acceleration, replacement libraries and algorithm ports are low
+priority. Revisit concrete useful improvements through Goose's stdlib/upstream
+work; no JSON replacement or performance experiment is currently scheduled.
+
 Prefer ordinary Goose implementations when reasonably straightforward. Reuse
 existing std/json routines before adding equivalents. A maintained native
 library through a narrow C ABI is acceptable when complexity, correctness or
@@ -17,6 +22,11 @@ upstream contribution tasks after establishing fit and evidence; retain the
 Gandr-specific compiler integration here. Upstream acceptance is not assumed.
 
 ## Target defaults
+
+The December28 [native server acceleration review](native-server-acceleration.md)
+ranks established native library candidates against existing Goose SIMD and
+scalar implementations. It is an evaluation under B242–B244/B247, not a selected
+dependency set or a new browser build policy.
 
 Native server builds should use supported acceleration for operations that are
 actually needed, with a compatible baseline and CPU/OS feature checks for

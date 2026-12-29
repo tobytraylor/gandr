@@ -22,6 +22,7 @@ tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'; subprocess.run([str(tool/
 def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
 before=tree(GEN)
 cases = [
+    ('typed-async-row-callback', CONTROL_TEXT.replace('signal local = 0;', 'signal local = 0; fn writeLocal(value: i64) { local = value; }').replace('local += 1;', 'writeLocal(1);'), 'typed row callbacks require synchronous collection rows'),
     ('wrong-key-argument', CONTROL_TEXT.replace('load(user.input)', 'load(user.input + 1)'), 'async row arguments must be a direct i64 field of the keyed item'),
     ('async-dependent-row-local', CONTROL_TEXT.replace('signal local = 0;', 'signal local = untrack(result);'), 'untracked async row result reads require a tracked derived memo'),
     ('onflush-async-result-read', CONTROL_TEXT.replace('onFlush() { afterFlush = local; }', 'onFlush() { afterFlush = result; }'), 'async row onFlush bodies may not read the async result'),

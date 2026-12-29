@@ -44,6 +44,14 @@ The compiler guide exposes selected source-backed repair cards directly:
 - [GSX001](../diagnostics/GSX001.md)
 - [GANDR-R001](../diagnostics/GANDR-R001.md)
 - [GANDR-R002](../diagnostics/GANDR-R002.md)
+- [GSX002](../diagnostics/GSX002.md)
+- [GANDR-R003](../diagnostics/GANDR-R003.md)
+- [GANDR-M023](../diagnostics/GANDR-M023.md)
+- [GANDR-M024](../diagnostics/GANDR-M024.md)
+
+Current JSON output is fail-fast and reports errors; broader structured warning
+guidance and classification remain B084. These cards describe supported manual
+repairs, not automatic code changes.
 
 The broader [diagnostics design](../design/diagnostics.md) describes source
 locations, output preservation, and the current bounded diagnostic contract.

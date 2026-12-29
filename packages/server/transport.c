@@ -15,6 +15,14 @@
 #include <inttypes.h>
 #include <limits.h>
 
+/* Pinned, stateless HTTP/1 parser. headers() below remains the
+ * policy gate for CRLF, field names, duplicate framing fields and limits. */
+#include "third_party/picohttpparser/picohttpparser.h"
+#include "third_party/picohttpparser/picohttpparser.c"
+#include "native/compression.h"
+#include "native/gzip.h"
+#include "native/encoding.h"
+
 #define SLOTS 8192
 #define HEADER_LIMIT 8192
 #define RPC_BODY_LIMIT 384
@@ -37,6 +45,7 @@
 typedef struct { const uint8_t *data; int64_t len; } Bytes;
 typedef struct Conn Conn;
 typedef struct Op Op;
+typedef struct { int kind, gzip; GandrCodec *brotli; } ResponseCodec;
 typedef struct Event {
     struct Event *next;
     int kind, token, status;
@@ -58,6 +67,8 @@ struct Conn {
     char method[8];
     size_t body_start, body_len;
     char *output;
+    GandrEncoding encodings;
+    ResponseCodec *codec;
     Op *ops[OPS_PER_CONNECTION];
 };
 enum { TIMER = 1, GET = 2, WORK = 3 };
@@ -87,6 +98,48 @@ static struct {
     int64_t next_id, deadline_ms, accepted, completed, rejected, timed_out, idle_timed_out, cancelled, dropped;
     size_t event_bytes, output_bytes;
 } s;
+
+static int compressible(int mime) {
+    return mime == 0 || mime == 1 || mime == 2 || mime == 3 ||
+        mime == 4 || mime == 6 || mime == 9 || mime == 13;
+}
+static void response_codec_close(ResponseCodec *codec) {
+    if (!codec) return;
+    if (codec->kind == GANDR_GZIP || codec->kind == GANDR_DEFLATE) gandr_gzip_close(codec->gzip);
+    else gandr_codec_close(codec->brotli);
+    free(codec);
+}
+static ResponseCodec *response_codec_open(int kind) {
+    ResponseCodec *codec = calloc(1, sizeof *codec);
+    if (!codec) return NULL;
+    codec->kind = kind;
+    if (kind == GANDR_GZIP || kind == GANDR_DEFLATE) {
+        codec->gzip = gandr_gzip_open(kind == GANDR_DEFLATE ? 1 : 0);
+        if (codec->gzip >= 0) return codec;
+    } else if (kind == GANDR_BROTLI) {
+        codec->brotli = gandr_codec_open(kind);
+        if (codec->brotli) return codec;
+    }
+    free(codec); return NULL;
+}
+static int response_codec_write(ResponseCodec *codec, const unsigned char *input,
+        size_t size, int finish, unsigned char *out, size_t capacity, size_t *written) {
+    if (codec->kind == GANDR_GZIP || codec->kind == GANDR_DEFLATE)
+        return gandr_gzip_write(codec->gzip, input, size, finish, out, capacity, written);
+    return gandr_codec_write(codec->brotli, input, size, finish, out, capacity, written);
+}
+static int response_encoding(Conn *c, int eligible) {
+    if (!eligible || !c->encodings.present)
+        return gandr_encoding_select(&c->encodings, 0, 0, 0);
+    return gandr_encoding_select(&c->encodings, eligible,
+        (c->encodings.q[1] > 0 || c->encodings.q[3] > 0) && gandr_gzip_available(),
+        c->encodings.q[2] > 0 && gandr_codec_available(GANDR_BROTLI));
+}
+static const char *response_coding(int encoding) {
+    return encoding == GANDR_GZIP ? "Content-Encoding: gzip\r\n" :
+        encoding == GANDR_DEFLATE ? "Content-Encoding: deflate\r\n" :
+        encoding == GANDR_BROTLI ? "Content-Encoding: br\r\n" : "";
+}
 
 /* Optional auth package bridge. The weak declaration keeps the transport
  * buildable when the auth package is not included; the reactor calls
@@ -176,6 +229,7 @@ static void close_conn(Conn *c) {
     if (c->closing) return;
     cancel_tasks(c);
     c->closing = 1;
+    response_codec_close(c->codec); c->codec = NULL;
     s.slots[(uint64_t)c->id % SLOTS] = NULL;
     s.active--;
     emit(3, c->id, 0, 0, NULL, 0);
@@ -238,12 +292,21 @@ int32_t r_stream_begin(int64_t id, int32_t status, int32_t mime) {
     Conn *c = lookup(id);
     if (!c || !c->dispatched || c->replying || c->streaming || !c->http11 ||
         c->rpc || c->auth || status != 200 || (mime != 0 && mime != 1 && mime != 5)) return -1;
-    char head[384];
+    int encoding = response_encoding(c, mime != 5);
+    if (encoding < 0) { respond(c, 406, "no acceptable encoding", 22); return -1; }
+    if (encoding && !(c->codec = response_codec_open(encoding))) {
+        if (c->encodings.q[0] <= 0) { respond(c, 503, "encoder capacity", 16); return -1; }
+        encoding = 0;
+    }
+    char head[512];
     int n = snprintf(head, sizeof head,
         "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: %s\r\n"
-        "Cache-Control: no-store\r\nConnection: close\r\n\r\n",
-        mime == 5 ? "application/octet-stream" : mime == 1 ? "text/html; charset=utf-8" : "text/plain; charset=utf-8");
-    if (n < 0 || (size_t)n >= sizeof head) return -1;
+        "Cache-Control: no-store\r\nConnection: close\r\n%s%s\r\n",
+        mime == 5 ? "application/octet-stream" : mime == 1 ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+        mime != 5 ? "Vary: Accept-Encoding\r\n" : "", response_coding(encoding));
+    if (n < 0 || (size_t)n >= sizeof head) {
+        response_codec_close(c->codec); c->codec = NULL; return -1;
+    }
     c->streaming = 1;
     int result = stream_submit(c, head, (size_t)n, NULL, 0, NULL, 0);
     if (result < 0 && !c->closing) c->streaming = 0;
@@ -254,14 +317,34 @@ int32_t r_stream_write(int64_t id, Bytes body) {
     if (!c || !c->streaming || c->replying || c->stream_ending || body.len <= 0 ||
         body.len > STREAM_CHUNK_LIMIT || !body.data) return -1;
     if (c->stream_busy) return 0;
-    char prefix[24]; int n = snprintf(prefix, sizeof prefix, "%zx\r\n", (size_t)body.len);
-    return stream_submit(c, prefix, (size_t)n, (const char *)body.data, (size_t)body.len, "\r\n", 2);
+    unsigned char encoded[65536]; size_t length = (size_t)body.len;
+    const char *data = (const char *)body.data;
+    if (c->codec) {
+        if (!response_codec_write(c->codec, body.data, length, 0, encoded, sizeof encoded, &length)) {
+            close_conn(c); return -1;
+        }
+        data = (const char *)encoded;
+        if (!length) { close_conn(c); return -1; }
+    }
+    char prefix[24]; int n = snprintf(prefix, sizeof prefix, "%zx\r\n", length);
+    return stream_submit(c, prefix, (size_t)n, data, length, "\r\n", 2);
 }
 int32_t r_stream_end(int64_t id) {
     Conn *c = lookup(id);
     if (!c || !c->streaming || c->replying || c->stream_ending) return -1;
     if (c->stream_busy) return 0;
-    int result = stream_submit(c, "0\r\n\r\n", 5, NULL, 0, NULL, 0);
+    int result;
+    if (c->codec) {
+        unsigned char encoded[65536]; size_t length = 0;
+        if (!response_codec_write(c->codec, NULL, 0, 1, encoded, sizeof encoded, &length)) {
+            close_conn(c); return -1;
+        }
+        response_codec_close(c->codec); c->codec = NULL;
+        if (length) {
+            char prefix[24]; int n = snprintf(prefix, sizeof prefix, "%zx\r\n", length);
+            result = stream_submit(c, prefix, (size_t)n, (const char *)encoded, length, "\r\n0\r\n\r\n", 7);
+        } else result = stream_submit(c, "0\r\n\r\n", 5, NULL, 0, NULL, 0);
+    } else result = stream_submit(c, "0\r\n\r\n", 5, NULL, 0, NULL, 0);
     if (result > 0) { c->stream_ending = 1; c->replying = 1; cancel_tasks(c); s.completed++; }
     return result;
 }
@@ -292,14 +375,40 @@ static int valid_cookie(const char *cookie) {
 static int respond_cookie(Conn *c, int status, const char *body, size_t len, int mime, const char *cookie) {
     if (cookie && !valid_cookie(cookie)) return 0;
     if (!c || c->closing || c->replying || c->streaming || len > response_limit(mime)) return 0;
-    char head[640];
+    if (mime < 0 || mime > 13) return 0;
+    int eligible = status == 200 && !c->auth && !c->rpc && !cookie && compressible(mime);
+    int encoding = status == 200 && !(len < 256 && c->encodings.q[0] > 0) ? response_encoding(c, eligible) : 0;
+    if (encoding < 0) { status = 406; body = "no acceptable encoding"; len = 22; mime = 0; encoding = 0; }
+    if (len < 256 && c->encodings.q[0] > 0) encoding = 0;
+    unsigned char *encoded = NULL;
+    if (encoding) {
+        ResponseCodec *codec = response_codec_open(encoding);
+        size_t capacity = len + len / 8 + 65536, used = 0, at = 0;
+        if (codec && capacity <= BYTE_LIMIT && s.output_bytes <= BYTE_LIMIT - capacity)
+            encoded = malloc(capacity);
+        int success = encoded != NULL;
+        while (success) {
+            size_t take = len - at; if (take > STREAM_CHUNK_LIMIT) take = STREAM_CHUNK_LIMIT;
+            size_t produced = 0;
+            success = response_codec_write(codec, take ? (const unsigned char *)body + at : NULL, take,
+                at + take == len, encoded + used, capacity - used, &produced);
+            used += produced; at += take;
+            if (at == len) break;
+        }
+        response_codec_close(codec);
+        if (!success || (used >= len && c->encodings.q[0] > 0)) {
+            free(encoded); encoded = NULL; encoding = 0;
+            if (!success && c->encodings.q[0] <= 0) { status = 503; body = "encoder capacity"; len = 16; mime = 0; }
+        } else { body = (const char *)encoded; len = used; }
+    }
+    char head[768];
     static const char *types[] = { "text/plain; charset=utf-8", "text/html; charset=utf-8",
         "text/javascript; charset=utf-8", "application/wasm", "text/css; charset=utf-8",
         "application/octet-stream", "application/json", "image/png", "image/jpeg",
         "image/svg+xml", "image/gif", "image/x-icon", "font/woff2", "application/xml; charset=utf-8" };
     if (mime < 0 || mime > 13) return 0;
     const char *reason = status == 200 ? "OK" : status == 201 ? "Created" : status == 401 ? "Unauthorized" : status == 409 ? "Conflict" : status == 404 ? "Not Found" :
-        status == 403 ? "Forbidden" : status == 413 ? "Content Too Large" :
+        status == 403 ? "Forbidden" : status == 406 ? "Not Acceptable" : status == 413 ? "Content Too Large" :
         status == 415 ? "Unsupported Media Type" : status == 405 ? "Method Not Allowed" : status == 431 ? "Request Header Fields Too Large" :
         status == 502 ? "Bad Gateway" : status == 503 ? "Service Unavailable" :
         status == 504 ? "Gateway Timeout" : status == 500 ? "Internal Server Error" : "Bad Request";
@@ -308,14 +417,16 @@ static int respond_cookie(Conn *c, int status, const char *body, size_t len, int
     const char *set = cookie ? "Set-Cookie: " : "";
     const char *suffix = cookie ? (strlen(cookie) == 14 ? "; Max-Age=0; HttpOnly; SameSite=Strict; Path=/\r\n" : "; HttpOnly; SameSite=Strict; Path=/\r\n") : "";
     int n = snprintf(head, sizeof head, "HTTP/1.1 %d %s\r\nContent-Length: %zu\r\n"
-        "Content-Type: %s\r\nConnection: close\r\n%s%s%s%s%s\r\n", status, reason, len, types[mime],
-        cache, vary, set, cookie ? cookie : "", suffix);
-    if (n < 0 || (size_t)n >= sizeof head) return 0;
-    if (s.output_bytes + n + len > BYTE_LIMIT) { close_conn(c); return 0; }
+        "Content-Type: %s\r\nConnection: close\r\n%s%s%s%s%s%s%s\r\n", status, reason, len, types[mime],
+        cache, vary, eligible ? "Vary: Accept-Encoding\r\n" : "", response_coding(encoding),
+        set, cookie ? cookie : "", suffix);
+    if (n < 0 || (size_t)n >= sizeof head) { free(encoded); return 0; }
+    if (s.output_bytes + n + len > BYTE_LIMIT) { free(encoded); close_conn(c); return 0; }
     c->output = malloc((size_t)n + len);
-    if (!c->output) { close_conn(c); return 0; }
+    if (!c->output) { free(encoded); close_conn(c); return 0; }
     memcpy(c->output, head, n);
     if (len) memcpy(c->output + n, body, len);
+    free(encoded);
     c->output_len = (size_t)n + len;
     s.output_bytes += c->output_len;
     c->replying = 1;
@@ -416,6 +527,21 @@ static int request_field(const char *data, size_t head, const char *name, const 
     }
     return found;
 }
+static int request_encodings(Conn *c, size_t head) {
+    gandr_encoding_init(&c->encodings);
+    const char *p = memmem(c->input, head, "\r\n", 2);
+    if (!p) return 0;
+    p += 2;
+    while (p < c->input + head - 2) {
+        const char *end = memmem(p, (size_t)(c->input + head - p), "\r\n", 2);
+        if (!end) return 0;
+        const char *colon = memchr(p, ':', (size_t)(end - p));
+        if (colon && colon - p == 15 && !strncasecmp(p, "Accept-Encoding", 15) &&
+            !gandr_encoding_add(&c->encodings, colon + 1, (size_t)(end - colon - 1))) return 0;
+        p = end + 2;
+    }
+    gandr_encoding_finish(&c->encodings); return 1;
+}
 static int rpc_headers(Conn *c, size_t head) {
     const char *v = NULL; size_t n = 0;
     if (request_field(c->input, head, "X-GSX-RPC", &v, &n) != 1 || n != 1 || *v != '1') return 403;
@@ -476,17 +602,30 @@ static void client_read(uv_stream_t *stream, ssize_t nread, const uv_buf_t *buf)
     int head = headers(c->input, c->used, &length);
     if (!head) return;
     if (head < 0) { respond(c, head == -2 ? 431 : 400, "invalid request framing", 23); return; }
-    char method[16], path[2048], version[16], extra, first[4096];
+    if (!request_encodings(c, (size_t)head)) { respond(c, 400, "invalid Accept-Encoding", 23); return; }
+    char method[16], path[2048];
     const char *line = memmem(c->input, (size_t)head, "\r\n", 2);
+    if (!line) { respond(c, 400, "invalid request line", 20); return; }
     size_t first_len = (size_t)(line - c->input);
-    if (first_len >= sizeof first) { respond(c, 400, "invalid request line", 20); return; }
-    memcpy(first, c->input, first_len); first[first_len] = 0;
-    int count = sscanf(first, "%15s %2047s %15s %c", method, path, version, &extra);
-    if (count != 3 || path[0] != '/' || (strcmp(version, "HTTP/1.1") && strcmp(version, "HTTP/1.0"))) {
+    if (first_len >= 4096) { respond(c, 400, "invalid request line", 20); return; }
+    const char *parsed_method = NULL, *parsed_path = NULL;
+    size_t parsed_method_len = 0, parsed_path_len = 0, parsed_headers_len = 128;
+    int minor_version = -1;
+    struct phr_header parsed_headers[128];
+    int parsed = phr_parse_request(c->input, (size_t)head,
+        &parsed_method, &parsed_method_len, &parsed_path, &parsed_path_len,
+        &minor_version, parsed_headers, &parsed_headers_len, 0);
+    if (parsed < 0 || parsed != head ||
+        parsed_method_len == 0 || parsed_method_len >= sizeof method ||
+        parsed_path_len == 0 || parsed_path_len >= sizeof path ||
+        minor_version < 0 || minor_version > 1) {
         respond(c, 400, "invalid request line", 20); return;
     }
+    memcpy(method, parsed_method, parsed_method_len); method[parsed_method_len] = 0;
+    memcpy(path, parsed_path, parsed_path_len); path[parsed_path_len] = 0;
+    if (path[0] != '/') { respond(c, 400, "invalid request line", 20); return; }
     c->rpc = !strncmp(path, "/_gsx/rpc/", 10);
-    c->http11 = !strcmp(version, "HTTP/1.1");
+    c->http11 = minor_version == 1;
     c->auth = !strncmp(path, "/_gandr/auth/", 13) || !strcmp(path, "/auth-app");
     snprintf(c->method, sizeof c->method, "%s", method);
     int post = !strcmp(method, "POST");
@@ -532,6 +671,7 @@ static void connected(uv_stream_t *listener, int status) {
     }
     Conn *c = calloc(1, sizeof *c);
     if (!c) return;
+    gandr_encoding_init(&c->encodings);
     if (uv_tcp_init(&s.loop, &c->tcp)) { free(c); return; }
     c->tcp.data = c;
     if (uv_accept(listener, (uv_stream_t *)&c->tcp)) { uv_close((uv_handle_t *)&c->tcp, reject_closed); return; }

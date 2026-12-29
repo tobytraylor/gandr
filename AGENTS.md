@@ -9,6 +9,12 @@ backend; see docs/design/upstream-followups.md and the versioned baseline.
 
 ## Keep work and verification proportionate
 
+For Goose/Gandr implementation or resource-sensitive review, use the repository
+skill [goose-gandr-authoring](docs/guide/goose-gandr-authoring/SKILL.md), also
+available offline as `gandr guide goose-authoring`. It derives ownership,
+buffer/layout and feedback practices from the pinned SDK; apply it to the
+changed code rather than starting an unrelated optimization pass.
+
 Toby's December26 direction: deliver the requested change without getting caught
 in the weeds. Prefer the simplest implementation that meets the request. Do not
 turn small documentation, CLI or template changes into broad release work,
@@ -23,6 +29,19 @@ the affected behavior or requested release checkpoint warrants them. Keep
 distinct correctness and safety coverage; do not delete useful checks merely
 to reduce a count. This direction governs how to apply older validation lists
 below: they are not mandatory sequences for every small change.
+
+Toby's December28 publication direction: when asked to commit, push and upload
+an already validated website, reuse the matching build and verification results.
+Do only the remaining deployment packaging, commit/push/upload and one quick
+live smoke check. Do not automatically create another clean source archive,
+reinstall dependencies, rebuild the site, repeat Worker/browser suites or prepare
+an alternate watch-mode build as part of that request.
+
+Expand verification only for a relevant source change, stale or inconsistent
+artifacts, a failed check, a concrete unresolved concern, or an explicit request
+for fresh qualification. State the specific reason before adding that work.
+Apply generic deployment checklists to outstanding work rather than restarting
+completed validation; finish the requested publication and stop.
 
 Before adding a new test file, check the existing feature's fixture/table for
 an appropriate place. For compiler rejection tables, prepare the unchanged

@@ -194,7 +194,7 @@ def main():
             "unknown": "unknown Loading fallback prop extra",
             "children": "Loading fallback nested markup requires a Children parameter named children",
             "record": "Loading fallback props support only i64, bool, string or Children declarations",
-            "enum": "component parameters require i64, bool, string, Children, FailureInfo or a declared scalar record",
+            "enum": "component parameters require i64, bool, string, HTMLElement, Children, FailureInfo or a declared scalar record",
             "string-257": "Loading fallback string props are limited to 256 UTF-8 bytes",
             "string-257-unused": "Loading fallback string props are limited to 256 UTF-8 bytes",
         }

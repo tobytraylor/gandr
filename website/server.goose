@@ -336,7 +336,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
             out.append("</script><script type=\"module\" src=\"/solid-bridge.js\"></script>");
         }
         out.append("</body></html>");
-        if path == "/learn" || starts_with(path, "/learn/") || path == "/reference" || starts_with(path, "/reference/") || path == "/extensions" || starts_with(path, "/extensions/") {
+        if path == "/benchmarks" || path == "/learn" || starts_with(path, "/learn/") || path == "/reference" || starts_with(path, "/reference/") || path == "/extensions" || starts_with(path, "/extensions/") {
             var enriched: u8[>..] = []; learn_examples::decorate(enriched, out, path);
             var document: u8[>..] = []; docs_navigation::decorate(document, enriched, path);
             out.clear(); out.append(document);

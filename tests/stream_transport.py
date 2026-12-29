@@ -2,6 +2,9 @@
 """Focused real-socket proof for bounded incremental native responses."""
 from pathlib import Path
 import argparse
+import ctypes
+import gzip
+import zlib
 import http.client
 import json
 import os
@@ -21,6 +24,8 @@ def main():
     parser.add_argument('--sanitize', action='store_true')
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    subprocess.run([str(ROOT / 'scripts/goose'), 'build', '--debug', '--shared',
+                    '-o', str(OUT / 'gandr-gzip.so'), str(ROOT / 'packages/server/gzip_module.goose')], cwd=ROOT, check=True)
     command = [str(ROOT / 'scripts/goose'), 'build', '--debug']
     binary = OUT / ('server-asan' if args.sanitize else 'server')
     if args.sanitize:
@@ -73,6 +78,63 @@ def main():
                 time.sleep(.02)
         else:
             raise AssertionError('server did not listen')
+
+        def decoded(encoding, body):
+            if encoding == 'gzip':
+                return gzip.decompress(body)
+            if encoding == 'deflate':
+                return zlib.decompress(body)
+            brotli = ctypes.CDLL('libbrotlidec.so.1')
+            decode = brotli.BrotliDecoderDecompress
+            decode.argtypes = [ctypes.c_size_t, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p]
+            decode.restype = ctypes.c_int
+            output = ctypes.create_string_buffer(65536); size = ctypes.c_size_t(len(output))
+            assert decode(len(body), body, ctypes.byref(size), output) == 1
+            return output.raw[:size.value]
+
+        expected = ('<p>Résumé — repeated content for compression.</p>\n' * 128).encode()
+        for encoding in ('gzip', 'br', 'deflate'):
+            for path, content in (('/compressed', expected), ('/stream', b'<main>Shell is ready</main><p>Late result</p>')):
+                connection = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
+                connection.request('GET', path, headers={'Accept-Encoding': encoding + ', identity;q=0'})
+                response = connection.getresponse(); body = response.read()
+                assert response.status == 200, (encoding, path, response.status, body)
+                assert response.getheader('Content-Encoding') == encoding
+                assert response.getheader('Vary') == 'Accept-Encoding'
+                assert decoded(encoding, body) == content
+                if path == '/compressed':
+                    assert int(response.getheader('Content-Length')) == len(body) < len(content)
+                else:
+                    assert response.getheader('Transfer-Encoding') == 'chunked'
+                    assert response.getheader('Content-Length') is None
+                connection.close()
+
+        for accept, status, coding in [('br;q=0, gzip;q=0', 200, None),
+                                      ('zstd', 200, None),
+                                      ('*;q=0', 406, None),
+                                      ('gzip;q=2', 400, None),
+                                      ('br;q=0.5,gzip;q=1,identity;q=0', 200, 'gzip')]:
+            connection = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
+            connection.request('GET', '/compressed', headers={'Accept-Encoding':accept})
+            response = connection.getresponse(); body = response.read()
+            assert (response.status, response.getheader('Content-Encoding')) == (status, coding), accept
+            if status == 200:
+                assert (decoded(coding, body) if coding else body) == expected
+            connection.close()
+
+        # Pico parses syntax; Gandr's stricter framing/version policy remains.
+        for request in [b'GET /plain HTTP/1.2\r\nHost: localhost\r\n\r\n',
+                        b'GET /plain HTTP/1.1\r\nContent-Length: 0\r\nContent-Length: 0\r\n\r\n',
+                        b'GET /plain HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n']:
+            with socket.create_connection(('127.0.0.1', PORT), timeout=3) as peer:
+                peer.sendall(request)
+                assert peer.recv(4096).startswith(b'HTTP/1.1 400')
+
+        for encoding in ('gzip', 'br', 'deflate'):
+            with socket.create_connection(('127.0.0.1', PORT), timeout=3) as peer:
+                peer.sendall(('GET /bulk HTTP/1.1\r\nHost: localhost\r\nAccept-Encoding: ' + encoding + ', identity;q=0\r\n\r\n').encode())
+                assert peer.recv(4096).startswith(b'HTTP/1.1 200')
+            assert get('/plain') == (200, b'ordinary reply')
 
         peer = connect()
         with peer, peer.makefile('rb') as wire:
@@ -203,7 +265,7 @@ def main():
         code = server.wait(timeout=5)
         log.close()
     assert code == 0, (code, (OUT / ('asan.log' if args.sanitize else 'native.log')).read_text())
-    print('PASS streaming transport: early shell, late chunk, drain, mixed busy/parked progress, disconnect, bounded writes, subsequent admission')
+    print('PASS native gzip/br/deflate negotiation and round trips; streaming early shell, late chunk, drain, disconnect and bounded admission')
 
 
 if __name__ == '__main__':

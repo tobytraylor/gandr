@@ -2,9 +2,13 @@ import std;
 import async_tasks from "../../packages/runtime/tasks";
 import async_tasks.component_owners;
 import async_tasks.component_scopes;
+import streams from "../../packages/runtime/streams";
+import async_tasks.component_streams;
 namespace q = async_tasks;
 namespace owners = component_owners;
 namespace scopes = component_scopes;
+namespace stream = streams;
+namespace stream_owner = component_streams;
 
 fn take_start(s: q::Scope&, expected: q::Token) {
     var found = false;
@@ -109,7 +113,7 @@ fn check_nested_children() {
     assert(owners::find(reg, s, 112).slot == grandchild.slot);
     // These checks have free slots: rejection must be the authority/key guard.
     let before_rejection = to_bytes([reg]);
-    assert(owners::mount(reg, s, 111, sibling).slot < 0);
+    assert(owners::mount(reg, s, 111, parent).slot < 0);
     assert(to_bytes([reg]) == before_rejection);
     let foreign = owners::registry(s, 1);
     assert(owners::mount(reg, s, 310, owners::root(foreign)).slot < 0);
@@ -157,9 +161,26 @@ fn check_nested_children() {
     assert(!q::resolve(s, values, grand_task.ticket, 112));
     assert(owners::retire(reg, s, parent2));
     assert(owners::reclaim(reg, s) == 3);
-    assert(owners::retire(reg, s, sibling));
+    let other_stream_row = owners::mount(reg, s, 310, root);
+    var stream_scope = stream::scope(); let stream_input = stream::source(stream_scope);
+    let sibling_subscription = stream_owner::bind_stream(reg, s, sibling_child, stream_scope, stream_input);
+    let other_subscription = stream_owner::bind_stream(reg, s, other_stream_row, stream_scope, stream_input);
+    assert(sibling_subscription.owner != 0);
+    assert(other_subscription.owner != 0);
+    assert(stream::send(stream_scope, stream_input, 77));
+    let stream_event, stream_ok = stream::take_subscription(stream_scope, sibling_subscription);
+    assert(stream_ok && stream_event.value.items[0] == 77);
+    let other_event, other_ok = stream::take_subscription(stream_scope, other_subscription);
+    assert(other_ok && other_event.value.items[0] == 77);
+    var wrong_stream_scope = stream::scope(); let registry_snapshot = to_bytes([reg]);
+    assert(!stream_owner::retire_streams(reg, s, sibling, wrong_stream_scope));
+    assert(to_bytes([reg]) == registry_snapshot); stream::dispose(wrong_stream_scope);
+    assert(stream_owner::retire_streams(reg, s, sibling, stream_scope));
+    let _, stale_stream = stream::take_subscription(stream_scope, sibling_subscription);
+    assert(!stale_stream); stream::dispose(stream_scope);
     assert(!owners::accepts(reg, s, sibling_child) && !owners::accepts(reg, s, sibling_grandchild));
     assert(owners::reclaim(reg, s) == 3);
+    assert(owners::accepts(reg, s, other_stream_row));
     q::dispose(s);
     let done, done_ok = q::take_work(s); assert(done_ok && done.kind == q::CANCEL_SCOPE);
     print("PASS nested parent retirement cancels descendants and preserves sibling");
@@ -243,10 +264,29 @@ export fn warm_nested_run() -> i64 {
     return completed;
 }
 
+fn check_parent_scoped_keys() {
+    var s = q::scope(); var reg = owners::registry(s, 4); let root = owners::root(reg);
+    let parent_a = owners::mount(reg, s, 10, root); let parent_b = owners::mount(reg, s, 20, root);
+    let child_a = owners::mount(reg, s, 77, parent_a); let child_b = owners::mount(reg, s, 77, parent_b);
+    assert(child_a.slot > 0 && child_b.slot > 0 && child_a.slot != child_b.slot);
+    assert(owners::find(reg, s, 77, parent_a) == child_a && owners::find(reg, s, 77, parent_b) == child_b);
+    assert(owners::find(reg, s, 77).slot < 0);
+    let snapshot = to_bytes([reg]); assert(owners::mount(reg, s, 77, parent_a).slot < 0 && to_bytes([reg]) == snapshot);
+    assert(owners::retire(reg, s, parent_a));
+    assert(!owners::accepts(reg, s, child_a) && owners::accepts(reg, s, child_b));
+    assert(owners::find(reg, s, 77, parent_a).slot < 0 && owners::find(reg, s, 77, parent_b) == child_b);
+    assert(owners::reclaim(reg, s) == 2);
+    let parent_a2 = owners::mount(reg, s, 10, root); let child_a2 = owners::mount(reg, s, 77, parent_a2);
+    assert(parent_a2.generation > parent_a.generation && child_a2.generation > child_a.generation);
+    assert(!owners::accepts(reg, s, child_a) && owners::find(reg, s, 77, parent_a2) == child_a2);
+    print("PASS parent-scoped keys isolate duplicates and stale generations");
+}
+
 fn main() {
     check_task_capacity();
     check_nested_children();
     check_nested_capacity();
+    check_parent_scoped_keys();
     assert(warm_nested_run() == 8);
     var s = q::scope();
     var values = q::store(s, 0 as i64);

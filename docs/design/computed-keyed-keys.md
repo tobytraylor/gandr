@@ -9,10 +9,14 @@ struct User { id: i64, score: i64, name: string }
 fn userKey(user: User) -> i64 { return user.id * 10 + 1; }
 ```
 
-The admitted computed expression contains integer literals, direct `i64`
-record fields, unary `-`, and eager `+`, `-`, or `*` operators. The AST walk is
+The admitted computed expression contains integer literals, `i64` record
+fields (including paths through nested owned records), unary `-`, and eager
+`+`, `-`, or `*` operators. For example, `row.identity.group * 100 +
+row.identity.rank` uses the existing named key-function syntax. Every path
+starts at that function's item parameter; each intermediate member must be a
+declared record and the leaf must be `i64`. The AST walk is
 bounded to depth 64. Calls, captures, resources, conditionals, logical
-operators, indexing, nested members, division, modulo, and text arithmetic are
+operators, indexing, division, modulo, and text arithmetic are
 rejected. Existing direct integer and bounded-text field selectors remain
 unchanged.
 
@@ -36,13 +40,20 @@ and event ABI are unchanged.
 
 [ComputedKeys.gsx](../../examples/reactivity/ComputedKeys.gsx) is the canonical
 source. `tests/computed_keyed_keys.py` and `.mjs` verify native and actual
-generated Wasm: negative/composite keys, local-state retention across reorder,
+generated Wasm: nested-record negative/composite keys, local-state retention across reorder,
 different operands with an equal key, fresh generations and stale-event
 rejection, distinct-record collisions, and typed invalid-frame rejection
 before any host callback. Rejected expressions have exact source-located
 diagnostics and preserve the prior generated output tree. Existing direct
 integer and text-key native/Wasm regressions pass. This proof uses a minimal
-host, not full browser engines; nested/runtime-sized ownership remains open.
+host, not full browser engines. The separate two-level nested proof is described
+in [keyed rendering](keyed-rendering.md); general nesting and runtime-sized
+resumable ownership remain open.
+
+The same source demonstrates the optional static `For` empty fallback. Clearing
+the list reveals its intrinsic fallback element; resetting hides it and gives
+rows fresh generations. Native HTML and the generated client's boolean
+attribute writes are checked alongside the existing key trace.
 
 The implementation reuses Gandr's existing expression lowering and keyed
 reconciliation. The Awesome Goose and Goose Index reviews found no compatible

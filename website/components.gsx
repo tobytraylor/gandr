@@ -172,10 +172,11 @@ fn HeroFeatures() {
                 </div>
                 <div class="hero-feature-slide" hidden={slide != 6}>
                     <p class="eyebrow">AGENT-FIRST AUTHORING</p>
-                    <h2 class="hero-feature-title word-reveal">Built for agents and the people that love them.</h2>
-                    <p class="hero-feature-description">Concise source. Clear compiler feedback. One language from server to browser.</p>
-                    <p class="hero-feature-note">An agent-first design, built on
-                        <a href="https://aardappel.github.io/goose/">Goose</a>.
+                    <h2 class="hero-feature-title word-reveal">Designed for LLM coding agents.</h2>
+                    <p class="hero-feature-description">Offline compiler-bundled guide cards, source-located errors, and actionable repair guidance help agents move from edit to verified fix.</p>
+                    <p class="hero-feature-note">Inspired by
+                        <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
+                        <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>.
                     </p>
                 </div>
             </div>

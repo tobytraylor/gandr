@@ -16,14 +16,6 @@ fn Page() {
                     Partial items describe what already works and the remaining release scope.
                     Follow an item for its contracts, examples and completion checks.
                 </p>
-                <p>
-                    Verified December 23:
-                    <a href="/roadmap/B004">action and server continuations</a>,
-                    <a href="/roadmap/B005">literal Loading fallback props</a>,
-                    <a href="/roadmap/B006">conditional dependency fixes</a> and
-                    <a href="/roadmap/B007">nested task ownership</a>.
-                    These bounded increments are complete; their broader roadmap items remain partial.
-                </p>
                 <nav
                     class="release-jumps"
                     aria-label="Roadmap navigation"

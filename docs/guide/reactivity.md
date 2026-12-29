@@ -73,6 +73,8 @@ readonly memos and scalar prop forwarding. Seed independent state with
 `signal count = untrack(user.start)`; derive with `signal doubled = count * 2`.
 Keys retain state across reorder/prop replacement; reinsertion starts a fresh
 generation. Row effects run after DOM publication and suppress equal values.
+Synchronous row callbacks may take one readonly i64/bool argument, captured once
+per call across a flush. Async-row callbacks remain zero-argument in this slice.
 They may print or call a synchronous helper. Scalar helper handles use
 `let subscription = subscribe(value); cleanup(subscription) { handle =>
 unsubscribe(handle, value); }`. Cleanup copies scalar arguments and runs before
@@ -89,6 +91,15 @@ and removal cancels callbacks. Named void zero-argument callbacks may nest calls
 and lifecycle registrations, without recursion or escaping function values.
 Root collection setup and nested lists remain unsupported. See
 [client collections](../design/client-collections.md) for the complete contract.
+
+Synchronous collections also support a readonly selected record and its scalar/
+owned-text fields, forwarded through pure props to integer/boolean row memos.
+Default-profile named selections carry bounds through eager unary/arithmetic
+formulas, helper arguments and inline bindings; invalid index/list edits retain
+queued work. Indices must be writable named integer sources. Conditional and
+short-circuit forms keep their existing assertion behavior, and `untrack` seeds
+remain independent. See
+[selected projections](../design/selected-record-projection.md) for profile limits.
 
 The separate `--collections --functions FUNCTIONS.gsx --support CAPABILITIES.goose`
 shape admits one async i64 result per keyed row with one direct i64 item-member

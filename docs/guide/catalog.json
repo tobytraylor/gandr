@@ -45,6 +45,16 @@
       "maxBytes": 8192
     },
     {
+      "id": "goose-authoring",
+      "title": "Design Goose and Gandr implementations",
+      "summary": "Use SDK ownership, reusable buffers, deliberate aggregate layout and focused diagnostic feedback.",
+      "profiles": [
+        "all"
+      ],
+      "file": "docs/guide/goose-gandr-authoring/SKILL.md",
+      "maxBytes": 8192
+    },
+    {
       "id": "GSX001",
       "title": "GSX001 diagnostic",
       "summary": "See the source-backed repair card for this GSX diagnostic.",

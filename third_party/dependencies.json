@@ -95,6 +95,59 @@
       "path": "packages/cli/third_party/goose_terminal",
       "upstreamNotice": true,
       "localAdaptations": false
+    },
+    {
+      "name": "goose-compress",
+      "repository": "https://github.com/kaitk/goose-compress",
+      "commit": "2721776a3d717b4901a7a671889af63e96ec7479",
+      "license": "Apache-2.0 OR MIT",
+      "path": "packages/server/third_party/goose_compress",
+      "files": {
+        "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSE-MIT": "c496b4dd379d51e862ba7c4d41927a4c65b08f98402b722517c22ffeb0b90070",
+        "checksum.goose": "a7cb251117369971375181e900d9aff04b130fbed4b2f8e6ca0cb8343d1ccbe6",
+        "compress.build": "715c01dc65ce03dea17a8ee91a90f1bc3de9373327c51a6b167d419d2abce545",
+        "compress.goose": "4a6813d218f55aefc70b48259ad3962df9b186548855bb90b9db02ddc479cc55",
+        "deflate.goose": "f2bd33290ff468d4c929f37f6c5612c0a4c7d65df6aa46427db6d3e8628e7fd3",
+        "huffman.goose": "76a50933cde5384b2a587b565040524f846f07ca6904b5e1c03fea9bfc80aa95",
+        "shim/crc32.c": "e2b37fcc44809f0a932c29f63c27efe2aa6866777535daabefdb9a0cff1df4c5",
+        "shim/deflate.c": "2d2dec7d3525ffe1779fb8526ae95afc7230bc629e8f7df86ab99bcd8578836d",
+        "zstd.goose": "211c6af10eb53c1d707e89dfc18b668dce566750bfaf276b646198261b42b872",
+        "zstd_fse.goose": "c40df9b5a8114d5fadf29c05e2dce63e4e21be74abb53af0276e260f2419a8b1",
+        "zstd_literals.goose": "34086ddee4bd9cd28c80a3f92d091fa1d55f45176a72ef6863e5b183dc434759"
+      },
+      "localAdaptations": "Native gzip/zlib encoder only; upstream source unchanged. Explicit build of C hot loops; no package install hooks.",
+      "upstreamNotice": false
+    },
+    {
+      "name": "picohttpparser",
+      "repository": "https://github.com/h2o/picohttpparser",
+      "commit": "dd573d8fa9264c646a400e96ce9f07dea6f156e4",
+      "license": "MIT OR Perl",
+      "path": "packages/server/third_party/picohttpparser",
+      "files": {
+        "LICENSE": "105ede4b0da8caa3a2ab6558999820cd2e9d3069c9d2802df7993f497b4f37ee",
+        "picohttpparser.c": "8aacb701e60a3a5c600f51845d9554463773eafed88f9c4f47472ed5dac6a942",
+        "picohttpparser.h": "1fc9074dd12418b2b91e55ef3a8279bccf8d3577b790dea6f2f908ab2a157f1c"
+      },
+      "localAdaptations": "Included in native transport; Gandr retains stricter framing/method limits.",
+      "upstreamNotice": false
+    },
+    {
+      "name": "brotli-public-headers",
+      "repository": "https://github.com/google/brotli",
+      "commit": "ed738e842d2fbdf2d6459e39267a633c4a9b2f5d",
+      "license": "MIT",
+      "path": "packages/server/native/third_party/brotli",
+      "files": {
+        "LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "c/include/brotli/encode.h": "ee21de1fe3f724c94247340c9458c4c0ac78dafdf9759b85f1981897dfdfb086",
+        "c/include/brotli/port.h": "d87dae6cce00aff76192a1db4fedc2a817967e14e652829349b8a75088f9e467",
+        "c/include/brotli/shared_dictionary.h": "47c0d9c543e124c14e2062b2210036fe5745cd3199055810b762479515b60fed",
+        "c/include/brotli/types.h": "96c9330e790aa6fe53f4cdd328d0a4b98e361b82913baa3219db73aadb11272c"
+      },
+      "localAdaptations": "Public API headers 1.1.0 only. Local angle includes changed to quoted sibling includes. Runtime libbrotlienc/libbrotlicommon loaded from host; implementation is not vendored or pinned by these hashes.",
+      "upstreamNotice": false
     }
   ]
 }

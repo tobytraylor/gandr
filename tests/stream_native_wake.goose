@@ -25,6 +25,21 @@ fn main() {
     print("debug advanced=", advanced, " deadline=", streams::deadline(scope), " owner=", wake.owner, " generation=", wake.generation, " origin=", wake.origin_ms, " now=", gandr_stream_wake_now(), " queued=", gandr_stream_wake_debug_count());
     let event, ok = streams::take(scope);
     assert(advanced && ok && event.value.items[0] == 7);
+    let first_sink = streams::subscribe(scope, input); let sibling_sink = streams::subscribe(scope, input);
+    assert(first_sink.owner != 0 && sibling_sink.owner != 0 && first_sink.slot != sibling_sink.slot);
+    assert(streams::send(scope, input, 8));
+    let first_event, first_ok = streams::take_subscription(scope, first_sink); let sibling_event, sibling_ok = streams::take_subscription(scope, sibling_sink);
+    assert(first_ok && sibling_ok && first_event.value.items[0] == 8 && sibling_event.value.items[0] == 8);
+    assert(streams::unsubscribe(scope, first_sink)); assert(streams::send(scope, input, 9));
+    let _, stale_ok = streams::take_subscription(scope, first_sink); let sibling_event2, sibling_ok2 = streams::take_subscription(scope, sibling_sink);
+    assert(!stale_ok && sibling_ok2 && sibling_event2.value.items[0] == 9);
+    let overflow_sink = streams::subscribe(scope, input); let old_generation = overflow_sink.generation;
+    for value in 10..19 { assert(streams::send(scope, input, value)); }
+    assert(streams::subscription_error(scope, overflow_sink) == streams::OVERFLOW);
+    let replacement_sink = streams::subscribe(scope, input);
+    assert(replacement_sink.owner == scope.owner && replacement_sink.generation > old_generation);
+    let _, stale_overflow = streams::take_subscription(scope, overflow_sink);
+    assert(!stale_overflow);
     stream_native_wake::cancel(wake);
     streams::dispose(scope);
     assert(gandr_stream_wake_attach_default());

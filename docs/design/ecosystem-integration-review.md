@@ -18,6 +18,11 @@ example.
 
 ## Standing Goose library discovery and reuse direction
 
+December28 follow-up: the [native server acceleration review](native-server-acceleration.md)
+checks Goose JSON/text/Base64/URL/compression overlap against Node's native
+processing libraries. Its recommendations are ranked research, not adopted
+dependencies or performance claims.
+
 Toby explicitly requests this workflow December 16, 2026: consult both
 directories whenever discussing, planning or implementing a capability. Reuse
 existing Goose work where it fits, including reconsidering equivalent Gandr

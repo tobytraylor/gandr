@@ -1426,6 +1426,22 @@ h3 {
   padding-block: 64px;
   max-width: 1180px
 }
+.benchmark-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 180px;
+  align-items: start;
+  gap: 40px;
+  max-width: 1400px
+}
+.benchmark-layout > .docs-content {
+  max-width: none
+}
+@media(max-width:1199px) {
+  .benchmark-layout {
+    display: block;
+    max-width: 1180px
+  }
+}
 .benchmark-page h1 {
   font-size: calc(clamp(36px,5vw,60px) + var(--font-increase));
   letter-spacing: -.05em

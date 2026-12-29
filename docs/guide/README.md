@@ -26,6 +26,12 @@ identity are separate from an SDK release version. A managed SDK may report
 its verified release mapping, but a wrapper must not invent a version for a
 standalone compiler.
 
+The `goose-authoring` card is also the repository's agent skill, authored once
+in [goose-gandr-authoring/SKILL.md](goose-gandr-authoring/SKILL.md). It covers
+ownership, buffer reuse, aggregate layout/copies and source-driven feedback.
+The compiler embeds that same source; no separately maintained prose copy is
+needed for agents without a checkout.
+
 Example directives are whole-line markers resolved by the generator from
 `docs/examples.json`; they are not copied source:
 

@@ -18,6 +18,7 @@ fn Forward(value: i64) { return
 }
 fn Counter(user: User) {
     signal count = untrack(user.start);
+    signal active = false;
     signal setupRuns = 0;
     signal seen = -1;
     signal queued = 0;
@@ -63,6 +64,14 @@ fn Counter(user: User) {
         setupRuns += 1;
         seen = setupRuns;
     }
+    fn incrementBy(amount: i64) { count += amount; }
+    fn setActive(next: bool) { active = next; }
+    fn captureSeen(entry: i64) {
+        setActive(true);
+        seen += 1;
+        flush();
+        seen = entry;
+    }
     onSettled() {
         let setupFirst = setupSubscribe(count);
         cleanup(setupFirst) { handle => setupUnsubscribe(handle, count); }
@@ -74,12 +83,16 @@ fn Counter(user: User) {
     <li title={user.id}>
         <span>{count}</span>
         <Forward value={count} />
+        <span class="active-state">{active}</span>
         <small>{setupRuns}</small>
         <em>{seen}</em>
         <p>{queued}</p>
         <p>{afterFlush}</p>
         <p>{afterSettled}</p>
-        <button id="inc" onClick={() => count++}>Increment</button>
+        <button id="inc" onClick={() => incrementBy(1)}>Increment</button>
+        <button id="inc-by" onClick={() => incrementBy(2)}>Increment by two</button>
+        <button id="activate" onClick={() => setActive(true)}>Activate</button>
+        <button id="capture" onClick={() => captureSeen(seen)}>Capture</button>
         <button id="lifecycle" onClick={() => lifecycle()}>Lifecycle</button>
         <button id="queue-one" onClick={() => queueOne()}>Queue one</button>
         <button id="queue-two" onClick={() => queueTwo()}>Queue two</button>

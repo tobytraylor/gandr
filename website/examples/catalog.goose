@@ -270,15 +270,15 @@ fn load() {
     add("logical-refs", "ExampleLogicalRefs", "Typed DOM focus refs", "Composition",
         "examples/reactivity/LogicalRef.gsx", "/demos/logical-refs",
         "Focus a separate input through a typed logical slot owned by the component instance.",
-        "Static synchronous HTMLElement refs use matched generated WebIDL bindings and scoped handles, without serialized DOM references. One focus operation per zero-payload handler; sixteen slots per page. Keyed/async refs, ref props/callbacks and other methods are unsupported.", "B011", "", "", "tests/logical_refs.py");
+        "Static synchronous HTMLElement refs use matched generated WebIDL bindings and scoped handles, without serialized DOM references. One focus operation per zero-payload handler; sixteen slots per page. Parent-owned slots may be borrowed through direct static HTMLElement props; keyed/async refs, callback refs and other methods remain unsupported.", "B011", "", "", "tests/logical_refs.py");
     add("ref-focus-reentry", "ExampleRefFocusReentry", "Deferred ref focus reentry", "Composition",
         "examples/reactivity/RefFocusReentry.gsx", "/demos/ref-focus-reentry",
         "Keep focusin and focusout ordering coherent when a generated ref focus call synchronously raises DOM events.",
         "Default static live preview. Focusin/focusout raised during a binding call use a 64-occurrence FIFO and recheck node, event and owner-generation validity before dispatch; ordinary focus remains immediate. Native/O2 and Chromium/Firefox checks cover disposal and stale work. For one leading focus followed by scalar writes see the focus-and-writes example. Keyed/async/action refs and callback refs remain unsupported.", "B011", "", "", "tests/ref_focus_reentry.py");
     add("ref-blur", "ExampleRefBlur", "Checked DOM blur", "Composition",
         "examples/reactivity/RefBlur.gsx", "",
-        "Release input focus through a scoped logical ref and observe deferred focusout state updates.",
-        "Code-only static default example. A blur handler contains one checked blur() operation. Native SSR is inert; O2 client and Chromium/Firefox checks cover real blur, deferred focusout, throwing calls and disposal. Mixed blur/write handlers and dynamic or async refs remain unsupported.", "B011", "", "", "tests/ref_blur.py");
+        "Borrow a parent-owned logical ref through static children and blur before staging scalar writes.",
+        "Code-only static default example. Two child levels borrow the same readonly HTMLElement slot without serializing a handle. One leading checked blur() may precede i64/bool writes. Native SSR/O2 and Chromium/Firefox checks cover deferred focusout, failed-call rollback, duplicate attachment rejection and disposal. Dynamic, keyed, async and callback refs remain unsupported.", "B011", "", "", "tests/ref_blur.py");
     add("ref-focus-writes", "ExampleRefFocusWrites", "Ref focus with scalar writes", "Composition",
         "examples/reactivity/RefFocusWrites.gsx", "/demos/ref-focus-writes",
         "Focus a typed input before applying a bounded scalar update in one synchronous event handler.",
@@ -744,13 +744,14 @@ fn load() {
     add("keyed-membership", "ExampleKeyedMembership", "Atomic keyed task and output membership", "Async and safety",
         "examples/ownership/KeyedMembership.goose", "",
         "Retain keyed identities and publish new task/output membership only after complete admission.",
-        "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, captured-row task completion, fresh generations and disposal. Replaced or disposed authorities cannot resolve a current task. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
-    entries[entries.len - 1].file_count = 1;
+        "Code-only internal runtime trace requiring the framework source context. Generic typed tasks, integer keys and 1–31 rows share one canonical live scope. Native/O2 Wasm checks cover retained identities, partial admission rollback, cancellation/drain/reap, captured-row task completion, parent-scoped duplicate keys, bottom-up nested reclaim, fresh generations and disposal. Replaced or disposed authorities cannot resolve a current task. This is a foundation for runtime-sized GSX ownership, not that compiler integration or pending SSR support.", "B002, B007", "", "examples/ownership", "tests/keyed_membership.py");
+    entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("KeyedMembership.goose");
+    entries[entries.len - 1].files[1] = gs::store("NestedKeyedMembership.goose");
     add("row-state", "ExampleRowState", "Local state in runtime-sized rows", "Reactivity",
         "examples/reactivity/RowState.gsx", "",
         "Pass local counters through two child components and observe their derived values.",
-        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals and readonly forwarded scalar props use the existing generation and host protocol. Local scalar effects run after all DOM bindings publish, with equality suppression and generation ownership. Scalar helper handles clean up before rerun/removal and during disposal, including reentrant disposal while setup returns. Component onSettled runs once per row generation, with committed reads, continuation writes and scalar owned cleanup pairs. Setup handles release in reverse order on removal/disposal, including disposal during acquisition. Direct row event onFlush/onSettled registrations preserve cross-row call order, separate flush updates, settled snapshots and atomic capacity rejection. Named void row functions group event/setup actions; nested and repeated calls retain source diagnostics and distinct registrations. Nested lifecycle callbacks preserve settled snapshots and child-capacity reservation, including rejection without starving earlier registrations. The supporting helper traces lifetimes; root lifecycle, real async tasks, stream subscriptions, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
+        "Code-only client-collection profile. Executed O2 Wasm checks queued increments, readonly memos, keyed reorder and prop retention, removed-row rejection, fresh seeds after reinsertion and disposal. i64/bool local signals and readonly forwarded scalar props use the existing generation and host protocol. Local scalar effects run after all DOM bindings publish, with equality suppression and generation ownership. Scalar helper handles clean up before rerun/removal and during disposal, including reentrant disposal while setup returns. Component onSettled runs once per row generation, with committed reads, continuation writes and scalar owned cleanup pairs. Setup handles release in reverse order on removal/disposal, including disposal during acquisition. Direct row event onFlush/onSettled registrations preserve cross-row call order, separate flush updates, settled snapshots and atomic capacity rejection. Named void row functions group event/setup actions, and synchronous row events accept one captured integer/boolean argument; nested and repeated calls retain source diagnostics and distinct registrations. Nested lifecycle callbacks preserve settled snapshots and child-capacity reservation, including rejection without starving earlier registrations. The supporting helper traces lifetimes; root lifecycle, real async tasks, stream subscriptions, nested lists and SSR remain open.", "B002, B010", "", "examples/reactivity", "tests/row_state.py");
     entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("RowState.gsx");
     entries[entries.len - 1].files[1] = gs::store("row-state-effects.goose");
@@ -1335,12 +1336,13 @@ fn load() {
     entries[entries.len - 1].files[1] = gs::store("async_imports/ForeignEnumViewFunctions.gsx");
     entries[entries.len - 1].files[2] = gs::store("async_imports/enum_record_bridge.goose");
     entries[entries.len - 1].files[3] = gs::store("async/capabilities.goose");
-    add("computed-keys", "ExampleComputedKeys", "Computed integer keyed selectors", "Composition",
+    add("computed-keys", "ExampleComputedKeys", "Keyed selectors and nested identity", "Composition",
         "examples/reactivity/ComputedKeys.gsx", "",
-        "Use a bounded pure integer expression over two record fields as a keyed row identity.",
-        "Code-only keyed rendering proof. Native and executed Wasm cover composite arithmetic keys, reorder/local-state retention, same-key updates with changed fields, changed-key remounts, stale events, distinct-record duplicate rejection and typed forged-frame validation. This remains the bounded synchronous keyed slice; text keys, dynamic ownership and full browser claims are covered elsewhere or excluded.", "B010", "", "examples/reactivity", "tests/computed_keyed_keys.py");
-    entries[entries.len - 1].file_count = 1;
+        "Build stable integer keys from nested owned record fields and show a static empty-list fallback.",
+        "Code-only synchronous source group. Native/executed Wasm prove nested-record arithmetic keys, static empty fallback, readonly list forwarding and transactional key rejection. A separate native-SSR/O2 Chromium trace proves two-level nested For with two rows per list, parent-qualified generations, retained DOM/local state, fresh child state after parent remount and scoped focus/blur deferral. Flat lists retain eight slots; all pages retain the 63-field bound. General dynamic ownership, array-valued record fields, async nested lists and collection SSR are outside this slice.", "B010, B011", "", "examples/reactivity", "tests/computed_keyed_keys.py");
+    entries[entries.len - 1].file_count = 2;
     entries[entries.len - 1].files[0] = gs::store("ComputedKeys.gsx");
+    entries[entries.len - 1].files[1] = gs::store("NestedKeyed.gsx");
     add("number-inputs", "ExampleNumberInputs", "Controlled number inputs", "Forms and controls",
         "examples/forms/NumberInput.gsx", "",
         "Control an HTML number input through its string value while preserving native browser constraints.",
@@ -1353,9 +1355,11 @@ fn load() {
     add("selected-record-projection", "ExampleSelectedRecordProjection", "Selected-record projections", "Composition",
         "examples/records/SelectedRecordProjection.gsx", "",
         "Project a selected record from a bounded list while retaining conservative list and index dependencies.",
-        "Code-only default GSX proof. A read-only selected value follows valid index changes, list reordering and bounded nested-record replacement while owner drafts update the source list. Whole-list/index tracking stays conservative; mutable lenses, general reactive graphs, untrack and browser-engine behavior are outside this slice.", "B013", "", "examples/records", "tests/selected_record_projection.py");
-    entries[entries.len - 1].file_count = 1;
-    entries[entries.len - 1].files[0] = gs::store("SelectedRecordProjection.gsx");
+        "Code-only source group with separate default resumable and synchronous client-collection profiles. Read-only selected records follow index and list changes with conservative dependencies. Default eager formulas and inline bindings share named-index bounds guards; lazy formulas retain their existing assertion behavior. Runtime collection bounds reject invalid edits before replacing queued work and update dependent row bindings in the same publication. Pure props forward owned record/scalar/Unicode text selections through child levels; integer/boolean row memos track root selection changes. Readonly/type violations and callable getters reject early. Mutable lenses, general reactive graphs, async projections and collection SSR remain outside this slice.", "B013", "", "examples", "tests/selected_record_projection.py");
+    entries[entries.len - 1].file_count = 3;
+    entries[entries.len - 1].files[0] = gs::store("records/SelectedRecordProjection.gsx");
+    entries[entries.len - 1].files[1] = gs::store("reactivity/CollectionSelectedProjection.gsx");
+    entries[entries.len - 1].files[2] = gs::store("reactivity/collection-selected-projection-support.goose");
     add("action-text-prefix", "ExampleActionTextPrefix", "Owned text action proposals", "Forms and controls",
         "examples/actions/StringProposal.gsx", "",
         "Copy a bounded Unicode proposal before submitting committed arguments while newer draft edits remain independent.",

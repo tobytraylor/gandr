@@ -705,6 +705,43 @@ fn stage_file(source: const u8[:], destination: const u8[:]) {
     if !read_file(source, bytes) { fail(str("cannot read consumer file: ", source)); }
     if !write_changed(destination, bytes) { fail(str("cannot stage consumer file: ", source)); }
 }
+fn stage_native_manifest(repo: const u8[:], destination: const u8[:]) {
+    let manifest = str(repo, "/packages/server/native-files.txt");
+    if !file_exists(manifest) { fail("missing native file manifest"); }
+    ensure_dir(destination);
+    stage_file(manifest, str(destination, "/native-files.txt"));
+    var raw: u8[>..] = []; if !read_file(manifest, raw) { fail("cannot read native file manifest"); }
+    var at: i64 = 0;
+    while at < raw.len {
+        let start = at; while at < raw.len && raw[at] != '\n' { at++; }
+        let line = raw[start..at]; at++;
+        if line.len == 0 || line[0] == '#' { continue; }
+        if !valid_entry(line) { fail("native file manifest contains an unsafe path"); }
+        if !starts_with(line, "packages/server/") { fail("native manifest entry is outside the server package"); }
+        let relative = line[16..];
+        let source = str(repo, "/", line); if !file_exists(source) { fail(str("native file manifest entry is missing: ", line)); }
+        var slash: i64 = -1; var index: i64 = relative.len - 1;
+        while index >= 0 { if relative[index] == '/' { slash = index; break; } index--; }
+        if slash >= 0 { ensure_dir(str(destination, "/", relative[..slash])); }
+        stage_file(source, str(destination, "/", relative));
+    }
+}
+fn build_gzip_module(source: const u8[:], output: const u8[:], goose: const u8[:], native_std: const u8[:], cc: const u8[:]) {
+    let module = str(source, "/gzip_module.goose");
+    let binary = str(output, "/gandr-gzip.so"); let marker = str(output, "/cache/gzip");
+    var data: u8[>..] = []; data.append("gandr-goose-gzip-v1/debug/shared\n");
+    digest_path(module, data); digest_path(str(source, "/third_party/goose_compress"), data);
+    for path in [goose, native_std, cc] { digest_path(path, data); }
+    for name in ["CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "LD_LIBRARY_PATH", "CFLAGS", "LDFLAGS"] { append_environment_fingerprint(data, name, false); }
+    let key = sha256::hex(data);
+    ensure_dir(str(output, "/cache"));
+    if cache_reason(marker, key, binary) == "cache-hit" { return; }
+    let temporary = str(binary, ".candidate"); reject_symlink(binary); reject_symlink(temporary);
+    var command: u8[>..] = []; quoted(command, goose); command.append(" build --debug --shared --stdlib "); quoted(command, native_std);
+    command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, temporary); command.push(' '); quoted(command, module); command_status(command, true);
+    if !rename_file(temporary, binary) { fail("cannot publish gzip module"); }
+    publish_cache(marker, key, binary);
+}
 fn append_site_package_imports(output: const u8[:], imports: u8[>..]&) {
     var raw:   u8[>..]         = []; if !read_file(str(output, "/plan.json"), raw) { fail("missing filesystem route plan"); }
     var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(raw, nodes, scratch);
@@ -750,7 +787,7 @@ fn site_native_key(output: const u8[:], application: const u8[:], build_file: co
         var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid native input list"); }
         let entries = json::member(doc, "files"); if entries { var item = entries.first; while item { let path, ok = json::as_string(item); if !ok || !valid_entry(path) { fail("invalid native input path"); } digest_path(str(required_env("GANDR_PROJECT_ROOT"), "/", path), data); item .= item.next; } }
     }
-    for file in ["rendering.goose", "development/application_dev.goose"] { digest_path(str(output, "/", file), data); }
+    for file in ["rendering.goose", "development/application_dev.goose", "native-files.txt", "native", "third_party/picohttpparser"] { digest_path(str(output, "/", file), data); }
     if site_host.len == 0 { digest_path(str(output, "/sha256.goose"), data); }
     for path in [application, build_file, exec_c, transport, ports, routing, goose, native_std, cc] { data.append("host-input:"); data.append(path); data.push(':'); digest_path(path, data); data.push('\n'); }
     append_environment_fingerprint(data, "CPATH", true); append_environment_fingerprint(data, "C_INCLUDE_PATH", true);
@@ -782,6 +819,7 @@ fn build_site_consumer(root: const u8[:]) {
     stage_file(str(repo, "/packages/browser/dev-css.js"), str(out, "/dev-css.js"));
     stage_file(str(repo, "/packages/cli/gandr_exec.c"), str(out, "/gandr_exec.c"));
     stage_file(str(repo, "/packages/server/transport.c"), str(out, "/transport.c"));
+    stage_native_manifest(repo, out);
     stage_file(str(repo, "/build/config/ports.goose"), str(out, "/ports.goose"));
     stage_file(str(repo, "/packages/routing/routing.goose"), str(out, "/routing.goose"));
     if site_host.len == 0 { stage_file(str(repo, "/packages/compiler/sha256.goose"), str(out, "/sha256.goose")); } else if file_exists(str(out, "/sha256.goose")) { assert(delete_file(str(out, "/sha256.goose"))); }
@@ -795,6 +833,7 @@ fn build_site_consumer(root: const u8[:]) {
     trace_phase("host-staging");
     let host_entry = if site_host.len > 0 { str(root, "/", site_host) } else { str(out, "/site_application.goose") };
     let host_rules_entry = if site_host.len > 0 { str(host_entry[..host_entry.len - 6], ".build") } else { str(out, "/site_application.build") };
+    build_gzip_module(out, out, goose, native_std, cc);
     let native_key = site_native_key(out, host_entry, host_rules_entry, str(out, "/gandr_exec.c"), str(out, "/transport.c"), str(out, "/ports.goose"), str(out, "/routing.goose"), goose, native_std, cc);
     trace_phase("native-input-key");
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit"; trace_phase("native-output-check");
@@ -906,9 +945,11 @@ fn build_consumer(root: const u8[:]) {
     reject_symlink(native);
     var native_marker: u8[>..] = []; format(native_marker, cache, "/native"); var native_outputs: u8[>..] = []; native_outputs.append(native);
     ensure_dir(str(framework, "/development")); stage_file(str(repo, "/packages/server/development/application_dev.goose"), str(framework, "/development/application_dev.goose"));
+    stage_native_manifest(repo, framework);
     stage_file(str(repo, "/packages/browser/dev-watch.js"), str(out, "/dev-watch.js"));
     stage_file(str(repo, "/packages/browser/dev-css.js"), str(out, "/dev-css.js"));
-    let host_key = derived_key(key, "host-development", str(repo, "/packages/server/development/application_dev.goose"), "", "", "", "");
+    build_gzip_module(framework, out, goose, native_std, cc);
+    let host_key = derived_key(key, "host-development", str(repo, "/packages/server/development/application_dev.goose"), str(framework, "/native"), str(framework, "/third_party/picohttpparser"), str(framework, "/native-files.txt"), "");
     var native_key: u8[64] = derived_key(host_key, "native", source, canonical_build, transport, ports, model);
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit";
     if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } publish_cache(native_marker, native_key, native_outputs); }

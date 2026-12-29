@@ -18,6 +18,13 @@ fn scalar(n: i64) -> Value { Value { items: [n, 0, 0, 0] } }
 struct Stream { owner: i64 = 0, slot: i32 = -1 }
 struct Token { owner: i64 = 0, slot: i32 = -1, generation: i64 = 0 }
 struct Event { stream: Stream = Stream {}, kind: i32 = NEXT, value: Value = Value {}, error: i32 = 0 }
+// A subscription is an independently cancellable sink. The provider graph is
+// still owned by Scope; removing one sink never stops sibling sinks.
+struct Subscription { owner: i64 = 0, slot: i32 = -1, generation: i64 = 0 }
+struct SubscriptionSlot {
+    stream: Stream   = Stream {}, generation: i64 = 1, active: bool = false,
+    queue:  Event[8] = [Event {}; 8], head: i32 = 0, count: i32 = 0, error: i32 = 0,
+}
 struct Work { kind: i32 = START, token: Token = Token {}, operation: i32 = 0, input: Value = Value {} }
 struct Queue { data: Value[8] = [Value {}; 8], head: i32 = 0, count: i32 = 0 }
 struct DelayQueue { data: Value[8] = [Value {}; 8], due: i64[8] = [-1; 8], head: i32 = 0, count: i32 = 0 }
@@ -32,21 +39,70 @@ struct Node {
     pending: bool       = false, generation: i64 = 0, operation: i32 = 0,
 }
 struct Scope {
-    owner:  i64        = 0, active: bool = true, error: i32 = 0, now: i64 = 0,
-    nodes:  Node[32]   = [Node {}; 32], count: i32 = 0,
-    events: Event[256] = [Event {}; 256], event_head: i32 = 0, event_count: i32 = 0,
-    output: Event[256] = [Event {}; 256], output_head: i32 = 0, output_count: i32 = 0,
-    work:   Work[128]  = [Work {}; 128], work_head: i32 = 0, work_count: i32 = 0,
+    owner:         i64                   = 0, active: bool = true, error: i32 = 0, now: i64 = 0,
+    nodes:         Node[32]              = [Node {}; 32], count: i32 = 0,
+    events:        Event[256]            = [Event {}; 256], event_head: i32 = 0, event_count: i32 = 0,
+    output:        Event[256]            = [Event {}; 256], output_head: i32 = 0, output_count: i32 = 0,
+    work:          Work[128]             = [Work {}; 128], work_head: i32 = 0, work_count: i32 = 0,
+    subscriptions: SubscriptionSlot[>..] = [],
 }
 var next_owner: i64 = 1;
-fn scope() -> Scope {
+fn init(s: Scope&) {
+    // Initialization is a one-time provider operation. Reinitializing a live
+    // scope would silently discard queued work, operators, and subscriptions.
+    assert(s.owner == 0);
     assert(next_owner < LIMIT);
     let owner = next_owner; next_owner++;
-    return Scope { owner: owner };
+    s.owner = owner; s.active = true; s.error = 0; s.now = 0;
+    s.count = 0; s.event_head = 0; s.event_count = 0; s.output_head = 0; s.output_count = 0;
+    s.work_head = 0; s.work_count = 0;
+    s.subscriptions = [];
+}
+fn scope() -> Scope {
+    var s = Scope {};
+    init(s); return s;
 }
 fn handle(s: const Scope&, slot: i32) -> Stream { Stream { owner: s.owner, slot: slot } }
 fn valid(s: const Scope&, stream: Stream) -> bool {
     s.owner != 0 && stream.owner == s.owner && stream.slot >= 0 && stream.slot < s.count
+}
+fn accepts_subscription(s: const Scope&, sub: Subscription) -> bool {
+    if !s.active || sub.owner != s.owner || sub.slot < 0 || sub.slot >= s.subscriptions.len { return false; }
+    let sink: const SubscriptionSlot& = s.subscriptions[sub.slot];
+    return sink.active && sink.generation == sub.generation && valid(s, sink.stream);
+}
+fn subscribe(s: Scope&, input: Stream) -> Subscription {
+    if !s.active || !valid(s, input) || s.nodes[input.slot].state != NEXT { return Subscription {}; }
+    for i in s.subscriptions.len {
+        let sink: SubscriptionSlot& = s.subscriptions[i];
+        if !sink.active {
+            if sink.generation >= LIMIT { continue; }
+            sink.generation++;
+            sink.stream = input; sink.active = true; sink.head = 0; sink.count = 0; sink.error = 0;
+            return Subscription { owner: s.owner, slot: i as i32, generation: sink.generation };
+        }
+    }
+    if s.subscriptions.len >= 32 { return Subscription {}; }
+    s.subscriptions.append([SubscriptionSlot {}]);
+    let sink: SubscriptionSlot& = s.subscriptions[s.subscriptions.len - 1];
+    sink.stream = input; sink.active = true; sink.head = 0; sink.count = 0; sink.error = 0;
+    return Subscription { owner: s.owner, slot: (s.subscriptions.len - 1) as i32, generation: sink.generation };
+}
+fn unsubscribe(s: Scope&, sub: Subscription) -> bool {
+    if !accepts_subscription(s, sub) { return false; }
+    let sink: SubscriptionSlot& = s.subscriptions[sub.slot];
+    sink.active = false; sink.head = 0; sink.count = 0; sink.stream = Stream {};
+    return true;
+}
+fn take_subscription(s: Scope&, sub: Subscription) -> Event, bool {
+    if !accepts_subscription(s, sub) { return Event {}, false; }
+    let sink: SubscriptionSlot& = s.subscriptions[sub.slot];
+    if sink.count == 0 { return Event {}, false; }
+    let event = sink.queue[sink.head]; sink.head = (sink.head + 1) % 8; sink.count--; return event, true;
+}
+fn subscription_error(s: const Scope&, sub: Subscription) -> i32 {
+    if sub.owner != s.owner || sub.slot < 0 || sub.slot >= s.subscriptions.len || s.subscriptions[sub.slot].generation != sub.generation { return INVALID; }
+    return s.subscriptions[sub.slot].error;
 }
 fn token(s: const Scope&, slot: i32) -> Token {
     Token { owner: s.owner, slot: slot, generation: s.nodes[slot].generation }
@@ -64,6 +120,7 @@ fn stop(s: Scope&, error: i32) {
         s.nodes[i].pending = false; s.nodes[i].due = -1;
     }
     s.active = false; s.error = error; s.event_count = 0; s.output_count = 0;
+    for i in s.subscriptions.len { s.subscriptions[i].active = false; s.subscriptions[i].head = 0; s.subscriptions[i].count = 0; }
 }
 fn dispose(s: Scope&) { if s.active { stop(s, 0); } }
 fn command(s: Scope&, w: Work) {
@@ -174,6 +231,15 @@ fn flush(s: Scope&) {
         if s.nodes[e.stream.slot].watched {
             if s.output_count >= 256 { stop(s, OVERFLOW); return; }
             s.output[(s.output_head + s.output_count) % 256] = e; s.output_count++;
+        }
+        for i in s.subscriptions.len {
+            let sink: SubscriptionSlot& = s.subscriptions[i];
+            if !sink.active || sink.stream.slot != e.stream.slot { continue; }
+            if sink.count >= 8 {
+                sink.active = false; sink.head = 0; sink.count = 0; sink.error = OVERFLOW;
+                continue;
+            }
+            sink.queue[(sink.head + sink.count) % 8] = e; sink.count++;
         }
         for i in s.count {
             if s.nodes[i].a == e.stream.slot || s.nodes[i].b == e.stream.slot { consume(s, i, e); }
