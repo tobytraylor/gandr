@@ -1,4 +1,4 @@
-# GANDR-M018: invalid helper import path
+# GANDR-M018: invalid module import path
 
 Imports inside a portable Goose helper must use quoted project-local paths
 starting with `./` or `../`. Native adapter helper headers share this relative
@@ -47,9 +47,12 @@ does not replace an earlier successful application's generated files.
 The [direct-import source group](../../examples/tooling/direct-helper-imports/Correct.gsx)
 includes missing/absolute paths, an earlier successful component import and
 the standalone/shared-function contexts. Restoring the dependency or correcting
-the path leaves the supported import form unchanged. Dotted GSX component
-imports have their own graph diagnostics; M018 does not promise classification
-of every failed import or filesystem operation.
+the path leaves the supported import form unchanged. Missing dotted GSX
+component imports also use M018. `import .shared.card;` resolves to
+`shared/card.gsx` relative to the importing file; restore that file or correct
+the dotted path. The diagnostic points at its leading dot, including when a
+previous successful import loaded another source. Default and private async-view
+component inputs share this rule. M018 does not classify every filesystem error.
 
 The compiler retains a direct helper path's source offset on its import edge.
 On failure it restores that importer's source context, including an unsaved

@@ -21,6 +21,13 @@ the exact inputs shown above. `gandr check` validates the current project, but
 it is not a substitute for selecting a specialized `gsxc` profile and its
 required files. Keep server/native capability files out of browser inputs.
 
+Private async-view entries can import project-local components with
+`import .RouteA;`. The shared application-state example keeps root state while
+`Show` remounts two child views; readonly props and typed callback props cross
+that boundary. This remains one compiled application with a real async signal,
+not URL/history routing or a synchronous-only owner. See
+[the actual project](../../examples/async_app_state/README.md).
+
 Private static async-view owners may use direct scalar `latest` previews in
 supported input value/checked and control disabled bindings, including readonly
 prop forwarding. This control publisher keeps ordinary content/effects coherent;

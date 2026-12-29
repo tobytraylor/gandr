@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Focused shared application-owner proof: one SSR/Wasm app, two views."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(os.environ.get('GANDR_REPO_ROOT', Path(__file__).resolve().parents[1])).resolve()
+BASE = Path(__file__).resolve().parents[1]
+SOURCE = BASE / 'examples' / 'async_app_state'
+OUT = Path(os.environ.get('GANDR_SHARED_APP_STATE_OUT', ROOT / 'build/shared-app-state'))
+GENERATED = OUT / 'generated'
+GSXC = Path(os.environ.get('GANDR_GSXC', ROOT / 'scripts/gsxc'))
+GOOSEW = Path(os.environ.get('GOOSEW_BIN', ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'))
+WASM_STDLIB = Path(os.environ.get('GOOSEW_STDLIB', ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web'))
+
+
+def run(command: list[str], *, env: dict[str, str] | None = None) -> None:
+    subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, check=True)
+
+
+def field(manifest: dict, name: str, instance: int | None = None) -> str:
+    matches = [item for item in manifest['fields'] if item['name'] == name]
+    if instance is not None:
+        matches = [item for item in matches if item['instance'] == instance]
+    assert len(matches) == 1, (name, instance, matches)
+    return matches[0]['field']
+
+
+def event_for(manifest: dict, instance: int, *, callback: bool | None = None,
+              source: str | None = None, field_name: str | None = None) -> int:
+    candidates = [item for item in manifest['events'] if item['instance'] == instance]
+    if callback is not None:
+        candidates = [item for item in candidates if any(
+            ('callback_next' in instruction.get('code', '')) == callback
+            for instruction in item.get('instructions', []))]
+    if source is not None:
+        candidates = [item for item in candidates if any(
+            source in instruction.get('code', '') for instruction in item.get('instructions', []))]
+    if field_name is not None:
+        candidates = [item for item in candidates if any(
+            instruction.get('field') == field_name for instruction in item.get('instructions', []))]
+    assert len(candidates) == 1, (instance, callback, source, candidates)
+    return candidates[0]['id']
+
+
+def write_probe(manifest: dict) -> Path:
+    instances = {item['component']: item['id'] for item in manifest['instances']}
+    root = instances['App']
+    route_a = instances['RouteA']
+    route_b = instances['RouteB']
+    shared = field(manifest, 'shared', root)
+    active = field(manifest, 'active', root)
+    local_a = field(manifest, 'local', route_a)
+    local_b = field(manifest, 'local', route_b)
+    switch = event_for(manifest, root, field_name=active)
+    shared_a = event_for(manifest, route_a, callback=True)
+    shared_b = event_for(manifest, route_b, callback=True)
+    local_a_event = event_for(manifest, route_a, callback=False)
+    local_b_event = event_for(manifest, route_b, callback=False)
+    model = 'shared_app_state_model'
+    owner = f'{model}_owner'
+    out = str(OUT).replace('\\', '\\\\')
+    probe = GENERATED / 'conformance.goose'
+    probe.write_text(f'''import std;
+import os;
+import {model};
+import {owner};
+import async_tasks from "{ROOT}/packages/runtime/tasks";
+import async_tasks.component_scopes;
+namespace model={model}; namespace owner={owner}; namespace q=async_tasks; namespace life=component_scopes;
+fn gather(m:owner::Owner&, out:q::Work[>..]&) {{ out.clear(); loop {{ let item,ok=owner::take_work(m); if !ok {{ break; }} if item.kind==q::START {{ out.push(item); }} }} }}
+fn main() {{
+    var m=owner::begin(); var work:q::Work[>..]=[]; gather(m,work); assert(work.len==1); assert(owner::complete(m,work[0].ticket,200,"10"));
+    assert(m.has_view && model::valid(m.published)); assert(m.published.{field(manifest, 'loaded', root)}==10 && m.published.{shared}==0 && m.published.{active}==0);
+    let image:model::State[1]=[m.published]; assert(write_file("{out}/state.frame", to_bytes(image)));
+    var html:u8[>..]=[]; model::html(html,m.published); assert(write_file("{out}/state.html",html));
+    var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a}); assert(owner::stage_scoped(m,{shared_a},old)!=0); owner::flush(m); assert(m.published.{shared}==1);
+    assert(owner::stage_scoped(m,{local_a_event},old)!=0); owner::flush(m); assert(m.published.{local_a}==1 && m.published.{shared}==1);
+    var second=owner::begin(); var second_work:q::Work[>..]=[]; gather(second,second_work); assert(second_work.len==1); assert(owner::complete(second,second_work[0].ticket,200,"20")); assert(second.published.{shared}==0 && second.published.{field(manifest, 'loaded', root)}==20 && m.published.{shared}==1); owner::dispose(second);
+    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==1); assert(owner::stage_scoped(m,{shared_a},old)==0);
+    var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); owner::flush(m); assert(m.published.{shared}==2);
+    assert(owner::stage_scoped(m,{local_b_event},fresh)!=0); owner::flush(m); assert(m.published.{local_b}==1);
+    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0);
+    owner::dispose(m); print("PASS shared app owner callbacks, request isolation, route reset and stale rejection");
+}}
+''')
+    return probe
+
+
+def main() -> None:
+    assert GSXC.exists(), GSXC
+    OUT.mkdir(parents=True, exist_ok=True)
+    GENERATED.mkdir(parents=True, exist_ok=True)
+    namespace = 'shared_app_state_model'
+    run([str(GSXC), str(SOURCE / 'App.gsx'), '--async-view', '--functions', str(SOURCE / 'Functions.gsx'),
+         '--support', str(SOURCE / 'capabilities.goose'), '--support-namespace', 'shared_app_state_support',
+         '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)],
+        env={'GANDR_PROJECT_ROOT': str(ROOT)})
+    manifest = json.loads((GENERATED / 'manifest.json').read_text())
+    assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
+    plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,
+            'instances': manifest['instances'], 'fields': manifest['fields'], 'events': manifest['events']}
+    (OUT / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
+    write_probe(manifest)
+    run(['scripts/goose', 'build', '--debug', '-o', str(OUT / 'conformance'), str(GENERATED / 'conformance.goose')])
+    run([str(OUT / 'conformance')])
+    run([str(GOOSEW), str(GENERATED / 'client.goose'), '--stdlib', str(WASM_STDLIB), '-O2',
+         '--wasm-max-pages', '256', '-o', str(OUT / 'app.wasm')])
+    run(['node', str(Path(__file__).with_suffix('.mjs'))], env={'GANDR_SHARED_APP_STATE_OUT': str(OUT)})
+    report = {'status': 'passed', 'manifestSha256': hashlib.sha256((GENERATED / 'manifest.json').read_bytes()).hexdigest(),
+              'wasmSha256': hashlib.sha256((OUT / 'app.wasm').read_bytes()).hexdigest(),
+              'checks': ['native owner', 'executed O2 Wasm', 'Chromium createSolid/SSR resume']}
+    (OUT / 'qualification.json').write_text(json.dumps(report, indent=2) + '\n')
+    print('PASS shared application state source, native/O2 and Chromium proof')
+
+
+if __name__ == '__main__':
+    main()

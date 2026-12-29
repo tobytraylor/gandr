@@ -123,3 +123,20 @@ Leptos provides [application context](https://book.leptos.dev/15_global_state.ht
 These are references for coherent shared ownership, not evidence that Gandr
 already implements equivalent cross-route semantics. Native FTLC integration
 does not change browser Wasm packaging or ownership.
+
+### Qualified two-view ownership proof — December29
+
+The [shared-state project](../../examples/async_app_state/README.md) now runs
+one native owner and one resumed browser instance containing two conditional
+views imported from separate GSX files. Root state persists across switches;
+view-local state resets on remount, callbacks update the root, stale generations
+reject, and a second SSR owner starts independently. The Chromium check counts
+one Wasm fetch/instance and zero async refetches after resumption. This supplies
+an ownership building block, not an app-wide filesystem-route bundle, URL
+router or delivery-size comparison. Current route packaging remains unchanged.
+
+A separate zero-async-job experiment was not adopted: the existing owner emits
+`jobs: Job[0]`, which pinned native Goose rejects as a struct field. A synchronous
+owned-view path should avoid allocating a dummy task Program merely to satisfy
+that layout. Keep this as a focused emitter follow-up under B007/B018; the
+qualified project retains its real initial async read.

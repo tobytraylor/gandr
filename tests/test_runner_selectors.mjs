@@ -18,7 +18,7 @@ for(const args of [['--keyed-only','--site-only'],['--typed-sginlas-only'],['--t
  const actual=select(args);assert.equal(actual.status,2,args.join(' '));assert.equal(actual.spawned.length,0,args.join(' '));assert(actual.errors.length);
 }
 assert.deepEqual(select(['--typed-signals-only']).spawned,[['python3',['tests/typed_signals.py']]]);
-assert.deepEqual(select(['--keyed-only']).spawned,[['node',['tests/keyed.mjs']]]);
+assert.deepEqual(select(['--keyed-only']).spawned,[['python3',['scripts/build-keyed.py']],['node',['tests/keyed.mjs']]]);
 assert.deepEqual(select(['--lsp-imported-record-fields-only']).spawned,[
  ['scripts/gsxc',['--help']],
  ['python3',['tests/lsp_imported_record_fields.py']],

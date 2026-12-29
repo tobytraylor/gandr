@@ -582,13 +582,13 @@ fn parse_import_declaration() {
         module_imports.push(ModuleImport { path: imported.value, owner: parse_file, alias: alias, ordinary: true, path_pos: imported.pos });
         return;
     }
-    eat(".");
+    let path_pos = peek().pos; eat(".");
     var path: u8[>..] = [];
     let first = take_name(); path.append(view(first));
     while eat(".") { path.push('/'); let segment = take_name(); path.append(view(segment)); }
     path.append(".gsx");
     take(";");
-    module_imports.push(ModuleImport { path: store(path), owner: parse_file, alias: Text {}, ordinary: false });
+    module_imports.push(ModuleImport { path: store(path), owner: parse_file, alias: Text {}, ordinary: false, path_pos: path_pos });
 }
 fn resource_operation() -> ResourceOperation {
     let module = take_name(); take(":"); take(":"); let name = take_name(); take("("); var parameter = Text {};

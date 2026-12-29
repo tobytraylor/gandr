@@ -16,6 +16,18 @@ async-view functions; see [async helper imports](async-module-imports.md) for
 the checked profiles, ownership and private-server limits. General imports
 across server/layout inputs and visibility rules remain B099 integration work.
 
+Private async-view component entries now use the same dotted imports. The
+[shared-state project](../../examples/async_app_state/README.md) imports its two
+views as separate real files. They share one application signal through readonly
+props and typed callback props, while each remounted view gets fresh local state.
+`npm test -- --shared-app-state-only` checks native ownership and the actual
+SSR-resumed Chromium client. This is conditional view composition within one
+module, not URL navigation or grouping separately compiled filesystem routes.
+Imported component record declarations still belong in `--functions`. Server-only
+resource contracts are rejected before emitting an imported private view; they
+cannot bypass the resumable-page boundary through a child file. General
+server/action/stream component imports remain outside this increment.
+
 The dotted relative path is resolved as `shared/card.gsx` relative to the
 importing file. Imported declarations are
 available to the existing compiler namespace, so this slice does not invent a
@@ -24,7 +36,10 @@ existing duplicate-name diagnostics. Imports are compile-time source
 dependencies; they do not create browser fetches or runtime module objects.
 
 Resolution walks the transitive graph once, rejects missing files, absolute
-paths and cycles, and retains the original source file for diagnostics. Every
+paths and cycles, and retains the original source file for diagnostics. Missing
+dotted GSX targets and cycle-closing imports now report the authored dotted
+path position in the importer, in default and private async-view inputs, with
+M018/M019 offline repair guidance. Every
 imported source is included in the generated source fingerprint and listed in
 the manifest's `dependencies` array (each entry has `path` and a SHA-256 of the
 exact raw source bytes, before CRLF normalization), so build orchestration can

@@ -128,6 +128,30 @@
       ],
       "file": "docs/diagnostics/GANDR-M024.md",
       "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-M018",
+      "title": "Repair an unresolved module import",
+      "summary": "Restore a missing helper or dotted GSX component file and correct its authored project-local import path.",
+      "profiles": [
+        "default",
+        "async",
+        "async-view"
+      ],
+      "file": "docs/diagnostics/GANDR-M018.md",
+      "maxBytes": 8192
+    },
+    {
+      "id": "GANDR-M019",
+      "title": "Repair a cyclic module import",
+      "summary": "Remove the cycle-closing helper or GSX import, or move shared definitions into an acyclic dependency.",
+      "profiles": [
+        "default",
+        "async",
+        "async-view"
+      ],
+      "file": "docs/diagnostics/GANDR-M019.md",
+      "maxBytes": 8192
     }
   ]
 }

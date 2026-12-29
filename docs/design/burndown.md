@@ -5751,3 +5751,20 @@ performance/tooling notes. The producer confirms the bounded app CLI exists,
 but the full compiler repository exceeds its current source limits and no local
 attempt-issuer adapter is available in this host session. The trial clock has
 not started; no fixture identity or archived Git adapter is used as a bypass.
+
+**December29 B099/B018 shared-owner increment qualified:** private async-view
+entries reuse the GSX component loader. The actual `examples/async_app_state`
+project passes native and optimized-Wasm Chromium checks: both views update
+retained root state, remount resets locals, stale events reject, SSR requests
+remain isolated, and switching uses one Wasm instance without refetch. Missing
+and cyclic dotted imports now report the authored importer through M018/M019;
+the same repair cards are embedded for binary-only lookup. Existing default/
+async import checks, guide queries/generation, and the focused Learn wrapper's
+six exact source blocks pass. Evidence: `build/shared-app-state/session.json`;
+focused application command: `npm test -- --shared-app-state-only`. Broader
+B007/B018/B099 remain partial: URL navigation, route grouping and job-free
+synchronous ownership are open. The zero-job prototype is not integrated,
+and no full-site build, SDK publication or deployment is claimed.
+A final source repro caught imported child resource contracts bypassing the
+resumable-page gate; private component imports now reject those server-only
+contracts before emission, with previous-output preservation checked.

@@ -26,6 +26,11 @@ identity are separate from an SDK release version. A managed SDK may report
 its verified release mapping, but a wrapper must not invent a version for a
 standalone compiler.
 
+The M018/M019 cards cover helper and dotted GSX component import repairs.
+Use `gandr guide GANDR-M018` for a missing target or invalid helper path, and
+`gandr guide GANDR-M019` for a cycle-closing import. These cards reuse the same
+Markdown sources as the diagnostic help links and are embedded in the compiler.
+
 The `goose-authoring` card is also the repository's agent skill, authored once
 in [goose-gandr-authoring/SKILL.md](goose-gandr-authoring/SKILL.md). It covers
 ownership, buffer reuse, aggregate layout/copies and source-driven feedback.

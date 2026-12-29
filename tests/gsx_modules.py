@@ -60,6 +60,21 @@ with tempfile.TemporaryDirectory(prefix="gandr-b099-") as raw:
     cycle_b.write_text('import .cycle_a;\nfn Other() { return (<p>b</p>); }\n')
     result = run(cycle_a, tree / "cycle-out")
     assert result.returncode == 1 and "cyclic GSX module import" in result.stderr
+    # Graph failures retain the authored dotted path, including a transitive
+    # cycle-closing edge, rather than inheriting the last loaded child source.
+    for entry, owner, code in [(cycle_a, cycle_b, "GANDR-M019"), (app, app, "GANDR-M018")]:
+        if entry == app:
+            app.write_text('import .absent;\nfn App(){return <p>missing</p>;}\n')
+        failed = subprocess.run([str(COMPILER), str(entry), "--out", str(out),
+                                 "--root", "App", "--namespace", "module_fixture",
+                                 "--diagnostics", "json"], capture_output=True, text=True)
+        assert failed.returncode == 1
+        diagnostic = json.loads(failed.stdout or failed.stderr)
+        assert diagnostic["code"] == code and diagnostic["hint"]
+        assert diagnostic["help"] == {"path": f"docs/diagnostics/{code}.md"}
+        assert diagnostic["location"]["file"] == str(owner)
+        assert diagnostic["location"]["line"] == 1
+        assert diagnostic["location"]["column"] == 8 and diagnostic["excerpt"]
     unsupported = tree / "unsupported.gsx"
     unsupported.write_text('import package.name;\nfn App() { return (<p>x</p>); }\n')
     # Package-root and ordinary Goose imports are intentionally not accepted

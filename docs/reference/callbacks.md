@@ -104,6 +104,17 @@ fn App() {
 
 This is the exact compile-checked [callback example](../../examples/reactivity/examples/Callbacks.gsx). Its child reads a live record prop and requests an update through the supplied operation. The callback does not grant permission to mutate that prop.
 
+## Callbacks across owned views
+
+Private async-view conditional children can receive a synchronous `fn()`
+callback from their application owner. In the
+[shared-state project](../../examples/async_app_state/README.md), either view
+updates the same root signal; switching views resets local state without
+recreating the Wasm instance. A callback event from a retired view generation is
+rejected. The callback itself remains synchronous. This proof does not admit
+suspending callbacks, shared state across separate route modules, or every
+richer callback signature in the async-view profile.
+
 ## Boolean callbacks and checked values
 
 A child may receive a live read-only boolean prop and request updates through a

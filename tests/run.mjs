@@ -97,6 +97,7 @@ const releaseCoreChecks={
   '--selected-record-only':[['python3',['tests/selected_record_projection.py']],['python3',['tests/collection_selected_projection.py']]],
 };
 const addedChecks={
+  '--shared-app-state-only':[['python3',['tests/shared_app_state.py']]],
   '--test-runner-only':[['node',['tests/test_runner_selectors.mjs']]],
   '--learn-examples-only':[['python3',['tests/learn_curriculum.py']],['python3',['scripts/refresh-learn-example-inventory.py','--check']],['python3',['tests/learn_example_projects.py']],['python3',['tests/learn_example_downloads.py']],['python3',['tests/isolated_preview_assets.py']]],
   '--sdk-project-root-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_project_root.py']]],

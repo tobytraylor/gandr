@@ -486,10 +486,21 @@ fn module_import_path(path: Text) -> Text {
     var start = common; if start < target.len && target[start] == '/' { start++; }
     out.append(target[start..]); return store(out);
 }
-recursive fn module_load(path: Text) {
-    if module_index(module_active, path) >= 0 { fail("cyclic GSX module import"); }
+recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1) {
+    if module_index(module_active, path) >= 0 {
+        if owner.len > 0 && import_pos >= 0 {
+            module_identity_fail(owner, import_pos, "GANDR-M019", "remove the GSX import that closes the cycle, or move shared components into an acyclic dependency", "cyclic GSX module import");
+        }
+        fail("cyclic GSX module import", import_pos);
+    }
     if module_index(module_loaded, path) >= 0 { return; }
-    if !file_exists(view(path)) && module_index(module_overlays, path) < 0 { var message: u8[>..] = []; format(message, "cannot resolve GSX module import: ", view(path)); fail(message); }
+    if !file_exists(view(path)) && module_index(module_overlays, path) < 0 {
+        var message: u8[>..] = []; format(message, "cannot resolve GSX module import: ", view(path));
+        if owner.len > 0 && import_pos >= 0 {
+            module_import_path_fail(owner, import_pos, message, "point the dotted import to an existing project-local GSX file; import .shared.card resolves to shared/card.gsx");
+        }
+        fail(message, import_pos);
+    }
     module_active.push(path);
     load_source(view(path));
     parse_file = store(filename); parse_source = store(source);
@@ -521,7 +532,7 @@ recursive fn module_load(path: Text) {
                 if resource_alias_for(path, edge.alias) {
                     scan_native_header(resolved, edge.alias, edge.owner, edge.path_pos);
                 } else { scan_goose_module(resolved, edge.alias, edge.owner, edge.path_pos); }
-            } else { module_load(resolved); }
+            } else { module_load(resolved, edge.owner, edge.path_pos); }
         }
         cursor++;
     }

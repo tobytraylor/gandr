@@ -22,8 +22,6 @@ SOURCE = TEMP / "source"
 GENERATED = TEMP / "generated"
 GSGUIDE = Path(os.environ.get("GANDR_GUIDE_GENERATOR", ROOT / "build/gsguide"))
 
-CARD_FILES = ("start.md", "profiles.md", "reactivity.md", "diagnostics.md")
-DIAGNOSTICS = ("GSX001.md", "GANDR-R001.md", "GANDR-R002.md")
 SNIPPETS = ("Counter.gsx", "Derived.gsx", "Effect.gsx")
 
 
@@ -56,10 +54,8 @@ def setup() -> None:
     SOURCE.mkdir(parents=True)
     for relative in ("docs/guide/catalog.json", "docs/examples.json"):
         copy_input(relative)
-    for name in CARD_FILES:
-        copy_input(f"docs/guide/{name}")
-    for name in DIAGNOSTICS:
-        copy_input(f"docs/diagnostics/{name}")
+    for topic in json.loads((ROOT / "docs/guide/catalog.json").read_text())["topics"]:
+        copy_input(topic["file"])
     for name in SNIPPETS:
         copy_input(f"website/snippets/{name}")
     for directory in ("packages", "tools", "scripts", ".tools"):
@@ -104,8 +100,9 @@ def mutate_catalog(mutator) -> None:
 
 def restore_pristine() -> None:
     shutil.rmtree(SOURCE / "docs/guide")
-    for name in ("catalog.json", *CARD_FILES):
-        copy_input(f"docs/guide/{name}")
+    copy_input("docs/guide/catalog.json")
+    for topic in json.loads((ROOT / "docs/guide/catalog.json").read_text())["topics"]:
+        copy_input(topic["file"])
 
 
 def reject_case(name: str, mutator) -> None:

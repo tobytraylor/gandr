@@ -54,7 +54,7 @@ fn load() {
     add("core", "Async and reactivity", "B237", "Program-specific async frame sizing.");
     add("performance", "Optimization", "B240", "Bulk HTML escaping and output assembly.");
     add("core", "Server runtime and I/O", "B026", "Mixed-load checks cover bounded progress and disconnect cleanup; adversarial fairness, tail latency and broader backpressure evidence remain open.");
-    add("core", "Shared modules", "B099", "Imported scalar, enum, text and record helpers have checked bridges and private-code guards; general module, async/server and layout integration remain open.");
+    add("core", "Shared modules", "B099", "Imported helpers have checked bridges and private-code guards. Private async-view component imports now support a shared owner across two views, with source-located graph repairs; general server/layout integration remains open.");
     add("core", "Values, collections and composition", "B009", "Owned text, enums and records work in selected native/Wasm profiles; optional signal, component-let and async-local annotations preserve nominal identity and ownership. General collections, richer values and variable-size state remain open.");
     add("core", "Values, collections and composition", "B010", "Bounded keyed lists support computed/nested-record keys, static empty views, budget-selected nested families, up to four ownership depths and declared record-list fields. Retention and parent-qualified generations remain bounded by 63 fields/16 groups; general dynamic, async and runtime-sized resumable nesting remain open.");
     add("core", "Values, collections and composition", "B011", "Static readonly refs and list props forward through components; checked focus/blur may precede scalar writes. Keyed focus events use deferred generation-checked dispatch, and synchronous collection rows accept captured scalar callbacks. Dynamic refs and async callbacks remain open.");
@@ -75,7 +75,7 @@ fn load() {
     add("framework", "Documentation and examples", "B096", "Extend Source navigation across referenced modules and layouts.");
     add("framework", "Documentation and examples", "B325", "Link API and command mentions to reference pages with compact styled links.");
     add("framework", "Documentation and examples", "B104", "Document new capabilities alongside their implementation.");
-    add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting.", true);
+    add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting. One async-view module now retains shared state across two imported views; filesystem grouping and URL navigation remain open.", true);
     add("framework", "Rendering and activation", "B019", "Support variable-sized resumable state.");
     add("framework", "Rendering and activation", "B020", "Generalize streaming SSR and async client handoff.");
     add("framework", "Rendering and activation", "B021", "Broaden event handling before activation.");

@@ -1,0 +1,23 @@
+import.RouteA;
+import.RouteB;
+
+fn App() {
+    signal loaded = loadValue(1);
+    signal shared = 0;
+    signal active = false;
+    fn increment() { shared++; }
+    return
+    <main>
+        <h1>Shared application state views</h1>
+        <button onClick={() => shared++}>{shared}</button>
+        <button onClick={() => active = !active}>Switch view</button>
+        <Show when={active}>
+            <RouteB value={shared} increment={increment} />
+        </Show>
+        <Show when={!active}>
+            <RouteA value={shared} increment={increment} />
+        </Show>
+        <p>{loaded}</p>
+    </main>
+    ;
+}

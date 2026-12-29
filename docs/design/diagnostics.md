@@ -350,8 +350,10 @@ Direct ordinary Goose imports retain their quoted path's original offset on
 compiler-only import-edge metadata. Missing targets and existing absolute-path
 rejections reuse M018 in default components, standalone async inputs and shared
 async-view functions. Direct project-local spellings and file/package lookup
-order are unchanged; dotted GSX component graph errors retain their separate
-behavior.
+order are unchanged. December29 extends M018/M019 to known dotted GSX
+component edges: missing targets and cycle-closing imports retain the leading
+dot position in the actual importer, in default and private async-view inputs.
+Their existing offline cards now describe those repairs too.
 
 An earlier imported component/helper can replace the shared source context.
 The import-only error wrapper restores the actual importing file, including an

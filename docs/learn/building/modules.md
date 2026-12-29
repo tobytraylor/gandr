@@ -59,6 +59,21 @@ constructs that record and passes it to the component. Switch files above to
 inspect the sources, or open Preview to see their server-rendered result.
 The displayed files are the real inputs used by the native/Wasm checks.
 
+## Import private async-view components
+
+Private async-view entries also resolve dotted component imports through this
+loader. The [shared-state example](/learn/examples/shared-app-state) imports two
+views from separate files; both receive a live root value and a synchronous
+owner callback. Switching views retains the root signal and resets child-local
+state within the same Wasm instance. This is conditional composition, not URL
+navigation or filesystem-route bundling. In this profile, put shared record
+declarations in `--functions` rather than the component files.
+
+If a dotted target is missing, M018 points at its import; M019 points at an
+import that closes a cycle. `gandr guide GANDR-M018` and
+`gandr guide GANDR-M019` provide the corresponding offline repairs from the
+compiler binary.
+
 ## Call an ordinary Goose helper
 
 The same example imports math from its helpers directory. That package contains

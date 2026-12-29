@@ -97,6 +97,24 @@ fn preload_async_modules(path: gs::Text) {
     // existing module loader.
     while gs::at("import") { gs::token(); gs::parse_import_declaration(); }
 }
+// Private async-view components use the ordinary project-local GSX loader.
+// Parse the entry once, then load its component imports before lowering. The
+// async function-input loader remains responsible for shared record types.
+fn load_view_component_imports(path: gs::Text) {
+    let limit = gs::module_imports.len; let depth = gs::module_active.len;
+    var loaded = false; gs::module_active.push(path);
+    for i in limit {
+        let edge = gs::module_imports[i];
+        if gs::same(edge.owner, path) && !edge.ordinary {
+            gs::module_load(gs::module_join(path, edge.path), edge.owner, edge.path_pos); loaded = true;
+        }
+    }
+    gs::module_active.resize(depth);
+    if loaded {
+        load_source(gs::view(path));
+        if gs::resource_contracts.len > 0 { gs::fail("private async-view component imports do not support server-only resource contracts"); }
+    }
+}
 fn configure_diagnostics<T>(argv: T[:]) {
     var seen = false; var i: i64 = 1;
     while i < argv.len {
@@ -480,6 +498,7 @@ fn compile<T>(argv: T[:]) {
         let entry = async_compiler::lower(root, true);
         var support: u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
         let shared_records = gs::records.len; load_source(gs::view(main_file)); gs::parse();
+        if !gs::actions_mode && server_path.len == 0 && !gs::stream_output_mode { load_view_component_imports(main_file); }
         if gs::effects_mode { gs::effects_support_namespace = support_name; }
         if gs::records.len != shared_records { gs::fail("declare async record types in --functions; component-local scalar values, not records/collections declarations are supported"); }
         var helper_effect_source = gs::Node {};

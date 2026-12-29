@@ -1,4 +1,4 @@
-# GANDR-M019: cyclic helper imports
+# GANDR-M019: cyclic module imports
 
 The helper closure must be acyclic. M019 reports a portable or native-adapter
 import that revisits an active dependency. Remove the dependency edge that
@@ -30,3 +30,11 @@ Known recursive helper edges point to the path token in the importer that
 closes the cycle. Paths without a trusted authored edge retain the existing
 null-location fallback. Native-adapter runtime integration is not established
 by the portable helper example.
+
+Dotted GSX component imports use the same code when an authored edge closes
+the component-source cycle. For example, if `App.gsx` imports `.View`, remove
+an unnecessary `import .App;` from `View.gsx`. If both require a shared component,
+move that definition to a third file and import it from both. The diagnostic
+points to the leading dot of the cycle-closing import in its actual source.
+Default and private async-view component inputs use the same resolver; this
+adds neither recursive components nor runtime module loading.

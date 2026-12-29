@@ -41,6 +41,70 @@ def assert_dependency_hash(manifest, path, expected):
     assert entries.get(path.resolve()) == expected, (path, expected, entries)
 
 
+def component_import_checks(work, functions):
+    source, child, out = work / "Composite.gsx", work / "Display.gsx", work / "components"
+    entry = 'import .Display;\nfn App(){signal value=loadAdjusted(7);return <Display value={value}/>;}\n'
+    source.write_text(entry)
+    original = 'fn Display(value:i64){return <p>{value}</p>;}\n'
+    child.write_text(original)
+    first = compile_profile(source, out, "--async-view", "--functions", functions)
+    assert_dependency_hash(first, child, hashlib.sha256(child.read_bytes()).hexdigest())
+    def snapshot():
+        return {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in out.rglob("*") if p.is_file()}
+    before = snapshot()
+    try:
+        for target, text, message, code in [
+            (source, entry.replace(".Display", ".Missing"), "cannot resolve GSX module import", "GANDR-M018"),
+            (child, "import .Composite;\n" + original, "cyclic GSX module import", "GANDR-M019"),
+        ]:
+            target.write_text(text)
+            failed = run(ROOT / "scripts/gsxc", source, "--async-view", "--functions", functions,
+                         "--support", SUPPORT, "--support-namespace", "async_support",
+                         "--namespace", "async_import_model", "--out", out,
+                         "--diagnostics", "json", check=False)
+            assert failed.returncode != 0 and snapshot() == before
+            diagnostic = json.loads(failed.stdout or failed.stderr)
+            assert message in diagnostic["message"]
+            assert diagnostic["code"] == code and diagnostic["hint"]
+            assert diagnostic["help"] == {"path": f"docs/diagnostics/{code}.md"}
+            assert diagnostic["location"]["file"] == str(target)
+            assert diagnostic["location"]["line"] == 1
+            assert diagnostic["location"]["column"] == 8 and diagnostic["excerpt"]
+            source.write_text(entry)
+            child.write_text(original)
+        adapter_dir = work / "body_adapter"
+        adapter_dir.mkdir()
+        adapter = adapter_dir / "body_adapter.goose"
+        adapter.write_bytes((ROOT / "examples/resources/body_adapter.goose").read_bytes())
+        child.write_text((ROOT / "examples/resources/ResponseBody.gsx").read_text()
+                         .replace("fn App()", "fn Display(value:i64)")
+                         .replace("let value =", "let body_value =").replace("{value}", "{body_value}"))
+        rejected = run(ROOT / "scripts/gsxc", source, "--async-view", "--functions", functions,
+                       "--support", SUPPORT, "--support-namespace", "async_support",
+                       "--namespace", "async_import_model", "--out", out, check=False)
+        assert rejected.returncode != 0
+        assert "private async-view component imports do not support server-only resource contracts" in rejected.stderr, rejected.stderr
+        assert snapshot() == before
+        child.write_text(original.replace("{value}", "{value + true}"))
+        failed = run(ROOT / "scripts/gsxc", source, "--async-view", "--functions", functions,
+                     "--support", SUPPORT, "--support-namespace", "async_support",
+                     "--namespace", "async_import_model", "--out", out,
+                     "--diagnostics", "json", check=False)
+        assert failed.returncode != 0 and snapshot() == before
+        diagnostic = json.loads(failed.stdout or failed.stderr)
+        assert diagnostic["location"]["file"] == str(child)
+        assert diagnostic["location"]["line"] == 1 and diagnostic["excerpt"]
+        child.write_text(original.replace("<p>", "<strong>").replace("</p>", "</strong>"))
+        changed = compile_profile(source, out, "--async-view", "--functions", functions)
+        assert changed["schema"] != first["schema"]
+        assert_dependency_hash(changed, child, hashlib.sha256(child.read_bytes()).hexdigest())
+    finally:
+        child.write_text(original)
+    compile_profile(source, out, "--async-view", "--functions", functions)
+    assert snapshot() == before
+
+
 def execute_native_probe(out, helper):
     model = out / "async_import_model.goose"
     module_name = "async_import_model"
@@ -174,6 +238,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-async-imports-") as directory:
     shared = work / "view"
     second = compile_profile(view, shared, "--async-view", "--functions", functions)
     assert second["profile"] == "async-view-v1", second
+    component_import_checks(work, functions)
     assert (shared / "client.goose").exists()
     view_wasm = shared / "client.wasm"
     view_build = run(TOOL / "bin/goosew", shared / "client.goose", "--stdlib",
