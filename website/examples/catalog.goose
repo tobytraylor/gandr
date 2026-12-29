@@ -1545,7 +1545,7 @@ fn load() {
         "Static sequential/together/natural policies are checked with the error in either slot. This preview resumes completed native SSR; first-pending ordering is native/Wasm-tested, not a pending-work browser handoff.", "B135, B005, B016", "", "", "tests/server_boundaries_browser.mjs", "build/example-verification/server-reveal.json", "server-reveal", "wasm-browser");
     add_sample("filesystem-site", "ExampleFilesystemSite", "Filesystem website", "Applications",
         "examples/apps/filesystem-site/build.goose", "",
-        "Build a complete website with Goose configuration, filesystem routes, nested layouts, typed Markdown, shared GSX and interactive counters.",
+        "Build a complete website with Goose configuration, filesystem routes, nested layouts, typed Markdown, shared navigation, component callbacks and retained keyed counters.",
         "Downloadable installed-CLI project. Source tabs show every authored file. Run gandr check, build or dev with this project directory. The seven-route native host, Markdown/layout chains and counter Wasm are executed in focused checks; this explorer is source-only and does not launch a second website inside its Preview tab. Synchronous GSX/Markdown layouts and one shared stylesheet are supported; dynamic routes, server functions and streaming are outside this sample.", "B082, B017", "", "examples/apps/filesystem-site", "tests/site_filesystem_browser.mjs");
     entries[entries.len - 1].download = gs::store("/downloads/samples/filesystem-site-source.zip");
     entries[entries.len - 1].file_count = 13;

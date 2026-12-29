@@ -30,3 +30,63 @@ button {
     font-weight: 700;
     text-transform: uppercase;
 }
+.keyed-counters__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1rem 0;
+}
+.keyed-counters__controls button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.keyed-counters__list {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+.keyed-counters__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid #d4d4d4;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+.keyed-counters__row button {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+.site-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+.site-links a:focus-visible,
+.learn-shell > nav a:focus-visible,
+.counter-actions button:focus-visible,
+.keyed-counters__controls button:focus-visible,
+.keyed-counters__row button:focus-visible {
+    outline: 3px solid #2368d1;
+    outline-offset: 2px;
+}
+.counter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1rem 0;
+}
+@media (max-width: 42rem) {
+    .keyed-counters__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .keyed-counters__row button {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}

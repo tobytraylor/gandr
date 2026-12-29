@@ -21,11 +21,46 @@ static void gandr_gzip_shutdown(void) {
     if (!gandr_gzip.ready) return;
     for (int i = 0; i < 8; ++i) if (gandr_gzip.active & (1u << i)) gandr_gzip.close(i);
     gandr_gzip.active = 0; gandr_gzip.ready = 0;
-    gandr_gzip.stop(); dlclose(gandr_gzip.library); gandr_gzip.library = NULL;
+    gandr_gzip.stop();
+#if !defined(GANDR_STATIC_GZIP)
+    dlclose(gandr_gzip.library);
+#endif
+    gandr_gzip.library = NULL;
 }
 static int gandr_gzip_available(void) {
     if (gandr_gzip.attempted) return gandr_gzip.ready;
     gandr_gzip.attempted = 1;
+#if defined(GANDR_STATIC_GZIP)
+    /* The aliases keep the host wrapper names private while binding the
+       generated Goose module's direct exports in this translation unit. */
+    extern void gandr_gzip_runtime_init(int, char **);
+    extern void gandr_gzip_runtime_exit(void);
+    extern int64_t gandr_gzip_static_abi(void);
+    extern int64_t gandr_gzip_static_slots(void);
+    extern uint8_t gandr_gzip_static_open(int32_t, int32_t, int32_t);
+    extern uint8_t gandr_gzip_static_write(int32_t, GandrGzipSlice);
+    extern uint8_t gandr_gzip_static_flush(int32_t);
+    extern uint8_t gandr_gzip_static_finish(int32_t);
+    extern const uint8_t *gandr_gzip_static_output(int32_t, int64_t *);
+    extern void gandr_gzip_static_close(int32_t);
+    gandr_gzip.library = NULL;
+    gandr_gzip.init = gandr_gzip_runtime_init;
+    gandr_gzip.stop = gandr_gzip_runtime_exit;
+    gandr_gzip.abi = gandr_gzip_static_abi;
+    gandr_gzip.slots = gandr_gzip_static_slots;
+    gandr_gzip.open = gandr_gzip_static_open;
+    gandr_gzip.write = gandr_gzip_static_write;
+    gandr_gzip.flush = gandr_gzip_static_flush;
+    gandr_gzip.finish = gandr_gzip_static_finish;
+    gandr_gzip.output = gandr_gzip_static_output;
+    gandr_gzip.close = gandr_gzip_static_close;
+    gandr_gzip.init(0, NULL);
+    if (gandr_gzip.abi() != 2 || gandr_gzip.slots() != 8) {
+        gandr_gzip.stop();
+        return 0;
+    }
+    gandr_gzip.ready = 1; atexit(gandr_gzip_shutdown); return 1;
+#else
     char filename[4096]; ssize_t size = readlink("/proc/self/exe", filename, sizeof filename - 32);
     if (size <= 0) return 0;
     filename[size] = 0; char *slash = strrchr(filename, '/'); if (!slash) return 0;
@@ -47,6 +82,7 @@ static int gandr_gzip_available(void) {
     gandr_gzip.ready = 1; atexit(gandr_gzip_shutdown); return 1;
 rejected:
     dlclose(gandr_gzip.library); gandr_gzip.library = NULL; return 0;
+#endif
 }
 static int gandr_gzip_open(int format) {
     if (!gandr_gzip_available()) return -1;

@@ -76,6 +76,23 @@ static void *gandr_codec_load_symbol(void *handle, const char *name) {
 }
 
 static int gandr_codec_load_brotli(void) {
+#if defined(GANDR_STATIC_BROTLI)
+  if (gandr_brotli_load_attempted)
+    return gandr_brotli_encoder_handle != NULL && gandr_brotli_create != NULL;
+  gandr_brotli_load_attempted = 1;
+  gandr_brotli_create = &BrotliEncoderCreateInstance;
+  gandr_brotli_destroy = &BrotliEncoderDestroyInstance;
+  gandr_brotli_set_parameter = &BrotliEncoderSetParameter;
+  gandr_brotli_compress_stream = &BrotliEncoderCompressStream;
+  gandr_brotli_is_finished = &BrotliEncoderIsFinished;
+  gandr_brotli_has_more_output = &BrotliEncoderHasMoreOutput;
+  gandr_brotli_version = &BrotliEncoderVersion;
+  if ((gandr_brotli_version() >> 24) != 1u)
+    return 0;
+  /* A non-null sentinel records that this branch has no shared object. */
+  gandr_brotli_encoder_handle = (void *)(uintptr_t)1u;
+  return 1;
+#else
   if (gandr_brotli_load_attempted)
     return gandr_brotli_encoder_handle != NULL && gandr_brotli_create != NULL;
   gandr_brotli_load_attempted = 1;
@@ -128,6 +145,7 @@ static int gandr_codec_load_brotli(void) {
     return 0;
   }
   return 1;
+#endif
 }
 
 static void *gandr_codec_alloc(void *opaque, size_t size) {

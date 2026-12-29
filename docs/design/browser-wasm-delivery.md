@@ -98,3 +98,28 @@ A future page-level delayed activation experiment can precede island splitting,
 but must handle keyboard/touch/form intents, first-interaction latency, bounded
 event capture and cross-region dependencies. No such loader was implemented
 by this discussion. Include these costs when comparing route-group bundles.
+
+## Shared application state — December29 review
+
+Toby raised shared state and repeated runtime code while reviewing the native
+compiler work. Current route Wasm instances have separate memories and state;
+there is no persistent cross-route reactive application owner. Components within
+one route can share reactive values, and the generic JavaScript bridge is
+shared, but those facts do not deduplicate Wasm runtime code across routes.
+
+For stateful apps, evaluate a persistent application owner above disposable
+route owners, initially using an app-wide or grouped static Wasm bundle. This
+is a recommendation for B017/B018/B029, not an accepted or implemented new mode.
+Bundle identity and instance lifetime are separate: one downloaded bundle still
+loses state if navigation recreates its instance. Full document reload likewise
+requires explicit persistence. Multiple modules could coordinate through a
+designed ABI; simply sharing memory or loading the same bridge is insufficient
+to establish one reactive graph and ownership model. Keep this distinction in
+B035's later linking review.
+
+Leptos provides [application context](https://book.leptos.dev/15_global_state.html),
+[context between islands](https://book.leptos.dev/islands.html) and
+[lazy code splitting](https://book.leptos.dev/deployment/binary_size.html).
+These are references for coherent shared ownership, not evidence that Gandr
+already implements equivalent cross-route semantics. Native FTLC integration
+does not change browser Wasm packaging or ownership.

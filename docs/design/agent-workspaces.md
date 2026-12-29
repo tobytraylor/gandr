@@ -3,10 +3,12 @@
 December28 update: the December17 worktree preference below is historical.
 Toby requested a maintained Slipstream layered-filesystem trial after a Gandr
 checkpoint, then an hour of parallel development with measured setup/build/
-capture costs and feedback to the producer thread. The bounded CLI is available;
-full-repository size and a missing local source-attempt issuer currently gate
-that trial. See [B322](../roadmap/B322.md). No completed trial, production
-adoption or comparative speedup is claimed.
+capture costs and feedback to the producer thread. A separately approved local
+issuer adapter supplies real engine attempts/leases; the hour-long bounded-app
+trial is complete, with source/cache isolation and combined application checks.
+Full-repository size remains a limit. See
+[the trial notes](layered-workspace-trial.md) and [B322](../roadmap/B322.md).
+No production adoption or comparative speedup is claimed.
 
 Decision: December 17, 2026. Prefer native Git worktrees with uncommitted worker
 changes for local multi-agent development. Keep the working OverlayFS prototype
