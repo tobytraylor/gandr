@@ -128,6 +128,8 @@ def main() -> None:
         for relative in (
             "website/site.css",
             "build/site-nav/navbar.html",
+            "build/site-examples/source-map/sources.json",
+            "build/site-examples/source-map/revision.txt",
             "website/public/logo.png",
             "website/public/github.svg",
             "website/public/docs-sidebar.js",

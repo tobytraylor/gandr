@@ -5982,3 +5982,36 @@ browser poll/reload and native variation are separate, with no precision or
 isolated overall speedup claim. Input restored; normal5575 resumed. Evidence:
 `build/gandr-dispatch/qualification.json`. B335 remains partial; next proposed
 pickup is browser polling/reload handoff within the existing native transport.
+
+**December30 B335 dirty graph:** website watch selects existing doit nodes from
+changed-file edges, propagates only changed output bytes, keeps route discovery
+behind membership changes, and projects Markdown references separately from
+prose. Export processes dirty/new copies with periodic repair/startup validation.
+The existing preparation/source-project checks pass traversal, equality stopping,
+one-file export, reference changes, deletion and repair. Evidence:
+`build/dirty-website-graph/`. B335 stays partial; compiler/browser phases and
+explicit specialized-demo prerequisite preparation remain separate.
+
+**December30 B335 example nodes:** generator-recorded reads now declare245
+per-example display nodes plus navigation/assembly. Dirty subsets use one native
+invocation; actual one-display edit/repair preserves unrelated bytes/mtimes and
+restores prior hashes. Preview/source wiring derives from the catalog, removing
+19 duplicate mappings with372-route parity. Remaining manual graph choices and
+reasons are reviewed in `website-watch.md`. Evidence:
+`build/example-display-nodes/`. B335 remains partial.
+
+B335 measured follow-up: prose edit0.165s to compiler inputs and1.195s to ready;
+one-example edit2.493s to inputs and26.634s to ready, despite a0.499s requested
+route build. Its generated Source index triggers22.277s native host preparation.
+Separating mutable Source-view data from the host executable is the next proposed
+increment; this display-node split does not claim subsecond example iteration.
+See `build/example-display-nodes/stage-timings.json`; sources/hashes restored.
+
+**December30 B335 Source data:** captured example sources/aliases/redirects now
+live in checked JSON plus revision data; the native reader code is stable.
+Actual Source/Learn edit+restore keeps the host executable unchanged. Example
+iteration is2.051s (1.374s producer +0.677s to ready), with0.203s requested build
+and0.214s reused-host preparation; the earlier22s host rebuild is removed for
+this path. Reader fidelity/last-good/relocation and checked bundle proof pass.
+Evidence: `build/source-index-data/`. Remaining provider metadata and repeated
+declaration materialization keep B335 partial.

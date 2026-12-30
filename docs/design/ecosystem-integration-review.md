@@ -862,3 +862,27 @@ system. The shared-state project exercises real component imports, callbacks,
 SSR ownership and one retained browser instance. This is a bounded two-view
 composition proof; grouped filesystem routing remains separate. No dependency
 or package license/native-platform surface was added.
+
+### December30 — dirty-file selection over existing doit declarations
+
+Rechecked Awesome Goose and Goose Index; the existing pinned goose-watch and
+MIT doit integration remain the reuse choice for this contributor pipeline.
+The installed doit0.37.0 `file_dep`, `targets`, `config_changed` and value-saver
+APIs continue to own execution/success records. A process-local reverse selection
+of their existing input/output sets avoids invoking unrelated declarations, and
+output-byte comparison stops propagation. No additional dependency, Goose
+language parser or alternative generic scheduler is adopted. Native compiler
+and source-integrity contracts remain separate. Focused checks and evidence:
+`tests/website_generation_preparation.py`, `tests/website_source_project.py`,
+`build/dirty-website-graph/`. Library references:
+[Awesome Goose](https://github.com/carabistouflette/awesome-goose),
+[Goose Index](https://github.com/safdafang/goose-index),
+[doit dependency contracts](https://pydoit.org/dependencies.html).
+
+December30 example-display follow-up reuses the pinned Goose JSON/file APIs,
+normal native bootstrap dependency receipt and existing doit/watch adapter.
+Generator-recorded read sets replace the parallel Python package/source list;
+no new library, source parser or dependency engine is introduced. One invocation
+renders the selected displays and reuses checked generated fragments. Actual
+source-edit/repair/parity evidence: `build/example-display-nodes/`. The shared
+Source-view index remains a host rebuild dependency; timings include that cost.

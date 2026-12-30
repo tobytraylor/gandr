@@ -9,7 +9,7 @@ MAIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAIN / 'website'))
 from buildtools.example_tasks import example_files
 from buildtools.generation_tasks import capabilities, examples, navigation
-from buildtools.generation_tasks import capability_files
+from buildtools.generation_tasks import capability_files, WatchTasks, run_task
 
 
 def put(root: Path, relative: str, text: str = 'x') -> Path:
@@ -57,6 +57,11 @@ def fixture(root: Path) -> None:
     put(root, 'build/doc-run/plan.json', json.dumps({'cases': [{'id': 'doc', 'directory': str(out / 'doc')}]}))
     put(root, 'build/doc-run/doc/native'); put(root, 'build/doc-run/doc/client.wasm')
     put(root, 'build/site-capabilities/manifest.json', json.dumps({'coreComparisons': [], 'assets': {}}))
+    # Native bootstrap supplies the tool/import closure; Python does not keep
+    # another hardcoded compiler-package inventory for example generation.
+    put(root,'build/gsexamples.bootstrap.json',json.dumps({'format':3,'buildContext':None,
+        'inputs':{str(p):'hash' for p in (root/'packages').rglob('*.goose')}}))
+
 
 
 def main() -> None:
@@ -104,6 +109,39 @@ def main() -> None:
         put(root, 'website/components.gsx', 'changed'); assert run('navigation') is True
         assert (root / 'build/site-nav/navbar.html').read_text() == 'changed'
         (root / 'build/site-nav/navbar.html').unlink(); assert run('navigation') is True
+        # A fresh compiler manifest can discover another source. Install that
+        # edge immediately so its next edit reaches the navbar task.
+        (root/'build/site-nav/navbar.html').unlink()
+        graph=WatchTasks();graph.begin([]);helper=put(root,'website/nav-helper.gsx','first')
+        def render_nav():
+            put(root,'build/site-nav/navbar.html',helper.read_text())
+            put(root,'build/site-nav/manifest.json',json.dumps({'root':'SiteNav','dependencies':[
+                {'path':'website/components.gsx'},{'path':'website/nav-helper.gsx'}]}))
+        graph.call('navigation',lambda:navigation(root,render_nav))
+        assert helper in graph.nodes['navigation']['inputs']
+        helper.write_text('second');graph.begin([helper])
+        assert graph.call('navigation',lambda:navigation(root,render_nav))
+        assert (root/'build/site-nav/navbar.html').read_text()=='second'
+        # Existing doit declarations also supply watch edges. A same-content
+        # intermediate output stops traversal; a new value reaches its consumer.
+        source=put(root,'input.txt','one'); intermediate=root/'build/intermediate.txt'
+        final=root/'build/final.txt'; graph=WatchTasks(); calls=[]
+        def batch(changed):
+            graph.begin(changed)
+            def first():
+                calls.append('first'); intermediate.write_text(source.read_text().split(':')[0])
+            def second():
+                calls.append('second'); final.write_text(intermediate.read_text().upper())
+            for name,action,deps,target in [('first',first,{source},intermediate),('second',second,{intermediate},final)]:
+                graph.call(name,lambda name=name,action=action,deps=deps,target=target:
+                    run_task(root,name,action,deps,[target]))
+        batch([]);assert calls==['first','second'] and final.read_text()=='ONE'
+        calls.clear();batch([root/'unrelated.txt']);assert calls==[]
+        source.write_text('one:comment');batch([source]);assert calls==['first']
+        calls.clear();source.write_text('two');batch([source])
+        assert calls==['first','second'] and final.read_text()=='TWO', (calls,final.read_text(),graph.dirty)
+        calls.clear();intermediate.unlink();batch([intermediate])
+        assert calls==['first'] and final.read_text()=='TWO'
         print('PASS doit preparation declarations: cold, warm, unrelated, relevant and repair paths')
 
 

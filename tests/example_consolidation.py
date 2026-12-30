@@ -70,7 +70,7 @@ for entry in supporting:
  for prefix in ('/learn/examples/','/source/page/learn/examples/'):
   old=prefix+entry['path'].rsplit('/',1)[-1];new=prefix+entry['chapter']
   checks.append('var p:u8[>..]=[];p.append('+json.dumps(old)+');example_sources::canonical_example(p);assert(p=='+json.dumps(new)+');')
-alias=OUT/'alias.goose';alias.write_text('import std; import example_sources from "'+os.path.relpath(ROOT/'build/site-examples/source-map',OUT)+'";\nfn main(){'+'\n'.join('{'+c+'}' for c in checks)+'\n}\n')
+alias=OUT/'alias.goose';alias.write_text('import std; import sha256 from "../../packages/compiler"; import example_sources from "'+os.path.relpath(ROOT/'build/site-examples/source-map',OUT)+'";\nfn main(){'+'\n'.join('{'+c+'}' for c in checks)+'\n}\n')
 subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'aliases'),str(alias)],cwd=ROOT,check=True)
 subprocess.run([str(OUT/'aliases')],cwd=ROOT,check=True)
 # Static hosting preserves the same old URLs with tiny redirect artifacts.

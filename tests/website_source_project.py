@@ -45,7 +45,7 @@ def counted(path):
 with patch.object(Path, 'read_bytes', counted):
     second = export(source_inputs=source_files, cache=export_cache, tasks=True)
 assert not reads and second['reusedFiles']>3000
-assert second['preparation']=={'sitemap':False, 'includeSelection':False}
+assert second['preparation']=={'routes':False, 'sitemap':False, 'includeSelection':False}
 assert second['changed'] == []
 assert second['generation'] == first['generation']
 assert all((p.stat().st_mtime_ns,p.stat().st_size)==value for p,value in before.items())
@@ -91,6 +91,40 @@ with tempfile.TemporaryDirectory(dir=ROOT/'build') as temporary:
         else:raise AssertionError('concurrent source mutation was published')
     assert cache==prior and (output/'source-generation').read_text()=='pending\n'
 report['checks'].append('incremental edits/additions/deletions, copy repair, CSS generation and concurrent-mutation fence')
+# A declared dirty batch processes only the changed copy. Route discovery and
+# include selection stay untouched when prose has the same example references.
+from buildtools.generation_tasks import WatchTasks
+from buildtools.page_dependencies import request_for
+with tempfile.TemporaryDirectory(dir=ROOT/'build') as temporary:
+    folder=Path(temporary);doc=folder/'signal.md';css=folder/'site.css'
+    doc.write_text('one');css.write_text('body{}')
+    files={'docs/reference/signal.md':doc,'website/site.css':css}
+    output=folder/'output'; cache={}; graph=WatchTasks();graph.begin([])
+    baseline=export(output,source_inputs=files,cache=cache,tasks=True,graph=graph)
+    doc.write_text('two');graph.begin([doc])
+    with patch.object(producer.subprocess,'run',side_effect=AssertionError('unchanged route topology invoked a process')):
+        changed=export(output,source_inputs=files,cache=cache,tasks=True,changes=['docs/reference/signal.md'],graph=graph)
+    assert changed['processedFiles']==1 and changed['changed']==['docs/reference/signal.md']
+    assert changed['preparation']=={'routes':False,'sitemap':False,'includeSelection':False}
+    assert (output/'docs/reference/signal.md').read_text()=='two'
+    (output/'website/site.css').write_text('damaged')
+    repairs=producer.changed_outputs(output,cache);assert repairs=={'website/site.css'}
+    graph.begin(ROOT/name for name in repairs)
+    fixed=export(output,source_inputs=files,cache=cache,tasks=True,changes=repairs,graph=graph)
+    assert fixed['processedFiles']==1 and (output/'website/site.css').read_text()=='body{}'
+    # A removed file changes topology; the existing full discovery task runs.
+    removed=files.pop('docs/reference/signal.md'); graph.begin([removed],structural=True)
+    topology=export(output,source_inputs=files,cache=cache,tasks=True,changes=['docs/reference/signal.md'],graph=graph)
+    assert topology['preparation']['routes'] and not (output/'docs/reference/signal.md').exists()
+    # Only explicit Markdown reference changes alter selection declarations.
+    page=folder/'page.md';page.write_text('# Heading\n:::example ExampleCounterPlayer\n')
+    rows=[{'path':'/private','file':str(page)}];references={}
+    first=request_for(ROOT,rows,cache=references)
+    page.write_text('# New prose\n:::example ExampleCounterPlayer\n')
+    assert request_for(ROOT,rows,cache=references,changed=[str(page)])==first
+    page.write_text('# New prose\n:::example ExampleEffectCleanupPlayer\n')
+    assert request_for(ROOT,rows,cache=references,changed=[str(page)])!=first
+report['checks'].append('dirty graph: one-copy export, no prose-triggered route/include tasks, structural deletion and changed Markdown refs')
 with tempfile.TemporaryDirectory(dir=ROOT/'build') as temporary:
     folder=Path(temporary)
     for name in ('page.gsx', 'signal.md', 'site.css'):

@@ -149,3 +149,20 @@ Benchmark execution and reference adapters are maintained in the separate local 
 Learn is mounted at `/learn`; Reference is mounted at `/reference`, matching the
 navbar labels. Markdown authoring remains in `docs/learn` and `docs/reference`.
 The former `/docs` and `/docs/reference` URLs resolve through website aliases.
+
+During watch, changed paths select the affected doit tasks; unchanged generated
+bytes stop propagation. Page prose reuses the route plan and include selection
+unless its explicit example references change. Export updates dirty copies;
+periodic safety checks repair missing/replaced outputs. Startup and normal
+builds retain full validation. See `docs/design/website-watch.md`.
+
+Example displays have generator-declared per-example nodes in the contributor
+`build/site-examples/tasks.json`. Dirty subsets use one invocation; shared
+navigation/assembly stay separate. Preview/source connections come from the
+catalog. The remaining provider edges and shared Source-index host-rebuild cost
+are documented in `docs/design/website-watch.md`.
+
+Source-view snapshots now live in generated JSON/revision data loaded by stable
+native code. Editing an example no longer recompiles the host solely to update
+its displayed source. Checksums, request-coherent snapshots and bundle resources
+remain checked; this is independent of static export.

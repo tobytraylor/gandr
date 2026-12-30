@@ -8,9 +8,9 @@ import signal
 import subprocess
 import sys
 import time
-from buildtools.source_project import ROOT, DEFAULT, export, watch_inputs as inputs, write_changed
+from buildtools.source_project import ROOT, DEFAULT, export, watch_inputs as inputs, write_changed, changed_outputs
 from buildtools.notifications import Changes
-from buildtools.generation_tasks import documentation, examples, capabilities, navigation
+from buildtools.generation_tasks import documentation, examples, capabilities, navigation, WatchTasks
 
 
 def environment():
@@ -49,18 +49,26 @@ def extract_documentation(*, registry=None, out=None, target=None):
             previous.unlink()
 
 
-def refresh(changed):
+def generate_example_subset(selected):
+    request=ROOT/'build/website-source-plan/example-selection.txt'
+    write_changed(request,(''.join(name+'\n' for name in selected)).encode())
+    run([ROOT/'scripts/gsexamples','--bootstrap','--only',request])
+
+
+def refresh(changed, graph=None):
     # Specialized executable demos are prepared by the normal contributor
     # prerequisite build. Plain page edits never invoke that work.
     broad = [p for p in changed if p.startswith(('examples/', 'extensions/', 'packages/', 'bindings/'))]
     if broad:
         raise ValueError('Prepared demo/library inputs changed; run website/build.py --prepare-only before publishing: '+', '.join(broad[:4]))
-    return {
-        'documentation': documentation(ROOT, extract_documentation),
-        'examples': examples(ROOT, lambda: run([ROOT/'scripts/gsexamples', '--bootstrap'])),
-        'capabilities': capabilities(ROOT, lambda: run([ROOT/'scripts/gscapabilities'])),
-        'navigation': navigation(ROOT, lambda: run([sys.executable, ROOT/'website/buildtools/site_nav.py'])),
+    actions = {
+        'documentation': lambda: documentation(ROOT, extract_documentation),
+        'examples': lambda: examples(ROOT, lambda: run([ROOT/'scripts/gsexamples', '--bootstrap']),batch=generate_example_subset),
+        'capabilities': lambda: capabilities(ROOT, lambda: run([ROOT/'scripts/gscapabilities'])),
+        'navigation': lambda: navigation(ROOT, lambda: run([sys.executable, ROOT/'website/buildtools/site_nav.py'])),
     }
+    return {name: graph.call(name, action) if graph else action() for name,action in actions.items()}
+
 
 
 _DIRECTORIES = object()
@@ -109,11 +117,11 @@ def snapshot(cache, selected):
     return result
 
 
-def observe(cache, selected, previous, *, rediscover=False):
+def observe(cache, selected, previous, *, rediscover=False, discover=None):
     now = snapshot(cache, selected)
     directories = lambda values: {k: v for k, v in values.items() if k.startswith('directory:')}
     if rediscover or directories(now) != directories(previous) or any(now[name] == 'missing' for name in selected):
-        selected = inputs()
+        selected = (discover or inputs)()
         now = snapshot(cache, selected)
     return selected, now
 
@@ -135,17 +143,37 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     cache = {}
     export_cache = {} if args.watch else None
-    def publish(source_inputs=None):
-        result = export(args.output, source_inputs=source_inputs, cache=export_cache, tasks=args.watch)
+    graph = WatchTasks() if args.watch else None
+    source_selected = {}
+    prepared = {}
+    def discover():
+        nonlocal source_selected
+        source_selected = inputs()
+        observed = dict(source_selected)
+        if graph:
+            observed.update({path.relative_to(ROOT).as_posix():path for path in graph.files()
+                             if path.is_relative_to(ROOT)})
+        return observed
+    def publish(changed=None):
+        result = export(args.output, source_inputs=source_selected, cache=export_cache,
+                        tasks=args.watch, changes=changed, graph=graph)
+        result['generators'] = prepared
+        if graph and hasattr(graph,'example_displays'):result['exampleDisplays']=graph.example_displays
         write_changed(out/'last-export.json', (json.dumps(result, indent=2)+'\n').encode())
         print(json.dumps(result), flush=True)
     if args.watch:
-        refresh([])
-    selected = inputs()
+        graph.begin([])
+        prepared = refresh([], graph)
+    selected = discover()
     before = snapshot(cache, selected)
     publish()
     if not args.watch:
         return
+    # Startup establishes all graph edges before normal changed-file batches.
+    selected = discover()
+    initial = snapshot(cache, selected)
+    before = {name:before.get(name,value) if not name.startswith(('build/','directory:')) else value
+              for name,value in initial.items()}
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print('Watching website inputs; compiler processes and listeners are managed by gandr dev --watch.', flush=True)
     notifications = Changes(ROOT, out)
@@ -155,25 +183,37 @@ def main():
     try:
         while True:
             notified = notifications.wait(.25)
-            if not notified and time.monotonic() - scanned < 2:
+            safety = time.monotonic() - scanned >= 2
+            if not notified and not safety:
                 continue
             notifications.settle()
             scanned = time.monotonic()
-            selected, now = observe(cache, selected, before)
-            if now == before or now == attempted:
+            previous_selected = selected
+            selected, now = observe(cache, selected, before, discover=discover)
+            repairs = changed_outputs(args.output, export_cache) if safety else set()
+            if (now == before or now == attempted) and not repairs:
                 continue
             changed = sorted(p for p in before.keys() | now.keys() if not p.startswith('directory:') and before.get(p) != now.get(p))
+            changed = sorted(set(changed)|repairs)
             attempted = now
             try:
-                refresh(changed)
-                selected, after = observe(cache, selected, now, rediscover=not content_edit(changed))
+                graph.begin((ROOT/name for name in changed), structural=selected is not previous_selected)
+                prepared = refresh(changed, graph)
+                graph_files={p.relative_to(ROOT).as_posix() for p in graph.files() if p.is_relative_to(ROOT)}
+                selected, after = observe(cache, selected, now,
+                    rediscover=not content_edit(changed) or not graph_files.issubset(selected), discover=discover)
                 authored = lambda values: {k: v for k, v in values.items() if not k.startswith(('build/', 'directory:'))}
                 if authored(after) != authored(now):
                     print('Website inputs changed during preparation; retrying before export.', flush=True)
                     continue
-                publish(selected)
-                # Retain pre-export bytes so an edit during export is not lost.
-                before = after
+                dirty = sorted({p for p in before.keys()|after.keys() if not p.startswith('directory:')
+                                and before.get(p)!=after.get(p)} | repairs)
+                publish(dirty)
+                # Retain pre-export authored bytes so concurrent edits are not
+                # lost; acknowledge only the generator's own observed writes.
+                before = dict(after)
+                before.update({p.relative_to(ROOT).as_posix():sha for p,sha in graph.generated.items()
+                               if p.is_relative_to(ROOT) and p.relative_to(ROOT).as_posix() in selected})
                 attempted = None
                 notifications.update(selected)
             except (ValueError, OSError, subprocess.CalledProcessError) as error:

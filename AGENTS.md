@@ -1391,3 +1391,28 @@ Keep source-only documentation players valid for single- and multi-file examples
 The landing counter remains interactive; the async teaching animation runs
 inside its Learn lesson. Complete samples and separately prepared runtime/HTTP
 applications retain their existing contracts.
+
+December30 website dirty-graph update: pass changed paths through existing doit
+input/output declarations. Propagate only changed output bytes; retain unrelated
+nodes. Route discovery uses membership, and include selection uses explicit
+Markdown-reference projections. Watch export processes dirty/new copies using
+previously verified records, with touched-file mutation fences and periodic
+copy-integrity checks; startup/non-watch exports validate all inputs. The current
+native compiler's exact dependency/output checks remain unchanged. Extend the
+two existing focused website preparation/source-project checks for this path.
+
+Example display watch nodes come from `build/site-examples/tasks.json`, emitted
+by the Goose generator's actual file reads. Consume these declarations and the
+native bootstrap receipt; do not maintain a second example/compiler source list
+in Python. Batch dirty component names into one trusted bootstrap invocation;
+full/verified generation remains complete. Internal `.nodes` fragments and task
+declarations are contributor build products. `tests/example_display_nodes.py`
+checks one real source edit, unrelated module bytes/mtimes, repair and restore.
+
+Source-view example snapshots are runtime data: `sources.json` plus its SHA-256
+`revision.txt` under build/site-examples/source-map. Keep the authored reader in
+website/host/source_index/example_sources.goose stable; do not embed source text
+back into generated host code. Preserve candidate validation, request snapshot
+pinning, last-good behavior and both resources in checked export/bundle inputs.
+Focused reader/data/bundle proof: tests/source_index_data.py. This does not
+prerender pages or alter the browser-demand compilation contract.

@@ -319,10 +319,11 @@ def verify_route_inputs(*, fresh=False):
     if fresh and WasmSDK().fingerprint(tool, fresh=True)[0] != wasm_key:
         raise ValueError('Wasm SDK content changed before publication')
 
-from page_dependencies import extra, select
+from page_dependencies import extra, select, route_providers
+providers=route_providers(json.loads((root/'build/site-examples/manifest.json').read_text())) if project_site else {}
 
 def extra_includes_for(route):
-    return [root/path for path in extra(route)] if project_site else []
+    return [root/path for path in extra(route,providers)] if project_site else []
 
 selected_includes = {}
 if project_site:

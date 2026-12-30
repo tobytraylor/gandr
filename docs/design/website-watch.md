@@ -608,3 +608,175 @@ website coordinator remains contributor-side Python; installed app watching
 and builds are Goose-owned and do not need Python or Node. See
 [native-project-watch.md](native-project-watch.md) for its current boundaries.
 Earlier consumer-gap observations above are the state before that increment.
+
+## Dirty-file traversal — December30
+
+Website watch now starts each batch with changed paths and selects existing doit
+nodes from their declared input/output edges. Successful nodes compare output
+bytes and propagate only changed outputs; unrelated task declarations do not run.
+Doit still owns task execution and persisted success state. The watcher also
+observes task-only inputs and generated targets, separately from exported source.
+
+Route discovery depends on file membership and the route tool, rather than page
+body contents. Include selection depends on an explicit Markdown-reference
+projection plus catalog declarations, rather than prose. The current route plan,
+reference lists and selections stay in the running producer. Existing metadata
+changes update their nodes; structural additions/removals refresh declarations.
+No GSX parser or alternative generic build scheduler was introduced in Python.
+
+Export receives the resulting changed-file set. Unchanged verified records are
+carried forward; only dirty/new copies are read and validated in that batch.
+Output byte equality stops compiler-generation changes. Startup and normal
+non-watch exports retain full validation, and periodic watch safety checks find
+missing/replaced copies for targeted repair. Files edited during preparation are
+retried; touched exports retain pre/post mutation fences and last-good behavior.
+Prepared demo/library source changes still require the existing explicit
+prerequisite preparation; this does not automatically rebuild every capability.
+
+The two existing focused checks cover output-equality traversal, independent
+nodes, changed-value propagation, missing-output repair, one-file export,
+prose/reference separation, and structural deletion:
+`tests/website_generation_preparation.py` and `tests/website_source_project.py`.
+Evidence: `build/dirty-website-graph/`. B335 remains partial; native compilation
+and browser reload costs are separate from source generation.
+
+The refreshed5575 watcher passed real prose edit/restore at155/284ms to generated
+compiler inputs. Each batch processed one exported file; route discovery,
+include selection and all four content generators stayed untouched. Changing an
+explicit example reference reran include selection at562/437ms (edit/restore),
+while still processing only that page copy. Original bytes were restored and
+health returned200. These are non-quiet source-generation observations, excluding
+compiler/browser latency; see `build/dirty-website-graph/{qualification,live}.json`.
+
+## Per-example display nodes and graph wiring review — December30
+
+The Goose example generator records its actual file reads and emits247 nodes:
+245 displays, navigation and shared assembly. Python consumes this generated
+`build/site-examples/tasks.json`; it does not maintain the source lists or one
+handwritten task per example. The native bootstrap receipt supplies imported
+compiler/generator/SDK dependencies, replacing the duplicate Python package list.
+The trusted watch path sends the dirty component names to one generator process.
+Unchanged modules are reused with recorded hashes; selected modules and metadata
+are regenerated. Ordinary full/verified generation remains complete. Internal
+node fragments are build products, excluded from the source export.
+
+A real source edit changed only `ExampleRouteLayouts.gsx`; all other display
+module bytes and mtimes stayed unchanged. Missing-module repair selected that
+same node, one invocation handled each dirty subset, and restoration reproduced
+all prior module hashes. Shared navigation stayed untouched. Existing source/
+include checks retain exact aggregate reconstruction. Evidence:
+`build/example-display-nodes/nodes-proof.json` and `nodes-proof.log`.
+
+Remaining explicit wiring was reviewed:
+
+| Wiring | Decision and reason |
+| --- | --- |
+| Preview route to example source | Removed the19-entry duplicate table. Derive it from catalog preview/source declarations, omitting existing page/layout files. All372 route include lists match. |
+| Per-example source/project/file edges | Generated from actual reads, including project file declarations and wrapper checks. No separately maintained Python list. |
+| Generator/import/toolchain inputs | Read the native bootstrap receipt. Its original launcher still names the native entrypoints/package roots because that is the existing tool-bootstrap contract. |
+| Task actions | Keep explicit command bindings: which executable/action produces a node is application behavior, not a file relationship that can be inferred safely. |
+| Custom root pages, documentation layout and two composite players | Temporarily retain the small provider declarations in `page_dependencies.py`: these GSX references lack usable cross-directory imports or compiler-emitted reference metadata at this producer stage. Remove these when normal compiler metadata supplies the relationship; do not add another website parser. |
+| Benchmark/feature generators and mounted documentation roots | Keep the explicit generator output bindings and URL mount choices. They specify what the website publishes rather than duplicating discovered source dependencies. |
+| Shared source index/aggregate | Keep one assembly node because the current compiler/source-view APIs consume these single files. It still assembles all pieces; it does not rerender unrelated example displays. Further partitioning requires a consumer/API change, not just another graph configuration. |
+
+B335 remains partial. Source generation, requested compiler output and browser
+reload timing are reported separately; no full-site build, release packaging or
+remote publication is part of this increment.
+
+### Actual remaining handwritten dependency edges
+
+The earlier wiring table mixed actions/publication choices with graph edges.
+The remaining *source-derivable connections* are specifically:
+
+- Custom GSX pages to generated providers (`PAGE_SYMBOLS`/`PAGE_FILES`), including
+  `/samples` and the legacy Todo page to `ExampleTodo`, the landing page to
+  snippets, and the example index to navigation.
+- Documentation layout to generated navigation (`LAYOUT_FILES`).
+- Two composite player definitions to their source display components
+  (`SYMBOL_REQUIRES`).
+- Benchmark/feature/roadmap pages and the async-dispatch lesson to their provider
+  files in `extra()`.
+- Some navbar/capability task input paths in Python, which could be emitted by
+  those generators or read from their normal compiler dependency manifests.
+- Producer stage order, currently wired in Python rather than wholly computed
+  from declared producer/consumer edges.
+
+These are not inherent requirements to maintain a separate dependency list.
+They remain until ordinary compiler/generator metadata exposes the corresponding
+references/read sets. Do not replace them with another website-only parser.
+Per-example reads and preview/source relationships are now derived; this does
+not claim that every website edge is derived.
+
+### Stage-separated local timings
+
+The real5575 watch check measured:
+
+| Change | Save to compiler inputs | Inputs to requested output ready | Requested route build itself | Save to ready |
+| --- | ---: | ---: | ---: | ---: |
+| Markdown prose edit | 0.165s | 1.030s | 0.476s | 1.195s |
+| Example display edit | 2.493s | 24.141s | 0.499s | 26.634s |
+| Markdown restoration | 0.163s | 0.677s | 0.184s | 0.840s |
+| Example restoration | 1.507s | 21.590s | 0.207s | 23.097s |
+
+The example batch regenerated only `ExampleRouteLayouts`, in one invocation,
+with navigation and unrelated displays unchanged. Its shared generated Source
+index also changed, which triggers native host preparation/rebuilding:22.277s
+on edit and20.082s on restore. The requested route itself is fast; the total
+example iteration is still slow because of this host coupling. Do not report
+0.5s as its end-to-end build time. Both authored inputs and all prior generated
+display/source-index hashes were restored; health returned `ok`. These are warm,
+non-isolated local diagnostic observations with20ms HTTP demand polling; browser
+polling/reload time is excluded. Exact stage logs and raw observations:
+`build/example-display-nodes/{stage-timings,qualification}.json`.
+
+Next proposed B335 increment: decouple mutable Source-view data from the native
+host executable, retaining source fidelity and checked publication, so an example
+text edit does not require rebuilding the server. Profile repeated declaration
+materialization separately; no remaining speedup is assumed from this split.
+
+## Source snapshots are runtime data — December30
+
+The generated Source index no longer embeds example text in Goose code. Its
+stable reader is authored in `website/host/source_index/example_sources.goose`
+and copied unchanged to the existing generated package path. The generator
+writes captured bytes, aliases, file identities and redirects to `sources.json`,
+then publishes its SHA-256 in `revision.txt`. Both files are part of the checked
+source export and native bundle inventory. The legacy bundle path explicitly
+includes them too. This is server-side data loading, not SSG.
+
+The reader uses the existing Goose JSON/SHA implementation and owned buffers
+with offset/length handles. It validates a bounded candidate (format1,16MiB),
+rechecks the revision and switches only after successful loading. It pins an
+accepted snapshot at request entry; incomplete generations, bad checksums and
+invalid data retain the previous valid snapshot. No raw paths from requests
+select filesystem files. Cold invalid snapshots are rejected. Captured Source
+remains independent of subsequent edits to authored files until regenerated.
+
+The focused reader test verifies247 captured entries/620 project files, escaped/
+Unicode bytes, aliases/file indexes, relocated loading, request pinning, valid
+reload, corrupt/malformed rejection and checked bundle inclusion. Live Source
+and Learn pages reflect an example edit and restoration; the host executable's
+inode, mtime and SHA-256 stay unchanged. The earlier20–22s host rebuild is removed
+for this measured path.
+
+| Change | Save to compiler inputs | Inputs to output ready | Requested route build | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Prose edit | 0.174s | 0.662s | 0.193s | 0.836s |
+| Example edit | 1.374s | 0.677s | 0.203s | 2.051s |
+| Example restoration | 1.366s | 0.675s | 0.203s | 2.041s |
+
+Host preparation is now about0.21s with a reused executable, versus22.28/20.08s
+previously. These are warm, non-isolated local observations using20ms HTTP demand
+polling; browser polling/reload time is excluded. Exact data, trace and scope:
+`build/source-index-data/{reader-proof,stage-timings,qualification}.json`.
+The prose run exposed stale debug counters for the prior example batch; those
+counters are reset now. The recorded generator execution flags were correct.
+
+The separate dependency-edge agent's safe manifest patch is integrated: navbar
+source dependencies come from its normal compiler manifest, and capability status
+source comes from its generator manifest, with cold-bootstrap fallbacks. Freshly
+discovered inputs are installed after generation so the next edit follows them.
+Its proposed lexical GSX scan was rejected; custom provider tables still await
+ordinary compiler reference metadata. B335 remains partial; next proposed work
+is reducing repeated example-declaration/path materialization (the remaining
+~1.37s generator path), without weakening source/output checks.

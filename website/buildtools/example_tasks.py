@@ -41,7 +41,28 @@ def example_targets(root: Path) -> set[Path]:
             relative = Path(row['file'])
             if not relative.is_absolute() and '..' not in relative.parts and relative.is_relative_to('build/site-examples/modules'):
                 targets.add(root / relative)
+    declarations=declared_nodes(root)
+    if declarations:
+        targets.add(outputs/'tasks.json')
+        for node in declarations.values():targets.update(node['targets'])
     return targets
+
+
+def declared_nodes(root: Path):
+    value = _json(root/'build/site-examples/tasks.json')
+    if not isinstance(value,dict) or value.get('version')!=1 or value.get('bootstrap') is not True:
+        return None
+    result={}
+    for row in value.get('nodes',[]):
+        if not isinstance(row,dict) or not isinstance(row.get('name'),str) or row['name'] in result:
+            raise ValueError('Invalid example task declaration')
+        if not isinstance(row.get('inputs'),list) or not isinstance(row.get('targets'),list):
+            raise ValueError('Invalid example task file lists')
+        inputs={_path(root,p) for p in row['inputs']};targets={_path(root,p) for p in row['targets']}
+        if None in inputs or None in targets or any(not p.is_relative_to(root/'build/site-examples') for p in targets):
+            raise ValueError('Unsafe example task declaration')
+        result[row['name']]={'inputs':inputs,'targets':targets}
+    return result if 'navigation' in result and 'assembly' in result else None
 
 
 def _doc_inputs(root: Path, deps: set[Path]) -> bool:
@@ -99,16 +120,15 @@ def example_files(root: str | Path) -> tuple[set[Path], set[Path], bool]:
     manifest_path, modules_path = outputs / "manifest.json", outputs / "modules.json"
     targets = example_targets(root)
     valid = True
-    for relative in ("tools/examples.goose", "scripts/gsexamples", "scripts/compiler_bootstrap.py", "scripts/goose",
-                     "website/examples/catalog.goose", "website/snippets/Counter.gsx"):
-        valid = _add(root, deps, relative) and valid
-    for directory in ("website/documentation", "packages/compiler", "packages/formatting",
-                      "packages/highlight", "packages/runtime/tasks/third_party/goose_text",
-                      "tools/verification/profile_plan", "tools/verification/example_evidence"):
-        base = root / directory
-        files = sorted(base.rglob("*.goose")) if base.is_dir() else []
-        valid = bool(files) and valid
-        deps.update(path for path in files if path.is_file() and not path.is_symlink())
+    # The native bootstrap already inventories imported packages/toolchains.
+    # Reuse its declarations instead of a second directory list in Python.
+    from .generation_tasks import _bootstrap_files
+    bootstrap, _, boot_valid, _ = _bootstrap_files(root,'gsexamples')
+    deps.update(bootstrap);valid=boot_valid and valid
+    declarations=declared_nodes(root)
+    if declarations:
+        for node in declarations.values():deps.update(node['inputs'])
+        return deps,targets,valid and all(path.is_file() for path in deps)
     manifest, modules = _json(manifest_path), _json(modules_path)
     if not isinstance(manifest, dict) or not isinstance(modules, dict):
         return deps, targets, False

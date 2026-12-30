@@ -8,35 +8,25 @@ except ImportError:  # The legacy site entry point is also a direct script.
     from fingerprints import FileDigests
 
 
-def extra(route):
+def route_providers(manifest):
+    providers={}
+    for entry in manifest['examples']:
+        preview=entry.get('preview')
+        if preview:
+            sources=providers.setdefault(preview,[])
+            if entry['source'] not in sources:sources.append(entry['source'])
+    return providers
+
+
+def extra(route, providers):
     url = route['path']; files = []
     if url in {'/benchmarks', '/benchmarks/history'}:
         files.append('build/benchmark-site/'+('performance.gsx' if url == '/benchmarks' else 'results.gsx'))
     if url in {'/benchmarks', '/optimizations', '/roadmap/optimizations', '/roadmap'}:
         files.append('build/site-capabilities/roadmap.gsx')
     if url == '/features': files.append('build/site-capabilities/listing.gsx')
-    direct = {
-        '/demos/callback-flush': 'examples/components/CallbackFlush.gsx',
-        '/demos/callback-argument-snapshots': 'examples/components/CallbackArgumentSnapshot.gsx',
-        '/demos/keyed-callback-flush': 'examples/reactivity/KeyedCallbackFlush.gsx',
-        '/demos/logical-refs': 'examples/reactivity/LogicalRef.gsx',
-        '/demos/ref-focus-reentry': 'examples/reactivity/RefFocusReentry.gsx',
-        '/demos/ref-focus-writes': 'examples/reactivity/RefFocusWrites.gsx',
-        '/demos/flush-values': 'examples/reactivity/FlushValue.gsx',
-        '/demos/keyed-checkbox': 'examples/reactivity/examples/KeyedCheckbox.gsx',
-        '/demos/indexed-draft': 'examples/stores/IndexedDraft.gsx',
-        '/demos/ancestor-context': 'examples/reactivity/AncestorContext.gsx',
-        '/demos/nested-collection-draft': 'examples/records/NestedCollectionDraft.gsx',
-        '/demos/keyed-callbacks': 'examples/reactivity/KeyedCallbacks.gsx',
-        '/demos/keyed-context-callbacks': 'examples/reactivity/KeyedContextCallbacks.gsx',
-        '/demos/record-leaf-updates': 'examples/reactivity/LeafTracking.gsx',
-        '/demos/nested-record-leaf-updates': 'examples/reactivity/NestedLeafTracking.gsx',
-        '/demos/returning-callbacks': 'examples/components/ReturningCallback.gsx',
-        '/demos/collection-structure': 'examples/reactivity/CollectionStructure.gsx',
-        '/demos/collection-insert': 'examples/reactivity/CollectionInsertDraft.gsx',
-        '/demos/collection-clear': 'examples/reactivity/CollectionClearDraft.gsx',
-    }
-    if url in direct: files.append(direct[url])
+    covered={route.get('file'),*route.get('layouts',[])}
+    files += [path for path in providers.get(url,[]) if path not in covered]
     if url == '/learn/concepts/async-dispatch':
         files += ['website/visualizations/async-player.gsx', 'website/visualizations/async-execution.gsx']
     return files
@@ -76,6 +66,32 @@ def markdown_symbols(text):
             yield ref if isinstance(ref, str) else 'DocBlock_'+meta['id'].replace('-', '_')
         elif line.startswith(':::example '):
             yield line[11:].strip(' \t\r')
+
+
+def request_for(root, routes, *, cache=None, changed=None, providers=None):
+    """Project only declarations into the selection task's dependency input."""
+    if providers is None:providers=route_providers(json.loads((root/'build/site-examples/manifest.json').read_text()))
+    previous = cache or {}
+    dirty = None if changed is None else {str(Path(root/name).absolute()) for name in changed}
+    references = {}; rows = []
+    for route in routes:
+        file = str(Path(root/route['file']).absolute())
+        refs = []
+        if file.endswith('.md'):
+            if dirty is not None and file not in dirty and file in previous:
+                refs = previous[file]
+            else:
+                path = Path(file); before = path.stat()
+                refs = list(markdown_symbols(path.read_text()))
+                if path.stat() != before: raise ValueError('Markdown changed while reading declarations: '+file)
+            references[file] = refs
+        rows.append({'path': route['path'], 'file': file, 'referencesDeclared': True,
+                     'symbols': refs, 'layouts': [str(root/p) for p in route.get('layouts', [])],
+                     'includes': [str(root/p) for p in extra(route,providers)]})
+    if cache is not None:
+        cache.clear(); cache.update(references)
+    return {'shared': [str(root/'website/components.gsx')],
+            'optional': [str(root/'build/doc-examples/snippets.gsx')], 'routes': rows}
 
 
 def select(root, request):
@@ -138,7 +154,7 @@ def select(root, request):
             relative = source(name).relative_to(root).as_posix()
             selected.update(LAYOUT_FILES.get(relative, []))
         for name in route.get('includes', []): source(name)
-        if Path(route['file']).suffix == '.md':
+        if Path(route['file']).suffix == '.md' and not route.get('referencesDeclared'):
             refs += list(markdown_symbols(read(route['file']).decode()))
         for symbol in refs:
             if symbol in SYMBOL_REQUIRES:
