@@ -6,7 +6,14 @@ base=ROOT/'build/site-examples/source-map';data=(base/'sources.json').read_bytes
 assert (base/'revision.txt').read_text()==hashlib.sha256(data).hexdigest()+'\n'
 assert (base/'example_sources.goose').read_bytes()==(ROOT/'website/host/source_index/example_sources.goose').read_bytes()
 files=0
-for name,item in catalog['examples'].items():
+entries=catalog['examples']
+if catalog.get('version')==2:
+    entries={}
+    for name,ref in catalog['examples'].items():
+        payload=(base/ref['payload']).read_bytes()
+        assert hashlib.sha256(payload).hexdigest()==ref['sha256'],name
+        entries[name]=json.loads(payload)
+for name,item in entries.items():
     file,sha=item['info'].rsplit('|',1)
     assert item['source'].encode()==(ROOT/file).read_bytes(),name
     assert hashlib.sha256(item['source'].encode()).hexdigest()==sha,name
@@ -15,9 +22,10 @@ for name,item in catalog['examples'].items():
 probe=OUT/'probe.goose';probe.write_text('''import std; import os;
 import sha256 from "../../packages/compiler";
 import example_sources from "../site-examples/source-map";
-fn replace(name:const u8[:]) {var data:u8[>..]=[];var revision:u8[>..]=[];
- assert(read_file(name,data));assert(read_file(str(name,".sha"),revision));
+fn replace(name:const u8[:]) {var data:u8[>..]=[];var payload:u8[>..]=[];var revision:u8[>..]=[];
+ assert(read_file(name,data));assert(read_file(str(name,".payload"),payload));assert(read_file(str(name,".sha"),revision));
  assert(write_file("build/site-examples/source-map/sources.json",data));
+ assert(write_file("build/site-examples/source-map/payloads/Example.json",payload));
  assert(write_file("build/site-examples/source-map/revision.txt",revision));}
 fn main() {
  let argv=args();var value:u8[>..]=[];
@@ -34,6 +42,7 @@ fn main() {
  path.clear();path.append("/old/");example_sources::canonical_example(path);assert(path=="/new");
  value.clear();assert(example_sources::source("Example",value) && value=="second");
  replace("corrupt.json");assert(example_sources::refresh());value.clear();assert(example_sources::source("Example",value) && value=="second");
+ replace("escape.json");assert(example_sources::refresh());value.clear();assert(example_sources::source("Example",value) && value=="second");
  replace("malformed.json");assert(example_sources::refresh());value.clear();assert(example_sources::source("Example",value) && value=="second");
  print("PASS data reader exact bytes, pinned request, reload, and last-good rejection");
 }
@@ -42,12 +51,18 @@ subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(OUT/'probe'
 with tempfile.TemporaryDirectory(prefix='source-data-',dir=OUT) as raw:
     folder=Path(raw);published=folder/'build/site-examples/source-map';published.mkdir(parents=True)
     def payload(text):
-        return json.dumps({'version':1,'map':'Example|/source/example/Example|generated-\n','redirects':[{'from':'/old','to':'/new'}],
-            'examples':{'Example':{'source':text,'info':'source.gsx|first','aliases':'Example\n','files':[{'path':'source.gsx','bytes':text}]}}},ensure_ascii=False).encode()
-    first=payload('first <&> 🦆');second=payload('second')
-    (published/'sources.json').write_bytes(first);(published/'revision.txt').write_text(hashlib.sha256(first).hexdigest()+'\n')
-    for name,body,sha in [('second.json',second,hashlib.sha256(second).hexdigest()),('corrupt.json',b'corrupt','0'*64),('malformed.json',b'{}',hashlib.sha256(b'{}').hexdigest())]:
-        (folder/name).write_bytes(body);(folder/(name+'.sha')).write_text(sha+'\n')
+        return json.dumps({'source':text,'info':'source.gsx|first','aliases':'Example\n','files':[{'path':'source.gsx','bytes':text}]},ensure_ascii=False).encode()
+    def manifest(payload_bytes,path='payloads/Example.json'):
+        return json.dumps({'version':2,'map':'Example|/source/example/Example|generated-\n','redirects':[{'from':'/old','to':'/new'}],
+            'examples':{'Example':{'payload':path,'sha256':hashlib.sha256(payload_bytes).hexdigest()}}},ensure_ascii=False).encode()
+    first_payload=payload('first <&> 🦆');second_payload=payload('second');first=manifest(first_payload);second=manifest(second_payload)
+    (published/'payloads').mkdir();(published/'sources.json').write_bytes(first);(published/'payloads/Example.json').write_bytes(first_payload);(published/'revision.txt').write_text(hashlib.sha256(first).hexdigest()+'\n')
+    # A readable, hash-correct outside payload must still be rejected.
+    (published/'outside.json').write_bytes(first_payload)
+    for name,body,payload_body in [('second.json',second,second_payload),('corrupt.json',first,b'corrupt'),
+                                 ('escape.json',manifest(first_payload,'payloads/../outside.json'),first_payload),
+                                 ('malformed.json',b'{}',first_payload)]:
+        (folder/name).write_bytes(body);(folder/(name+'.payload')).write_bytes(payload_body);(folder/(name+'.sha')).write_text(hashlib.sha256(body).hexdigest()+'\n')
     trace=subprocess.check_output([str(OUT/'probe')],cwd=folder,text=True)
     # Last trace left a checksum-correct but invalid schema; a new reader must reject it.
     trace+=subprocess.check_output([str(OUT/'probe'),'invalid'],cwd=folder,text=True)
@@ -63,6 +78,11 @@ with tempfile.TemporaryDirectory(prefix='source-bundle-',dir=OUT) as raw:
     for leaf in ['sources.json','revision.txt']:
         value=(base/leaf).read_bytes();(runtime/leaf).write_bytes(value)
         inventory['build/site-examples/source-map/'+leaf]=hashlib.sha256(value).hexdigest()
+    if catalog.get('version')==2:
+        payload_dir=runtime/'payloads';payload_dir.mkdir()
+        for ref in catalog['examples'].values():
+            value=(base/ref['payload']).read_bytes();(payload_dir/Path(ref['payload']).name).write_bytes(value)
+            inventory['build/site-examples/source-map/'+ref['payload']]=hashlib.sha256(value).hexdigest()
     (project/'.producer-files.json').write_text(json.dumps({'files':inventory}))
     native=project/'build/gandr/native';native.parent.mkdir();native.write_bytes((OUT/'probe').read_bytes())
     generation='a'*64;(project/'source-generation').write_text(generation+'\n')

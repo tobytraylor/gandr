@@ -163,6 +163,7 @@ def main() -> None:
         # They are loaded eagerly by the native preview, so package their
         # generated Wasm and browser assets as one coherent set.
         copy_tree(ROOT, stage, "build/public")
+        copy_tree(ROOT, stage, "build/site-examples/source-map/payloads")
         copy_tree(ROOT, stage, "packages/browser")
         copy_tree(ROOT, stage, "website/public/graphics")
         copy_tree(ROOT, stage, "website/host/demo-assets")

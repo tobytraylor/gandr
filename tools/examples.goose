@@ -381,7 +381,7 @@ fn source_names(entry: const example_catalog::Entry&) -> gs::Text[>..] {
 }
 fn source_entry(out: u8[>..]&, name: gs::Text, source: gs::Text, files: const gs::Text[:], project: gs::Text, names: const gs::Text[:]) {
     var bytes: u8[>..] = []; if !read_input(gs::view(source), bytes) { gs::fail("missing captured Source input"); }
-    json::format_string(out, gs::view(name)); out.append(":{\"source\":"); json::format_string(out, bytes);
+    out.append("{\"source\":"); json::format_string(out, bytes);
     out.append(",\"info\":"); var info: u8[>..] = []; format(info, gs::view(source), "|", sha256::hex(bytes)); json::format_string(out, info);
     if names.len > 0 { out.append(",\"aliases\":"); var aliases: u8[>..] = []; for alias in names { aliases.append(gs::view(alias)); aliases.push('\n'); } json::format_string(out, aliases); }
     out.append(",\"files\":[");
@@ -392,6 +392,16 @@ fn source_entry(out: u8[>..]&, name: gs::Text, source: gs::Text, files: const gs
         out.append("{\"path\":"); json::format_string(out, path); out.append(",\"bytes\":"); json::format_string(out, bytes); out.push('}');
     }
     out.append("]}");
+}
+fn source_manifest_entry(out: u8[>..]&, name: gs::Text, digest: gs::Text) {
+    json::format_string(out, gs::view(name)); out.append(":{\"payload\":");
+    json::format_string(out, gs::view(gs::cat(gs::store("payloads/"), name, gs::store(".json"))));
+    out.append(",\"sha256\":"); json::format_string(out, gs::view(digest)); out.push('}');
+}
+fn selected_source(name: gs::Text, partial: bool, selected: const gs::Text[:]) -> bool {
+    if !partial { return true; }
+    for item in selected { if gs::same(item, name) { return true; } }
+    return false;
 }
 
 fn main() {
@@ -581,7 +591,8 @@ fn main() {
         member(manifest_rows, "verificationMode", if has_receipt { entry.profile } else { gs::store(if entry.output.len > 0 { "native-output" } else if entry.preview.len > 0 { "browser-preview" } else { "source-only" }) }); member(manifest_rows, "verificationStatus", gs::store(if entry.output.len > 0 { "verified" } else if has_receipt { "verified" } else if entry.preview.len > 0 { "not-recorded" } else { "source-only" }));
         if entry.project.len > 0 { let files = entry_files(entry); project_manifest(manifest_rows, entry.project, files); }
         manifest_rows.push('}');
-        var task: u8[>..] = []; node(task, gs::view(entry.component), [gs::store(module_path), record_path(gs::view(entry.component))]);
+        var payload_target: u8[>..] = []; format(payload_target, "build/site-examples/source-map/payloads/", gs::view(entry.component), ".json");
+        var task:           u8[>..] = []; node(task, gs::view(entry.component), [gs::store(module_path), record_path(gs::view(entry.component)), gs::store(payload_target)]);
         let mi = index_start + (if index_start > 0 { 1 } else { 0 }); let ei = manifest_start + (if manifest_start > 0 { 1 } else { 0 });
         save_node(gs::view(entry.component), module_index[mi..], manifest_rows[ei..], task, bootstrap);
         if task_nodes.len > 0 { task_nodes.push(','); } task_nodes.append(task);
@@ -600,16 +611,30 @@ fn main() {
     if !is_dir("build/site-examples/source-map") && !make_dir("build/site-examples/source-map") { gs::fail("cannot create source index directory"); }
     var reader: u8[>..] = []; if !read_input("website/host/source_index/example_sources.goose", reader) { gs::fail("missing Source reader"); }
     write_changed("build/site-examples/source-map/example_sources.goose", reader);
-    var source_data: u8[>..] = []; source_data.append("{\"version\":1,\"examples\":{");
+    if !is_dir("build/site-examples/source-map/payloads") && !make_dir("build/site-examples/source-map/payloads") { gs::fail("cannot create Source payload directory"); }
+    var source_data: u8[>..] = []; source_data.append("{\"version\":2,\"examples\":{");
     let counter = gs::store("website/snippets/Counter.gsx");
-    source_entry(source_data, gs::store("Counter"), counter, [counter], gs::Text {}, [gs::store("Counter"), gs::store("DocCounterSource")]);
-    source_data.push(','); source_entry(source_data, gs::store("DocCounterSource"), counter, [], gs::Text {}, []);
-    var source_map: u8[>..] = [];
+    var counter_payload: u8[>..] = []; source_entry(counter_payload, gs::store("Counter"), counter, [counter], gs::Text {}, [gs::store("Counter"), gs::store("DocCounterSource")]);
+    write_changed("build/site-examples/source-map/payloads/Counter.json", counter_payload);
+    var counter_hash: u8[>..] = []; counter_hash.append(sha256::hex(counter_payload)); source_manifest_entry(source_data, gs::store("Counter"), gs::store(counter_hash));
+    source_data.push(',');
+    var doc_counter_payload: u8[>..] = []; source_entry(doc_counter_payload, gs::store("DocCounterSource"), counter, [], gs::Text {}, []);
+    write_changed("build/site-examples/source-map/payloads/DocCounterSource.json", doc_counter_payload);
+    var doc_counter_hash: u8[>..] = []; doc_counter_hash.append(sha256::hex(doc_counter_payload)); source_manifest_entry(source_data, gs::store("DocCounterSource"), gs::store(doc_counter_hash));
+    var source_map:       u8[>..] = [];
+    var payload_total:    i64     = counter_payload.len + doc_counter_payload.len;
     for name in ["Counter", "DocCounterSource"] { format(source_map, name, "|/source/example/Counter|generated-\n"); }
     for entry in example_catalog::entries {
         let names = source_names(entry); var files: gs::Text[>..] = [];
         if entry.project.len > 0 { files = entry_files(entry); } else { files.push(entry.source); }
-        source_data.push(','); source_entry(source_data, entry.component, entry.source, files, entry.project, names);
+        var payload_path: u8[>..] = []; format(payload_path, "build/site-examples/source-map/payloads/", gs::view(entry.component), ".json");
+        var payload:      u8[>..] = [];
+        if selected_source(entry.component, partial, selected) {
+            source_entry(payload, entry.component, entry.source, files, entry.project, names); write_changed(payload_path, payload);
+        } else if !read_file(payload_path, payload) { gs::fail("missing unchanged Source payload"); }
+        if payload.len > 4194304 { gs::fail("captured Source payload exceeds reader limit"); }
+        payload_total += payload.len; if payload_total > 16777216 { gs::fail("captured Source payloads exceed reader limit"); }
+        source_data.push(','); source_manifest_entry(source_data, entry.component, gs::store(sha256::hex(payload)));
         for name in names { format(source_map, gs::view(name), "|/source/example/", gs::view(entry.component), "|generated-\n"); }
     }
     source_data.append("},\"map\":"); json::format_string(source_data, source_map); source_data.append(",\"redirects\":["); var redirect_count: i64 = 0;
@@ -622,7 +647,7 @@ fn main() {
         }
     }
     source_data.append("]}\n");
-    if source_data.len > 16777216 { gs::fail("captured Source data exceeds reader limit 16 MiB"); }
+    if source_data.len > 16777216 { gs::fail("captured Source manifest exceeds reader limit 16 MiB"); }
     write_changed("build/site-examples/source-map/sources.json", source_data);
     var revision: u8[>..] = []; revision.append(sha256::hex(source_data)); revision.push('\n');
     write_changed("build/site-examples/source-map/revision.txt", revision);

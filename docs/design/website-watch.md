@@ -780,3 +780,76 @@ Its proposed lexical GSX scan was rejected; custom provider tables still await
 ordinary compiler reference metadata. B335 remains partial; next proposed work
 is reducing repeated example-declaration/path materialization (the remaining
 ~1.37s generator path), without weakening source/output checks.
+
+## Reuse example declarations within a preparation pass — December30
+
+Profiling isolated repeated task receipt parsing and Path.resolve calls. The
+example preparation now shares one validated declarations/targets/bootstrap
+snapshot, resolving repeated paths once within that snapshot. After the native
+generator action it reads fresh declarations and targets before doit records
+outputs and the watch graph installs edges. Nothing is cached across edits;
+symlink containment, missing-file validation and changed-output checks remain.
+
+The existing focused preparation and real example-node checks pass, including
+one dirty module, missing-target repair, unchanged unrelated bytes/mtimes and
+two receipt loads around generation. Three unprofiled helper measurements have
+median 0.430s before and 0.058s after. Warm local edit measurements (non-isolated,
+20ms HTTP demand polling, browser reload excluded) now give:
+
+| Change | Save to compiler inputs | Inputs to output ready | Requested route build | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Example edit | 0.701s | 0.710s | 0.223s | 1.411s |
+| Example restoration | 0.688s | 0.683s | 0.203s | 1.370s |
+
+The earlier comparable edit was 1.374s + 0.677s = 2.051s. The change improves
+producer work; no compiler speedup is claimed. Source and Learn show the marker,
+restore removes it, and the host executable inode/mtime/hash stays unchanged.
+Evidence and profiling: build/example-declaration-reuse/qualification.json and
+stage-timings.json. The remaining include-selection input still includes full
+example manifest metadata; reducing that to declared providers is a separate
+proposed increment, not implemented here.
+
+## Three-lane include, inventory and Source update — December30
+
+The include graph now has a derived metadata-only projection: module paths,
+symbols/requires, and catalog route/component/source/preview providers. Module
+content hashes and aggregate bytes do not dirty this projection. Ordinary
+Markdown reference/route/layout requests remain dependencies. Cold/changed graph
+selection retains the complete provenance validation; generation, export and
+the compiler still check actual content. The focused doit test checks SHA-only
+reuse, requires changes and missing-output repair. No Python GSX parser is added.
+
+The compiler reuses the source-key scan for the immediate pre-build authored
+fence, for both coordinator paths. It retains a fresh post-build scan and the
+existing notification/generation checks. The real on-demand watcher test passes
+including add/remove discovery, save/revert during preparation, last-good error
+recovery, deferred unopened routes and shared dependencies. The edit trace has
+three authored scans rather than four; further scans are not assumed removable.
+
+Source data format2 stores one stable payloads/Component.json per captured entry
+and a 134,777-byte manifest/revision rather than one 1,238,070-byte snapshot.
+Partial generation rewrites only selected payloads; unchanged payload bytes are
+still read/hashed for the compact manifest. The reader eagerly validates the
+whole referenced set before accepting a new snapshot, preserving request pinning
+and last-good behavior. It requires an exact safe payload name, checked digest
+and the existing 16MiB total bound. Stable paths do not accumulate per-edit
+history. Full source/aliases/map parity and all 247 entries/620 project files,
+missing payload repair, readable traversal rejection and relocated checked
+bundle resources pass. A manifest JSON escaping defect found on integration was
+fixed before live publication; failed logs are retained.
+
+| Change | Save to compiler inputs | Inputs to output ready | Requested route build | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Prose edit | 0.186s | 0.667s | 0.193s | 0.853s |
+| Example edit | 0.662s | 0.659s | 0.202s | 1.321s |
+| Example restoration | 0.643s | 0.661s | 0.212s | 1.303s |
+
+Previous example observation: 1.411s. These are warm local non-isolated
+observations with 20ms HTTP demand polling; browser reload is excluded and
+individual lane gains are not isolated. Source/learn output is verified, only
+one display/payload changes, and host executable inode/mtime/hash stays fixed
+through edits and restorations. Startup once rejected changing link inputs;
+logs/prior native were retained, a producer-stopped key capture matched exactly,
+and stable startup succeeded without weakening the guard. Temporary diagnostics
+are removed and normal supervision on5575 is restored. Evidence:
+build/three-watch-optimizations/{qualification,stage-timings}.json.

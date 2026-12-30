@@ -2,7 +2,7 @@
 from pathlib import Path,PurePosixPath
 import hashlib,json,os,re,shutil,subprocess,stat
 from .sitemap import generate as generate_sitemap
-from .page_dependencies import extra, select, request_for, route_providers
+from .page_dependencies import extra, select, request_for, route_providers, include_projection
 ROOT=Path(__file__).resolve().parents[2]
 DEFAULT=ROOT/'build/website-source'
 AUTHORED=('website','docs','packages','extensions','examples','templates','config','third_party')
@@ -248,10 +248,13 @@ def export(output=DEFAULT, *, source_inputs=None, cache=None, tasks=False, chang
     data=(json.dumps(request,sort_keys=True)+'\n').encode()
     if write_changed(request_path,data) and graph:graph.produced(request_path,data)
     selection_path=plan_dir/'includes.json'
+    projection_path=plan_dir/'include-projection.json'
+    projection_data=(json.dumps(include_projection(ROOT),sort_keys=True)+'\n').encode()
+    if write_changed(projection_path,projection_data) and graph:graph.produced(projection_path,projection_data)
     def select_includes():
         write_changed(selection_path,(json.dumps(select(ROOT,request),sort_keys=True)+'\n').encode())
     if tasks:
-        selected=task('include_selection',lambda:include_selection(ROOT,request_path,selection_path,select_includes))
+        selected=task('include_selection',lambda:include_selection(ROOT,request_path,selection_path,select_includes,projection_path))
         prepared['includeSelection']=selected
     else:
         select_includes();selected=True

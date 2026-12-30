@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+_UNREAD = object()
+
 
 def _path(root: Path, value: Any) -> Path | None:
     if not isinstance(value, (str, Path)) or not value:
@@ -29,10 +31,11 @@ def _add(root: Path, deps: set[Path], value: Any) -> bool:
     return True
 
 
-def example_targets(root: Path) -> set[Path]:
+def example_targets(root: Path, *, declarations=_UNREAD) -> set[Path]:
     outputs = root / 'build/site-examples'
     targets = {outputs / name for name in ('examples.gsx', 'manifest.json', 'modules.json',
-                                         'source-map/example_sources.goose')}
+                                         'source-map/example_sources.goose',
+                                         'source-map/sources.json', 'source-map/revision.txt')}
     modules = _json(outputs / 'modules.json')
     if isinstance(modules, dict) and isinstance(modules.get('modules'), list):
         for row in modules['modules']:
@@ -41,10 +44,14 @@ def example_targets(root: Path) -> set[Path]:
             relative = Path(row['file'])
             if not relative.is_absolute() and '..' not in relative.parts and relative.is_relative_to('build/site-examples/modules'):
                 targets.add(root / relative)
-    declarations=declared_nodes(root)
+    if declarations is _UNREAD:
+        declarations=declared_nodes(root)
     if declarations:
         targets.add(outputs/'tasks.json')
         for node in declarations.values():targets.update(node['targets'])
+    payloads=outputs/'source-map/payloads'
+    if payloads.is_dir():
+        targets.update(payloads.glob('*.json'))
     return targets
 
 
@@ -52,13 +59,19 @@ def declared_nodes(root: Path):
     value = _json(root/'build/site-examples/tasks.json')
     if not isinstance(value,dict) or value.get('version')!=1 or value.get('bootstrap') is not True:
         return None
-    result={}
+    result={};paths={}
+    def resolve(value):
+        if not isinstance(value,str):
+            return None
+        if value not in paths:
+            paths[value]=_path(root,value)
+        return paths[value]
     for row in value.get('nodes',[]):
         if not isinstance(row,dict) or not isinstance(row.get('name'),str) or row['name'] in result:
             raise ValueError('Invalid example task declaration')
         if not isinstance(row.get('inputs'),list) or not isinstance(row.get('targets'),list):
             raise ValueError('Invalid example task file lists')
-        inputs={_path(root,p) for p in row['inputs']};targets={_path(root,p) for p in row['targets']}
+        inputs={resolve(p) for p in row['inputs']};targets={resolve(p) for p in row['targets']}
         if None in inputs or None in targets or any(not p.is_relative_to(root/'build/site-examples') for p in targets):
             raise ValueError('Unsafe example task declaration')
         result[row['name']]={'inputs':inputs,'targets':targets}
@@ -112,20 +125,25 @@ def _doc_inputs(root: Path, deps: set[Path]) -> bool:
     return valid
 
 
-def example_files(root: str | Path) -> tuple[set[Path], set[Path], bool]:
+def example_files(root: str | Path, *, declarations=_UNREAD, targets=None,
+                  bootstrap=None) -> tuple[set[Path], set[Path], bool]:
     """Return exact bootstrap dependencies, generated targets, and validity."""
     root = Path(root).resolve()
     deps: set[Path] = set()
     outputs = root / "build/site-examples"
     manifest_path, modules_path = outputs / "manifest.json", outputs / "modules.json"
-    targets = example_targets(root)
+    if declarations is _UNREAD:
+        declarations=declared_nodes(root)
+    targets = example_targets(root,declarations=declarations) if targets is None else set(targets)
     valid = True
     # The native bootstrap already inventories imported packages/toolchains.
     # Reuse its declarations instead of a second directory list in Python.
     from .generation_tasks import _bootstrap_files
-    bootstrap, _, boot_valid, _ = _bootstrap_files(root,'gsexamples')
-    deps.update(bootstrap);valid=boot_valid and valid
-    declarations=declared_nodes(root)
+    if bootstrap is None:
+        files, _, boot_valid, _ = _bootstrap_files(root,'gsexamples')
+    else:
+        files, boot_valid = bootstrap
+    deps.update(files);valid=boot_valid and valid
     if declarations:
         for node in declarations.values():deps.update(node['inputs'])
         return deps,targets,valid and all(path.is_file() for path in deps)

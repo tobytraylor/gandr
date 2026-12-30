@@ -8,7 +8,8 @@ import sys
 MAIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAIN / 'website'))
 from buildtools.example_tasks import example_files
-from buildtools.generation_tasks import capabilities, examples, navigation
+from buildtools.generation_tasks import capabilities, examples, navigation, include_selection
+from buildtools.page_dependencies import include_projection
 from buildtools.generation_tasks import capability_files, WatchTasks, run_task
 
 
@@ -20,7 +21,7 @@ def put(root: Path, relative: str, text: str = 'x') -> Path:
 
 
 def fixture(root: Path) -> None:
-    for path in ('website/generate.py', 'website/requirements.txt', 'website/buildtools/example_tasks.py',
+    for path in ('website/generate.py', 'website/requirements.txt', 'website/buildtools/example_tasks.py', 'website/buildtools/fingerprints.py', 'website/buildtools/page_dependencies.py',
                  'scripts/gsexamples', 'scripts/compiler_bootstrap.py', 'scripts/goose', 'scripts/gsxc',
                  'tools/examples.goose', 'tools/render-site-nav.goose', 'tools/capabilities.goose', 'scripts/gscapabilities',
                  'website/examples/catalog.goose',
@@ -38,13 +39,14 @@ def fixture(root: Path) -> None:
     put(root, 'examples/demo/App.gsx', 'app')
     put(root, 'examples/demo/helper.goose', 'helper')
     put(root, 'website/routes/learn/examples/demo.gsx', 'ExampleDemo')
-    manifest = {'version': 1, 'examples': [{'path': '/learn/examples/demo', 'section': 'examples',
+    manifest = {'version': 1, 'examples': [{'path': '/learn/examples/demo', 'component': 'ExampleDemo', 'preview': '', 'section': 'examples',
         'source': 'examples/demo/App.gsx', 'project': 'examples/demo', 'projectFiles': [
             {'path': 'App.gsx', 'sha256': '0' * 64}, {'path': 'helper.goose', 'sha256': '0' * 64}],
         'chapter': ''}]}
     put(root, 'build/site-examples/manifest.json', json.dumps(manifest))
     modules = {'version': 1, 'aggregate': 'build/site-examples/examples.gsx',
-               'modules': [{'file': 'build/site-examples/modules/ExampleDemo.gsx', 'sha256': '0' * 64}]}
+               'modules': [{'file': 'build/site-examples/modules/ExampleDemo.gsx', 'sha256': '0' * 64,
+                            'symbols': ['ExampleDemo'], 'requires': {'ExampleDemo': []}}]}
     put(root, 'build/site-examples/modules.json', json.dumps(modules))
     for path in ('build/site-examples/examples.gsx', 'build/site-examples/modules/ExampleDemo.gsx',
                  'build/site-examples/source-map/example_sources.goose'):
@@ -142,6 +144,25 @@ def main() -> None:
         assert calls==['first','second'] and final.read_text()=='TWO', (calls,final.read_text(),graph.dirty)
         calls.clear();intermediate.unlink();batch([intermediate])
         assert calls==['first'] and final.read_text()=='TWO'
+        # Include selection is keyed by graph metadata, not generated module
+        # content. A SHA-only catalog edit must reuse the selection; a requires
+        # edit must regenerate it, and a missing output must repair itself.
+        request = root/'build/site-plan/request.json'; request.parent.mkdir(parents=True,exist_ok=True)
+        request.write_text(json.dumps({'version':1,'routes':[]})+'\n')
+        projection = root/'build/site-plan/include-projection.json'
+        projection.write_text(json.dumps(include_projection(root))+'\n')
+        selection = root/'build/site-plan/includes.json'; selection.write_text('old\n')
+        graph=WatchTasks();graph.begin([]);include_calls=[]
+        def select_action():
+            include_calls.append('selection');selection.write_text('new\n')
+        assert graph.call('include_selection',lambda:include_selection(root,request,selection,select_action,projection))
+        include_calls.clear()
+        catalog_path=root/'build/site-examples/modules.json'; catalog=json.loads(catalog_path.read_text())
+        catalog['modules'][0]['sha256']='f'*64;catalog_path.write_text(json.dumps(catalog))
+        graph.begin([catalog_path]);assert not graph.call('include_selection',lambda:include_selection(root,request,selection,select_action,projection));assert not include_calls
+        catalog['modules'][0]['requires']['ExampleDemo']=['ExampleDependency'];catalog_path.write_text(json.dumps(catalog))
+        projection.write_text(json.dumps(include_projection(root))+'\n');graph.begin([projection]);assert graph.call('include_selection',lambda:include_selection(root,request,selection,select_action,projection));assert include_calls==['selection']
+        selection.unlink();include_calls.clear();graph.begin([selection]);assert graph.call('include_selection',lambda:include_selection(root,request,selection,select_action,projection));assert include_calls==['selection']
         print('PASS doit preparation declarations: cold, warm, unrelated, relevant and repair paths')
 
 

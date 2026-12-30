@@ -4,7 +4,8 @@ import std;
 import os;
 import json;
 import sha256 from "../../../packages/compiler";
-const MAX_SOURCE_DATA: i64 = 16777216;
+const MAX_SOURCE_DATA:  i64 = 16777216;
+const MAX_PAYLOAD_DATA: i64 = 4194304;
 struct Text { start: i64 = 0, len: i64 = 0 }
 struct Entry { name: Text, source: Text, info: Text, aliases: Text, has_aliases: bool, first: i64, count: i64 }
 struct File { path: Text, bytes: Text }
@@ -23,6 +24,16 @@ fn valid_revision(bytes: const u8[:]) -> bool {
     for c in bytes[..64] { if !(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f') { return false; } }
     return true;
 }
+fn valid_name(bytes: const u8[:]) -> bool {
+    if bytes.len == 0 { return false; }
+    for c in bytes { if !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_' { return false; } }
+    return true;
+}
+fn valid_digest(bytes: const u8[:]) -> bool {
+    if bytes.len != 64 { return false; }
+    for c in bytes { if !(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f') { return false; } }
+    return true;
+}
 fn load(s: Snapshot&, expected: const u8[:]) -> bool {
     s.text.clear(); s.entries.clear(); s.files.clear(); s.redirects.clear();
     var raw: u8[>..] = [];
@@ -30,19 +41,30 @@ fn load(s: Snapshot&, expected: const u8[:]) -> bool {
     if sha256::hex(raw) != expected[..64] { return false; }
     var nodes: json::Node[>..] = []; var strings: u8[>..] = []; let root, error = json::parse(raw, nodes, strings);
     let version, valid = json::as_i64(json::member(root, "version"));
-    if error.len > 0 || !valid || version != 1 { return false; }
+    if error.len > 0 || !valid || version != 2 { return false; }
     let entries = json::member(root, "examples"); guard entries else { return false; }
     match entries.val { Obj => {}, _ => { return false; } }
     let map, mapped = json::as_string(json::member(root, "map")); if !mapped { return false; }
     s.map = store(s, map);
+    var payload_total: i64 = 0;
     var item = entries.first;
     while item {
-        let source, ok = json::as_string(json::member(item, "source")); let info, good = json::as_string(json::member(item, "info"));
-        let aliases, aliased = json::as_string(json::member(item, "aliases"));
+        let payload, referenced = json::as_string(json::member(item, "payload"));
+        let digest, hashed = json::as_string(json::member(item, "sha256"));
+        if !valid_name(item.key) || !referenced || !hashed || payload != str("payloads/", item.key, ".json") || !valid_digest(digest) { return false; }
+        var payload_bytes: u8[>..] = [];
+        if read_file(str("build/site-examples/source-map/", payload), 0, MAX_PAYLOAD_DATA + 1, payload_bytes) < 0 || payload_bytes.len > MAX_PAYLOAD_DATA { return false; }
+        payload_total += payload_bytes.len; if payload_total > MAX_SOURCE_DATA { return false; }
+        if sha256::hex(payload_bytes) != digest { return false; }
+        var payload_nodes: json::Node[>..] = []; var payload_strings: u8[>..] = [];
+        let payload_root, payload_error = json::parse(payload_bytes, payload_nodes, payload_strings);
+        if payload_error.len > 0 { return false; }
+        let source, ok = json::as_string(json::member(payload_root, "source")); let info, good = json::as_string(json::member(payload_root, "info"));
+        let aliases, aliased = json::as_string(json::member(payload_root, "aliases"));
         if !ok || !good { return false; }
         var entry = Entry { name: store(s, item.key), source: store(s, source), info: store(s, info), aliases: store(s, aliases), has_aliases: aliased, first: s.files.len, count: 0 };
         for old in s.entries { if view(s, old.name) == item.key { return false; } }
-        let files = json::member(item, "files"); guard files else { return false; }
+        let files = json::member(payload_root, "files"); guard files else { return false; }
         match files.val { Arr => {}, _ => { return false; } }
         var file = files.first;
         while file {

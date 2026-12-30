@@ -886,3 +886,14 @@ no new library, source parser or dependency engine is introduced. One invocation
 renders the selected displays and reuses checked generated fragments. Actual
 source-edit/repair/parity evidence: `build/example-display-nodes/`. The shared
 Source-view index remains a host rebuild dependency; timings include that cost.
+
+December30 B335 example-declaration reuse: reconsulted Awesome Goose and Goose
+Index (the directory endpoint was unavailable; repository inventory accessible).
+This is Python orchestration bookkeeping around existing doit tasks, not a new
+Goose scheduling or filesystem capability. Reuse Python Path/JSON and the current
+validated native task receipt; no new library or watcher migration is needed.
+
+The December30 B335 three-lane continuation likewise reuses native task receipts,
+Python/doit graph projection, existing notifications/hash validation and the
+SDK JSON/SHA reader. No additional scheduling, JSON or watcher dependency was
+needed; Goose task/watch packages are not adopted for this orchestration change.

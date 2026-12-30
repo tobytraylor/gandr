@@ -18,6 +18,52 @@ def route_providers(manifest):
     return providers
 
 
+def include_projection(root):
+    """Return only metadata that can change the include graph.
+
+    Module bodies and SHA-256 content fields are deliberately omitted. They are
+    validated by the producer/export/compiler, while this projection controls
+    whether the route-to-module selection task needs to run at all.
+    """
+    root = Path(root).resolve()
+    modules_path = root/'build/site-examples/modules.json'
+    manifest_path = root/'build/site-examples/manifest.json'
+    before = {path:path.stat() for path in (modules_path,manifest_path)}
+    def read_json(path):
+        before=path.stat()
+        value=json.loads(path.read_text())
+        after=path.stat()
+        if before != after:
+            raise ValueError('Website graph metadata changed while reading: '+str(path))
+        return value
+    modules = read_json(modules_path)
+    manifest = read_json(manifest_path)
+    if any(path.stat()!=stamp for path,stamp in before.items()):
+        raise ValueError('Website graph metadata changed during projection')
+    if modules.get('version') != 1 or not isinstance(modules.get('modules'),list):
+        raise ValueError('Invalid example module catalog')
+    if manifest.get('version') != 1 or not isinstance(manifest.get('examples'),list):
+        raise ValueError('Invalid example manifest')
+    rows=[]
+    for row in modules.get('modules',[]):
+        if not isinstance(row,dict) or not isinstance(row.get('file'),str):
+            raise ValueError('Invalid module graph metadata')
+        symbols=row.get('symbols');requires=row.get('requires')
+        if not isinstance(symbols,list) or not all(isinstance(name,str) for name in symbols) or not isinstance(requires,dict):
+            raise ValueError('Invalid module graph metadata')
+        if any(not isinstance(name,str) or not isinstance(values,list) or not all(isinstance(value,str) for value in values)
+               for name,values in requires.items()):
+            raise ValueError('Invalid module graph metadata')
+        rows.append({'file':row['file'],'symbols':symbols,
+                     'requires':{name:requires[name] for name in sorted(requires)}})
+    examples=[]
+    for row in manifest['examples']:
+        if not isinstance(row,dict) or not all(isinstance(row.get(key),str) for key in ('path','component','source','preview')):
+            raise ValueError('Invalid example provider metadata')
+        examples.append({key:row[key] for key in ('path','component','source','preview')})
+    return {'version':1,'modules':rows,'examples':examples}
+
+
 def extra(route, providers):
     url = route['path']; files = []
     if url in {'/benchmarks', '/benchmarks/history'}:

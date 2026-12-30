@@ -6015,3 +6015,24 @@ and0.214s reused-host preparation; the earlier22s host rebuild is removed for
 this path. Reader fidelity/last-good/relocation and checked bundle proof pass.
 Evidence: `build/source-index-data/`. Remaining provider metadata and repeated
 declaration materialization keep B335 partial.
+
+December30 B335 increment complete: reuse example declaration/path validation
+within each preparation pass, refreshing after the generator action. Focused
+preparation and one-example/repair checks pass. Warm example save-to-inputs
+is now 0.701s and inputs-to-output 0.710s (1.411s total, previously 2.051s).
+Source and Learn update, unrelated modules and host executable stay unchanged.
+Evidence: build/example-declaration-reuse/qualification.json. B335 remains
+partial; next proposed increment is projecting example include-selection inputs
+to provider/declaration changes, so source-only edits avoid needless selection.
+
+December30 B335 three-lane follow-up complete: metadata-only include selection,
+reuse of the fresh compiler inventory for its immediate pre-build fence, and
+per-example Source payloads. Warm example edit measured 0.662s to inputs plus
+0.659s to output = 1.321s total (previous observation 1.411s); prose 0.853s.
+Selection stays clean for source-only edits; compiler authored scans fall from
+four to three, retaining the post-build fence. Source manifest is 134,777 bytes
+(previous combined snapshot 1,238,070); only the selected payload is rewritten.
+Focused graph/Source/on-demand watch checks pass. No isolated timing or broad
+conformance claim. Evidence: build/three-watch-optimizations/qualification.json.
+B335 remains partial. Next proposed pickup is profiling the remaining producer
+and export work within the ~0.66s save-to-input path; no next item started.

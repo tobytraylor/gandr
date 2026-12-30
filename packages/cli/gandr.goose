@@ -499,6 +499,8 @@ struct WatchDigest { start: i64, length: i64, digest: u8[64], next: i64 }
 var watch_digest_index: dictionary<u64, i64>;
 var watch_digest_paths: u8[>..]          = [];
 var watch_digests:      WatchDigest[>..] = [];
+var watch_scan:         u8[>..]          = [];
+var watch_scan_root:    u8[>..]          = [];
 fn reset_watch_digests() { clear(watch_digest_index); watch_digest_paths.clear(); watch_digests.clear(); }
 fn watch_digest_at(path: const u8[:]) -> i64 {
     var at: i64 = -1; { let found = get(watch_digest_index, hash(path)); if found { at = found; } }
@@ -536,7 +538,7 @@ fn append_live_dependency_inputs(data: u8[>..]&, manifest: const u8[:]) -> bool 
 // are added from the last successful compiler manifests; generated metadata is
 // discovery, not a reason to rebuild.
 fn watch_sources(root: const u8[:], data: u8[>..]&) {
-    let started = watch_trace_start(); reset_watch_digests();
+    let started = watch_trace_start(); let scan_start = data.len; reset_watch_digests();
     var queue: u8[>..] = []; format(queue, root, "\n"); var at: i64 = 0;
     while at < queue.len {
         let start = at; while at < queue.len && queue[at] != '\n' { at++; }
@@ -561,7 +563,15 @@ fn watch_sources(root: const u8[:], data: u8[>..]&) {
             if error.len == 0 { let inputs = json::member(doc, "nativeInputs"); if inputs { var item = inputs.first; while item { let path, ok = json::as_string(item); if ok && starts_with(path, "build/") && !starts_with(path, "build/gandr/") && valid_entry(path) { notifications::parent(str(root, "/", path)); data.append(path); if file_exists(str(root, "/", path)) && !is_dir(str(root, "/", path)) { data.append(watch_file_digest(str(root, "/", path))); } else { data.append("missing"); } data.push('\n'); } item .= item.next; } } }
         }
     }
+    watch_scan.clear(); watch_scan.append(data[scan_start..]); watch_scan_root.clear(); watch_scan_root.append(root);
     watch_trace("authored-scan", started);
+}
+// The source-key scan is already a fresh inventory boundary. Reuse it for the
+// immediately following pre-build fence; a later after-build scan remains
+// mandatory. Callers only use this after notifications report no pending edit.
+fn reuse_watch_sources(root: const u8[:], out: u8[>..]&) -> bool {
+    if watch_scan_root != root || watch_scan.len == 0 { return false; }
+    out.append(watch_scan); return true;
 }
 var watch_observation:    u8[>..] = [];
 var accepted_observation: u8[>..] = [];
@@ -721,7 +731,8 @@ fn dev_demand_coordinator(root: const u8[:], tool: const u8[:]) {
                     changes++; version = build_hash::hex(str(session, current, changes)); prepared = false;
                     demand_record(inputs, version, "building", "", "Preparing changed inputs");
                     if !demand_batch_ready(root) { attempted = [0; 64]; continue; }
-                    attempted = current; var before: u8[>..] = []; watch_sources(root, before);
+                    attempted = current; var before: u8[>..] = [];
+                    if !reuse_watch_sources(root, before) { watch_sources(root, before); }
                     ensure_resident_compiler(); print("Gandr watch: invalidating changed inputs (no page compilation)");
                     if !demand_build(root, tool, "", discovery_log) { demand_record(inputs, version, "error", "", demand_log(discovery_log)); continue; }
                     var after: u8[>..] = []; watch_sources(root, after);
@@ -815,7 +826,8 @@ fn dev_coordinator(root: const u8[:]) {
         if !notifications::enabled() { gandr_process_sleep(25); if dev_source_key(root) != current { continue; } }
         // Retain the authored snapshot separately: discovery can add imported
         // paths during this build without meaning an edit happened mid-build.
-        var before: u8[>..] = []; watch_sources(root, before);
+        var before: u8[>..] = [];
+        if !reuse_watch_sources(root, before) { watch_sources(root, before); }
         if selected_site { ensure_resident_compiler(); }
         attempted = current; var build_command: u8[>..] = []; format(build_command, "cd "); quoted(build_command, root); build_command.append(" && GANDR_COORDINATED=1 "); quoted(build_command, tool); build_command.append(" build-goose");
         print("Gandr watch: rebuilding changed inputs");

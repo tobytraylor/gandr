@@ -229,13 +229,18 @@ def navigation(root, action):
 
 def examples(root, action, *, batch=None):
     from .example_tasks import example_files, example_targets, declared_nodes
-    dependencies, _, valid = example_files(root)
+    # One validated declaration snapshot per side of the generator invocation.
+    # Target callbacks in doit may run several times; they need no reparsing.
+    nodes=declared_nodes(root)
+    targets=example_targets(root,declarations=nodes)
+    common,_,boot_valid,context=_bootstrap_files(root,'gsexamples')
+    dependencies, _, valid = example_files(root,declarations=nodes,targets=targets,
+                                          bootstrap=(common,boot_valid))
     # Internal edges remain in the per-example graph; a batched invocation
     # produces these files itself and must be able to repair missing outputs.
-    dependencies.difference_update(example_targets(root))
+    dependencies.difference_update(targets)
     dependencies.add(root/'website/buildtools/example_tasks.py')
-    watch=_watch.get();nodes=declared_nodes(root)
-    common,_,_,context=_bootstrap_files(root,'gsexamples')
+    watch=_watch.get()
     common.add(root/'website/buildtools/example_tasks.py')
     full=(not watch or not nodes or watch.structural or bool(watch.dirty.intersection(common))
           or any('example:'+name not in watch.nodes for name in nodes))
@@ -244,9 +249,15 @@ def examples(root, action, *, batch=None):
         full=bool(watch.dirty.intersection(nodes['navigation']['inputs']|nodes['navigation']['targets']))
         selected=[name for name,node in nodes.items() if name not in {'navigation','assembly'}
                   and watch.dirty.intersection(node['inputs']|node['targets'])]
-    executed=run_task(root,'examples',action if full or batch is None else lambda:batch(selected),
-                      dependencies,lambda:example_targets(root),valid=valid,configuration=context)
-    nodes=declared_nodes(root)
+    def prepare():
+        nonlocal nodes,targets
+        (action if full or batch is None else lambda:batch(selected))()
+        # Generation may change the dependency/target membership. Install the
+        # new declarations before doit records outputs and the watch graph.
+        nodes=declared_nodes(root)
+        targets=example_targets(root,declarations=nodes)
+    executed=run_task(root,'examples',prepare,dependencies,lambda:targets,
+                      valid=valid,configuration=context)
     if watch and nodes:
         for name,node in nodes.items():
             watch.record('example:'+name,common|node['inputs'],node['targets'],
@@ -294,18 +305,21 @@ def sitemap(root, routes, output, action):
                     valid=valid, configuration=context)
 
 
-def include_selection(root, request, output, action):
-    catalog = root/'build/site-examples/modules.json'
-    dependencies = {request, catalog, root/'build/site-examples/manifest.json',
+def include_selection(root, request, output, action, projection=None):
+    projection = projection or root/'build/website-source-plan/include-projection.json'
+    dependencies = {request, projection,
                     root/'website/buildtools/page_dependencies.py', root/'website/buildtools/fingerprints.py'}
     valid = True
     try:
-        job, modules = _manifest(request), _manifest(catalog)
-        # The request contains the explicit Markdown references. Page prose,
-        # shared bodies and layout bodies do not change include declarations.
-        # The compiler validates their actual contents independently.
-        paths = [modules['aggregate'], *(row['file'] for row in modules['modules'])]
-        dependencies.update(root/path for path in paths)
+        job, modules = _manifest(request), _manifest(projection)
+        # The request and module catalog contain the dependency graph: route
+        # references, providers, symbols and requires. Module bodies and their
+        # aggregate are content inputs to the compiler, not graph declarations.
+        # Content remains checked by generation and exact source export. Only
+        # graph metadata changes rerun selection; missing outputs are repaired
+        # by doit's existing output check.
+        if modules.get('version') != 1 or not isinstance(modules.get('modules'), list) or not isinstance(modules.get('examples'), list) or not isinstance(job.get('routes'), list):
+            valid = False
     except (KeyError, TypeError, AttributeError):
         valid = False
     return run_task(root, 'include_selection', action, dependencies, [output], valid=valid)
