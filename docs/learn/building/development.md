@@ -62,7 +62,7 @@ Goose can resolve Git-ref or local source packages and reuse its shared
 `GOOSE_HOME` cache, but it does not provide an npm-style executable install or
 automatic `bin/` exposure. This is ordinary inherited environment setup, not a
 Gandr dotenv loader. Automated tool declarations and build-plugin lifecycle
-are future work under [B110](../../roadmap/B110.md). Keep `.envrc` reviewable
+are future work under [B110](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B110.md). Keep `.envrc` reviewable
 and do not commit credentials or machine-specific absolute paths.
 
 The starter copies the [actual minimal component](../../../examples/reactivity/Minimal.gsx). The generated executable `build.goose` selects the supported resumable profile and entry file. Authored app code stays in `src/App.gsx`; the native host, browser bridge and tool artifacts are generated under `build/gandr`. No Git repository is initialized.
@@ -168,8 +168,8 @@ website's Worker assembly, follow its
 and [adapter limits](rendering.md#cloudflare-hosting).
 Those instructions are specific to that composition, not a deployment recipe
 for an arbitrary starter. The remaining consumer contract is tracked in
-[B027](../../roadmap/B027.md) and
-[deployment environments](../../design/deployment-environments.md).
+[B027](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B027.md) and
+[deployment environments](https://github.com/tobytraylor/gandr/blob/main/docs/design/deployment-environments.md).
 
 ### Include an extension
 
@@ -224,7 +224,7 @@ yet. State the following contract in the extension's README:
 For future automatic build integration, we still need a versioned task contract
 covering declared inputs/outputs, dependency ordering, target capabilities,
 cache invalidation, failed-build retention and coherent publication. These are
-requirements under [B110](../../roadmap/B110.md), not an already accepted
+requirements under [B110](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B110.md), not an already accepted
 manifest schema. Prefer source imports when no generation step is needed;
 do not make every extension a build plugin.
 
@@ -272,13 +272,19 @@ Goose coordinator polls authored files and known compiler dependencies, batches
 nearby edits, and runs one build at a time. Generated `build/` files do not
 trigger another build. With no changes, it does not invoke the compilers.
 
-A routed app reuses unchanged page GSX and Wasm artifacts. Changing a shared
-component or imported helper rebuilds the pages that depend on it. In filesystem-site watch builds, the native
+A routed app builds pages on demand in watch mode. Opening a page requests its
+server renderer and browser code; edits automatically refresh that open page.
+An unopened page can stay unbuilt, including after its inputs change. Shared
+component or imported-helper changes invalidate dependent pages, which rebuild
+when requested. Unchanged outputs preserve the open page's state. In filesystem-site watch builds, the native
 server loads changed route modules while it keeps running. Host or SDK changes
 can still require a server rebuild. Production builds link the combined route
 bundle. The cache
 checks source content and generated output bytes, rather than relying on file
 modification times.
+
+Restart the watcher when switching between the filesystem-site and single-root
+build profiles.
 
 The current backend keeps serving while a replacement builds. Compilation
 failure leaves the last successful backend and browser page running. After a
@@ -400,6 +406,7 @@ fn main() {
 fn Page() {
     return
     <main>
+        <SiteLinks />
         <h1>Home</h1>
         <SharedNote />
     </main>
@@ -414,6 +421,7 @@ fn Page() {
 fn Page() {
     return
     <main>
+        <SiteLinks />
         <h1>About</h1>
     </main>
     ;
@@ -427,6 +435,7 @@ fn Page() {
 fn Page() {
     return
     <main>
+        <SiteLinks />
         <h1>Blog</h1>
     </main>
     ;
@@ -437,12 +446,44 @@ fn Page() {
 **`routes/counter.gsx`**
 
 ```gsx
+fn CounterReadout(count: i64) {
+    return <p data-count={count}>{count}</p>;
+}
+
+fn CounterDouble(doubled: i64) {
+    return <p data-doubled={doubled}>Doubled value: {doubled}</p>;
+}
+
+fn CounterActions<onIncrement: fn(), onDecrement: fn(), onReset: fn()>(canDecrement: bool) {
+    return (
+        <div role="group" class="counter-actions" aria-label="Counter controls">
+            <button onClick={() => onIncrement()}>Increment</button>
+            <button disabled={canDecrement == false} onClick={() => onDecrement()}>Decrement</button>
+            <button onClick={() => onReset()}>Reset</button>
+        </div>
+    );
+}
+
 fn Page() {
     signal count = 0;
+    signal doubled = count * 2;
+
+    fn increment() { count++; }
+    fn decrement() { count--; }
+    fn reset() { count = 0; }
+
     return (
         <main>
-            <p data-count={count}>{count}</p>
-            <button onClick={() => count++}>Increment</button>
+            <h1>Counter</h1>
+            <p><a href="/">Back home</a></p>
+            <CounterReadout count={count} />
+            <CounterDouble doubled={doubled} />
+            <CounterActions
+                canDecrement={count > 0}
+                onIncrement={increment}
+                onDecrement={decrement}
+                onReset={reset}
+            />
         </main>
     );
 }
@@ -456,6 +497,18 @@ fn SharedNote() {
     return
     <p class="shared-note">Shared GSX component.</p>
     ;
+}
+
+fn SiteLinks() {
+    return (
+        <nav class="site-links" aria-label="Site navigation">
+            <a href="/">Home</a>
+            <a href="/counter">Counter</a>
+            <a href="/learn">Learn</a>
+            <a href="/about">About</a>
+            <a href="/blog">Blog</a>
+        </nav>
+    );
 }
 ```
 
@@ -495,6 +548,66 @@ button {
     font-weight: 700;
     text-transform: uppercase;
 }
+.keyed-counters__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1rem 0;
+}
+.keyed-counters__controls button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.keyed-counters__list {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+.keyed-counters__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid #d4d4d4;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+.keyed-counters__row button {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+.site-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+.site-links a:focus-visible,
+.learn-shell > nav a:focus-visible,
+.counter-actions button:focus-visible,
+.keyed-counters__controls button:focus-visible,
+.keyed-counters__row button:focus-visible {
+    outline: 3px solid #2368d1;
+    outline-offset: 2px;
+}
+.counter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1rem 0;
+}
+@media (max-width: 42rem) {
+    .keyed-counters__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .keyed-counters__row button {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
 ```
 
 
@@ -533,8 +646,19 @@ frontmatter from its Markdown page; missing metadata fails the build.
 Static routes omit browser Wasm; the counter resumes its native-rendered state.
 The filesystem-site slice supports synchronous GSX/Markdown routes, matched
 Children layouts and one shared stylesheet. Dynamic paths, server functions and
-streaming are outside this sample. Navigation loads a complete document; it
-does not retain a layout instance across pages.
+streaming are outside this sample. Navigation loads a complete document; it does
+not retain a layout instance across pages.
+
+## Try the counters
+
+Open `/counter` to see a parent-owned `count` signal and a readonly
+`doubled` value passed to pure typed children. The controls use compile-time
+typed callback arguments for increment, decrement and reset.
+
+The independent `/learn/counter` route gives each keyed row a local `count`
+seeded with `untrack(user.start)`. Updating that readonly seed prop changes
+the seed while the row's count persists; reversing rows keeps state, while
+removing and reinserting a key starts a fresh lifetime.
 ````
 
 
@@ -544,8 +668,9 @@ does not retain a layout instance across pages.
 fn Layout(children: Children) {
     return (
         <section class="learn-shell">
+            <SiteLinks />
             <p class="eyebrow">Learn</p>
-            <nav>
+            <nav aria-label="Learn section navigation">
                 <a href="/learn">Overview</a>
                 <a href="/learn/counter">Counter</a>
                 <a href="/learn/article">Article</a>
@@ -574,13 +699,62 @@ fn Page() {
 **`routes/learn/counter.gsx`**
 
 ```gsx
-fn Page() {
-    signal count = 0;
+struct User { id: i64, start: i64 }
+
+fn userKey(user: User) -> i64 {
+    return user.id;
+}
+
+fn CounterRow(user: User) {
+    signal count = untrack(user.start);
+    signal doubled = count * 2;
+
     return (
-        <main>
+        <li class="keyed-counters__row" title={user.id}>
+            <strong>Counter {user.id}</strong>
+            <span>Seed: {user.start}</span>
+            <span>Count: {count}</span>
+            <span>Doubled: {doubled}</span>
+            <button onClick={() => count++}>Increment row</button>
+        </li>
+    );
+}
+
+fn Page() {
+    signal users = [
+        User { id: 1, start: 10 },
+        User { id: 2, start: 20 },
+    ];
+
+    return (
+        <main class="keyed-counters">
             <h1>Layout counter</h1>
-            <p>Count: {count}</p>
-            <button onClick={() => count++}>Increment</button>
+            <p>Each keyed row keeps its local count when reordered; reinserting a key starts a fresh lifetime.</p>
+            <div class="keyed-counters__controls" role="group" aria-label="Counter row controls">
+                <button disabled={users.len != 2} onClick={() => users = [users[1], users[0]]}>Reverse rows</button>
+                <button disabled={users.len != 2} onClick={() => users = [users[1]]}>Remove first</button>
+                <button
+                    disabled={users.len != 2}
+                    onClick={() => users = [
+                        User { id: users[0].id, start: users[0].start + 1 },
+                        users[1]
+                    ]}
+                >Update first seed</button>
+                <button
+                    disabled={users.len != 1}
+                    onClick={() => users = [
+                        users[0],
+                        users[0].id == 1
+                            ? User { id: 2, start: 200 }
+                            : User { id: 1, start: 100 }
+                    ]}
+                >Reinsert removed</button>
+            </div>
+            <ul class="keyed-counters__list">
+                <For each={users} keyed={userKey}>
+                    {user => <CounterRow user={user} />}
+                </For>
+            </ul>
         </main>
     );
 }

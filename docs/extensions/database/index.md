@@ -52,4 +52,4 @@ Gom 2.x is a researched C ORM candidate. Its GLib/GObject/libdex dependencies ar
 
 The database layer runs on the server. Browser code uses generated typed server-function interfaces; SQLite and the native capability adapter stay on the server.
 
-[Typed database proof →](../../design/release-plan.md) · [Database adapters →](../../design/release-plan.md)
+[Typed database proof →](/roadmap) · [Database adapters →](/roadmap)

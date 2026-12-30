@@ -299,3 +299,36 @@ plan, syntax/format and whitespace. The standalone action-module check needed
 the normal root's OS/task imports; the successful root-wrapper check is kept
 beside that earlier attempt. No full website build or deployment was run.
 Evidence: `build/example-retirement/followup.json` and the adjacent focused logs.
+
+## Refreshed inventory — December29
+
+The earlier approved retirements above were implemented. A fresh read-only
+inventory finds 551 non-numbered authoring files, 457 explicitly registered in
+catalog/project/doctest inputs, and 431 numbered Learn workcopy files. Every
+remaining non-numbered family has a published association: there is no wholly
+unpublished family to delete as a unit. The 94 unlisted files include root
+browsing files, native hosts, adapters and conformance controls. Literal
+registration is an undercount: `Minimal.gsx`, for example, is directly linked by
+Learn and used by the starter even though it is not a separate catalog entry.
+
+The remaining 25 unlisted GSX files need file-level decisions. Native/async
+conformance cases and zero-callback controls are relocation candidates when they
+teach nothing beyond the canonical walkthrough. Async record arguments and
+record-owned nested lists are candidates for source-backed sections in existing
+reference/walkthrough material, rather than new small navigation entries. Trace
+actual callers before moving or removing them; no further deletion accompanies
+this inventory. Evidence: `build/example-cleanup-dec29/outside-website.json`.
+
+### December 29 — selective interactive previews
+
+Toby chose roughly half of the small demo previews: keep interaction where it
+clarifies timing, focus, keyed state, collection edits, lifecycle behavior or
+locale changes; show the other examples as canonical source only. The selection
+is documented in `website/examples/README.md` and expressed by the catalog's
+preview URLs. Twenty-two of the original 44 preview URLs remain (21 filesystem
+pages and one checked i18n package preview). The async teaching animation is
+embedded directly in Learn; layout sources remain their actual website route
+files. The two unselected isolated package previews are no longer built. The
+landing counter, complete samples, Markdown-owned previews and separately
+prepared application/HTTP demos remain. Future examples need a deliberate
+preview decision rather than another automatically compiled route.

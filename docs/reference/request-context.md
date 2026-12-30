@@ -47,7 +47,7 @@ their existing owned completion rules.
 This remains a bounded native host integration, not a permission framework or
 production deployment profile. Login providers
 still use the auth package's transport adapter. Broader context integration is
-[request-context integration](../design/release-plan.md); production policy and durable stores remain [durable authentication](../design/release-plan.md).
+[request-context integration](/roadmap); production policy and durable stores remain [durable authentication](/roadmap).
 
 
 ## Async reads and SSR

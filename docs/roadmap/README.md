@@ -3,7 +3,8 @@
 Each pending backlog item has one independently readable Markdown file named
 `Bnnn.md`. The canonical checkbox/status remains in `docs/design/burndown.md`;
 release phase and category remain in `website/roadmap/roadmap_catalog.goose`.
-Completed files can remain here as filesystem history, but are not published.
+These files are reviewed on the filesystem or GitHub; they are not compiled
+into the website. The public roadmap keeps concise summaries and GitHub links.
 
 Use the existing Markdown frontmatter fields `title`, `description`, and
 `eyebrow`, followed by a heading containing the stable B-number. Keep the
@@ -20,9 +21,9 @@ application syntax change is planned and show a useful workflow or scenario
 instead of inventing an API. Do not attach live-preview or compilation-success
 metadata to proposal fences.
 
-Pages are selected from canonical pending statuses at build time. Their generated
-frontmatter may additionally carry status, milestone, category, and an index
-link for the website layout; those values are not independently authored here.
+The website reads canonical statuses to select its concise overview. Proposal
+bodies, generated article layouts and linked design documents are excluded from
+website compilation and delivery. Referencing a backlog key links to its GitHub
+Markdown file. Keep these source documents useful for filesystem review.
 
-The [generator and publication contract](../design/roadmap-item-pages.md) records
-link handling, source provenance, stale-page cleanup and verification.
+[Publication history and the current boundary](../design/roadmap-item-pages.md).

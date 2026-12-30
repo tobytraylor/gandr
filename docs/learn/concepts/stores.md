@@ -161,7 +161,7 @@ The bounded keyed collection profile adds retained item identity and changed-ite
 
 Use a scalar [`signal`](../../reference/signal.md) when a value is replaced as one unit. Use a keyed collection when the browser needs retained rows and stable keys. Use the draft operation for a short synchronous owner update; fetches, waits and external effects belong outside the draft.
 
-The roadmap tracks the remaining store work under [reactive stores](../../design/release-plan.md), including projections, finer field tracking and broader ownership analysis.
+The roadmap tracks the remaining store work under [reactive stores](/roadmap), including projections, finer field tracking and broader ownership analysis.
 
 ## Nested value records
 

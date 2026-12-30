@@ -153,6 +153,17 @@ long long gandr_clock_us(void) {
 #include <sys/prctl.h>
 #include <stdint.h>
 #include <fcntl.h>
+/* The coordinator owns a diagnostics log for its sequential compiler.
+ * Capture before starting the service; compile children inherit stderr, so an
+ * error need not be recompiled merely to show it in the development browser. */
+static int compiler_diagnostics_fd = -1;
+long long gandr_compiler_capture(gandr_slice path) {
+    if (compiler_diagnostics_fd >= 0) return 0;
+    if (path.len < 1 || path.len > 8192 || memchr(path.data, 0, (size_t)path.len)) return 0;
+    char name[8193]; memcpy(name, path.data, (size_t)path.len); name[path.len] = 0;
+    compiler_diagnostics_fd = open(name, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC | O_NOFOLLOW, 0600);
+    return compiler_diagnostics_fd >= 0;
+}
 static pid_t compiler_owner, compiler_pid;
 static int compiler_fd = -1;
 static int compiler_cleanup_installed;
@@ -193,6 +204,7 @@ long long gandr_compiler_start(gandr_slice executable) {
     if (!child) {
         if (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != owner) _exit(125);
         setpgid(0, 0); close(pair[0]);
+        if (compiler_diagnostics_fd >= 0 && dup2(compiler_diagnostics_fd, STDERR_FILENO) < 0) _exit(125);
         char fd[32]; snprintf(fd, sizeof fd, "%d", pair[1]);
         execl(path, path, "--serve-fd", fd, (char *)0); _exit(127);
     }

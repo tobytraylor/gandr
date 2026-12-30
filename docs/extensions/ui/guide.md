@@ -404,4 +404,4 @@ source and checks live in `extensions/ui`; generated outputs live under `build/`
 There is no general package import resolver or arbitrary attribute forwarding.
 This package contains no React, Tailwind or JavaScript UI runtime. The
 [UI overview](index.md) shows its working scope; future components are
-listed on the [roadmap](../../design/burndown.md).
+listed on the [roadmap](/roadmap).

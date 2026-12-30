@@ -170,3 +170,12 @@ references `wrapup/20261229T084220Z/qualification.json`, SHA-256
 That directory retains the patch, driver, native/Wasm builds, host identities,
 stdout parity and the initial missing-host failure. Production dependency pins
 and original performance evidence remain unchanged.
+
+## Deferred — December29
+
+Toby deferred further URL/Ada work to the optimization release. Preserve the
+research tree at `/home/toby/dev/gandr-research/url-parser-comparison`, including
+the measured scanner, upstream patch, original comparison inputs and immutable
+results/qualification artifacts. The existing wrap-up receipt above identifies
+the frozen source and builds. No code deletion, migration, production adoption
+or new benchmark accompanies this deferral.

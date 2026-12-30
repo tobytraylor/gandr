@@ -108,7 +108,7 @@ This is the exact compile-checked [callback example](../../examples/reactivity/e
 
 Private async-view conditional children can receive a synchronous `fn()`
 callback from their application owner. In the
-[shared-state project](../../examples/async_app_state/README.md), either view
+[shared-state project](/learn/examples/shared-app-state), either view
 updates the same root signal; switching views resets local state without
 recreating the Wasm instance. A callback event from a retired view generation is
 rejected. The callback itself remains synchronous. This proof does not admit
@@ -334,7 +334,7 @@ The source-backed example is
 native and generated-client Wasm coverage in `tests/keyed_callbacks.py` and
 `tests/keyed_callbacks.mjs`.
 
-See [components and props](components.md), [scheduling](flush.md) and [component composition](../design/release-plan.md) for the wider composition work.
+See [components and props](components.md), [scheduling](flush.md) and [component composition](/roadmap) for the wider composition work.
 
 ## Callback argument snapshots
 

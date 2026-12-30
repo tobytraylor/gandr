@@ -1,3 +1,26 @@
+# Roadmap documents: filesystem and GitHub review
+
+December29: Toby retired individual proposal/design publication from the website.
+The concise `/roadmap` overview and Features comparison remain. Backlog keys
+link to `https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/Bnnn.md`;
+design references likewise link to their repository files.
+
+Canonical proposals and design notes stay in the repository. The public source
+export excludes `docs/roadmap` and `docs/design`, and does not mount generated
+item pages or embed a design-document asset table. The producer separately
+observes `docs/design/burndown.md` for status changes. A prose-only backlog edit
+need not change the public overview or trigger an application rebuild.
+
+`tests/roadmap_item_pages.py` now checks summary/GitHub publication and stable
+public outputs. `tests/website_source_project.py` checks the private export
+boundary. The old layout, document-capture/link-rebasing machinery and its
+obsolete tests have been removed from the active publication path.
+
+## Historical individual-page implementation
+
+The following records the previous implementation and its evidence, not the
+current public contract.
+
 # Individual roadmap articles
 
 Pending backlog items are authored as standalone Markdown under
@@ -33,7 +56,9 @@ source hashes; the website serves those captures without reading arbitrary
 repository paths on request. Reference, extension and contributor links map to
 their actual mounted URLs. The full burndown link maps to `/roadmap`; it is not
 captured as a public completed-history asset. Fenced and inline code retain their
-original example bytes during link rebasing.
+original example bytes during link rebasing. External HTTP(S) references,
+including URLs ending in `.md`, remain external links; they are not fetched or
+interpreted as repository-relative Markdown assets.
 
 The contributor producer regenerates the capability output when roadmap articles
 or referenced design documents change. Compilation and reload still use the

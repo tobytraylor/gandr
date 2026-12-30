@@ -211,30 +211,34 @@ manifest or successful report. Completed per-page artifacts may remain and are
 revalidated through their hashes on the next build; the entire output tree is
 not an atomic transaction. Existing successful metadata remains on failure.
 
-`tools/examples.goose` emits per-example modules and a shared navigation module
-alongside its existing aggregate. A website-only Goose planner,
-`website/buildtools/example_includes.goose`, parses the aggregate once with the
-shared compiler parser and resolves component references through page/shared/
-layout trees and Markdown example annotations. Code fences and string literals
-are not component references. Each page includes only its selected example
-modules. The planner verifies individual module hashes and exact aggregate
-reconstruction; the builder verifies its input snapshot before publication.
-The aggregate remains the source for existing documentation synchronization.
-Page cache keys contain selected modules rather than the whole example catalog.
-This preserves one authored source per example without putting website catalog
-logic into the language compiler.
+`tools/examples.goose` emits per-example modules, per-symbol module requirements,
+and primary page symbols alongside its aggregate. Python consumes those declared
+requirements, the handwritten page/layout providers in
+`website/buildtools/page_dependencies.py`, and explicit Markdown example
+directives outside code fences. It does not parse GSX. The former separate native
+include planner and its per-route discovery cache have been removed.
 
-Reuse review: this uses the existing Goose parser/module resolver, SHA-256 and
-pinned community text primitives, plus Python's standard process/thread
-orchestration. The community process review in
-[ecosystem-integration-review.md](ecosystem-integration-review.md) remains B302;
-no new process dependency or broad migration is needed for website orchestration.
-Run `python3 tests/website_example_includes.py`,
-`python3 tests/website_parallel.py` and `python3 tests/module_site_cache.py` for
-focused partition/selection, real serial-versus-parallel artifact parity,
-cache/invalidation, failed-publication and process-cancellation checks.
+Each page still includes only its selected modules. Individual module hashes,
+aggregate reconstruction and the declared input snapshot are checked before
+publication; the compiler owns GSX imports, parsing and type checking. The
+aggregate remains the source for documentation synchronization, and page cache
+keys contain selected modules rather than the whole catalog. Doit skips unchanged
+selection during watch; normal exports resolve and validate the declarations.
+
+Reuse review: pinned doit handles dependency scheduling; Python standard JSON,
+path and hashing tools consume existing generator metadata. No new library or
+language syntax is needed. Run `python3 tests/website_example_includes.py` for
+focused partition/declaration/Markdown checks and the website interpreter's
+`tests/website_source_project.py` for export/reuse controls. Parallel page-job
+checks remain separate from dependency selection.
 
 ### Compiler processes versus compiler threads
+
+December29 current implementation: normal filesystem-site development builds
+are request-driven under B338. Discovery prepares the host/inventory; browser
+requests build selected route artifacts, with automatic refresh/error feedback.
+The four-route partition planner below remains retained groundwork rather than
+the current execution path. See [native route modules](native-route-modules.md#accepted-next-step--on-demand-development-compilation).
 
 December22 B338 implementation is now authorized for the native development
 module stage: a bounded worker pool and small compatible multi-route units.

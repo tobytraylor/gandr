@@ -30,7 +30,7 @@ The source is seeded from its latest queued value. Ordinary reads through the so
 
 Only the owner of a writable source may update it. Props and derived signals are read-only. The block cannot suspend, escape its draft, flush, update another source or nest another update. Lists nested inside lists, async drafts, property-level subscriptions, general collection stores and typed recovery are not part of this slice. Owned strings retain the existing 256-byte UTF-8 bound and are compared as part of whole-record equality.
 
-See the [draft update concept](../learn/concepts/stores.md), [source-backed example](../../examples/reactivity/StoreUpdate.gsx) and [roadmap item](../design/release-plan.md).
+See the [draft update concept](../learn/concepts/stores.md), [source-backed example](../../examples/reactivity/StoreUpdate.gsx) and [roadmap item](/roadmap).
 
 ## Nested record paths
 

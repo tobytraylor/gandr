@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,shutil,base64
 root=Path(__file__).resolve().parents[1];out=root/'build/async-illustration';generated=out/'generated'
-subprocess.run(['scripts/gsxc','website/routes/demos/async-execution.gsx','--root','Page','--namespace','execution_animation_model','--out',str(generated)],cwd=root,check=True)
+subprocess.run(['scripts/gsxc','website/visualizations/async-execution.gsx','--root','AsyncIllustration','--namespace','execution_animation_model','--out',str(generated)],cwd=root,check=True)
 (out/'model').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(generated/'execution_animation_model.goose',out/'model/execution_animation_model.goose')
 fixture=out/'render.goose';fixture.write_text('''import std;

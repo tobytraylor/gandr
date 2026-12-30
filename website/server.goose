@@ -21,9 +21,7 @@ var css:                    u8[>..] = []; var logo: u8[>..] = []; var chrome: u8
 var components:             u8[>..] = [];
 var server_source:          u8[>..] = []; var readme: u8[>..] = [];
 var readme_html:            u8[>..] = [];
-var release_plan:           u8[>..] = [];
 var documentation_examples: u8[>..] = [];
-var error_design:           u8[>..] = [];
 var preload_bridge:         u8[>..] = [];
 var nav_fragment:           u8[>..] = [];
 var document_clock:         u8[>..] = [];
@@ -76,7 +74,7 @@ fn load_assets() {
     assert(read_file("website/public/preview-layout.js", preview_layout_js));
     assert(read_file("website/public/preview-layout.css", preview_layout_css));
     assert(read_file("website/public/landing-brand.js", landing_brand_js));
-    assert(read_file("website/routes/demos/async-execution.css", execution_css));
+    assert(read_file("website/visualizations/async-execution.css", execution_css));
     assert(read_file("build/public/typed-content.html", typed_content));
     assert(read_file("build/public/async-constants.html", constant_async_demo));
     assert(read_file("build/public/async-constants.wasm", constant_async_wasm));
@@ -97,9 +95,7 @@ fn load_assets() {
     assert(read_file("website/server.goose", server_source));
     assert(read_file("README.md", readme));
     project_readme::render(readme_html, readme);
-    assert(read_file("docs/design/release-plan.md", release_plan));
     assert(read_file("docs/executable-examples.md", documentation_examples));
-    assert(read_file("docs/design/error-boundary-review.md", error_design));
     todo_server::load_assets();
 }
 fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const u8[:] = "") {
@@ -112,8 +108,8 @@ fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const 
     out.append("<script type=\"module\" src=\"/site-graphics.js\"></script>");
     if dev_pages::enabled() { out.append("<script src=\"/__gandr/dev/client.js\" defer></script>"); }
     if site_config::PRELOAD_ENABLED { format(out, "<script type=\"module\" src=\"/route-preload.js\" data-intent-delay=\"", site_config::PRELOAD_INTENT_DELAY_MS, "\"></script>"); }
-    if page >= 0 && (page == page_routes::find("/") || page == page_routes::find("/demos/async-execution") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
-    if page >= 0 && page == page_routes::find("/demos/async-execution") { out.append("<link rel=\"stylesheet\" href=\"/async-execution.css\">"); }
+    if page >= 0 && (page == page_routes::find("/") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
+    if page >= 0 && page == page_routes::find("/learn/concepts/async-dispatch") { out.append("<link rel=\"stylesheet\" href=\"/async-execution.css\">"); }
     if provided_head.len > 0 { out.append(provided_head); }
     else if page >= 0 { page_routes::head(page, out); }
     else { out.append("<title>"); syntax::escaped(out, title); out.append("</title>"); }
@@ -242,6 +238,12 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/examples" || starts_with(path, "/examples/") { var next: u8[>..] = []; next.append("/learn"); next.append(path); path.clear(); path.append(next); }
     if path == "/source/page/examples" || starts_with(path, "/source/page/examples/") { var next: u8[>..] = []; next.append("/source/page/learn"); next.append(path[12..]); path.clear(); path.append(next); }
     example_sources::canonical_example(path);
+    // Aliases establish demand for their canonical filesystem route, too.
+    let query = find(target, "?"); let original = if query >= 0 { target[..query] } else { target };
+    if application_dev::enabled && path != original {
+        var development: u8[>..] = []; let mime = application_dev::asset(path, development, page_routes::development_route_revision(path));
+        if mime >= 0 { reply(id, 200, mime, development); return true; }
+    }
     // A persistent development host must serve the current stylesheet on the
     // initial request too, before the browser's CSS replacement poll runs.
     if path == "/site.css" {
@@ -287,11 +289,6 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/docs-sidebar.js" { presentation_asset(id, 2, "website/public/docs-sidebar.js", docs_sidebar_js); return true; }
     if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
-    if starts_with(path, "/roadmap/design/") {
-        var design: u8[>..] = [];
-        if feature_assets::roadmap_asset(path, design) { reply(id, 200, 0, design); return true; }
-        reply(id, 404, 0, "Not found"); return true;
-    }
     // This website uses the normal compiler's per-route browser bindings.
     // The fixed generated names are served lazily so watch can add refs.
     if path == "/_pages/bindings.js" || path == "/_pages/browser-host.js" {
@@ -366,8 +363,6 @@ fn handle(id: i64, target: const u8[:]) -> bool {
         out.append(readme_html); out.append("</article></main></body></html>");
     }
     else if path == "/source/readme" { refresh_readme(); source_page(out, "README.md", readme, syntax::MARKDOWN); }
-    else if path == "/source/release-plan" { source_page(out, "docs/design/release-plan.md", release_plan, syntax::MARKDOWN); }
-    else if path == "/source/errored-design" { source_page(out, "docs/design/error-boundary-review.md", error_design, syntax::MARKDOWN); }
     else if path == "/source/documentation" { source_page(out, "docs/executable-examples.md", documentation_examples, syntax::MARKDOWN); }
     else { return false; }
     reply(id, 200, 1, out); return true;

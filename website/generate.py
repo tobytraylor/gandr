@@ -8,8 +8,9 @@ import signal
 import subprocess
 import sys
 import time
-from buildtools.source_project import ROOT, DEFAULT, export, inputs, write_changed
+from buildtools.source_project import ROOT, DEFAULT, export, watch_inputs as inputs, write_changed
 from buildtools.notifications import Changes
+from buildtools.generation_tasks import documentation, examples, capabilities, navigation
 
 
 def environment():
@@ -25,14 +26,15 @@ def run(arguments):
     subprocess.run([str(a) for a in arguments], cwd=ROOT, env=environment(), check=True)
 
 
-def extract_documentation():
+def extract_documentation(*, registry=None, out=None, target=None):
     # Extraction emits source and a command plan, without executing that plan.
     # It must never overwrite a verification receipt with a fabricated success.
-    out = ROOT / 'build/website-source-plan/documentation'
+    registry = registry or ROOT/'docs/examples.json'
+    out = out or ROOT/'build/website-source-plan/documentation'
     out.mkdir(parents=True, exist_ok=True)
-    run([ROOT/'scripts/gsdoc', 'extract', ROOT/'docs/examples.json', out])
+    run([ROOT/'scripts/gsdoc', 'extract', registry, out])
     plan = json.loads((out/'plan.json').read_text())
-    target = ROOT/'build/doc-examples'
+    target = target or ROOT/'build/doc-examples'
     write_changed(target/'snippets.gsx', (out/'snippets.gsx').read_bytes())
     retained = set()
     for case in plan['cases']:
@@ -53,14 +55,15 @@ def refresh(changed):
     broad = [p for p in changed if p.startswith(('examples/', 'extensions/', 'packages/', 'bindings/'))]
     if broad:
         raise ValueError('Prepared demo/library inputs changed; run website/build.py --prepare-only before publishing: '+', '.join(broad[:4]))
-    if any((p.startswith('docs/') and not p.startswith('docs/roadmap/')) or p.startswith('website/snippets/') for p in changed):
-        extract_documentation()
-    if any(p.startswith(('website/examples/', 'website/snippets/')) for p in changed):
-        run([ROOT/'scripts/gsexamples', '--bootstrap'])
-    if any(p.startswith(('docs/roadmap/', 'docs/design/')) or p in {'docs/design/burndown.md', 'website/features/catalog.goose', 'website/roadmap/roadmap_catalog.goose'} for p in changed):
-        run([ROOT/'scripts/gscapabilities'])
-    if 'website/components.gsx' in changed:
-        run([sys.executable, ROOT/'website/buildtools/site_nav.py'])
+    return {
+        'documentation': documentation(ROOT, extract_documentation),
+        'examples': examples(ROOT, lambda: run([ROOT/'scripts/gsexamples', '--bootstrap'])),
+        'capabilities': capabilities(ROOT, lambda: run([ROOT/'scripts/gscapabilities'])),
+        'navigation': navigation(ROOT, lambda: run([sys.executable, ROOT/'website/buildtools/site_nav.py'])),
+    }
+
+
+_DIRECTORIES = object()
 
 
 def snapshot(cache, selected):
@@ -79,19 +82,48 @@ def snapshot(cache, selected):
         result[name] = value
     # Membership changes discover additions/removals without reparsing every
     # generated Goose import and rereading every asset on each polling tick.
-    directories = set()
-    for path in selected.values():
-        parent = path.parent
-        while parent not in {ROOT, ROOT/'build'} and parent.is_relative_to(ROOT):
-            directories.add(parent)
-            parent = parent.parent
+    directory_cache = cache.get(_DIRECTORIES)
+    if directory_cache is None or directory_cache[0] is not selected:
+        directories = {}
+        for path in selected.values():
+            parent = path.parent
+            while parent not in {ROOT, ROOT/'build'} and parent.is_relative_to(ROOT):
+                directories[parent] = None
+                parent = parent.parent
+        cache[_DIRECTORIES] = (selected, directories)
+    else:
+        directories = directory_cache[1]
     for directory in directories:
         try:
             stat = directory.stat()
-            result['directory:'+str(directory.relative_to(ROOT))] = (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino)
+            stamp = (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_dev, stat.st_ino)
+            prior = directories[directory]
+            if prior is None or prior[0] != stamp:
+                with os.scandir(directory) as entries:
+                    members = tuple(sorted((entry.name, entry.is_dir(follow_symlinks=False), entry.is_symlink()) for entry in entries))
+                directories[directory] = (stamp, members)
+            # Atomic saves change directory timestamps, but not membership.
+            result['directory:'+str(directory.relative_to(ROOT))] = (stat.st_dev, stat.st_ino, directories[directory][1])
         except FileNotFoundError:
             result['directory:'+str(directory.relative_to(ROOT))] = 'missing'
     return result
+
+
+def observe(cache, selected, previous, *, rediscover=False):
+    now = snapshot(cache, selected)
+    directories = lambda values: {k: v for k, v in values.items() if k.startswith('directory:')}
+    if rediscover or directories(now) != directories(previous) or any(now[name] == 'missing' for name in selected):
+        selected = inputs()
+        now = snapshot(cache, selected)
+    return selected, now
+
+
+def content_edit(changed):
+    return bool(changed) and all(
+        (p.startswith('website/') and p.endswith('.css')) or
+        (p.startswith('website/routes/') and p.endswith('.gsx')) or
+        (p.startswith(('docs/learn/', 'docs/reference/', 'docs/extensions/', 'docs/contributing/')) and p.endswith('.md'))
+        for p in changed)
 
 
 def main():
@@ -102,10 +134,13 @@ def main():
     out = ROOT/'build/website-source-plan'
     out.mkdir(parents=True, exist_ok=True)
     cache = {}
-    def publish():
-        result = export(args.output)
+    export_cache = {} if args.watch else None
+    def publish(source_inputs=None):
+        result = export(args.output, source_inputs=source_inputs, cache=export_cache, tasks=args.watch)
         write_changed(out/'last-export.json', (json.dumps(result, indent=2)+'\n').encode())
         print(json.dumps(result), flush=True)
+    if args.watch:
+        refresh([])
     selected = inputs()
     before = snapshot(cache, selected)
     publish()
@@ -124,22 +159,19 @@ def main():
                 continue
             notifications.settle()
             scanned = time.monotonic()
-            now = snapshot(cache, selected)
+            selected, now = observe(cache, selected, before)
             if now == before or now == attempted:
                 continue
-            selected = inputs()
-            now = snapshot(cache, selected)
             changed = sorted(p for p in before.keys() | now.keys() if not p.startswith('directory:') and before.get(p) != now.get(p))
             attempted = now
             try:
                 refresh(changed)
-                after = snapshot(cache, selected)
+                selected, after = observe(cache, selected, now, rediscover=not content_edit(changed))
                 authored = lambda values: {k: v for k, v in values.items() if not k.startswith(('build/', 'directory:'))}
                 if authored(after) != authored(now):
                     print('Website inputs changed during preparation; retrying before export.', flush=True)
                     continue
-                publish()
-                selected = inputs()
+                publish(selected)
                 # Retain pre-export bytes so an edit during export is not lost.
                 before = after
                 attempted = None

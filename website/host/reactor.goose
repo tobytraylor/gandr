@@ -150,7 +150,9 @@ fn reply(id: i64, status: i32, body: const u8[:]) { r_reply(id, status, body); }
 
 fn request(id: i64, port: i32, path: const u8[:]) {
     let query = find(path, "?"); let clean = if query >= 0 { path[..query] } else { path };
-    var development: u8[>..] = []; let mime = application_dev::asset(clean, development);
+    var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, clean);
+    let development_target = if normalized { normalized_dev } else { clean };
+    let mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
     if mime >= 0 { r_reply_type(id, 200, mime, development); return; }
     let slot = id % 8192;
     frames[slot] = Frame { id: id };

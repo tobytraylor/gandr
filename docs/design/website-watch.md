@@ -16,9 +16,11 @@ make dev ARGS="--prepared --port 5575"
    inputs. It extracts documentation/example source and writes changed bytes
    into the source project. It does not compile filesystem pages, run page
    renderers or start an HTTP server.
-2. `gandr dev --watch build/website-source` observes that project, selects changed
-   routes, invokes GSX/Wasm compilation, links the native host when needed and
-   publishes successful builds. Browser reload and CSS replacement use the
+2. `gandr dev --watch build/website-source` observes that project and refreshes
+   discovery/host inputs without compiling every page. Browser requests select
+   route GSX/Wasm/native compilation. The existing development client polls for
+   its current route automatically, so edits still rebuild/reload open pages.
+   Unrequested changed pages wait. Browser reload and CSS replacement use the
    normal native development transport.
 
 The source producer uses metadata to notice changes, with cached content hashes
@@ -39,13 +41,176 @@ at `build/website-source/build/gandr/native`; it is not a second host build.
 The website distribution packages that binary and its selected input/assets.
 
 Ordinary Markdown, layout and page edits flow through the producer to the native
-watcher. CSS replacement preserves existing DOM and reactive values. Other page
-changes currently relink/restart the native host and reload the browser. Removing
-that relink is deferred under B333; a resident compiler is separate B328 work.
-The coordinator is resident, while individual GSX compiler invocations exit.
+watcher. CSS replacement preserves existing DOM and reactive values. Page edits
+use content-addressed native route libraries; an unrelated host remains running.
+The coordinator retains the resident GSX compiler across builds.
 
-Changed documentation fences are re-extracted as source; development does not
-fabricate documentation verification receipts. Strict website builds still run
+December29 B338: first uncached visits show development loading feedback until
+the requested SSR and matching client are ready. Repeated tab requests share a
+build. A failed edit retains the current document with compiler diagnostics;
+repair reloads automatically. Unrelated changes whose route outputs are equal
+do not reset the open page. Source generation remains independent of page
+compilation. Normal build/check/export still cover the selected full route set.
+See [request-driven module details](native-route-modules.md#accepted-next-step--on-demand-development-compilation).
+
+The actual372-page local site now uses this path on5575. A non-quiet one-line
+edit/restore observation was5.54/5.57s, versus6.57/5.68s in the preceding cache
+batch. These are local observations, not a precision benchmark or a claim of
+subsecond iteration. The principal delivered change is avoiding compilation of
+unrequested routes. Source generation, discovery and watcher validation remain
+work to reduce under B335. Focused results, logs and compatible prior-native/
+snapshot rollback are under `build/on-demand-dev/`; qualification is recorded in
+`build/on-demand-dev/qualification.json`. No full-site sweep, fresh SDK packaging
+or remote publication was performed.
+
+December30: ordinary GSX route, mounted Markdown and website CSS edits reuse the
+already-discovered source inventory. Directory timestamps are hints: when they
+change, cached immediate entry names/types distinguish an atomic file replacement
+from membership changes. Added/removed/renamed files and generated preview
+membership changes rediscover inputs, as do structural/import/generator edits.
+The same checked inventory is passed into export. The existing source-project
+check covers content/atomic saves, generated additions, rename/removal and forced
+structural discovery.
+
+Watch exports also retain process-local verified source/copy identities and their
+exported hashes. Reuse requires unchanged device/inode/size/mtime/ctime at both
+paths, matching source/output roots and the previous published hash. Otherwise
+export rereads, transforms, hashes and compares the bytes. Every candidate's
+source/copy identity is rechecked before completing the generation; failed
+exports do not advance the cache. Deletions retire both the copy and cache entry.
+CSS-only changes preserve the compiler generation. The cache resets on producer
+restart; ordinary non-watch exports still validate every ordinary source file.
+
+An instrumented unchanged372-route export observed1172ms full validation versus
+551ms warm watch export, with3346 files reused. Parent-process `read_bytes` calls
+fell from6698/76,127,281 bytes to6/621,198 bytes. This excludes helper-process I/O,
+inventory discovery, content preparation, compiler and browser time; the machine
+was not confirmed quiet. Evidence:
+`build/native-build-optimization/incremental-export-observation.json`.
+The existing source-project check passes warm reuse, edits/additions/deletions,
+copy repair, CSS-only generation and concurrent-source-mutation rejection.
+The updated producer is active on5575. One actual CSS edit/restore reached the
+exported project in605/653ms, reusing3345 files with no compiler-generation
+change; original source bytes were restored. This excludes browser visibility.
+Evidence: `build/native-build-optimization/incremental-export-live.json`.
+Validated immutable SDK downloads use the bounded
+reuse described below. Watch carries matching identities from the checksum-verified
+current publication instead of rehashing every unchanged native library. New or
+changed candidates retain checksum/ABI validation, and the serving dispatcher
+still hashes each library before loading it. Normal builds retain full validation.
+A changed publication during a build is rejected. The focused two-route proof is
+`tests/published_native_cache.py`; measured edit traces are under
+`build/website-edit-loop`.
+
+The public source project excludes proposal/design Markdown and private generated
+backlog artifacts. Only canonical status is separately watched; concise overview
+links open GitHub. Editing unrelated private design prose does not regenerate the
+website. Detailed roadmap pages are not compiled.
+
+Documentation extraction is a doit0.37.0 task declared in
+`website/buildtools/generation_tasks.py`. Its dependencies are `docs/examples.json`,
+the registered files/inline/snippet sources and the extraction entry/driver files.
+Existing `file_dep`, `targets` and `config_changed` APIs track freshness; this
+replaces the broad “any documentation edit” extraction trigger. Initial watch
+checks the task too. Missing snippet/preview targets regenerate; registry changes
+also retire obsolete generated previews. Input identities captured before the
+action reject concurrent edits and restored-mtime changes before export. This
+guard supplements doit's dependency state; it is not another scheduler/database.
+The task database is private under `build/website-source-plan/documentation`.
+Compiler/runtime edits still require explicit prerequisite preparation.
+
+Run `make setup-website` once, then `make dev`; the isolated environment installs
+only the hash-pinned MIT-licensed wheel, without source builds/hooks or bytecode
+compilation. Installed applications and ordinary source export need no doit.
+The actual37-source/44-case documentation registry observed258ms unconditional
+extraction,286ms cold doit registration and4ms warm skip. This is non-quiet stage
+timing, not whole-site/browser latency. The generated snippet bytes/mtime match.
+Evidence: `build/native-build-optimization/doit-documentation-observation.json`.
+One focused real-extractor test covers warm/unregistered skips, restored-mtime
+atomic saves, missing previews, registry removal and concurrent-edit recovery:
+`.tools/website-python/bin/python tests/website_generation_tasks.py`.
+The local5575 watcher uses this environment. One unregistered Markdown edit/
+restore skipped extraction, preserved snippet bytes/mtime and reached exported
+source in905/957ms, excluding compiler/browser time. Authored bytes were restored.
+Evidence: `build/native-build-optimization/doit-live.json`.
+
+The subsequent pass uses the same doit adapter for example display generation,
+feature/roadmap data and the Source navbar. Example dependencies come from the
+existing catalog/module manifests: primary/multi-file sources, wrappers, Counter,
+generator packages and the documentation output receipt's actual run artifacts.
+The watch command remains `gsexamples --bootstrap`; strict per-example receipt
+validation is still a separate publication operation. No test plans execute just
+to refresh a source display. Feature comparisons and fragment outputs come from
+the existing capability manifest. Output identities recorded through doit's
+`value_savers` detect missing or replaced targets; changed candidates run their
+original generators and input fences.
+
+Watch-only export tasks also reuse the existing compiler-bootstrap receipt for
+include-planner source/tool/directory dependencies, sitemap generation and the
+include planner's existing per-route cache. Sitemap input is a stable projection
+of canonical route URLs, so prose/title edits do not dirty it. Include selection
+tracks route/layout/shared/optional/module inputs and the planner's recorded
+transitive sources. Its checksum-verified planner/cache implementation runs when
+those inputs change; CSS-only updates can skip it. Compiler environment/config
+and source-directory membership changes invalidate helper reuse. Normal exports
+still invoke the original complete bootstrap and include-cache checks.
+
+An unchanged372-route comparison, with validated exported-file reuse on both
+paths, observed204ms for expanded watch preparation/export versus482ms for the
+prior documentation-only doit path. All seven tasks skipped on the warm pass;
+496 generator outputs were also hash-compared unchanged in the initial actual
+generator run. These are non-quiet observations excluding inventory discovery,
+route compilation and browser visibility. Evidence:
+`build/native-build-optimization/doit-expanded-observation.json` and
+`doit-preparation-observation.json`. An earlier comparison where the baseline
+rewrote include-cache output correctly forced revalidation; that observation is
+retained as `doit-expanded-baseline-overlap.json` rather than used as warm timing.
+Focused tests are `tests/website_generation_tasks.py`,
+`tests/website_generation_preparation.py` and `tests/website_source_project.py`
+under the pinned website interpreter; no full suite or SDK/site packaging ran.
+
+Live5575 checks passed non-example CSS edit/restore at279/378ms to exported
+source, with all planning helpers skipped, and unregistered Markdown at933/982ms
+with include selection correctly rerun. These exclude compiler/browser time;
+original bytes and snippet output were restored. Evidence:
+`build/native-build-optimization/doit-expanded-live.json`.
+The first CSS probe exposed a genuine dependency: the async-animation catalog
+project includes the entire `website/site.css` alongside its dedicated stylesheet.
+Changing that global CSS therefore regenerates its displayed source/source-map
+and invalidates include selection. The old prefix trigger missed this source-view
+refresh. The corrected graph preserves fidelity; evaluating removal of that
+unnecessary broad teaching input is a separate cleanup candidate. The initial
+harness expectation/final restoration are recorded in
+`doit-expanded-live-attempt1.json`. Changed-page include planning remains the
+principal measured producer-side work after this pass.
+
+The closeout removes `site.css` from the illustration's displayed project files;
+its own `visualizations/async-execution.css`, GSX/player and clock script remain.
+Runtime stylesheet loading is unchanged. Global CSS now changes only its exported
+stylesheet, without regenerating the example/source-map or include selection.
+
+Changed-page include-cache path validation now uses standard `functools.cache`
+within one invocation and normalizes the root once. Final publication bypasses
+that path cache and freshly resolves the original spellings, then verifies
+content/provenance as before. A focused retargeted-symlink case rejects the plan
+and preserves both prior output and cache. Catalog modules are read/hashed once
+before reconstructing their aggregate checksum, instead of reading twice.
+The real372-route private probe selects identical includes:1 built,371 reused.
+Instrumented Python profiles observe1.141→0.804s and7852→1311 path resolutions;
+these include profiler overhead and are not browser-visible latency claims.
+
+Live global CSS edit/restore reaches exported inputs in279/380ms with no compiler
+generation change or planning work. Markdown remains986/887ms in the non-quiet
+observation, correctly replanning its changed route. Native planner startup/work
+and later compiler/browser phases remain costs; this pass does not claim to
+finish B335. Sources were restored and5575 is updated. Evidence:
+`build/native-build-optimization/include-profile/{qualification,live}.json`,
+`cache-proof.log`, and before/after profiles in that directory. Normal checksum
+validation and runtime CSS behavior are retained; no full-site/browser/SDK suite,
+Git publication or remote deployment was added.
+
+Changed registered documentation fences are re-extracted as source; development
+does not fabricate documentation verification receipts. Strict website builds still run
 the documentation compiler/run proofs before publication. Specialized demo,
 extension and runtime source changes require explicit prerequisite preparation;
 the producer reports this rather than publishing stale compiled demos. Such
@@ -62,6 +227,160 @@ not run for this increment.
 Awesome Goose and Goose Index were consulted during the build-process review;
 reuse the existing native coordinator/cache primitives. Community watcher and
 process migrations remain deferred under B301/B302.
+
+## Direct Gandr-input edit path — December29
+
+The latest B335 measurement excludes the website generator: its producer was
+paused while one already-exported `/community` GSX page was edited and restored
+in the372-route project. Save-to-visible time fell from5.80/4.87s to2.09/1.55s
+(edit/restore). These are non-quiet diagnostic observations, not a precision
+benchmark. The private input was restored byte-for-byte and normal producer/
+compiler operation resumed on5575 afterward.
+
+The native watcher now hashes each distinct file once per observation using the
+Goose SDK dictionary, with full pathname comparison on hash collisions. It
+clears that memo before every observation; it is not a stat-only or cross-scan
+content cache. Private compiler request-queue events wake demand processing
+without falsely marking authored sources dirty. Overflow/loss and the existing
+periodic safety scan retain conservative recovery.
+
+An edit affecting only existing page source files from the current route plan
+invalidates demand immediately without repeating whole-site host preparation.
+Configuration, shared/layout/native files, new/deleted routes and unknown input
+changes retain complete preparation. Requested page builds still perform their
+normal exact source/tool/package/batch and publication checks. The coordinator
+does not accept a new authored fingerprint merely because a request finished;
+a late edit must remain visible to the next observation.
+
+The final fresh requested job took1.25s, including0.50s native module work and
+0.47s combined initial/final tool fingerprint validation; cache-backed restore
+took0.75s. Browser polling/reload and source observation add to these times.
+Evidence and per-stage traces: `build/gandr-input-loop/qualification.json`.
+Focused on-demand tests cover page edits, errors/repair, edits during builds,
+route additions/removals and the normal full-build control. Notification checks
+cover rename, directory loss and polling recovery. No full suite or SDK packaging
+was added for this optimization.
+
+### Direct compiler-input continuation
+
+Native CLI/site-build content hashing now uses the pinned Goose hash package
+through `packages/cli/build_hash`, with CPU dispatch and a portable Goose
+fallback. It preserves existing hash identities and full initial/final content
+validation. There is no cross-build timestamp-only tool authority. Browser and
+generated application hashing stay unchanged.
+
+Route emission reuses its existing validated-content table before rereading
+shared dependencies for stale unopened manifests. Every expected dependency
+identity is compared, demanded mismatches fail, and final validation rereads
+each distinct observed file. The focused shared-edit proof checks both the
+unopened stale manifest and the actual snapshot source bytes.
+
+With the generator paused, the372-route direct page edit/restore is now
+1.31/0.84s, versus2.09/1.55s before this continuation. Requested helper work is
+0.66/0.15s, with about0.51s spent on native compilation in the fresh case;
+tool hashing is0.068s and route emission0.047s. These are non-quiet diagnostic
+observations for one text-only page, not precision or general performance
+claims. Normal producer/watcher operation resumed after byte-exact restoration.
+Evidence: `build/gandr-input-hash/qualification.json`. Focused checks:
+`npm test -- --build-hash-only` and `npm test -- --on-demand-dev-only`.
+
+### Native compilation continuation
+
+Eligible development pages now link their changed C against a cached, checked
+PIC runtime object emitted by the pinned Goose compiler. Hidden runtime symbols
+keep each page library's live state private. Package/custom-toolchain cases keep
+the full Goose driver. This does not change production compilation or browser
+state sharing. The first runtime object costs about462ms once; its receipt and
+each page link verify its bytes, and corruption triggers regeneration.
+
+The warm native stage is118ms versus507ms, and the whole selected helper is277ms
+versus658ms. The372-route text edit is visible in1.02s versus1.31s, with cached
+restore0.83s. Source generation is excluded; these are non-quiet local diagnostic
+measurements. The focused proof also covers hidden exports, object reuse/repair
+and package fallback. See [native runtime contract](native-route-modules.md#cached-private-runtime-object--december29)
+and `build/gandr-native-profile/qualification.json`. Native cold-cache cost,
+package eligibility and browser polling remain distinct from warm build work.
+
+### Coordinator settling and dispatch continuation
+
+The filesystem-site coordinator now honors the remaining25ms source quiet
+deadline, rather than adding a100ms wait, and checks child completion before
+waiting at10ms intervals during a build (previously50ms). Idle notification
+handling and periodic2s source safety checks are unchanged. Pending edits defer
+queued demand until source observation completes; old-generation requests are
+discarded before dispatch, including between jobs in a queued batch.
+
+Request-directory observations show queue-to-dispatch already about4–9ms with
+10ms status sampling. Source readiness improves171/192→100/100ms, and observed
+request wrapper/completion overhead66–68→25–35ms. Fresh save-to-visible stays
+near1.05s while cached restore measures0.60s in the paired local run. The250ms
+browser polling/reload phase is unchanged and masks part of the gain; native
+work also varied on the non-quiet machine. These are diagnostic observations,
+with source generation excluded. The existing demand proof adds stale queued
+requests during settling; it passes with prior lifecycle/cache/error controls.
+See `build/gandr-dispatch/qualification.json`. Browser handoff is the next
+proposed optimization, not part of this coordinator change.
+
+## Shared dependency and immutable asset reuse — December29
+
+The native site-build helper memoizes repeated shared/source dependency hashes
+and package-tree fingerprints within one build. Before publication it freshly
+verifies each recorded dependency and package membership; route, tool, output
+and generation validation remain in place. The memo is cleared for the next
+build. This is source-validation reuse, not a general stat-only artifact cache.
+
+The existing Goose include planner now accepts optional source definitions and
+selects them by actual component references. Generated documentation snippets
+are included by 18 of the current 372 pages instead of unconditionally by all
+397 former pages. Required shared components remain shared. Include selection
+and changed selected-file content remain part of cache identity.
+
+Source export separately records validated, manifest-listed SDK downloads in a
+private receipt. Matching source/destination device, inode, size, nanosecond
+mtime/ctime and expected manifest hash allow reuse without full-payload reads.
+Changed or missing identities require exact hash validation/copy/repair; source
+mutation checks and pending-generation fencing remain. Files stay independent,
+without hardlinks. This is a local trusted-build optimization; deleting the
+receipt forces validation. It does not replace distribution checksum checks.
+
+Focused tests: `tests/site_dependency_cache.py` invokes the actual production
+helpers and rejects changed files/package membership; the former optional-include
+cache checks are superseded by `tests/website_example_includes.py`; `tests/website_immutable_assets.py` checks
+receipt reuse, corruption, mutation and path guards. The combined export had
+22,059,606 eligible SDK bytes and no full-payload rereads on its unchanged pass.
+One actual GSX edit/restore appeared in Chromium in 6.57/5.68 seconds, versus
+8.97/7.68 before this batch. These are non-quiet local observations, not a
+precision benchmark or clean-build timing. Evidence:
+`build/website-opt-batch/qualification.json`. B335 remains partial.
+
+## Declared includes replace native discovery — December30
+
+The website now feeds declared dependencies directly into its Python/doit tasks.
+`tools/examples.goose` emits each page's component and each generated symbol's
+required module files. `website/buildtools/page_dependencies.py` lists handwritten
+page/layout providers and reads the existing Markdown example directives outside
+code fences. The general compiler still parses GSX imports and checks types;
+Python does not analyze GSX source. The separate native include planner, its
+bootstrap and per-route discovery cache, and their two obsolete cache tests are
+removed. Earlier planner/cache measurements above are historical.
+
+Both source export and the direct site builder consume the same declarations.
+Doit tracks their input files and skips unchanged selection; normal exports
+validate the declarations afresh. Module hashes, aggregate reconstruction,
+path containment and fresh input checks remain. Declaring another handwritten
+GSX provider means updating this small website configuration, rather than
+building a second language dependency analyzer.
+
+Selection exactly matches the former planner on all372 current routes; generated
+GSX/module hashes are unchanged. One local declared-selection observation was
+about144ms, excluding source export, compilation and browser handoff. Focused
+partition/Markdown and source-project checks pass; this is not a clean-site
+benchmark or full-suite claim. Evidence: `build/declared-page-dependencies/`.
+A real5575 Markdown edit/restore reached exported compiler inputs in429/528ms;
+only include selection reran, source bytes were restored, and `/health` returned
+200. This excludes compilation/browser reload and is a non-quiet observation.
+See `build/declared-page-dependencies/live.json`. B335 remains partial for the
+remaining compiler/browser iteration work.
 
 ## Historical B331 implementation and evidence
 

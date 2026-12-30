@@ -21,12 +21,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox]]) {
             assert.equal(await player.locator(`#example-file-panel-${index} pre code`).textContent(),
                 readFileSync('examples/modules/' + file, 'utf8'));
         }
-        await player.getByRole('button', {name: 'Preview', exact: true}).click();
-        await player.frameLocator('iframe').getByText('Ada', {exact: true}).waitFor();
-        await player.frameLocator('iframe').getByText('42', {exact: true}).waitFor();
-        await player.getByRole('button', {name: 'Code', exact: true}).click();
-        assert(await player.locator('.example-code-panel').isVisible());
-        observations.push(`${name}: three exact module sources and actual component/helper preview`);
+        assert.equal(await player.locator('iframe').count(), 0);
+        observations.push(`${name}: three exact module sources without a duplicate preview build`);
 
         response = await page.goto(origin + '/learn/building/server-functions');
         assert.equal(response.status(), 200);

@@ -365,7 +365,7 @@ No parked Blood idea or new release gate is adopted; parent items remain
 partial. Next proposed task: B355's concrete 0.1 release cut-line review,
 distinguishing blockers from optional breadth and already-qualified behavior.
 
-- [ ] **B355 — LLM-first release value and Blood ideas review — in progress planning review.** At Toby's request, park all Blood ideas for a later review; none is adopted or authorized for immediate implementation. Review the remaining backlog by value toward shipping 0.1, with LLM authoring success, faster trustworthy feedback and stronger type/contract safety as the highest discretionary priorities. The [ranked research](llm-first-release-review.md) and [review-ready 0.1 cut-line proposal](core-0.1-release-review.md) now record a canonical inventory of all 116 pending IDs, bounded scope, qualitative value/cost/risk, dependencies and an ordered qualification/package queue. Existing milestones, completed history, partial parents and explicit deferrals remain unchanged. Fresh `npm test -- --release-core-only` passed with 1,806 hashed source files unchanged; evidence is in `build/dec25-release/B355/`. This is not a full-suite, new SDK or publication pass. Agreement on the cut line, version/channel and initial support policy remains outstanding, so B355 is not marked complete. Next proposed work is frozen-candidate SDK/relocation qualification under B082/B085; do not automatically resume numerical B-order or implement parked Blood ideas. See [review scope and completion checks](../roadmap/B355.md).
+- [ ] **B355 — LLM-first release value and Blood ideas review — in progress planning review.** At Toby's request, park all Blood ideas for a later review; none is adopted or authorized for immediate implementation. Review the remaining backlog by value toward shipping 0.1, with LLM authoring success, faster trustworthy feedback and stronger type/contract safety as the highest discretionary priorities. December29's [parked agent ease-of-use inputs](llm-first-release-review.md#december29--agent-ease-of-use-discussion-inputs-from-blood) add the supplied capability/failure, ownership/comptime, refinement/model-checking and qualified-path comparisons for later discussion, with claim verification and no adoption authorization. The [ranked research](llm-first-release-review.md) and [review-ready 0.1 cut-line proposal](core-0.1-release-review.md) now record a canonical inventory of all 116 pending IDs, bounded scope, qualitative value/cost/risk, dependencies and an ordered qualification/package queue. Existing milestones, completed history, partial parents and explicit deferrals remain unchanged. Fresh `npm test -- --release-core-only` passed with 1,806 hashed source files unchanged; evidence is in `build/dec25-release/B355/`. This is not a full-suite, new SDK or publication pass. Agreement on the cut line, version/channel and initial support policy remains outstanding, so B355 is not marked complete. Next proposed work is frozen-candidate SDK/relocation qualification under B082/B085; do not automatically resume numerical B-order or implement parked Blood ideas. See [review scope and completion checks](../roadmap/B355.md).
 
 **Subsequent December25 authorization — B084 qualified bounded repair:** Toby asked to
 resume development after saving the language comparison, now including Rust.
@@ -5712,7 +5712,7 @@ cached fragment composition. [Contract](native-server-compression.md).
 - [ ] **B356 — Evaluate Zstandard HTTP compression — 0.4 Benchmarks and Optimization.** Compare actual delivery/CPU/build costs with the supported gzip, br and deflate paths when deployment/client support warrants it. Reuse `goose-compress`'s existing encoder before adding another dependency; preserve content negotiation, output bounds and cancellation. No Zstandard negotiation or implementation is authorized by this entry. [Scope](../roadmap/B356.md).
 - [ ] **B357 — Compare native HTTP parser implementations — 0.4 Benchmarks and Optimization.** Keep pico now; compare it with the preserved original Gandr C parser, a focused native Goose implementation, a reusable Goose-library parser where suitable, and llhttp/other justified C alternatives. Match strict framing policy, split requests and actual server workloads. Separate parser and ABI/event-loop costs; retain libuv/task ownership and do not widen acceptance merely for a score. The original source is retained in Git with exact commit/hash in the [scope](../roadmap/B357.md); no duplicate production copy is needed.
 - [ ] **B358 — Evaluate simdutf at native server boundaries — 0.4 Benchmarks and Optimization.** Compare actual UTF-8 validation/transcoding/Base64 work with pinned Goose text/Base64/search primitives, short and large inputs, repeated-validation costs, native code dispatch, startup/build/size and matching errors. Preserve browser fallback and bounded text semantics. Evaluate, do not adopt or port now. [Scope](../roadmap/B358.md).
-- [ ] **B359 — Evaluate an Ada-derived Goose port against goose-url — bounded scanner measured, not adopted.** The adaptive scalar/SDK scanner plus SDK delimiter searches passes focused value/error parity. A user-confirmed-idle native microbenchmark measures borrowed long-path/query-heavy parsing about 7.8x/6.8x faster than unchanged goose-url, and percent-heavy 1.9x; short/address medians remain 3–6% slower with overlapping ranges. No server/WHATWG/Wasm/universal-win claim or production pin change. Original timing evidence is preserved separately. Next proposed increment: minimal upstream patch/portability review, not a full parser port. [Results](url-parser-comparison.md); [source review](native-library-ports.md); [scope](../roadmap/B359.md).
+- [ ] **B359 — Evaluate an Ada-derived Goose port against goose-url — deferred to the optimization release; code retained.** The adaptive scalar/SDK scanner plus SDK delimiter searches passes focused value/error parity. A user-confirmed-idle native microbenchmark measures borrowed long-path/query-heavy parsing about 7.8x/6.8x faster than unchanged goose-url, and percent-heavy 1.9x; short/address medians remain 3–6% slower with overlapping ranges. No server/WHATWG/Wasm/universal-win claim or production pin change. Original timing evidence is preserved separately. Next proposed increment: minimal upstream patch/portability review, not a full parser port. [Results](url-parser-comparison.md); [source review](native-library-ports.md); [scope](../roadmap/B359.md).
 - [ ] **B360 — Evaluate FTLC for native C build latency — Goose/Gandr native prototypes passed.** The shared source-linked compiler core builds standalone Goose and one synchronous GSX application without external compiler tools. The Gandr extension builds the actual core native host from libuv/Brotli/goose-compress source; HTTP SSR/health, gzip/br/deflate round trips and source-diagnostic/output preservation pass. Generated Goose/application C stays in memory; a versioned dependency source bundle is materialized and verified. Optional SQLite passes a separate source-only control, not bundled database integration. Browser Wasm remains separate; optional auth, all-profile compatibility and full-pipeline performance remain open. The requested standalone-Goose cache checkpoint now passes: opt-in memory-content/dependency identity, whole-result hits, verified and ordinary unchanged-application-function reuse after small edits, and same-C header invalidation/output preservation. The later three-case benchmark now qualifies selected server cache reuse: cold/unchanged/edit medians are 0.826/0.225/0.469s for the actual formatter and 5.256/0.255/2.852s for the full native host with a small GSX app. The subsequent user-authorized -O2 compiler rebuild measures 0.166/0.039/0.095s for the formatter and 1.201/0.039/0.822s for the native server, with application flags unchanged and focused cache/lifetime/native checks passing. Baseline binaries remain retained; no full-site or general compiler comparison is claimed. No runtime/module split was started. Initial hello timings are exploratory, not a server speedup. No production toolchain/Git/publication change; coordinate B082/B248/B249. [Findings](ftlc-evaluation.md); [scope](../roadmap/B360.md).
 
 **December29 B359 wrap-up:** Retained measured source rebuilt; the original
@@ -5768,3 +5768,217 @@ and no full-site build, SDK publication or deployment is claimed.
 A final source repro caught imported child resource contracts bypassing the
 resumable-page gate; private component imports now reject those server-only
 contracts before emission, with previous-output preservation checked.
+
+**December29 B355 status review:** the current 0.1 summary now separates the
+remaining full-scope scheduling/ownership/store work from a fresh release
+candidate and later native/browser factoring. The older bounded-cut proposal
+is labeled historical rather than an agreed scope reduction. Features and
+roadmap descriptions now include shared view ownership, pending optimistic
+policy, current stream/resource foundations and the qualified-but-unadopted
+URL/FTLC experiments. Existing milestones, partial parents and deferrals remain.
+[Current summary](core-0.1-status.md).
+
+**December29 B355 split direction:** Toby requests dividing current 0.1 into
+supported Core Language/SDK and a second reactive ownership/transaction release,
+then renumbering later pre-1.0 phases. The concrete dividing line and narrow
+pull-ins are [proposed for review](core-release-split.md); no B-ID is renumbered,
+partial parent closed or milestone assignment changed yet. Existing CLI/guide/
+example work is distinguished from genuinely new small work such as B361.
+
+**December29 B355 reader comparison:** `/features` now separates working and
+pending portions of the partial core areas under review for the first two
+releases. Profile-labeled working examples come from canonical files; rejected
+code and API-unselected scenarios are distinguished. Later-release partial work
+is omitted. This is a release-understanding aid, not an applied milestone
+renumbering or completion of the wider core parents.
+
+**December29 B045/B335 active pickup:** Toby prioritizes the actual one-line
+website-edit loop: source save → producer export → selected Gandr build →
+visible local HTTP/browser update. Measure the stages on the running website,
+fix unnecessary work or blocked handoffs, and retain exact dependencies,
+source-fidelity checks and last-good publication. This is a focused development
+latency pass, not authorization for the rest of the optimization milestone.
+
+**December29 B045/B335 website review items1,2,4 — qualified increment:**
+Three isolated lanes removed25 separately compiled supporting-case wrappers
+(397→372 pages), retained50 native/static Learn/Source aliases, narrowed snippet
+includes to18 actual consumers, memoized repeated dependency checks with fresh
+final file/package validation, and reused22,059,606 bytes of validated immutable
+SDK copies without full-payload rereads on an unchanged export. Focused helper,
+cache, mutation, exact-source and Chromium preview/copy/link checks pass.
+Non-quiet actual edit/restore observations were8.97/7.68s before and6.57/5.68s
+after; not a precision benchmark. Evidence:
+`build/website-opt-batch/qualification.json`. B335 remains partial; review
+items3/5 are still proposals. No clean/full-suite/SDK/deployment run.
+
+**December29 server-performance candidates — queued, no implementation:**
+Toby requests compile-time template flattening, scatter-gather serving and
+precomputed static HTTP chunk framing. Ordinary generated HTML literal
+coalescing is already qualified under B045; extend the existing B020 streaming
+static-run review rather than creating a duplicate implementation. Preserve
+dynamic/async/capture boundaries and distinguish append counts from syscalls.
+See [B020's pending streaming portion](../roadmap/B020.md#queued-performance-review--compile-time-chunk-coalescing).
+
+- [ ] **B362 — Scatter-gather native response serving — 0.4 Benchmarks and Optimization.** Evaluate bounded static/dynamic output descriptors through the existing asynchronous transport (`writev`/equivalent, and `WSASend` for supported Windows targets) to avoid user-space response concatenation. Retain module/static and dynamic-buffer lifetimes through completion, partial-write progress, segment/byte bounds, cancellation, compression/TLS fallbacks and backpressure. This does not promise zero-copy kernel delivery; `io_uring` is a separate evaluation. Reuse Goose SDK/community and transport facilities before another adapter. [Proposal and focused evidence requirements](../roadmap/B362.md). Recording only.
+- [ ] **B363 — Precomputed HTTP framing for static output — 0.4 Benchmarks and Optimization.** Evaluate storing hexadecimal chunk lengths and CRLF framing for compile-time-known transmitted segments. Preserve runtime framing for dynamic, compressed-to-unknown-length or split output; distinguish HTTP/1.1 chunking from HTTP/2/3 framing. Compare real formatting/CPU savings against descriptor/static-data costs, retaining partial-write, final-chunk and cancellation correctness. [Proposal](../roadmap/B363.md). Recording only.
+
+
+**December29 B338 accepted direction — on-demand development compilation:**
+Toby prioritizes demand-driven server renderer/browser artifact builds ahead of
+multi-route native grouping. Source generation still discovers/exports route
+inputs; file changes invalidate outputs and notify browsers. The dev client
+automatically requests its current route, and that request selects any required
+compilation. Changed generated inputs may remain unbuilt until requested; no
+server-side open-page registry or eager filesystem-triggered compilation is
+required. Reuse the development protocol with invalidation distinct from
+per-route readiness, deduplicated builds and last-good retention. Switch only
+after matching artifacts are published, without manual reload or compiling in
+the HTTP event loop. First uncached visits need loading/error
+feedback and automatic transition to actual SSR. CSS replacement remains.
+Production build/check/export stay complete. The four-route planner is retained
+for later evaluation. The normal Linux filesystem-site watcher now implements
+request-driven per-route compilation. [Accepted contract](../roadmap/B338.md#accepted-priority--on-demand-development-compilation-december29).
+The focused Chromium/native production control passes: zero initially compiled
+routes (including an invalid unopened page), deduplicated two-tab demand,
+unopened invalidation, unaffected state, reload/error repair and later navigation.
+Partial snapshots use format3 with complete format2/C ABI2 compatibility; exact
+source/tool/package/batch checks remain. Requested builds omit repeated host
+preparation. Evidence: `build/on-demand-dev/proof/checks.json`;
+`npm test -- --on-demand-dev-only`. Broader B338 grouping/performance and fresh
+installed-SDK/platform qualification remain open. No full suite or deployment.
+
+
+**December29 B338/B335 local integration:** the372-route website now runs the
+request-driven watcher on5575. Real authored edit/restore observations were
+5.54/5.57s (non-quiet), with source restored and no page compilation in the
+invalidation stage. Requested helper work is separate from source generation,
+watcher scanning and discovery/host validation; subsecond iteration is not
+achieved. B335's next proposed increment is profiling/reducing that remaining
+coordinator work. Focused native/Chromium/full-route production control and
+selected local website checks are recorded under
+`build/on-demand-dev/qualification.json`. No new SDK, full-suite or remote
+publication claim; earlier qualified artifacts and failed attempts retained.
+
+**December29 B335 direct compiler-input increment:** with the website producer
+paused, edit/restore of one existing page in the372-route project fell from
+5.80/4.87s to2.09/1.55s (non-quiet diagnostic observations). Per-observation
+content memoization and live-path deduplication avoid repeated reads; private
+request events no longer dirty sources; known page-only changes invalidate
+without repeated host preparation. Route membership/configuration/shared/native
+changes retain the full fallback, and exact requested-build checks remain.
+Focused demand/reload/error/repair/route-membership and notification tests pass.
+The input was restored and normal5575 operation resumed. Evidence:
+`build/gandr-input-loop/qualification.json`. B335 stays partial; next proposed
+pickup is repeated tool fingerprinting inside the selected-page helper.
+
+**December29 B335 native hashing / route observation follow-up:** direct
+compiler-input edit/restore now measures1.31/0.84s on the372-route project,
+versus2.09/1.55s before this pickup (producer paused, non-quiet diagnostic scope).
+Native tooling reuses pinned goose-hash CPU dispatch/portable fallback with
+identical SHA-256 output and both content-validation passes retained. Route
+emission observes shared dependencies once, compares each manifest expectation,
+then rereads distinct content before publication. Requested helper work is
+0.66/0.15s; native compilation remains about0.51s fresh. Hash parity/fallback,
+production mutation rejection, and the extended demand/shared-source Chromium
+proof pass. Source restored; normal5575 producer/watcher resumed. Evidence:
+`build/gandr-input-hash/qualification.json`. B335 remains partial; next proposed
+pickup is stable-work reuse inside the page's native compilation step.
+
+**December29 B335 private native runtime object:** eligible package-free watch
+pages reuse upstream Goose's separately emitted checked PIC runtime object;
+hidden symbols preserve private runtime state per library and ABI2 lifetime.
+Packages/refs/custom-toolchain cases retain the complete Goose shared driver.
+Runtime source/object/cache checks and module validation remain; the focused
+proof covers reuse, hidden exports, corruption repair and ordinary-package
+fallback along with reload/error/source/production controls. In the same
+generator-paused372-route diagnostic, native work falls507→118ms, selected
+helper658→277ms and edit visibility1.31→1.02s; cached restore0.83s. Runtime cold
+creation is462ms once, with a modest development-library size increase; neither
+is a production/browser delivery change. Input restored and normal5575 resumed.
+Evidence: `build/gandr-native-profile/qualification.json`. B335 stays partial;
+next proposed increment is coordinator settling/dispatch waits, preserving
+source consistency and publication authority. No full suite/SDK/site build or
+Git/remote publication.
+
+**December30 B335 declared dependencies:** the example generator emits primary
+symbols and per-symbol module requirements; handwritten page/layout providers
+are declared in `website/buildtools/page_dependencies.py`, and Markdown directives
+supply embedded references. Python/doit consumes these declarations directly.
+The separate native include planner/bootstrap/cache and two obsolete cache tests
+are removed. All372 route selections match, with unchanged generated GSX hashes;
+focused partition and source-export checks pass. One local selection is144ms,
+excluding export/compiler/browser work. Evidence:
+`build/declared-page-dependencies/`. B335 stays partial; the earlier proposed
+native-planner optimization is superseded by this simpler design.
+
+**December30 B335 generator closeout:** the illustration no longer displays the
+global stylesheet as a project source, removing its CSS→example/source-map
+cascade without changing runtime CSS. Include-cache paths use per-invocation
+stdlib memoization with fresh final resolution/content checks; module hashing
+and aggregate reconstruction reuse one read. Focused cache checks pass, including
+symlink retarget rejection and preserved outputs. Actual372-route selection is
+unchanged (1 built/371 reused); instrumented profiles1.141→0.804s are not visible
+page timing. Live CSS is279/380ms to export; Markdown986/887ms, non-quiet and
+excluding compiler/browser. Evidence:
+`build/native-build-optimization/include-profile/{qualification,live}.json`.
+This generator pass is complete; B335 remains partial for native planner work
+and browser reload handoff. Native definition-loading reuse is the next proposed
+pickup, retaining canonical AST/provenance authority.
+
+**December30 B335 expanded doit reuse:** example displays, feature/roadmap data,
+Source navbar, include-planner bootstrap, sitemap and include selection now use
+declared inputs/targets alongside documentation. Existing manifest/cache/receipt
+data provides dependencies; real generators and checksum validators run when
+invalidated, and normal exports remain complete. Output identity changes trigger
+repair. Focused docs/preparation/source-project checks pass; actual preparation
+reproduced496 output hashes. An unchanged372-route generation observed204ms
+expanded versus482ms prior warm path with file reuse on both; stage-only,
+non-quiet evidence: `build/native-build-optimization/doit-expanded-observation.json`.
+B335 stays partial; changed-page include planning and reload handoff remain.
+
+**December30 B335 doit documentation stage:** website watch uses pinned
+doit0.37.0 for registered extraction inputs/targets instead of a broad docs-path
+trigger. Input identity fences retain concurrent-edit rejection; missing previews
+regenerate and removed registry previews retire. One focused real-extractor test
+passes skips, atomic saves, missing targets, registry removal and race recovery.
+Actual44-case extraction observed258ms unconditional versus4ms warm skip (286ms
+cold registration), with identical snippets; stage-only/non-quiet evidence:
+`build/native-build-optimization/doit-documentation-{proof,observation}.json`.
+Website-only wheel setup is explicit and hash-pinned, with no package execution
+during installation. B335 remains partial; unchanged planning-helper reuse is
+the next proposed pickup.
+
+**December30 B335 incremental watch export:** process-local verified source/copy
+identities and exported hashes avoid rereading unchanged ordinary files. Changed
+inputs/copies still read/transform/hash/compare; final identity checks and
+success-only cache advancement retain publication fences. Deletions clear cache
+entries; CSS remains independent; normal exports validate ordinary files afresh.
+Existing source-project coverage passes reuse, edit/add/delete, copy repair,
+CSS generation and concurrent mutation rejection. An unchanged372-route export
+observed1172→551ms and3346 files reused; parent-process reads76.1→0.62MB exclude
+helper I/O and compiler/browser work, with no quiet-machine claim. Evidence:
+`build/native-build-optimization/incremental-export-observation.json`. B335 stays
+partial; registered-input-only documentation extraction is the next proposed
+pickup.
+
+**December30 B335 producer inventory reuse:** mounted Markdown, website CSS and
+ordinary GSX route edits reuse the discovered input inventory. Atomic saves
+compare cached directory membership before rediscovery; real membership changes,
+generated additions/removals and structural/import edits retain full discovery.
+Export still reads/hashes selected source bytes. The existing source-project
+check covers reuse, generated additions, renames/removals and structural fallback;
+evidence: `build/native-build-optimization/source-project-proof.json`. B335 stays
+partial; incremental changed-file export is the next proposed pickup.
+
+**December29 B335 coordinator settling/dispatch:** reuse existing goose-watch
+with deadline-aware25ms settling instead of100ms tick rounding, source-pending
+queue deferral and10ms active-build completion polling. Old-generation queued
+demand is rejected after observation; idle/safety scans are unchanged. The
+focused demand proof adds this stale-request control and passes existing
+reload/error/cache/package/production controls. Generator-paused372-route
+observations show source readiness171/192→100/100ms and wrapper/completion
+overhead66–68→25–35ms. Fresh visible time remains near1.05s, cached restore0.60s;
+browser poll/reload and native variation are separate, with no precision or
+isolated overall speedup claim. Input restored; normal5575 resumed. Evidence:
+`build/gandr-dispatch/qualification.json`. B335 remains partial; next proposed
+pickup is browser polling/reload handoff within the existing native transport.

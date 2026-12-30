@@ -22,8 +22,22 @@ The [filesystem-routing contract](../docs/design/routing.md) covers index files,
 From the repository root, after local setup:
 
 ```bash
+make setup-website  # Once: install the pinned contributor task runner
 make dev
 ```
+
+Website watch uses doit0.37.0 from `.tools/website-python` to track documentation,
+example displays, feature/roadmap data and Source navigation. It also skips
+unchanged sitemap and declared include-selection work during export.
+Example generators emit their symbol/module requirements; handwritten page/layout
+providers are listed in `buildtools/page_dependencies.py`, and Markdown directives
+declare embedded examples. No separate GSX include-discovery tool is built.
+`make setup-website` installs only the hash-pinned
+wheel, with no dependency hooks or source builds. Registered documentation and
+snippet changes rerun extraction; unregistered prose edits skip it. Missing
+generated targets trigger repair. Strict documentation verification remains a
+separate publication step, and installed Gandr applications do not need Python
+or doit.
 
 This prepares the site once, then watches route/content dependencies. Markdown
 prose and page edits compile only affected routes; CSS updates preserve live

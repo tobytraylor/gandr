@@ -16,18 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scripts" / "gscapabilities"
 
 
-def fixture_docs(directory: Path, source: str) -> Path:
-    """Status/parser fixtures supply their own standalone pending-item prose."""
-    docs = directory / "item-docs"
-    docs.mkdir(exist_ok=True)
-    for identifier in set(re.findall(r"B\d{3}", source)):
-        (docs / (identifier + ".md")).write_text(
-            f'---\ntitle: "{identifier} fixture"\ndescription: "Fixture proposal."\n'
-            f'eyebrow: "ROADMAP PROPOSAL"\n---\n\n# {identifier} fixture\n\n'
-            'A source-backed status fixture; no language syntax changes.\n', encoding="utf-8")
-    return docs
-
-
 def run_generator(source: str, expect_ok: bool = True):
     with tempfile.TemporaryDirectory(prefix="gandr-capability-generator-") as directory:
         temp = Path(directory)
@@ -35,8 +23,7 @@ def run_generator(source: str, expect_ok: bool = True):
         output_path = temp / "out"
         input_path.write_text(source, encoding="utf-8")
         result = subprocess.run(
-            [str(GENERATOR), "--input", str(input_path), "--out", str(output_path),
-             "--item-docs", str(fixture_docs(temp, source))],
+            [str(GENERATOR), "--input", str(input_path), "--out", str(output_path)],
             cwd=ROOT,
             text=True,
             capture_output=True,
@@ -130,8 +117,7 @@ def test_hash_and_unchanged_outputs():
         input_path = temp / "backlog.md"
         output_path = temp / "out"
         input_path.write_text(source, encoding="utf-8")
-        command = [str(GENERATOR), "--input", str(input_path), "--out", str(output_path),
-                   "--item-docs", str(fixture_docs(temp, source + "B003"))]
+        command = [str(GENERATOR), "--input", str(input_path), "--out", str(output_path)]
         subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         first_manifest = json.loads((output_path / "manifest.json").read_text())
         def snapshot():

@@ -197,6 +197,10 @@ if project_site and not args.dev_fast:
             raise ValueError('Curated feature source changed during publication')
         if hashlib.sha256((root/'website/roadmap/roadmap_catalog.goose').read_bytes()).hexdigest()!=receipt['roadmapSourceSha256']:
             raise ValueError('Curated roadmap source changed during publication')
+        for row in receipt.get('coreComparisons', []):
+            for key, digest in [('source', 'sourceSha256'), ('pendingSource', 'pendingSourceSha256')]:
+                if row[key] and hashlib.sha256((root/row[key]).read_bytes()).hexdigest() != row[digest]:
+                    raise ValueError('Core feature comparison source changed during publication: '+row[key])
         for name, expected in [('listing.gsx',receipt['listingSha256']),('features.gsx',receipt['featuresSha256']),
                                ('burndown.gsx',receipt['burndownSha256']),('roadmap.gsx',receipt['roadmapSha256']),
                                (receipt['assetsModule'],receipt['assetsModuleSha256'])]:
@@ -208,17 +212,8 @@ if project_site and not args.dev_fast:
                 raise ValueError('Generated feature asset is outside its output directory')
             if hashlib.sha256(asset.read_bytes()).hexdigest() != item['sha256']:
                 raise ValueError('Generated feature detail changed during the website build: '+item['path'])
-        for page in receipt.get('roadmapPages', []):
-            source = (root / page['source']).resolve()
-            if not source.is_relative_to((root / 'docs/roadmap').resolve()):
-                raise ValueError('Roadmap article source escapes its authoring directory')
-            output = capability_dir / 'roadmap-pages' / (page['id'] + '.md')
-            if hashlib.sha256(source.read_bytes()).hexdigest() != page['sourceSha256'] or hashlib.sha256(output.read_bytes()).hexdigest() != page['outputSha256']:
-                raise ValueError('Roadmap article changed during publication: ' + page['id'])
-        for asset in receipt.get('roadmapAssets', []):
-            source = (root / asset['source']).resolve()
-            if not source.is_relative_to((root / 'docs/design').resolve()) or hashlib.sha256(source.read_bytes()).hexdigest() != asset['sha256']:
-                raise ValueError('Captured roadmap design reference changed during publication')
+        if receipt.get('roadmapPages') or receipt.get('roadmapAssets'):
+            raise ValueError('Private roadmap/design documents must not be published')
     verify_capability_publication()
 if args.prepare_only:
     if not project_site or args.dev_fast:
@@ -279,8 +274,7 @@ documentation_mounts=[]
 if project_site:
     documentation_mounts=['--mount','docs/learn','/learn','website/layouts/documentation.gsx',
                           '--mount','docs/reference','/reference','website/layouts/documentation.gsx',
-                          '--mount','docs/contributing','/learn/contributing','website/layouts/documentation.gsx',
-                          '--mount','build/site-capabilities/roadmap-pages','/roadmap','website/layouts/roadmap.gsx']
+                          '--mount','docs/contributing','/learn/contributing','website/layouts/documentation.gsx']
     for name in ('auth','database','i18n','ui','search','prompts'):
         documentation_mounts.extend(['--mount','docs/extensions/'+name,'/extensions/'+name,'website/layouts/extension.gsx'])
 
@@ -325,87 +319,27 @@ def verify_route_inputs(*, fresh=False):
     if fresh and WasmSDK().fingerprint(tool, fresh=True)[0] != wasm_key:
         raise ValueError('Wasm SDK content changed before publication')
 
-def extra_includes_for(route):
-    extra_includes = ([root/'build/benchmark-site'/('performance.gsx' if route['path']=='/benchmarks' else 'results.gsx')]
-                      if project_site and route['path'] in ('/benchmarks/history','/benchmarks') else [])
-    if project_site:
-        extra_includes.append(root/'build/doc-examples/snippets.gsx')
-    if project_site and (route['path']=='/features' or route['path']=='/roadmap' or route['path'].startswith('/roadmap/')):
-        if route['path']=='/features':
-            extra_includes.append(root/'build/site-capabilities/listing.gsx')
-        if route['path']=='/roadmap':
-            extra_includes.append(root/'build/site-capabilities/roadmap.gsx')
-    if project_site and route['path']=='/learn/concepts/async-dispatch':
-        extra_includes.append(root/'website/visualizations/async-player.gsx')
-    if project_site and route['path']=='/demos/modules':
-        extra_includes.append(root/'examples/modules/app.gsx')
-    if project_site and route['path']=='/demos/callback-reset':
-        extra_includes.append(root/'examples/callbacks/ResetButton.gsx')
-    if project_site and route['path']=='/demos/reactive-counter':
-        extra_includes.append(root/'examples/components/ReactiveCounter.gsx')
-    if project_site and route['path']=='/demos/record-callback':
-        extra_includes.append(root/'examples/components/RecordCallback.gsx')
-    if project_site and route['path']=='/demos/record-effect':
-        extra_includes.append(root/'examples/reactivity/RecordEffect.gsx')
-    if project_site and route['path']=='/demos/imported-record':
-        extra_includes.append(root/'examples/modules/record-result/App.gsx')
-    if project_site and route['path']=='/demos/record-arguments':
-        extra_includes.append(root/'examples/modules/record-args/App.gsx')
-    if project_site and route['path']=='/demos/nested-records':
-        extra_includes.append(root/'examples/records/NestedProfile.gsx')
-    if project_site and route['path']=='/demos/keyed-checkbox':
-        extra_includes.append(root/'examples/reactivity/examples/KeyedCheckbox.gsx')
-    if project_site and route['path']=='/demos/indexed-draft':
-        extra_includes.append(root/'examples/stores/IndexedDraft.gsx')
-    return extra_includes
+from page_dependencies import extra, select
 
-# The website generator emits one module per example. Resolve their transitive
-# component references once using Goose's shared parser, outside the compiler.
+def extra_includes_for(route):
+    return [root/path for path in extra(route)] if project_site else []
+
 selected_includes = {}
 if project_site:
-    from include_planner import ensure as ensure_include_planner
-    planner = ensure_include_planner(root)
-    request = out/'example-includes-request.json'
-    write_changed(request, (json.dumps({'shared':[str(shared.resolve()), str((root/'build/doc-examples/snippets.gsx').resolve())],
-        'routes':[{'path':r['path'], 'file':str((root/r['file']).resolve()),
-                   'layouts':[str((root/p).resolve()) for p in r.get('layouts',[])],
-                   'includes':[str(p) for p in extra_includes_for(r)]}
-                  for r in plan['routes']]}, sort_keys=True)+'\n').encode())
-    selection = out/'example-includes.json'
-    if args.dev_fast:
-        # Website-only scheduling cache; dependency discovery remains in the
-        # native Goose planner and normal production builds still plan afresh.
-        include_cache = root/'website/buildtools/include_cache.py'
-        cache_helper_snapshot = digest(include_cache)
-        subprocess.run([sys.executable, str(include_cache), '--root', str(root),
-                        '--planner', str(planner), '--catalog', str(root/'build/site-examples/modules.json'),
-                        '--request', str(request), '--output', str(selection),
-                        '--cache', str(out/'example-includes-cache.json')], cwd=root, check=True)
-        if digest(include_cache) != cache_helper_snapshot:
-            raise ValueError('Include cache helper changed during planning')
-        input_snapshot[str(include_cache)] = cache_helper_snapshot
-    else:
-        subprocess.run([str(planner), 'build/site-examples/modules.json', str(request), str(selection)],
-                       cwd=root, check=True)
-    include_plan = json.loads(selection.read_text())
-    if include_plan['version'] != 1 or [r['path'] for r in include_plan['routes']] != [r['path'] for r in plan['routes']]:
-        raise ValueError('Invalid example include plan')
-    for route in include_plan['routes']:
-        paths = route['includes']
-        if len(paths) != len(set(paths)):
-            raise ValueError('Duplicate example include')
-        for path in paths:
-            candidate = root/path
-            if (Path(path).is_absolute() or '..' in Path(path).parts or candidate.is_symlink()
-                    or not candidate.resolve().is_relative_to((root/'build/site-examples/modules').resolve())):
-                raise ValueError('Invalid generated example module: '+path)
-        selected_includes[route['path']] = [root/path for path in paths]
+    request = {'shared': [str(shared.resolve())],
+               'optional': ['build/doc-examples/snippets.gsx'],
+               'routes': [{'path': r['path'], 'file': r['file'],
+                           'layouts': r.get('layouts', []),
+                           'includes': [str(p) for p in extra_includes_for(r)]}
+                          for r in plan['routes']]}
+    include_plan = select(root, request)
+    write_changed(out/'example-includes.json', (json.dumps(include_plan, sort_keys=True)+'\n').encode())
+    selected_includes = {r['path']: [root/path for path in r['includes']] for r in include_plan['routes']}
     for item in include_plan['inputs']:
         path, expected = item['file'], item['sha256']
         if path in input_snapshot and input_snapshot[path] != expected:
-            raise ValueError('Include input changed during planning: '+path)
+            raise ValueError('Include input changed during selection: '+path)
         input_snapshot[path] = expected
-    input_snapshot[str(planner)] = digest(planner)
     verify_route_inputs()
 
 # Bootstrap is serialized above. Page jobs execute that exact native compiler,

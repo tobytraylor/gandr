@@ -21,13 +21,6 @@ function executable(name, type) {
   throw new Error(`missing ${name}`);
 }
 const manifest = JSON.parse(readFileSync(path.join(root, 'build/website-source/build/gandr/manifest.json')));
-const route = manifest.routes.find(item => item.path === '/demos/modules');
-assert(route, 'modules route provenance is required');
-const expected = route.sources.filter(item => !['website/components.gsx', 'website/site.css'].includes(item.path))
-  .map(item => readFileSync(path.join(root, item.path), 'utf8'));
-const appIndex = route.sources.findIndex(item => item.path === "examples/modules/app.gsx");
-const cardIndex = route.sources.findIndex(item => item.path === "examples/modules/shared/card.gsx");
-assert(appIndex >= 0 && cardIndex >= 0);
 
 for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   const browser = await type.launch({ headless: true, executablePath: executable(name, type) });
@@ -35,19 +28,6 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    await page.goto(`${origin}/source/page/demos/modules`);
-    assert.deepEqual(await page.locator('.source-input pre code').allTextContents(), expected);
-    const imported = page.locator(`a.source-component-link[href="/source/page/demos/modules#component-file${appIndex}-App"]`);
-    assert.equal(await imported.count(), 1, `${name}: route links imported App definition`);
-    await imported.click();
-    await page.waitForURL(`**/source/page/demos/modules#component-file${appIndex}-App`);
-    assert.equal(await page.locator(`#component-file${appIndex}-App`).count(), 1);
-    const nested = page.locator(`a.source-component-link[href*="#component-file${cardIndex}-Card"]`);
-    assert.equal(await nested.count(), 1, `${name}: imported App links its imported Card`);
-    await page.goBack();
-    await page.waitForURL('**/source/page/demos/modules');
-    assert.deepEqual(await page.locator('.source-input pre code').allTextContents(), expected);
-    assert.deepEqual(errors, []);
     await page.goto(`${origin}/source/components`);
     for (const alias of ['Counter', 'DocCounterSource']) {
       const shared = page.locator(`a.source-component-link[href="/source/example/Counter#component-generated-${alias}"]`);

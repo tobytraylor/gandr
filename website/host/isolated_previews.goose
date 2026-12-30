@@ -48,7 +48,7 @@ fn append_preview(url: const u8[:], wasm_url: const u8[:], body: const u8[:], st
     preview.page = bytes.len; preview.page_len = page.len; bytes.append(page); previews.push(preview);
 }
 fn load_documentation() {
-    var raw: u8[>..] = []; assert(read_file("build/doc-examples/snippets.json", raw));
+    var raw:   u8[>..]         = []; assert(read_file("build/doc-examples/snippets.json", raw));
     var nodes: json::Node[>..] = []; var decoded: u8[>..] = [];
     let doc, error = json::parse(raw, nodes, decoded); assert(error.len == 0);
     let list = json::member(doc, "previews"); assert(list); var item = list.first;
@@ -76,16 +76,11 @@ fn load_assets() {
     let version, ok = json::as_i64(json::member(doc, "format")); assert(ok && version == 1);
     let list = json::member(doc, "previews"); assert(list); var item = list.first;
     while item {
-        assert(previews.len < 3); let slug = text(item, "slug");
-        assert(slug == "i18n" || slug == "enum-callback" || slug == "record-text-arguments");
+        assert(previews.len < 1); let slug = text(item, "slug");
+        assert(slug == "i18n");
         let url = str("/demos/", slug); assert(text(item, "url") == url);
-        if slug == "i18n" || slug == "enum-callback" {
-            source(item, "build/packages/i18n/messages.goose");
-            source(item, if slug == "i18n" { "examples/i18n_gsx/Component.gsx" } else { "examples/components/EnumCallback.gsx" });
-        } else {
-            source(item, "examples/modules/record-text-args/App.gsx");
-            source(item, "examples/modules/record-text-args/helpers/people.goose");
-        }
+        source(item, "build/packages/i18n/messages.goose");
+        source(item, "examples/i18n_gsx/Component.gsx");
         let assets = json::member(item, "assets");
         let base = str("build/isolated-previews/", slug, "/");
         var body: u8[>..] = []; var state: u8[>..] = []; var wasm: u8[>..] = [];
@@ -95,7 +90,7 @@ fn load_assets() {
         append_preview(url, str("/_previews/", slug, "/client.wasm"), body, state, wasm);
         item .= item.next;
     }
-    assert(previews.len == 3);
+    assert(previews.len == 1);
     load_documentation();
 }
 fn handle(id: i64, path: const u8[:]) -> bool {

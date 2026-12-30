@@ -12,9 +12,11 @@ var collecting = false;
 var active = false;
 var invalid = true;
 var dirty = false;
-var last_event: i64 = 0;
+var last_event:          i64 = 0;
+var transient_selected:  i64 = -1;
+var transient_installed: i64 = -1;
 
-fn begin() { selected.clear(); collecting = true; }
+fn begin() { selected.clear(); collecting = true; transient_selected = -1; }
 fn directory(path: const u8[:]) {
     if !collecting || path.len == 0 { return; }
     let entry = str(path, "\n");
@@ -27,12 +29,22 @@ fn directory(path: const u8[:]) {
     }
     selected.append(entry);
 }
+// Wake on private build requests without treating them as authored edits.
+// Loss/overflow/self-removal still takes the conservative invalidation path.
+fn transient_directory(path: const u8[:]) {
+    if !collecting { return; } directory(path);
+    var at: i64 = 0; var index: i64 = 0;
+    while at < selected.len {
+        let start = at; while at < selected.len && selected[at] != '\n' { at++; }
+        if selected[start..at] == path { transient_selected = index; return; } at++; index++;
+    }
+}
 fn parent(path: const u8[:]) {
     var end = path.len; while end > 0 && path[end - 1] != '/' { end--; }
     if end > 1 { directory(path[..end - 1]); }
 }
 fn finish() -> bool {
-    collecting = false;
+    collecting = false; transient_installed = transient_selected;
     if selected == installed && !invalid { return false; }
     if active { watch::close(owner); active = false; }
     installed.clear(); installed.append(selected); invalid = false;
@@ -62,7 +74,7 @@ fn wait(milliseconds: i64) {
             dirty = true; last_event = gandr_clock_us(); return;
         }
         if !status.ready { return; }
-        dirty = true; last_event = gandr_clock_us(); timeout = 0;
+        if event.directory != transient_installed { dirty = true; last_event = gandr_clock_us(); } timeout = 0;
     }
 }
 fn enabled() -> bool { return active; }

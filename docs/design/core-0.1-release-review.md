@@ -1,5 +1,11 @@
 # 0.1 Core Language release cut-line proposal
 
+**Historical December25 proposal.** Use the
+[current 0.1 status](core-0.1-status.md) for the remaining work and build/state
+factoring position. The later explicit decision retains full B002 scheduling,
+ownership and store integration; its bounded cut proposed below was not chosen.
+Subsequent SDK/source increments keep their own evidence identities.
+
 December25, 2026. B355 review-ready proposal, **not an agreed change to release
 scope or a release approval**. Toby authorized this review after the B001/B084
 feedback and guidance corrections. The final target remains the broader

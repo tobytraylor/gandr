@@ -77,4 +77,4 @@ component or fetch application data. This is not a public application-router API
 
 ## Related entries
 
-Read [Markdown templates](markdown.md), [project structure](../learn/project-structure.md) and [the release roadmap](../design/release-plan.md).
+Read [Markdown templates](markdown.md), [project structure](../learn/project-structure.md) and [the release roadmap](/roadmap).

@@ -31,8 +31,17 @@ in `docs`. Generated outputs belong under `build/`.
 ## Watch website changes
 
 ```sh
+make setup-website  # Once: pinned, wheel-only Python contributor dependency
 make dev
 ```
+
+`make dev` uses `.tools/website-python` after setup. This environment contains
+doit for generator preparation/planning dependencies; application SDK builds do
+not require it. Unchanged examples, feature/roadmap data, Source navigation,
+planner bootstrap, sitemap and include selection are skipped during watch.
+Normal builds keep their complete checks.
+Setup verifies the pinned wheel hash and performs no package build/install hooks
+or bytecode compilation. It does not run generator tasks.
 
 After prerequisites have already been prepared:
 
@@ -148,7 +157,7 @@ previous executable, and interruption retires the compiler's owned processes.
 This protects tool bootstrap publication. It does not provide a general import
 graph, file watching, hot replacement or a transaction over every application
 build output. Executable and cache metadata are separate atomic replacements.
-See [incremental builds](../design/release-plan.md) for the remaining incremental-build work.
+See [incremental builds](/roadmap) for the remaining incremental-build work.
 
 ## Run the regression tests
 

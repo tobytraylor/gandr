@@ -11,15 +11,10 @@ import common.sha256;
 namespace g = gs;
 
 struct Entry { id: g::Text, title: g::Text, detail: g::Text, status: g::Text, category: g::Text = g::Text {}, fragment: g::Text = g::Text {}, feature: bool = false }
-var entries:       Entry[>..] = [];
-var source:        g::Text    = g::Text {};
-var deferred:      bool       = false;
-var output_dir:    g::Text    = g::Text {};
-var item_docs_dir: g::Text    = g::store("docs/roadmap");
-struct RoadmapDoc { id: g::Text, title: g::Text, description: g::Text, eyebrow: g::Text, source: g::Text, rendered: g::Text, output: g::Text, url: g::Text }
-var roadmap_docs: RoadmapDoc[>..] = [];
-struct RoadmapAsset { url: g::Text, path: g::Text, bytes: g::Text, hash: g::Text }
-var roadmap_assets: RoadmapAsset[>..] = [];
+var entries:    Entry[>..] = [];
+var source:     g::Text    = g::Text {};
+var deferred:   bool       = false;
+var output_dir: g::Text    = g::Text {};
 struct BenchmarkHistoryRow { id: g::Text, description: g::Text, source_href: g::Text, evidence_href: g::Text }
 var benchmark_history_rows: BenchmarkHistoryRow[>..] = [];
 
@@ -182,133 +177,6 @@ fn example(id: g::Text) -> g::Text {
     if g::eq(id, "B080") { return g::store("/examples/bindings"); }
     return g::Text {};
 }
-fn frontmatter_value(ls: g::Text[>..], key: const u8[:], end: i64) -> g::Text {
-    for line, i in ls { if i >= end { break; } let b = g::view(line); if b.len > key.len + 1 && b[..key.len] == key && b[key.len] == ':' { return trim_bytes(b[key.len + 1..]); } }
-    return g::Text {};
-}
-fn roadmap_doc(id: g::Text) -> RoadmapDoc {
-    let path = g::cat(item_docs_dir, g::cat(g::store("/"), g::cat(id, g::store(".md"))));
-    var raw: u8[>..] = []; if !read_file(g::view(path), raw) { g::fail(str("missing roadmap item document: ", g::view(path))); }
-    let source = g::store(raw); let ls = lines(source); if ls.len < 5 || g::view(ls[0]) != "---" { g::fail(str("roadmap item document needs frontmatter: ", g::view(path))); }
-    var end: i64 = -1; for line, i in ls { if i > 0 && g::view(line) == "---" { end = i; break; } }
-    if end < 0 { g::fail(str("roadmap item document has unterminated frontmatter: ", g::view(path))); }
-    let title = frontmatter_value(ls[1..], "title", end); let description = frontmatter_value(ls[1..], "description", end); let eyebrow = frontmatter_value(ls[1..], "eyebrow", end);
-    if title.len == 0 || description.len == 0 || eyebrow.len == 0 { g::fail(str("roadmap item document needs title, description and eyebrow: ", g::view(path))); }
-    var body_nonempty = false; var body_h1 = false; for line, i in ls { if i <= end { continue; } let b = g::view(line); if trim_bytes(b).len > 0 { body_nonempty = true; } let wanted = g::cat(g::store("# "), id); if starts_with(b, g::view(wanted)) { body_h1 = true; } }
-    if !body_nonempty || !body_h1 { g::fail(str("roadmap item document needs a nonempty body with an H1 beginning with ", g::view(id), ": ", g::view(path))); }
-    if description.len > 220 { g::fail(str("roadmap item description exceeds 220 bytes: ", g::view(path))); }
-    return RoadmapDoc { id: id, title: title, description: description, eyebrow: eyebrow, source: source, rendered: g::Text {}, output: g::Text {}, url: g::cat(g::store("/roadmap/"), id) };
-}
-fn collect_roadmap_asset(name: const u8[:]) {
-    if name.len == 0 || name[0] == '/' || find(name, "..") >= 0 || !ends_with(name, ".md") { g::fail("roadmap relative link escapes the allowlisted Markdown tree"); }
-    for asset in roadmap_assets { if g::view(asset.path) == name { return; } }
-    let path = g::cat(g::store("docs/design/"), g::store(name)); var raw: u8[>..] = [];
-    if !read_file(g::view(path), raw) { g::fail(str("roadmap link target is missing: ", g::view(path))); }
-    let bytes = g::store(raw); roadmap_assets.push(RoadmapAsset { url: g::cat(g::store("/roadmap/design/"), g::store(name)), path: g::store(name), bytes: bytes, hash: g::store(sha256::hex(raw)) });
-}
-fn collect_history_asset(href: g::Text) {
-    let b = g::view(href); let prefix = "/roadmap/design/";
-    if !starts_with(b, prefix) { return; }
-    let target = b[prefix.len..]; let fragment = find(target, "#");
-    collect_roadmap_asset(if fragment >= 0 { target[..fragment] } else { target });
-}
-fn roadmap_link_target(target: const u8[:]) -> g::Text {
-    let fragment = find(target, "#");
-    let base = if fragment >= 0 { target[..fragment] } else { target };
-    let anchor = if fragment >= 0 { target[fragment..] } else { "" };
-    if base == "../design/burndown.md" { return g::store("/roadmap"); }
-    if starts_with(base, "../design/") {
-        let name = base[10..];
-        collect_roadmap_asset(name);
-        return g::cat(g::cat(g::store("/roadmap/design/"), g::store(name)), g::store(anchor));
-    }
-    var destination = g::Text {};
-    var source = g::Text {};
-    if starts_with(base, "../reference/") && ends_with(base, ".md") {
-        let name = base[13..base.len - 3];
-        destination = g::cat(g::store("/reference/"), g::store(name));
-        source = g::cat(g::store("docs/reference/"), g::store(base[13..]));
-    } else if starts_with(base, "../learn/") && ends_with(base, ".md") {
-        destination = g::cat(g::store("/learn/"), g::store(base[9..base.len - 3]));
-        source = g::cat(g::store("docs/learn/"), g::store(base[9..]));
-    } else if starts_with(base, "../extensions/") && ends_with(base, "/index.md") {
-        destination = g::cat(g::store("/extensions/"), g::store(base[14..base.len - 9]));
-        source = g::cat(g::store("docs/extensions/"), g::store(base[14..]));
-    } else if starts_with(base, "../contributing/") && ends_with(base, ".md") {
-        destination = g::cat(g::store("/learn/contributing/"), g::store(base[16..base.len - 3]));
-        source = g::cat(g::store("docs/contributing/"), g::store(base[16..]));
-    } else {
-        if starts_with(base, "../") || starts_with(base, "./") || ends_with(base, ".md") {
-            g::fail("roadmap relative link escapes the allowlisted Markdown tree");
-        }
-        return g::store(target);
-    }
-    if find(base[3..], "..") >= 0 || !file_exists(g::view(source)) {
-        g::fail("roadmap relative link escapes or is missing from its Markdown tree");
-    }
-    return g::cat(destination, g::store(anchor));
-}
-fn rewrite_roadmap_line(input: const u8[:]) -> u8[>..] {
-    var out:          u8[>..] = [];
-    var at:           i64     = 0;
-    var inline_ticks: i64     = 0;
-    while at < input.len {
-        if input[at] == '\\' && at + 1 < input.len {
-            out.append(input[at..at + 2]); at += 2; continue;
-        }
-        if input[at] == '`' {
-            var end = at;
-            while end < input.len && input[end] == '`' { end++; }
-            let count = end - at;
-            if inline_ticks == 0 { inline_ticks = count; }
-            else if inline_ticks == count { inline_ticks = 0; }
-            out.append(input[at..end]); at = end; continue;
-        }
-        if inline_ticks == 0 && input[at] == ']' && at + 1 < input.len && input[at + 1] == '(' {
-            let start = at + 2;
-            let relative_end = find(input[start..], ")");
-            if relative_end < 0 { g::fail("roadmap Markdown link has no closing parenthesis"); }
-            let end = start + relative_end;
-            let mapped = roadmap_link_target(input[start..end]);
-            out.append("]("); out.append(g::view(mapped)); out.push(')');
-            at = end + 1; continue;
-        }
-        out.push(input[at]); at++;
-    }
-    return out;
-}
-fn rewrite_roadmap_body(input: const u8[:]) -> u8[>..] {
-    var out:          u8[>..] = [];
-    var at:           i64     = 0;
-    var fence_byte:   u8      = 0;
-    var fence_length: i64     = 0;
-    while at < input.len {
-        var relative_end = find(input[at..], "\n");
-        if relative_end < 0 { relative_end = input.len - at; } else { relative_end++; }
-        let line = input[at..at + relative_end];
-        var probe: i64 = 0;
-        while probe < line.len && line[probe] == ' ' { probe++; }
-        var marker_length: i64 = 0;
-        var marker_byte:   u8  = 0;
-        if probe <= 3 && probe < line.len && (line[probe] == '`' || line[probe] == '~') {
-            marker_byte = line[probe];
-            var end = probe;
-            while end < line.len && line[end] == marker_byte { end++; }
-            marker_length = end - probe;
-        }
-        if fence_length == 0 && marker_length >= 3 {
-            fence_byte = marker_byte; fence_length = marker_length; out.append(line);
-        } else if fence_length > 0 {
-            out.append(line);
-            if marker_byte == fence_byte && marker_length >= fence_length && trim_bytes(line[probe + marker_length..]).len == 0 {
-                fence_byte = 0; fence_length = 0;
-            }
-        } else { out.append(rewrite_roadmap_line(line)); }
-        at += relative_end;
-    }
-    if fence_length > 0 { g::fail("roadmap item document has an unterminated code fence"); }
-    return out;
-}
 fn roadmap_phase_title(phase: g::Text) -> g::Text {
     if g::eq(phase, "core") { return g::store("0.1 Core Language"); }
     if g::eq(phase, "framework") { return g::store("0.2 Framework and Developer Workflow"); }
@@ -317,17 +185,9 @@ fn roadmap_phase_title(phase: g::Text) -> g::Text {
     if g::eq(phase, "one") { return g::store("1.0 Stabilizing"); }
     return phase;
 }
-fn generate_roadmap_pages() {
-    roadmap_docs.clear(); let page_dir = g::cat(output_dir, g::store("/roadmap-pages"));
-    if !is_dir(g::view(page_dir)) && !make_dir(g::view(page_dir)) { g::fail("cannot create roadmap item output directory"); }
-    var page_index: i64 = 0; for entry in entries { if !pending(entry) { continue; } var doc = roadmap_doc(entry.id); var phase = g::store("unscheduled"); var category = g::store("Uncategorized"); var status = entry.status; for row in roadmap_rows { if g::same(row.id, entry.id) { phase = row.phase; category = row.category; status = row.status; break; } } var out: u8[>..] = []; let ls = lines(doc.source); var end: i64 = -1; for line, i in ls { if i > 0 && g::view(line) == "---" { end = i; break; } } out.append("---\n"); format(out, "title: ", g::view(doc.title), "\ndescription: ", g::view(doc.description), "\neyebrow: ", g::view(doc.eyebrow), "\nstatus: "); json::format_string(out, g::view(status)); out.append("\nmilestone: "); json::format_string(out, g::view(roadmap_phase_title(phase))); out.append("\ncategory: "); json::format_string(out, g::view(category)); format(out, "\nindex: ", page_index, "\n---\n\n"); var body: u8[>..] = []; for i in end + 1..ls.len { body.append(g::view(ls[i])); body.push('\n'); } out.append(rewrite_roadmap_body(body)); doc.rendered = g::store(out); doc.output = g::store(sha256::hex(out)); roadmap_docs.push(doc); page_index++; }
-    for doc in roadmap_docs { let target = g::cat(page_dir, g::cat(g::store("/"), g::cat(doc.id, g::store(".md")))); write(g::view(target), g::view(doc.rendered)); }
-    var previous: u8[>..] = []; if read_file(g::view(g::cat(page_dir, g::store("/.manifest.json"))), previous) { var nodes: json::Node[>..] = []; var decoded: u8[>..] = []; let old, err = json::parse(previous, nodes, decoded); if old { let old_files = json::member(old, "files"); if old_files { var item = old_files.first; while item { let name, ok = json::as_string(item); var safe = ok && name.len == 7 && name[0] == 'B' && name[4] == '.' && name[5] == 'm' && name[6] == 'd'; if safe { for i in 1..4 { if name[i] < '0' || name[i] > '9' { safe = false; } } } var keep = false; if safe { for doc in roadmap_docs { let current = g::cat(doc.id, g::store(".md")); if g::view(current) == name { keep = true; break; } } } if safe && !keep { let stale = g::cat(page_dir, g::cat(g::store("/"), g::store(name))); if file_exists(g::view(stale)) { assert(delete_file(g::view(stale))); } } item .= item.next; } } } }
-    var manifest: u8[>..] = []; manifest.append("{\"version\":1,\"items\":["); for doc, i in roadmap_docs { if i > 0 { manifest.push(','); } manifest.append("{\"id\":"); json::format_string(manifest, g::view(doc.id)); manifest.append(",\"url\":"); json::format_string(manifest, g::view(doc.url)); manifest.append(",\"outputSha256\":"); json::format_string(manifest, g::view(doc.output)); manifest.append("}"); } manifest.append("],\"files\":["); for doc, i in roadmap_docs { if i > 0 { manifest.push(','); } json::format_string(manifest, g::view(g::cat(doc.id, g::store(".md")))); } manifest.append("]}\n"); write(g::view(g::cat(page_dir, g::store("/.manifest.json"))), manifest);
-}
 fn card(out: u8[>..]&, e: Entry, feature: bool = false) {
     let detail = if feature { curated(e.id, e.detail) } else { e.detail };
-    format(out, "<article class=\"capability-card capability-", g::view(e.status), "\" id=\"", g::view(e.id), "\"><div class=\"capability-heading\"><span class=\"capability-id\"><a href=\"/roadmap/", g::view(e.id), "\">", g::view(e.id), "</a></span><span class=\"capability-status\">", g::view(e.status), "</span></div><h3>");
+    format(out, "<article class=\"capability-card capability-", g::view(e.status), "\" id=\"", g::view(e.id), "\"><div class=\"capability-heading\"><span class=\"capability-id\"><a href=\"", g::view(website_roadmap::item_url(e.id)), "\">", g::view(e.id), "</a></span><span class=\"capability-status\">", g::view(e.status), "</span></div><h3>");
     esc(out, e.title); out.append("</h3><p class=\"capability-summary\">"); esc(out, short(detail)); out.append("</p>");
     if feature { format(out, "<details data-fragment-url=\"/_content/features/", g::view(e.fragment), ".html\"><summary>Implementation details</summary><div data-fragment-target=\"\"></div><p class=\"capability-detail\"><a href=\"/_content/features/", g::view(e.fragment), ".html\">Open the full implementation details →</a></p></details>"); } else { out.append("<details><summary>Implementation details</summary><p class=\"capability-detail\">"); esc(out, e.detail); out.append("</p></details>"); }
     let link = example(e.id);
@@ -342,7 +202,7 @@ fn roadmap_category(out: u8[>..]&, phase: const u8[:], category: g::Text, benchm
     esc(out, category); out.append("</h3><ul class=\"roadmap-items\">\n");
     for row in roadmap_rows {
         if !g::eq(row.phase, phase) || !g::same(row.category, category) || (benchmarks_only && !row.show_in_benchmarks) { continue; }
-        format(out, "<li id=\"", g::view(row.id), "\" data-status=\"", g::view(row.status), "\"><a class=\"roadmap-id\" href=\"/roadmap/", g::view(row.id), "\">", g::view(row.id), "</a><span>");
+        format(out, "<li id=\"", g::view(row.id), "\" data-status=\"", g::view(row.status), "\"><a class=\"roadmap-id\" href=\"", g::view(website_roadmap::item_url(row.id)), "\">", g::view(row.id), "</a><span>");
         esc(out, row.description); out.append("</span></li>\n");
     }
     out.append("</ul></section>\n");
@@ -367,7 +227,6 @@ fn roadmap_display() -> u8[>..] {
         for j in i { if g::same(website_roadmap::items[j].id, item.id) { g::fail("duplicate curated roadmap ID"); } }
         for entry in entries {
             if item.show_in_benchmark_history && g::same(entry.id, item.id) && g::eq(entry.status, "implemented") {
-                collect_history_asset(item.source_href); collect_history_asset(item.evidence_href);
                 benchmark_history_rows.push(BenchmarkHistoryRow { id: entry.id, description: item.history_description, source_href: item.source_href, evidence_href: item.evidence_href });
             }
             if g::same(entry.id, item.id) && pending(entry) { roadmap_rows.push(RoadmapRow { id: entry.id, phase: item.phase, category: item.category, description: item.description, status: entry.status, show_in_benchmarks: item.show_in_benchmarks }); }
@@ -423,8 +282,7 @@ fn main() {
     while ai < argv.len {
         if argv[ai] == "--input" { ai++; if ai >= argv.len { g::fail("--input requires a path"); } input = g::store(argv[ai]); }
         else if argv[ai] == "--out" { ai++; if ai >= argv.len { g::fail("--out requires a directory"); } output_dir = g::store(argv[ai]); }
-        else if argv[ai] == "--item-docs" { ai++; if ai >= argv.len { g::fail("--item-docs requires a directory"); } item_docs_dir = g::store(argv[ai]); }
-        else { g::fail("usage: gscapabilities [--input FILE] [--out DIRECTORY] [--item-docs DIRECTORY]"); }
+        else { g::fail("usage: gscapabilities [--input FILE] [--out DIRECTORY]"); }
         ai++;
     }
     var raw: u8[>..] = [];
@@ -440,7 +298,6 @@ fn main() {
     let fragment_dir = g::cat(output_dir, g::store("/fragments"));
     if !is_dir(g::view(fragment_dir)) && !make_dir(g::view(fragment_dir)) { g::fail("cannot create capability fragment directory"); }
     roadmap_display();
-    generate_roadmap_pages();
     var total: i64 = 0;
     for e, i in entries {
         if !e.feature { continue; }
@@ -449,7 +306,7 @@ fn main() {
         fragment.append(g::view(g::html_escape(e.id, false)));
         fragment.append("</p><h2>"); fragment.append(g::view(g::html_escape(e.title, false)));
         fragment.append("</h2><p>"); fragment.append(g::view(g::html_escape(e.detail, false)));
-        format(fragment, "</p><p><a href=\"/roadmap/", g::view(e.id), "\">Back to the roadmap entry →</a></p></section>\n");
+        format(fragment, "</p><p><a href=\"", g::view(website_roadmap::item_url(e.id)), "\">Back to the roadmap entry →</a></p></section>\n");
         total += fragment.len;
         if fragment.len > 65536 || total > 4194304 { g::fail("feature details exceed the generated asset budget"); }
         entries[i].fragment = g::store(sha256::hex(fragment));
@@ -480,9 +337,6 @@ fn main() {
     all.append("</div>); }\n");
     var module: u8[>..] = [];
     module.append("// Generated source-view helpers. Completed detail fragments remain build artifacts for local history; they are not public routes.\nnamespace feature_assets;\n");
-    module.append("fn roadmap_asset(path:const u8[:],out:u8[>..]&) -> bool {\n");
-    for asset in roadmap_assets { format(module, "    if path==\"", g::view(asset.url), "\" { out.append("); json::format_string(module, g::view(asset.bytes)); module.append("); return true; }\n"); }
-    module.append("    return false;\n}\n");
     write(g::view(g::cat(output_dir, g::store("/features.gsx"))), features);
     write(g::view(g::cat(output_dir, g::store("/burndown.gsx"))), all);
     let roadmap = roadmap_display();
@@ -499,12 +353,10 @@ fn main() {
     format(manifest, ",\"listingSha256\":\""); manifest.append(sha256::hex(listing));
     format(manifest, "\",\"listingSourceSha256\":\""); manifest.append(sha256::hex(listing_source));
     format(manifest, "\",\"listingCount\":", website_features::features.len);
+    website_features::core_comparison_manifest(manifest);
     format(manifest, ",\"roadmapSourceSha256\":\""); manifest.append(sha256::hex(roadmap_source));
     format(manifest, "\",\"roadmapSha256\":\""); manifest.append(sha256::hex(roadmap));
-    manifest.append("\",\"roadmapPages\":[");
-    for doc, i in roadmap_docs { if i > 0 { manifest.push(','); } manifest.append("{\"id\":"); json::format_string(manifest, g::view(doc.id)); manifest.append(",\"url\":"); json::format_string(manifest, g::view(doc.url)); manifest.append(",\"source\":"); json::format_string(manifest, g::view(g::cat(item_docs_dir, g::cat(g::store("/"), g::cat(doc.id, g::store(".md")))))); manifest.append(",\"sourceSha256\":"); json::format_string(manifest, sha256::hex(g::view(doc.source))); manifest.append(",\"outputSha256\":"); json::format_string(manifest, g::view(doc.output)); manifest.append("}"); }
-    manifest.push(']');
-    manifest.append(",\"roadmapAssets\":["); for asset, i in roadmap_assets { if i > 0 { manifest.push(','); } manifest.append("{\"url\":"); json::format_string(manifest, g::view(asset.url)); manifest.append(",\"source\":"); json::format_string(manifest, g::view(g::cat(g::store("docs/design/"), asset.path))); manifest.append(",\"sha256\":"); json::format_string(manifest, g::view(asset.hash)); manifest.append("}"); } manifest.push(']');
+    manifest.append("\",\"roadmapPages\":[],\"roadmapAssets\":[]");
     manifest.append(",\"roadmapEntries\":[");
     for row, i in roadmap_rows { if i > 0 { manifest.push(','); } manifest.append("{\"id\":"); json::format_string(manifest, g::view(row.id)); manifest.append(",\"phase\":"); json::format_string(manifest, g::view(row.phase)); manifest.append(",\"category\":"); json::format_string(manifest, g::view(row.category)); manifest.append(",\"description\":"); json::format_string(manifest, g::view(row.description)); manifest.append(",\"status\":"); json::format_string(manifest, g::view(row.status)); manifest.push('}'); }
     manifest.push(']');

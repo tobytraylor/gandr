@@ -1,26 +1,13 @@
-// The source-backed diagram runs in its own GSX/Wasm page.
+// The lesson owns its GSX/Wasm animation; no separate preview route.
 fn AsyncIllustrationPlayer() {
-    return (
-        <div
-            class="async-illustration-player"
-            data-example-player="ExampleAsyncAnimationSource"
-        >
-            <iframe
-                class="async-illustration-frame"
-                loading="lazy"
-                title="Async dispatch and rendering animation"
-                src="/demos/async-execution"
-            ></iframe>
-            <p class="illustration-links">
-                <a
-                    href="/demos/async-execution"
-                >Open illustration ↗</a>
-                <a
-                    href="/source/page/demos/async-execution"
-                >View illustration source ↗</a>
-            </p>
-        </div>
-    );
+    return
+    <div
+        class="async-illustration-player"
+        data-example-player="ExampleAsyncAnimationSource"
+    >
+        <AsyncIllustration />
+    </div>
+    ;
 }
 
 fn AsyncComparisonPlayer() {

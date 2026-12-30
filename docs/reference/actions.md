@@ -74,7 +74,7 @@ the proposal while pending and the confirmed result after settlement. This
 keeps later draft edits independent of a failed request. The prefix cannot call
 helpers, preview queued values, invoke callbacks or browser operations, or write
 any action result or pending signal. See the
-[preparation contract](/roadmap/B014). The
+[preparation contract](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B014.md). The
 [owned-text proposal example](/learn/examples/action-text-prefix) also checks
 that later draft edits preserve the copied proposal and committed request text.
 

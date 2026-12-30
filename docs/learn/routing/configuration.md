@@ -53,7 +53,7 @@ The intended integration uses the canonical route model for both entry paths,
 including matching, layouts, generated destinations and static output. Its
 exact public spelling and dynamic-route rules are not settled. The
 [route reference](../../reference/routing.md) documents today's contract;
-[the roadmap](/roadmap/B351) records the code-defined route work.
+[the roadmap](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B351.md) records the code-defined route work.
 
 ## Router adapters and hosts
 
@@ -70,7 +70,7 @@ loaders, authentication guards or URL-bound signals.
 Solid also describes TanStack and custom-router integrations. Gandr has no
 supported JavaScript-router adapter registration; those integrations do not
 transfer directly to its Goose-native/Wasm application model. The current
-[router roadmap](/roadmap/B017) records the corresponding
+[router roadmap](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B017.md) records the corresponding
 requirements without selecting another router engine.
 
 Continue with [filesystem routes](route-definitions.md), then

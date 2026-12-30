@@ -56,12 +56,11 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
         const code = await modules.locator('pre code').allTextContents();
         assert(code.some(text => text === read('examples/modules/app.gsx')), 'actual application module');
         assert(code.some(text => text.includes('fn double(')), 'actual helper module');
-        await modules.getByRole('button', {name: 'Preview', exact: true}).click();
-        await modules.frameLocator('iframe').getByText('Ada', {exact: false}).first().waitFor();
-        checks.push({engine: name, check: 'source-linked multi-file component preview remains executable', status: 'passed'});
+        assert.equal(await modules.locator('iframe').count(), 0);
+        checks.push({engine: name, check: 'source-linked multi-file component without a duplicate demo build', status: 'passed'});
 
         await visit('/learn/concepts/async-dispatch');
-        assert.equal(await page.locator('iframe[src="/demos/async-execution"]').count(), 1);
+        assert.equal(await page.locator('.async-illustration-player .execution-demo').count(), 1);
         const comparisons = await page.locator('.async-comparison-player pre code').allTextContents();
         assert.equal(comparisons.length, 3);
         checks.push({engine: name, check: 'async illustration and JavaScript/GSX comparison preserved', status: 'passed'});

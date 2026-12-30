@@ -68,10 +68,10 @@ does not add automatic compiler enforcement for all possible native imports.
 
 ## What is still missing
 
-[Provider lifecycle](../../design/release-plan.md) now includes the native email/password
-proof, while email verification/recovery, OAuth/OIDC and passkeys remain open. [Request/application integration](../../design/release-plan.md) tracks
+[Provider lifecycle](/roadmap) now includes the native email/password
+proof, while email verification/recovery, OAuth/OIDC and passkeys remain open. [Request/application integration](/roadmap) tracks
 cookies, origin/CSRF policy, authenticated server functions, protected pages and
-reactive session updates. [Durable auth](../../design/release-plan.md) covers bounded
+reactive session updates. [Durable auth](/roadmap) covers bounded
 async storage, account/authorization policy and release review.
 
 The current store is single-owner, single-threaded and process-memory. It is
@@ -521,7 +521,7 @@ password empty. Resuming that state does not sign in again. The server is local
 HTTP: its development cookie is deliberately not a production Secure-cookie/TLS
 profile. Accounts and sessions disappear when the process stops. Email ownership,
 recovery, durable storage, permissions and general compiler-propagated auth context
-remain follow-ups. See the [HTTP contract](index.md) and the [authentication roadmap](../../design/release-plan.md).
+remain follow-ups. See the [HTTP contract](index.md) and the [authentication roadmap](/roadmap).
 
 
 ## Trusted context in a server action

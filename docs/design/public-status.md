@@ -7,21 +7,42 @@ backlog, not claims about the current delivery path.
 
 Canonical statuses and stable IDs live in `docs/design/burndown.md`.
 `website/roadmap/roadmap_catalog.goose` owns pending phase/category placement.
-The broader R01–R24 acceptance criteria and pending detailed burndown live at
-`website/routes/(planning)/roadmap/details.gsx`, published as `/roadmap/details`.
+The retired R01–R24 source stays at
+`docs/design/archive/roadmap-details-retired.gsx`; `/roadmap/details` is retired.
 
 `/features` is a curated, reader-facing summary of material capabilities.
-`/roadmap` and its detail page list pending work only. Completed and cancelled
+`/roadmap` lists concise pending work only; proposal links open GitHub.
+Individual proposal pages and captured design documents were removed from site
+publication on December29. Completed and cancelled
 records remain in `docs/design/burndown.md` and generated build artifacts for
 project history, but are not published as a second public archive. Curated capability descriptions live in `website/features/catalog.goose`;
 status and detailed work notes come from the canonical backlog.
+
+## Core working/pending comparison
+
+The Features page also compares the working and pending portions of partial
+core areas under review for the first two releases. It omits later framework,
+extension and optimization work. Each row states its supported build profile,
+links to descriptive GitHub backlog topics, and separates **Works now** from
+**Pending core work**. This comparison does not finalize the release split or
+mark a broad parent complete.
+
+Working code is read directly from canonical source files into native disclosure
+panels. The generation manifest records their hashes; website publication checks
+those files again. No copied source snapshots or preview applications are added.
+Pending panels distinguish an actual default-profile rejection from plain-text
+behavior scenarios whose API has not been selected. The focused Features check
+verifies the rejection, exact displayed sources, labels and responsive layout
+without a complete website rebuild.
 
 ## Generation and delivery
 
 `tools/capabilities.goose`, launched through `scripts/gscapabilities`, parses the
 backlog and generates the GSX catalogs plus content-addressed historical detail
-files under `build/site-capabilities`. These are build outputs; completed detail
-files are not mounted as public HTTP assets.
+files under `build/site-capabilities`. Private historical outputs are not
+exported to the website. Only `listing.gsx`, `roadmap.gsx` and the small Source
+helper module enter its public source project. Design and proposal Markdown
+stay outside that export.
 Duplicate or malformed stable IDs fail generation. Status words are read from
 titles and section declarations, rather than incidental mentions of partial row
 updates or cancellation in historical notes.

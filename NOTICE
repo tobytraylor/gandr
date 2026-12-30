@@ -9,6 +9,8 @@ source and license files remain beside each vendored package, and the pinned
 source hashes and revisions are recorded in third_party/dependencies.json:
 
 * goose-text, goose-argparse, goose-url and goose-watch: Apache-2.0
+* goose-hash: MIT OR Apache-2.0; native build-tool hashing only. Licenses and
+  SHA implementation credits are retained in packages/cli/third_party/goose_hash/.
 * Goose-to-Wasm browser host modules: Apache-2.0. See
   packages/browser/vendor/LICENSE and third_party/dependencies.json.
 * Lucide icon assets: ISC; the bundled upstream license also preserves the

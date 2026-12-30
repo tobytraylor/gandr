@@ -155,9 +155,42 @@ static Loading fallbacks, effect cleanup, component callbacks, helper repairs,
 and saved async locals/mutation. The Meet Gandr overview links to the complete
 Goose foundation lesson instead of repeating those programs.
 
-Generated source aliases canonicalize old requests in the native host. Small
-compatibility pages retain links for static export. Source views and compiler
+Generated source aliases canonicalize old requests in the native host. The 25
+supporting cases no longer have separately compiled route wrappers; the static
+exporter writes 50 tiny Learn/Source redirect documents instead. New wrappers
+are required only for owner/standalone entries, not chapter sections. Source views and compiler
 repair sources remain available. Learn associations select the owner project;
 existing editable workcopies are not deleted when a source becomes a section.
 New feature increments should extend these progressions rather than reproduce
 this catalog's former one-page-per-increment pattern.
+
+## Choose previews for clarity — December 29
+
+Keep an interactive preview when seeing the behavior teaches something the code
+alone leaves unclear: focus, committed versus queued values, keyed identity,
+retained local state, lifecycle ordering, or a visible locale change. Use a
+source-only display for straightforward syntax and value passing, or another
+variant of an already illustrated behavior. Decide this for each new example;
+a new catalog entry does not automatically need a compiled demo route.
+
+The catalog's `preview` field is the single selection authority. An empty URL
+produces source-only explorer and documentation players, including single-file
+examples. The landing counter remains interactive. The async execution animation
+runs directly inside `/learn/concepts/async-dispatch` instead of another route.
+
+This pass retains 22 of the original 44 demo URLs:
+
+| Concept | Retained previews |
+| --- | --- |
+| Focus and event ordering | `logical-refs`, `ref-focus-reentry`, `ref-focus-writes` |
+| Flush and callback timing | `callback-flush`, `callback-argument-snapshots`, `keyed-callback-flush`, `flush-values`, `returning-callbacks` |
+| Keyed state and collection changes | `keyed-checkbox`, `indexed-draft`, `collection-insert`, `collection-clear`, `collection-structure`, `keyed-callbacks`, `keyed-context-callbacks`, `nested-collection-draft` |
+| Scope and field updates | `ancestor-context`, `record-leaf-updates`, `nested-record-leaf-updates` |
+| Locale switching | `i18n` |
+| Nested layouts | `route-layouts`, `route-layouts/details` |
+
+There are 21 filesystem preview pages and one checked package preview (`i18n`).
+The enum-callback and record-text-arguments isolated previews are no longer built;
+their source remains available. Complete samples, verified Markdown-owned
+previews, and separately prepared runtime/HTTP applications retain their existing
+contracts. Preview content always comes from the actual example source.

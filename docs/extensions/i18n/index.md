@@ -38,7 +38,7 @@ A bounded ICU-style catalog syntax now generates ordinary Goose branches for str
 
 Additional plural locales, fractional/ordinal rules, nested message choices, locale-aware number/date formatting, reactive language switching, request context, localized routing and lang/dir metadata remain open. Catalog workflows, fallback rules and rich component slots need further design.
 
-[Message rules and formatting →](../../design/release-plan.md) · [Framework locale integration →](../../design/release-plan.md) · [Catalog workflow and delivery →](../../design/release-plan.md)
+[Message rules and formatting →](/roadmap) · [Framework locale integration →](/roadmap) · [Catalog workflow and delivery →](/roadmap)
 
 ## Influence
 

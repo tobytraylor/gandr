@@ -135,7 +135,9 @@ fn document(id: i64, out: u8[>..]&) -> bool {
 }
 fn request(id: i64, target: const u8[:]) {
     let q = find(target, "?"); let path = if q >= 0 { target[..q] } else { target };
-    var development: u8[>..] = []; let development_mime = application_dev::asset(path, development);
+    var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, path);
+    let development_target = if normalized { normalized_dev } else { path };
+    let development_mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
     if development_mime >= 0 { reply(id, 200, development_mime, development); return; }
     if path == "/health" { reply(id, 200, 0, "ok"); return; }
     if path == "/bindings.js" || path == "/_pages/bindings.js" { var bytes: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, bytes) { reply(id, 200, 2, bytes); return; } }

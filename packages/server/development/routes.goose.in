@@ -35,14 +35,14 @@ fn refresh() {
     var next:u8[>..]=[];if !bounded(str(base,"/development/current"),next,64) || !good_hash(next) || next==revision {return;}
     var raw:u8[>..]=[];if !bounded(str(base,"/development/snapshots/",next,".json"),raw,4194304) || sha256::hex(raw)!=next {return;}
     var nodes:json::Node[>..]=[];var decoded:u8[>..]=[];let doc,error=json::parse(raw,nodes,decoded);
-    if error.len>0 || integer(doc,"format")!=2 {return;}
+    if error.len>0 || (integer(doc,"format")!=2 && integer(doc,"format")!=3) {return;}
     var pool:u8[>..]=[];var next_entries:Entry[>..]=[];var next_sources:Source[>..]=[];var next_ids:i64[>..]=[];var next_styles:i64[>..]=[];
     let source_list=json::member(doc,"sources");guard source_list else {return;}
     var source=source_list.first;while source {let hash=text(source,"sha256");if !good_hash(hash) {return;}next_sources.push(Source{file:keep(pool,text(source,"file")),hash:keep(pool,hash)});source .= source.next;}
     let list=json::member(doc,"routes");guard list else {return;}
     var p=list.first;while p {
         let native=json::member(p,"native");let identity=text(native,"identity");let hash=text(native,"sha256");let wasm_hash=text(native,"wasm");
-        let enabled,enabled_ok=json::as_bool(json::member(p,"interactive"));if !enabled_ok || !good_hash(identity) || !good_hash(hash) || (enabled && !good_hash(wasm_hash)) {return;}
+        let enabled,enabled_ok=json::as_bool(json::member(p,"interactive"));if !enabled_ok {return;} let available=identity.len>0; if !available && integer(doc,"format")!=3 {return;} if available && (!good_hash(identity) || !good_hash(hash) || (enabled && !good_hash(wasm_hash))) {return;}
         let first=next_ids.len;let members=json::member(p,"sources");if members {var member=members.first;while member {let id,ok=json::as_i64(member);if !ok || id<0 || id>=next_sources.len {return;}next_ids.push(id);member .= member.next;}}
         next_entries.push(Entry{path:keep(pool,text(p,"path")),title:keep(pool,text(p,"title")),library:keep(pool,text(native,"library")),hash:keep(pool,hash),identity:keep(pool,identity),wasm:keep(pool,wasm_hash),schema:integer(native,"schema"),interactive:enabled,first:first,count:next_ids.len-first});p .= p.next;
     }
@@ -58,6 +58,10 @@ fn shutdown() {module_loader::shutdown();}
 fn load_assets() {refresh();assert(entries.len>0);}
 fn normalize(out:u8[>..]&,target:const u8[:]) -> bool {routing::path(out,target)}
 fn find(target:const u8[:]) -> i64 {var clean:u8[>..]=[];if !routing::path(clean,target) {return -1;}for entry,id in entries {if view(entry.path)==clean {return id;}}return -1;}
+fn development_route_revision(target:const u8[:]) -> const u8[:] {
+    let prefix="/__gandr_dev/route"; let path=if target==prefix {"/"} else if starts_with(target,prefix) {target[prefix.len..]} else {target};
+    let id=find(path);return if valid(id) {view(entries[id].identity)} else {""};
+}
 fn title(id:i64) -> const u8[:] {return if valid(id) {view(entries[id].title)} else {"Gandr"};}
 fn select(id:i64) -> i32 {
     if !valid(id) {return -1;}let entry=entries[id];var bytes:u8[>..]=[];
@@ -65,9 +69,10 @@ fn select(id:i64) -> i32 {
     return module_loader::load(view(entry.library),view(entry.identity),entry.schema);
 }
 fn head(id:i64,out:u8[>..]&) {let slot=select(id);if slot>0 {assert(module_loader::bytes(slot,2,out));}}
-fn html(id:i64,out:u8[>..]&,image:u8[>..]&) {
-    let slot=select(id);if slot<=0 {out.append("Development route unavailable; rebuild the application.");return;}
+fn html(id:i64,out:u8[>..]&,image:u8[>..]&) -> bool {
+    let slot=select(id);if slot<=0 {out.append("Development route unavailable; rebuild the application.");return false;}
     assert(module_loader::prepare(slot,view(entries[id].path)));assert(module_loader::bytes(slot,0,out));assert(module_loader::bytes(slot,1,image));
+    return true;
 }
 fn wasm(id:i64) -> u8[>..] {if !valid(id) || !entries[id].interactive {return str("");}return str("/_pages/",view(entries[id].wasm),".wasm");}
 fn asset(target:const u8[:],out:u8[>..]&) -> bool {

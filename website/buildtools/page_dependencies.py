@@ -1,0 +1,165 @@
+"""Declared website includes. GSX parsing and validation belong to the compiler."""
+from pathlib import Path
+import hashlib
+import json
+try:
+    from .fingerprints import FileDigests
+except ImportError:  # The legacy site entry point is also a direct script.
+    from fingerprints import FileDigests
+
+
+def extra(route):
+    url = route['path']; files = []
+    if url in {'/benchmarks', '/benchmarks/history'}:
+        files.append('build/benchmark-site/'+('performance.gsx' if url == '/benchmarks' else 'results.gsx'))
+    if url in {'/benchmarks', '/optimizations', '/roadmap/optimizations', '/roadmap'}:
+        files.append('build/site-capabilities/roadmap.gsx')
+    if url == '/features': files.append('build/site-capabilities/listing.gsx')
+    direct = {
+        '/demos/callback-flush': 'examples/components/CallbackFlush.gsx',
+        '/demos/callback-argument-snapshots': 'examples/components/CallbackArgumentSnapshot.gsx',
+        '/demos/keyed-callback-flush': 'examples/reactivity/KeyedCallbackFlush.gsx',
+        '/demos/logical-refs': 'examples/reactivity/LogicalRef.gsx',
+        '/demos/ref-focus-reentry': 'examples/reactivity/RefFocusReentry.gsx',
+        '/demos/ref-focus-writes': 'examples/reactivity/RefFocusWrites.gsx',
+        '/demos/flush-values': 'examples/reactivity/FlushValue.gsx',
+        '/demos/keyed-checkbox': 'examples/reactivity/examples/KeyedCheckbox.gsx',
+        '/demos/indexed-draft': 'examples/stores/IndexedDraft.gsx',
+        '/demos/ancestor-context': 'examples/reactivity/AncestorContext.gsx',
+        '/demos/nested-collection-draft': 'examples/records/NestedCollectionDraft.gsx',
+        '/demos/keyed-callbacks': 'examples/reactivity/KeyedCallbacks.gsx',
+        '/demos/keyed-context-callbacks': 'examples/reactivity/KeyedContextCallbacks.gsx',
+        '/demos/record-leaf-updates': 'examples/reactivity/LeafTracking.gsx',
+        '/demos/nested-record-leaf-updates': 'examples/reactivity/NestedLeafTracking.gsx',
+        '/demos/returning-callbacks': 'examples/components/ReturningCallback.gsx',
+        '/demos/collection-structure': 'examples/reactivity/CollectionStructure.gsx',
+        '/demos/collection-insert': 'examples/reactivity/CollectionInsertDraft.gsx',
+        '/demos/collection-clear': 'examples/reactivity/CollectionClearDraft.gsx',
+    }
+    if url in direct: files.append(direct[url])
+    if url == '/learn/concepts/async-dispatch':
+        files += ['website/visualizations/async-player.gsx', 'website/visualizations/async-execution.gsx']
+    return files
+
+
+# Handwritten pages/layouts declare their generated providers here. Catalog
+# pages get their primary symbol from manifest.json; Markdown declares refs.
+PAGE_SYMBOLS = {'/samples': ['ExampleTodo'], '/learn/examples/todo': ['ExampleTodo']}
+SYMBOL_REQUIRES = {
+    'AsyncIllustrationPlayer': ['ExampleAsyncAnimationSource'],
+    'AsyncComparisonPlayer': ['ExampleAsyncComparisonSource'],
+}
+PAGE_FILES = {
+    '/': ['build/doc-examples/snippets.gsx'],
+    '/learn/examples': ['build/site-examples/modules/navigation.gsx'],
+    '/roadmap/async-direction': ['build/doc-examples/snippets.gsx'],
+}
+LAYOUT_FILES = {'website/layouts/documentation.gsx': ['build/site-examples/modules/navigation.gsx']}
+
+
+def markdown_symbols(text):
+    """Read only explicit example directives, never fenced example code."""
+    fence = None
+    for raw in text.split('\n'):
+        line = raw.strip(' \t\r')
+        width = 0
+        if line.startswith(('`', '~')):
+            while width < len(line) and line[width] == line[0]: width += 1
+        if fence:
+            if width >= fence[1] and line[0] == fence[0] and not line[width:].strip(' \t\r'): fence = None
+            continue
+        if width >= 3:
+            fence = (line[0], width); continue
+        if line.startswith('<!-- gandr:example ') and line.endswith(' -->'):
+            meta = json.loads(line[19:-4])
+            ref = meta.get('ref')
+            yield ref if isinstance(ref, str) else 'DocBlock_'+meta['id'].replace('-', '_')
+        elif line.startswith(':::example '):
+            yield line[11:].strip(' \t\r')
+
+
+def select(root, request):
+    root = Path(root).resolve()
+    digests = FileDigests(); paths = {}; inputs = {}
+
+    def source(name):
+        name = str(name)
+        if name not in paths:
+            path = (root/name).resolve()
+            if not path.is_relative_to(root) or not path.is_file():
+                raise ValueError('Invalid declared website dependency: '+name)
+            paths[name] = path
+            inputs[name] = digests.digest(path)
+        return paths[name]
+
+    def read(name):
+        path = source(name)
+        data = digests.read_bytes(path)
+        if digests.digest(path) != inputs[str(name)]:
+            raise ValueError('Website dependency changed during selection: '+str(name))
+        return data
+
+    catalog_name = 'build/site-examples/modules.json'
+    catalog = json.loads(read(catalog_name))
+    if catalog.get('version') != 1: raise ValueError('Unsupported example module catalog')
+    modules = {}; symbols = {}; combined = hashlib.sha256()
+    for module in catalog['modules']:
+        name = module['file']
+        path = root/name
+        if (Path(name).is_absolute() or '..' in Path(name).parts or path.is_symlink()
+                or not source(name).is_relative_to(root/'build/site-examples/modules')):
+            raise ValueError('Invalid generated example module: '+name)
+        if name in modules: raise ValueError('Duplicate example module: '+name)
+        combined.update(read(name))
+        if inputs[name] != module['sha256']: raise ValueError('Stale example module: '+name)
+        modules[name] = module
+        for symbol in module['symbols']:
+            if symbol in symbols: raise ValueError('Duplicate example symbol: '+symbol)
+            symbols[symbol] = name
+            if not isinstance(module['requires'][symbol], list): raise ValueError('Invalid declared example requirements')
+    if combined.hexdigest() != catalog['aggregateSha256'] or hashlib.sha256(read(catalog['aggregate'])).hexdigest() != catalog['aggregateSha256']:
+        raise ValueError('Example module aggregate provenance mismatch')
+    for module in modules.values():
+        for requirements in module['requires'].values():
+            for name in requirements:
+                if name not in modules: raise ValueError('Unknown declared example module: '+name)
+    examples = json.loads(read('build/site-examples/manifest.json'))
+    primary = {entry['path']: entry['component'] for entry in examples['examples']}
+    for name in request.get('shared', []): source(name)
+    optional = request.get('optional', [])
+    result = []
+    for route in request['routes']:
+        selected = set(); refs = list(route.get('symbols', [])) + PAGE_SYMBOLS.get(route['path'], [])
+        if route['path'] in primary: refs.append(primary[route['path']])
+        source(route['file'])
+        selected.update(PAGE_FILES.get(route['path'], []))
+        selected.update(route.get('dependencies', []))
+        for name in route.get('layouts', []):
+            relative = source(name).relative_to(root).as_posix()
+            selected.update(LAYOUT_FILES.get(relative, []))
+        for name in route.get('includes', []): source(name)
+        if Path(route['file']).suffix == '.md':
+            refs += list(markdown_symbols(read(route['file']).decode()))
+        for symbol in refs:
+            if symbol in SYMBOL_REQUIRES:
+                refs += SYMBOL_REQUIRES[symbol]
+            elif symbol in symbols:
+                name = symbols[symbol]
+                selected.add(name)
+                selected.update(modules[name]['requires'][symbol])
+            else:
+                # Documentation's generated provider owns noncatalog refs.
+                # Missing/invalid symbols remain compiler diagnostics.
+                selected.update(optional)
+        selected = {source(name).relative_to(root).as_posix() for name in selected}
+        ordered = [name for name in modules if name in selected]
+        ordered += sorted(selected - modules.keys())
+        result.append({'path': route['path'], 'includes': ordered})
+    if Path(__file__).is_relative_to(root): source(Path(__file__))
+    # Resolve original spellings afresh: a retargeted symlink cannot reuse a
+    # previously resolved input. Publish only a coherent declaration snapshot.
+    for name, path in paths.items():
+        if (root/name).resolve() != path: raise ValueError('Website dependency path changed: '+name)
+    digests.verify(((paths[name], sha) for name, sha in inputs.items()), fresh=True)
+    return {'version': 1, 'routes': result,
+            'inputs': [{'file': name, 'sha256': sha} for name, sha in sorted(inputs.items())]}

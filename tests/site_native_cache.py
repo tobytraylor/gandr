@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 with tempfile.TemporaryDirectory(prefix="gandr-site-native-cache-", dir=ROOT / "build") as temporary:
     project = Path(temporary) / "site"
-    shutil.copytree(ROOT / "examples/apps/filesystem-site", project)
+    shutil.copytree(ROOT / "examples/apps/filesystem-site", project, ignore=shutil.ignore_patterns("build", "__pycache__"))
     env = os.environ.copy()
     env["GANDR_SOURCE_ROOT"] = str(project)
 
@@ -24,6 +24,9 @@ with tempfile.TemporaryDirectory(prefix="gandr-site-native-cache-", dir=ROOT / "
     first = build()
     assert first.returncode == 0, first.stderr
     out = project / "build/gandr"
+    assert (out / "native").is_file()
+    assert (out / "framework/native/compression.h").is_file()
+    assert '"framework/transport.c"' in (out / "site_application.build").read_text()
     first_report = json.loads((out / "build-report.json").read_text())
     assert first_report["native"] == "native", first_report
     assert first_report["nativeHost"] == "built", first_report

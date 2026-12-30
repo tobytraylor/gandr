@@ -167,7 +167,7 @@ fn load() {
     add("tests/diagnostics.py", "/learn/examples/diagnostics");
     add("packages/cli/scaffold_questions.goose", "/learn/examples/interactive-scaffold");
     add("website/components.gsx", "/source/components");
-    add("website/routes/demos/async-execution.gsx", "/learn/examples/async-animation");
+    add("website/visualizations/async-execution.gsx", "/learn/examples/async-animation");
     add("website/routes/demos/route-layouts.gsx", "/learn/examples/route-layouts");
     add("website/snippets/Counter.gsx", "/learn/examples/intro-counter");
     add("website/snippets/GooseBasics.goose", "/learn/examples/goose-basics");

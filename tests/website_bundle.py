@@ -29,7 +29,7 @@ try:
         except OSError:
             if time.monotonic()>deadline:raise
             time.sleep(.1)
-    for path in ['/','/learn','/reference/signal','/features','/roadmap','/benchmarks','/site.css','/source/page/reference/signal','/source/components','/demos/counter']:
+    for path in ['/','/learn','/reference/signal','/features','/roadmap','/benchmarks','/site.css','/source/page/reference/signal','/source/components']:
         with urllib.request.urlopen('http://127.0.0.1:5590'+path,timeout=8) as response:
             data=response.read();assert response.status==200 and data
             checks.append({'path':path,'status':response.status,'bytes':len(data)})

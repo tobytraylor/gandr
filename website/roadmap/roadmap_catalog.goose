@@ -5,6 +5,8 @@ namespace website_roadmap;
 import std;
 import common from "../../packages/compiler";
 namespace g = gs;
+fn source_url(path: const u8[:]) -> g::Text { return g::store(str("https://github.com/tobytraylor/gandr/blob/main/", path)); }
+fn item_url(id: g::Text) -> g::Text { return source_url(str("docs/roadmap/", g::view(id), ".md")); }
 struct Item { id: g::Text, phase: g::Text, category: g::Text, description: g::Text, show_in_benchmarks: bool = false, show_in_benchmark_history: bool = false, history_description: g::Text = g::Text {}, source_href: g::Text = g::Text {}, evidence_href: g::Text = g::Text {} }
 var items: Item[>..] = [];
 fn add(phase: const u8[:], category: const u8[:], id: const u8[:], description: const u8[:], show_in_benchmarks: bool = false) {
@@ -23,7 +25,7 @@ fn history(id: const u8[:], description: const u8[:], source_href: const u8[:], 
 }
 fn load() {
     items.clear();
-    add("core", "Release scope and LLM workflow review", "B355", "A review-ready inventory and bounded 0.1 cut-line proposal prioritize qualification and SDK packaging; scope, version and support decisions remain open. Blood ideas stay parked.");
+    add("core", "Release scope and LLM workflow review", "B355", "Prioritize remaining 0.1 work by LLM authoring value and release need. Full scheduling, ownership and store integration remains open; final release scope, version and support need agreement. Blood ideas stay parked.");
     add("framework", "Developer workflow", "B352", "Explain pending work on individual proposal pages with code examples.");
     add("core", "Application integration", "B306", "Add typed URL query parsing and updates.");
     add("core", "Application integration", "B307", "Support transitive ordinary Goose helper imports.");
@@ -31,20 +33,20 @@ fn load() {
     add("core", "Async and reactivity", "B004", "Async functions support typed locals, else-if chains, checked integer division/modulo, nominal enums, owned values, saved loops and owner-specific continuations. General iterators, dynamic ownership, fairness and recovery remain open.");
     add("core", "Async and reactivity", "B005", "Show works inside Loading/Errored/Reveal with retained views and hide/reopen; Loading accepts pure static fallback components with literal props and caller-resolved static Children forwarding. Dynamic lists, fallback escalation and broader reset controls remain open.");
     add("core", "Async and reactivity", "B006", "Synchronous selected masks survive unary/eager operators and lazy boolean RHS paths; untracked selectors and live prop/context reads now retain safe conservative dependencies. Static async branches accept synchronous memo selectors; general dynamic graphs and ownership remain open.");
-    add("core", "Async and reactivity", "B007", "Bounded child registries scope keys to parent lifetimes; nested task/output membership preserves cancellation, pinned bottom-up reclaim and generation-safe reuse. General dynamic GSX membership and ownership/cleanup composition remain open.");
+    add("core", "Async and reactivity", "B007", "Parent-scoped task/output membership and a two-view private async application preserve shared root state, fresh local remounts and generation-safe cleanup. Job-free synchronous owners, general generated task/stream ownership and wider cleanup composition remain open.");
     add("core", "Async and reactivity", "B008", "Private single-owner async views support scalar/bounded UTF-8 helper effects and synchronous scalar-handle cleanup after coherent DOM publication. Richer captures, asynchronous cleanup and dynamic effect lifetimes remain open.");
-    add("core", "Async and reactivity", "B047", "Add stream transforms, richer payloads and automatic host/component wiring.");
+    add("core", "Async and reactivity", "B047", "Bounded scalar/tuple stream operators and the native wake bridge exist; richer payload ownership, broader transforms and automatic host/component wiring remain open.");
     add("core", "Async and reactivity", "B051", "Diagnose runtime dependency cycles and verify bounded task admission.");
     add("core", "Async and reactivity", "B052", "Add richer typed failures, local recovery and per-item outcomes.");
     add("core", "Build tools and editor", "B308", "Add diagnostic source excerpts and offline repair guides.");
     add("core", "Compiler and editor", "B345", "Fix unsigned typing in generated conditional dependency masks.");
-    add("core", "Compiler and editor", "B084", "Compiler cards, project JSON checks and typed errors provide source-backed feedback, including collected literal prop mismatches, record literals, member writes and invalid value calls. Broader recovery and linting remain open.");
+    add("core", "Compiler and editor", "B084", "Compiler cards and source-backed type feedback cover selected props, record members, writes and invalid calls. Dotted component imports now have located M018/M019 repairs embedded in the binary; broader recovery and linting remain open.");
     add("core", "Compiler and editor", "B312", "Bounded component/helper/enum/function references and current-document checked field-read references, nominal annotation navigation, known enum/record completion, declared/imported function parameter hints and scoped declaration outlines work. General recovery, workspace indexing and rename remain open.");
     add("core", "DOM, forms and actions", "B012", "Controlled number inputs now preserve owned strings in default/private async views with native constraints; dynamic options, multi-select, form data and broader ownership remain open.");
-    add("core", "DOM, forms and actions", "B014", "Queued integer, boolean and bounded UTF-8 action preparation and pending proposals are verified; concurrent reconciliation and read revalidation remain.");
+    add("core", "DOM, forms and actions", "B014", "Queued integer, boolean and bounded UTF-8 proposals work in the single-busy action lane. Automatic rollback, optimistic-versus-confirmed policy, concurrent and out-of-order settlement, and read revalidation remain open.");
     add("core", "Data and mutations", "B305", "Support enums in typed server calls.");
     add("core", "Language safety and tooling", "B015", "Attributed adaptations and full Learn/source-package alignment have bounded evidence; broader profile and official-example coverage remains.");
-    add("core", "Language safety and tooling", "B050", "Extend resource checking to borrowing, transfer and asynchronous cleanup.");
+    add("core", "Language safety and tooling", "B050", "Nominal resource contracts support shared adapter dispatch and non-consuming typed inspection. General borrowing, transfer, asynchronous cleanup and rollback remain open.");
     // Checked entries stay in the typed catalog so completed-history generation
     // can verify their status against the canonical burndown without publishing
     // them as pending roadmap work.
@@ -68,7 +70,7 @@ fn load() {
     add("framework", "Developer workflow", "B331", "Provide dependency-aware website watching and fast page refreshes.");
     add("framework", "Developer workflow", "B332", "Add native project watch mode for routed and minimal apps.");
     add("framework", "Developer workflow", "B045", "Broaden incremental builds and dependency invalidation.", true);
-    add("framework", "Developer workflow", "B082", "Finish public installation, updates and clean-machine setup.");
+    add("framework", "Developer workflow", "B082", "Current-directory workflows and structured checks, including filesystem sites, are implemented. Fresh SDK/public installation, updates and declared-platform qualification remain.");
     add("framework", "Developer workflow", "B346", "Support optional Pixi environments with a pinned SDK and native build dependencies for app developers.");
     add("framework", "Developer workflow", "B120", "Extend state-preserving reload beyond scalar roots and CSS.");
     add("framework", "Documentation and examples", "B001", "Full Learn hierarchy and source-backed local packages qualified; broader executable associations and installed example creation remain.");
@@ -128,8 +130,8 @@ fn load() {
     add("performance", "Native server libraries", "B356", "Evaluate Zstandard against existing HTTP compression.");
     add("performance", "Native server libraries", "B357", "Compare pico with Gandr/other Goose parsers, the original C parser and llhttp under matching policy.");
     add("performance", "Native server libraries", "B358", "Evaluate simdutf against Goose text and Base64 primitives.");
-    add("performance", "Native server libraries", "B359", "Initial Ada C API/Goose timings and isolated scanner parity are recorded; prototype timing and URL-library migration remain open.");
-    add("performance", "Native toolchain", "B360", "Evaluate FTLC compatibility and matched native C build latency in isolation; compiler selection remains unchanged.");
+    add("performance", "Native server libraries", "B359", "Deferred to the optimization release. The Goose scanner, local patch and native/Wasm evidence are retained; production still uses goose-url. Short-input tradeoffs, host wiring and adoption review remain open; no full Ada/WHATWG port is implemented.");
+    add("performance", "Native toolchain", "B360", "Source-linked native Goose/Gandr prototypes, result/function reuse, matched build comparisons and incremental contributor bootstraps pass. Routed-app and SDK/all-profile qualification plus deeper dependency parse reuse remain; production toolchain selection is unchanged.");
     add("one", "Accessibility", "B086", "Verify accessibility and progressive enhancement.");
     add("one", "Compatibility and releases", "B085", "Local SDK/readiness evidence and verified local example import work; selected Learn preparation preserves numbering. Git descriptors, release/channel policy, private reporting and broader CI remain open.");
     add("one", "Language safety", "B349", "Review string-based contracts for generated types, validated values and compiler checks.");
@@ -171,9 +173,9 @@ fn load() {
     add("later", "Text processing and SIMD", "B285", "Review reusable HTML escaping for upstream Goose.", true);
     // These are completed records, selected explicitly so the benchmark history
     // cannot accidentally turn every checked roadmap entry into a performance claim.
-    history("B061", "Native admission now expires silent preconnections without extending request deadlines.", "/roadmap/design/server-architecture.md#execution-model", "/roadmap/design/benchmark-improvement-history.md#b061--native-preconnection-admission");
-    history("B230", "The selected Goose build entry is checked without replacing prior output on failure.", "/roadmap/design/incremental-builds.md#compiler-bootstrap-coordination", "/roadmap/design/benchmark-improvement-history.md#b230--selected-entry-build-checking");
-    history("B232", "Static search outputs reuse content-verified inputs and preserve unchanged artifacts.", "/roadmap/design/build-integrations.md#initial-search-behavior", "/roadmap/design/benchmark-improvement-history.md#b232--content-verified-static-search-reuse");
-    history("B237", "Generated async frames use program-specific bounds to reduce temporary storage and copies.", "/roadmap/design/async-frame-layout.md", "/roadmap/design/benchmark-improvement-history.md#b237--right-sized-async-frames");
-    history("B240", "HTML output assembly copies unchanged spans in bulk while retaining context-specific escaping.", "/roadmap/design/text-processing.md#implemented-bulk-span-slice--december16", "/roadmap/design/benchmark-improvement-history.md#b240--bulk-html-escaping-and-output-assembly");
+    history("B061", "Native admission now expires silent preconnections without extending request deadlines.", "https://github.com/tobytraylor/gandr/blob/main/docs/design/server-architecture.md#execution-model", "https://github.com/tobytraylor/gandr/blob/main/docs/design/benchmark-improvement-history.md#b061--native-preconnection-admission");
+    history("B230", "The selected Goose build entry is checked without replacing prior output on failure.", "https://github.com/tobytraylor/gandr/blob/main/docs/design/incremental-builds.md#compiler-bootstrap-coordination", "https://github.com/tobytraylor/gandr/blob/main/docs/design/benchmark-improvement-history.md#b230--selected-entry-build-checking");
+    history("B232", "Static search outputs reuse content-verified inputs and preserve unchanged artifacts.", "https://github.com/tobytraylor/gandr/blob/main/docs/design/build-integrations.md#initial-search-behavior", "https://github.com/tobytraylor/gandr/blob/main/docs/design/benchmark-improvement-history.md#b232--content-verified-static-search-reuse");
+    history("B237", "Generated async frames use program-specific bounds to reduce temporary storage and copies.", "https://github.com/tobytraylor/gandr/blob/main/docs/design/async-frame-layout.md", "https://github.com/tobytraylor/gandr/blob/main/docs/design/benchmark-improvement-history.md#b237--right-sized-async-frames");
+    history("B240", "HTML output assembly copies unchanged spans in bulk while retaining context-specific escaping.", "https://github.com/tobytraylor/gandr/blob/main/docs/design/text-processing.md#implemented-bulk-span-slice--december16", "https://github.com/tobytraylor/gandr/blob/main/docs/design/benchmark-improvement-history.md#b240--bulk-html-escaping-and-output-assembly");
 }

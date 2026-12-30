@@ -55,7 +55,7 @@ fn Page() {
                             The fix and regression checks are prepared locally; a pull
                             request has not been opened yet.
                         </p>
-                        <a href="/roadmap/B343">Contribution background</a>
+                        <a href="https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B343.md">Contribution background</a>
                     </article>
                 </section>
                 <p class="roadmap-links">

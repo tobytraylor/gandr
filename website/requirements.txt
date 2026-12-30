@@ -1,0 +1,2 @@
+# Website contributor task runner; wheel-only installation, no package hooks.
+doit==0.37.0 --hash=sha256:a9f181566aa90faac515e276f85e6526019554ed7e13c12cf9dc094ffecf3e1b

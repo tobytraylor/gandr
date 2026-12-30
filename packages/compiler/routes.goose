@@ -70,7 +70,7 @@ fn route_base_source(route: i64, path: gs::Text) -> bool {
     cursor = pages[route].stylesheets.head; while cursor >= 0 { if gs::same(stylesheet_files[gs::edges[cursor].value], path) { return true; } cursor = gs::edges[cursor].next; }
     return false;
 }
-fn manifest_dependencies(root: json::Node?, route: i64) {
+fn manifest_dependencies(root: json::Node?, route: i64, strict: bool = true) {
     let dependencies = json::member(root, "dependencies"); if !dependencies { return; }
     match dependencies.val { Arr => {}, _ => { bad("invalid compiled route dependency list", "dependencies"); return; } }
     var seen: gs::Text[>..] = []; var item = dependencies.first;
@@ -79,14 +79,22 @@ fn manifest_dependencies(root: json::Node?, route: i64) {
         if !ok || !hash_ok || expected.len != 64 { bad("invalid compiled route dependency identity", "dependencies"); }
         var normalized: u8[>..] = [];
         if authored_dependency(raw, normalized) {
-            let path = gs::store(normalized); for prior in seen { if gs::same(prior, path) { bad("duplicate authored route dependency", raw); } } seen.push(path);
-            var cached = false;
-            for item in validated { if gs::eq(item.raw, raw) { cached = true; if !gs::eq(item.hash, expected) { bad("authored route dependency changed after compilation", raw); } } }
-            if !cached {
-                var bytes: u8[>..] = []; if !read_file(raw, bytes) { bad("cannot read authored route dependency", raw); }
-                if sha256::hex(bytes) != expected { bad("authored route dependency changed after compilation", raw); }
-                validated.push(Validated { raw: gs::store(raw), hash: gs::store(expected), bytes: gs::store(bytes) });
+            // One actual content observation per distinct path, including
+            // stale unrequested manifests. Compare each manifest's expected
+            // hash against it; close with the existing fresh verification.
+            var observed: i64 = -1;
+            for entry, i in validated { if gs::eq(entry.raw, raw) { observed = i; break; } }
+            if observed < 0 {
+                var bytes: u8[>..] = [];
+                if !read_file(raw, bytes) { if !strict { item .= item.next; continue; } bad("cannot read authored route dependency", raw); }
+                observed = validated.len;
+                validated.push(Validated { raw: gs::store(raw), hash: gs::store(sha256::hex(bytes)), bytes: gs::store(bytes) });
             }
+            if !gs::eq(validated[observed].hash, expected) {
+                if !strict { item .= item.next; continue; }
+                bad("authored route dependency changed after compilation", raw);
+            }
+            let path = gs::store(normalized); for prior in seen { if gs::same(prior, path) { bad("duplicate authored route dependency", raw); } } seen.push(path);
             let source = snapshot_dependency(path, raw); var duplicate = route_base_source(route, path); var prior = pages[route].dependencies.head;
             while prior >= 0 { if gs::edges[prior].value == source { duplicate = true; } prior = gs::edges[prior].next; }
             if !duplicate { gs::append(pages[route].dependencies, source); }
@@ -157,6 +165,13 @@ fn array_nonempty(root: json::Node?, name: const u8[:]) -> bool {
     guard node else { bad("missing compiler manifest array", name); return false; }
     if node.first { return true; } return false;
 }
+fn demand_mode() -> bool {
+    var mode: u8[>..] = []; var watch: u8[>..] = [];
+    return env("GANDR_DEV_DEMAND", mode) && mode == "1" && env("GANDR_WATCH", watch) && watch == "1";
+}
+fn demanded(path: gs::Text) -> bool {
+    if !demand_mode() { return true; } var target: u8[>..] = []; env("GANDR_DEMAND_ROUTE", target); return gs::eq(path, target);
+}
 fn validate(directory: const u8[:]) {
     // Validate every compiled page and collect the same provenance used by the
     // production dispatcher. This is deliberately separate from serialization
@@ -164,12 +179,12 @@ fn validate(directory: const u8[:]) {
     for p, i in pages {
         var file: u8[>..] = []; format(file, directory, "/", gs::view(p.module), "/manifest.json");
         var text: u8[>..] = [];
-        if !read_file(file, text) { bad("missing compiled route manifest", file); }
+        if !read_file(file, text) { if !demanded(p.path) { continue; } bad("missing compiled route manifest", file); }
         var doc: json::Node[>..] = []; var decoded: u8[>..] = [];
         let root, err = json::parse(text, doc, decoded);
         if err.len > 0 { bad("invalid compiled route manifest", file); }
         pages[i].interactive = array_nonempty(root, "events") || array_nonempty(root, "effects");
-        manifest_dependencies(root, i);
+        manifest_dependencies(root, i, demanded(p.path));
         let title, has_title = json::as_string(json::member(json::member(root, "head"), "title"));
         if has_title { pages[i].title = gs::store(title); pages[i].has_title = true; }
     }
@@ -193,11 +208,11 @@ fn validate(directory: const u8[:]) {
 }
 fn emit_development(directory: const u8[:]) {
     let folder = str(directory, "/development"); if !make_dir(folder) || !make_dir(str(folder, "/snapshots")) || !make_dir(str(folder, "/sources")) { bad("cannot create development snapshots", folder); }
-    var data: u8[>..] = []; data.append("{\"format\":2,\"routes\":[");
+    var data: u8[>..] = []; format(data, "{\"format\":", if demand_mode() { 3 } else { 2 }, ",\"routes\":[");
     for p, i in pages {
         if i > 0 { data.push(','); } data.append("{\"path\":"); json::format_string(data, gs::view(p.path)); data.append(",\"title\":"); json::format_string(data, gs::view(p.title));
         format(data, ",\"interactive\":", p.interactive, ",\"native\":");
-        var native: u8[>..] = []; if !read_file(str(directory, "/", gs::view(p.module), "/native-module.json"), native) { bad("missing native route module", gs::view(p.path)); } data.append(native);
+        var native: u8[>..] = []; if !read_file(str(directory, "/", gs::view(p.module), "/native-module.json"), native) { if demanded(p.path) { bad("missing native route module", gs::view(p.path)); } native.append("null"); } data.append(native);
         data.append(",\"sources\":["); var cursor = p.sources.head; var n: i64 = 0; while cursor >= 0 { if n > 0 { data.push(','); } format(data, gs::edges[cursor].value); n++; cursor = gs::edges[cursor].next; } data.append("]}");
     }
     data.append("],\"sources\":[");
@@ -221,7 +236,7 @@ fn emit(directory: const u8[:], public: const u8[:]) {
             format(out, "    assert(read_file(", gs::view(gs::quoted(gs::store(file))), ",asset", i, "));\n");
         }
     }
-    out.append("}\nfn shutdown() {}\nfn begin_request() {}\nfn development_revision() -> const u8[:] {\"\"}\nfn find(target:const u8[:]) -> i64 {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return -1; }\n");
+    out.append("}\nfn shutdown() {}\nfn begin_request() {}\nfn development_revision() -> const u8[:] {\"\"}\nfn development_route_revision(target:const u8[:]) -> const u8[:] {\"\"}\nfn find(target:const u8[:]) -> i64 {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return -1; }\n");
     for p, i in pages { format(out, "    if path==", gs::view(gs::quoted(p.path)), " { return ", i, "; }\n"); }
     out.append("    return -1;\n}\nfn title(id:i64) -> const u8[:] {\n");
     for p, i in pages { format(out, "    if id==", i, " { return ", gs::view(gs::quoted(p.title)), "; }\n"); }

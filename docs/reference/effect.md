@@ -45,7 +45,7 @@ unsupported. Additional component instances, UI or keyed boundaries, actions,
 server functions, streaming and asynchronous cleanup remain excluded. See the
 [scalar source example](/learn/examples/async-view-effect-helpers),
 [string source example](/learn/examples/async-view-string-effects) and
-[qualified contract](/roadmap/B008).
+[qualified contract](https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B008.md).
 
 ## Ordinary helper calls and cleanup
 

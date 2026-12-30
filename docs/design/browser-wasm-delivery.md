@@ -19,8 +19,9 @@ files. Do not assume one app-wide binary is always smaller for the first visit.
 | One app-wide or route-group module | Include common support once within a bundle; reuse the same downloaded asset across its routes | Larger first load; a route edit may invalidate more downloaded code |
 | Shared code module plus route modules | Cache common code separately while retaining lazy route delivery | Toolchain/linking, memory/table ABI, loader and extra-request costs |
 
-Evaluate actual static app-wide or grouped bundles before committing to dynamic
-shared-library infrastructure. This changes browser entry/dispatch generation and
+The December29 accepted starting direction is a persistent app-wide or route-group
+instance for stateful apps, with independent static pages where appropriate.
+Measure that implementation before adding dynamic shared-library infrastructure. This changes browser entry/dispatch generation and
 packaging; it is not concatenating existing Wasm files. Generated clients currently
 export the same entry names and own route-specific state. A grouped implementation
 must preserve per-page schema checks, instance/event lifetimes, cleanup, routing,
@@ -40,8 +41,8 @@ Use representative normal apps as well as the documentation site. Compare:
 
 Preserve route-specific logical build outputs and dependency tracking while
 experimenting with grouping; bundle boundaries need not match compiler process
-boundaries. Choose a default only after those measurements. No new bundling mode,
-shared-library ABI or caching policy is implemented by this note.
+boundaries. Measure the precise group boundaries and loading policy. No new
+bundling mode, shared-library ABI or caching policy is implemented by this note.
 
 ## Reuse and reference notes
 
@@ -107,9 +108,9 @@ there is no persistent cross-route reactive application owner. Components within
 one route can share reactive values, and the generic JavaScript bridge is
 shared, but those facts do not deduplicate Wasm runtime code across routes.
 
-For stateful apps, evaluate a persistent application owner above disposable
-route owners, initially using an app-wide or grouped static Wasm bundle. This
-is a recommendation for B017/B018/B029, not an accepted or implemented new mode.
+For stateful apps, use a persistent application owner above disposable route
+owners, initially using an app-wide or grouped static Wasm bundle. Toby accepted
+this design direction December29 for B017/B018/B029; the mode is not implemented.
 Bundle identity and instance lifetime are separate: one downloaded bundle still
 loses state if navigation recreates its instance. Full document reload likewise
 requires explicit persistence. Multiple modules could coordinate through a
@@ -140,3 +141,24 @@ A separate zero-async-job experiment was not adopted: the existing owner emits
 owned-view path should avoid allocating a dummy task Program merely to satisfy
 that layout. Keep this as a focused emitter follow-up under B007/B018; the
 qualified project retains its real initial async read.
+
+### Accepted application direction — December29
+
+Toby agreed to the following separation while the website edit-loop work continues:
+
+- A stateful application or route group has one initial Wasm bundle and a
+  persistent browser instance across client-side navigation.
+- Application-owned shared state survives route changes; route-local state
+  retires with the route and starts fresh on remount.
+- Independent static documentation pages can remain separate and need no Wasm
+  when they have no browser interaction.
+- Establish these ownership lifetimes before adding lazy route chunks. A cached
+  download alone does not preserve an instance; full reload persistence remains
+  explicit.
+- SSR application state remains isolated per request and user.
+
+The synchronous-only application owner and a state layout beyond the flattened
+63-field page budget are prerequisites for general apps. The qualified two-view
+async proof remains the starting point, not a general router or grouping mode.
+App/group declaration, route dispatch and SSR/resume schema details still need
+design; no new configuration spelling or compiler implementation is selected.

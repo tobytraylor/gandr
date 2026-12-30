@@ -24,4 +24,4 @@ This is a client-only example. It does not demonstrate server rendering, a datab
 
 The `App.gsx` source shows keyed rows, signal reads, [`update(tasks) { draft => ... }`](../../reference/update.md) mutations and a narrow effect for persistence. The helper module shows the validation and serialization boundary. The [draft-update concept page](../concepts/stores.md) explains why ordinary readers remain committed while a draft is edited.
 
-The application is evidence for the first representative-app slice, not a claim that every full-stack release requirement is complete. Follow [representative applications](../../design/release-plan.md), [reactive stores](../../design/release-plan.md) and the [release checklist](../../design/release-plan.md) for the remaining work.
+The application is evidence for the first representative-app slice, not a claim that every full-stack release requirement is complete. Follow [representative applications](/roadmap), [reactive stores](/roadmap) and the [release checklist](/roadmap) for the remaining work.

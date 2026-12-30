@@ -1,4 +1,0 @@
-fn Page() { return (
-        <ExampleTextArea />
-    );
-}

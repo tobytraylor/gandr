@@ -1,5 +1,0 @@
-fn Page() {
-    return
-    <ExampleEnumCallback />
-    ;
-}

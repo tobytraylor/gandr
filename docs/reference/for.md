@@ -20,7 +20,7 @@ to the compiler. It becomes visible when the committed list is empty, including
 after clearing the list; adding rows hides it. This differs from `Loading`, which
 handles the absence of an async value. Stateful fallbacks remain unsupported. Bounded two-level nesting is described
 below. Integer key functions may read nested owned record fields; see
-[computed keyed keys](../design/computed-keyed-keys.md) for the bounded expression
+[computed keyed keys](https://github.com/tobytraylor/gandr/blob/main/docs/design/computed-keyed-keys.md) for the bounded expression
 rules and native/Wasm proof.
 
 Retained keyed rendering in the first bounded GSX collection slice.
@@ -134,7 +134,7 @@ The benchmark collection profile is an experimental alternative with runtime-siz
 The private client-collection profile additionally has a stable-key async-row
 shape with one i64 result, Loading, retained-content refresh and one lexical
 Errored/retry boundary per row. This is separate from default resumable keyed
-For; see [async collection rows](../design/async-collection-rows.md) for the
+For; see [async collection rows](https://github.com/tobytraylor/gandr/blob/main/docs/design/async-collection-rows.md) for the
 32-row bound and remaining lifecycle/store/SSR restrictions.
 
 ## Bounded nested lists

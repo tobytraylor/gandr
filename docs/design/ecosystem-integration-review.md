@@ -123,6 +123,24 @@ their category names overlap.
 
 ## Executive recommendation
 
+December29 B335 build-loop pickup: both Awesome Goose and Goose Index list
+`kaitk/goose-hash`; inspected v0.0.6 source, C sidecar, CPU dispatch, portable
+rounds and MIT/Apache licenses at commit
+`96c6a6717f0d6cac1f75a7664d05df5895325f5e`. Reuse it for native CLI/site-build
+SHA-256 through a fixed lowercase-hex adapter. The package targets the pinned
+Goose v2026.6, compiles its small C sources with the existing compiler, and
+requires no system crypto library on the qualified Linux platform. It selects
+SHA instructions at runtime, retaining a portable Goose fallback. The complete
+runtime source/sidecar and credits are vendored unchanged, with file pins in
+`third_party/dependencies.json`; no browser/generated-runtime hashing migration
+is included. Actual helper checks compare accelerated and forced-portable
+output to Python hashlib and existing Gandr SHA-256 across padding boundaries,
+unaligned slices and a1MiB input. The helper still performs full initial/final
+content checks, including explicit compiler-change rejection. Recommendation:
+reuse this bounded native-tool adapter, rather than replace content checks with
+timestamps or add a system crypto dependency. Evidence:
+`build/gandr-input-hash/qualification.json`.
+
 For the self-hosted developer preview, work in this order:
 
 1. **One project CLI and check contract (B082/B084/B106).** `gandr new`,
@@ -745,6 +763,92 @@ Goose v2026.6 compatibility is qualified; other platforms and full-screen UI are
 not claimed. Sources are included in the distribution recipe without packaging
 or replacing the installed SDK in this checkpoint. Evidence:
 `build/dec26-continuous/terminal-output/`.
+
+### December30 — generator closeout
+
+Reuse Python's standard `functools.cache` for per-invocation include-path
+normalization and the existing `FileDigests` byte/hash reader. Final validation
+bypasses path memoization, resolves original spellings and freshly verifies
+provenance. The canonical Goose planner remains unchanged. No additional package,
+parser or persisted path-authority cache was introduced. Removing the global CSS
+from one displayed example narrows its genuine dependency set; runtime styles
+remain loaded normally. Focused cache/symlink rejection and real route-selection
+checks pass. Evidence: `build/native-build-optimization/include-profile/`.
+
+### December30 — expanded doit adoption
+
+The follow-up retains doit's existing task/dependency/value-saver APIs for example
+displays, feature/roadmap data, Source navbar and watch planner/sitemap/include
+selection. It consumes the existing generator manifests, documentation receipts,
+compiler-bootstrap inventories and include-cache transitive records rather than
+introducing a Python Goose parser or a second compiler. Bootstrap example display
+semantics remain distinct from strict publication; no verification plans execute
+on these watch refreshes. Normal builds retain full original validation.
+
+The actual generators reproduced496 output hashes. Focused declaration, docs and
+source-export checks cover warm skips, relevant changes, output repair and helper
+directory additions. Matched unchanged372-route generation observed204ms expanded
+versus482ms prior warm path, with exported-file reuse on both. This is non-quiet,
+source-generation-only evidence, excluding discovery/compilation/browser work:
+`build/native-build-optimization/doit-expanded-observation.json`. No extra package
+or broad native build-system migration was added.
+
+### December30 — doit documentation-stage adoption
+
+The bounded trial adopts MIT-licensed doit0.37.0 for website-watch documentation
+extraction, using its actual `file_dep`, `targets`, `config_changed`,
+`ModuleTaskLoader` and `DoitMain` APIs. `website/requirements.txt` pins the universal
+wheel and SHA-256; it has no mandatory transitive dependencies on this Python
+runtime. `make setup-website` installs wheel data only (no hooks/source builds or
+bytecode compilation), and `make dev` selects the isolated environment. No new
+dependency enters the native CLI, application SDK or browser runtime.
+
+The task replaces the broad documentation path trigger with registered inputs;
+Gandr retains source-generation fences and a pre/post identity guard for the
+documented during-task-edit hazard. Actual37-source/44-case extraction observed
+258ms unconditional,286ms cold registration and4ms warm skip with identical
+snippet bytes/mtime. One real-extractor fixture passes dependency skips, atomic
+saves, missing targets, registry removal and concurrent-edit recovery. This is
+stage-only, non-quiet evidence. Source exporter copy caching and native dependency
+checks remain separate; no general build-system migration is claimed. Evidence:
+`build/native-build-optimization/doit-documentation-{proof,observation}.json`.
+
+### December30 — Python dependency tracking alternatives
+
+Reviewed [watchfiles API](https://watchfiles.helpmanual.io/api/watch/),
+[watchdog](https://python-watchdog.readthedocs.io/en/stable/quickstart.html), and
+[doit dependency APIs](https://pydoit.org/dependencies.html), including doit's
+actual `doit/dependency.py`. watchfiles supplies recursive changed-path batches,
+filters/debounce and polling fallback through Rust Notify (MIT; binary wheels or
+a Rust source build). watchdog supplies observer/event-handler APIs. Existing
+Gandr notification delivery already reuses pinned goose-watch, so adding another
+watcher alone would not remove stage dependency bookkeeping.
+
+doit (MIT) is the closer candidate for website-only task invalidation: `file_dep`,
+`targets`, task ordering and custom `uptodate` checks can replace generic stage
+dependency/skip logic. It still needs Gandr's input declarations; source-generation
+fences, transformed-copy validation, output repair and last-good publication are
+application responsibilities. Its docs explicitly warn about dependency edits
+during task execution and define missing targets rather than target-content
+validation as an automatic stale condition. Recommendation: evaluate one existing
+producer stage against doit before growing custom task-graph machinery; retain
+the current notification capability for now. No library was installed, adopted
+or timed in that initial review. The subsequent bounded adoption is recorded
+above; no broader compiler/build migration is authorized.
+
+### December30 — website producer inventory reuse
+
+Rechecked [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index](https://github.com/safdafang/goose-index). Reuse the existing pinned
+native notification helper and Python producer inventory; this is a local cache
+policy change, with no new watcher library, native dependency or package migration.
+Directory timestamps trigger entry-name/type comparison; content edits retain the
+inventory while membership/import changes retain discovery. Actual source bytes
+are checked by export. The follow-up watch-only incremental export adapts the
+existing immutable-copy identity pattern with process-local ordinary-source
+records and final identity fences; normal exports still read/hash ordinary
+files. No additional dependency was needed. The existing source-project fixture
+covers both paths; see B335 and website-watch.md.
 
 ### December29 — shared application owner and component imports
 

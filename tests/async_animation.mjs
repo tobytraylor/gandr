@@ -10,7 +10,7 @@ const fixture=process.argv.includes('--fixture'),out='build/async-illustration';
 let server,origin=process.env.GANDR_SITE_URL||'http://127.0.0.1:5575';
 if(fixture){
  execFileSync('python3',['scripts/build-async-illustration.py'],{stdio:'inherit',timeout:120000});
- const files=new Map([['/',[out+'/index.html','text/html']],['/animation.wasm',[out+'/animation.wasm','application/wasm']],['/site.css',['website/site.css','text/css']],['/async-execution.css',['website/routes/demos/async-execution.css','text/css']],['/document-clock.js',['website/public/document-clock.js','text/javascript']],['/solid-bridge.js',['packages/browser/solid-bridge.js','text/javascript']]]);
+ const files=new Map([['/',[out+'/index.html','text/html']],['/animation.wasm',[out+'/animation.wasm','application/wasm']],['/site.css',['website/site.css','text/css']],['/async-execution.css',['website/visualizations/async-execution.css','text/css']],['/document-clock.js',['website/public/document-clock.js','text/javascript']],['/solid-bridge.js',['packages/browser/solid-bridge.js','text/javascript']]]);
  for(const file of ['runtime.js','memory.js','std.js','float.js','math.js'])files.set('/vendor/'+file,['packages/browser/vendor/'+file,'text/javascript']);
  server=createServer((req,res)=>{const file=files.get(req.url);if(!file){res.writeHead(404);res.end();return;}res.writeHead(200,{'content-type':file[1]});res.end(readFileSync(file[0]));});
  server.listen(5590,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:5590';
@@ -22,7 +22,7 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
  try{
   const page=await browser.newPage({viewport:{width:1040,height:1200}}),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
-  await page.goto(origin+(fixture?'/':'/demos/async-execution'));await page.waitForFunction(()=>globalThis.gooseSolid?.accepted);
+  await page.goto(origin+(fixture?'/':'/learn/concepts/async-dispatch'));await page.waitForFunction(()=>globalThis.gooseSolid?.accepted);
   const rows=page.locator('.execution-node');assert.equal(await rows.count(),6);
   const phase=()=>page.evaluate(()=>Number(gooseSolid.exports.read(0)));
   const step=async target=>{while(await phase()<target)await page.getByRole('button',{name:'Step',exact:true}).click();assert.equal(await phase(),target);};
@@ -91,5 +91,5 @@ try{for(const[name,type]of[['chromium',chromium],['firefox',firefox]]){
   reports.push({engine:name,requestFanout:4,nodes:6,dependentReadySameFrame:true,orderedSerialization:true,sharedDeadlineHoles:true,outOfOrderPatches:true,retainedOutputShapes:true,playPauseStep:true,mobileWidth:390,reducedMotion:true,realApiRequests:0,retainedSidebarNavigation,iframeHeight});
  }finally{await browser.close();}
 }}finally{if(server){server.closeAllConnections();server.close();await once(server,'close');}}
-const hashes={};for(const file of ['website/routes/demos/async-execution.gsx','website/routes/demos/async-execution.css','website/public/document-clock.js'])hashes[file]=createHash('sha256').update(readFileSync(file)).digest('hex');
+const hashes={};for(const file of ['website/visualizations/async-execution.gsx','website/visualizations/async-execution.css','website/public/document-clock.js'])hashes[file]=createHash('sha256').update(readFileSync(file)).digest('hex');
 writeFileSync(out+(fixture?'/fixture-checks.json':'/site-checks.json'),JSON.stringify({origin,fixture,hashes,reports,simulation:true,compilerStreamingRecorded:false,fullSuiteRun:false},null,2)+'\n');console.log(JSON.stringify({reports}));

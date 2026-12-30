@@ -81,4 +81,4 @@ Restore rows adds back missing keys while keeping local state for keys still
 present. A removed key starts with fresh local state when it returns.
 
 This is the bounded default keyed-record slice. Nested lists, collection-profile
-form events and keyed select/radio events remain unsupported; see the [roadmap](../../design/release-plan.md).
+form events and keyed select/radio events remain unsupported; see the [roadmap](/roadmap).

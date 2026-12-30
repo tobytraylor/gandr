@@ -60,7 +60,7 @@ after the current publication and ordinary effects. It does not wait for
 pending requests. `onSettled() { ready = true; }` waits for owner settlement;
 callback reads retain the settled snapshot while writes join the continuation.
 `flush()` inside `onSettled` is rejected. See the current limits and source
-example in [lifecycle scheduling](../design/lifecycle-scheduling.md).
+example in [lifecycle scheduling](https://github.com/tobytraylor/gandr/blob/main/docs/design/lifecycle-scheduling.md).
 
 ## Synchronous scopes
 Use [`flush() { ... }`](flush.md) for a synchronous scope. Writes remain staged inside it;
@@ -315,7 +315,7 @@ expressions are copied from committed reads before the drain; the receiving
 assignment is queued afterward. A removed row or disposed view stops the
 remaining handler. Invalid duplicate-key drafts retain earlier accepted staged
 updates. See [CollectionFlushScopes.gsx](/learn/examples/collection-flush-scopes)
-and [the collection contract](../design/client-collections.md). This does not
+and [the collection contract](https://github.com/tobytraylor/gandr/blob/main/docs/design/client-collections.md). This does not
 add [`latest`](latest.md), async suspension or drains across an active raw draft borrow.
 
 ## Limits

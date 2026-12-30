@@ -84,5 +84,5 @@ issue is tracked separately; do not infer general component lifecycle support
 from this application.
 
 Once you understand the examples, use [Reference](../reference/(reference).md) for exact
-supported syntax and profile limits. The [roadmap](../design/release-plan.md) records the missing
+supported syntax and profile limits. The [roadmap](/roadmap) records the missing
 framework areas separately from the supported API reference.

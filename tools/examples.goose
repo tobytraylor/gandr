@@ -279,11 +279,19 @@ fn documentation_player(out: u8[>..]&, entry: example_catalog::Entry, files: con
 // Code-only compiler walkthroughs use the same file controls without implying
 // that an unrelated preview is executing the displayed generated modules.
 fn documentation_code_player(out: u8[>..]&, entry: example_catalog::Entry, files: const gs::Text[:], default_file: i64) {
-    format(out, "fn ", gs::view(entry.component), "Player() { "); file_state(out, files, default_file);
-    format(out, "return(<div class=\"docs-example-player\" data-example-player=\"", gs::view(entry.component), "Source\"><section class=\"example-code-panel\"><div class=\"example-project-files\">");
-    file_explorer(out, files); out.append("<div class=\"example-source-files\">");
-    for file, index in files { project_file(out, entry.project, gs::view(file), index); }
-    out.append("</div></div></section></div>); }\n");
+    format(out, "fn ", gs::view(entry.component), "Player() { ");
+    if files.len > 0 { file_state(out, files, default_file); }
+    format(out, "return(<div class=\"docs-example-player\" data-example-player=\"", gs::view(entry.component), "Source\"><section class=\"example-code-panel\">");
+    if files.len > 0 {
+        out.append("<div class=\"example-project-files\">"); file_explorer(out, files);
+        out.append("<div class=\"example-source-files\">");
+        for file, index in files { project_file(out, entry.project, gs::view(file), index); }
+        out.append("</div></div>");
+    } else {
+        out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
+        out.append("</p><pre><"); out.append(gs::view(entry.component)); out.append("Source /></pre>");
+    }
+    out.append("</section></div>); }\n");
 }
 // A supporting case is a source section, not another application or iframe.
 fn chapter_sections(out: u8[>..]&, owner: example_catalog::Entry) {
@@ -308,14 +316,27 @@ fn chapter_sections(out: u8[>..]&, owner: example_catalog::Entry) {
         out.append("</details></section>");
     }
 }
-fn output_module(index: u8[>..]&, path: const u8[:], body: const u8[:], symbols: const gs::Text[:]) {
+fn module_requires(symbols: const gs::Text[:], primary: gs::Text, children: const gs::Text[:]) -> gs::Text {
+    var out: u8[>..] = []; out.push('{');
+    for symbol, i in symbols {
+        if i > 0 { out.push(','); }
+        json::format_string(out, gs::view(symbol)); out.append(": [");
+        if gs::same(symbol, primary) {
+            json::format_string(out, "build/site-examples/modules/navigation.gsx");
+            for child in children { out.push(','); json::format_string(out, gs::view(child)); }
+        }
+        out.push(']');
+    }
+    out.push('}'); return gs::store(out);
+}
+fn output_module(index: u8[>..]&, path: const u8[:], body: const u8[:], symbols: const gs::Text[:], requires: gs::Text) {
     if index.len > 0 { index.push(','); }
     write_changed(path, body);
     index.append("{\"file\":"); json::format_string(index, path);
     index.append(",\"sha256\":"); json::format_string(index, sha256::hex(body));
     index.append(",\"symbols\":[");
     for symbol, i in symbols { if i > 0 { index.push(','); } json::format_string(index, gs::view(symbol)); }
-    index.append("]}");
+    index.append("]"); index.append(",\"requires\":"); index.append(gs::view(requires)); index.push('}');
 }
 fn main() {
     let argv = args();
@@ -349,7 +370,13 @@ fn main() {
         for earlier, j in example_catalog::entries { if j < i && ((gs::same(entry.section, earlier.section) && gs::same(entry.slug, earlier.slug)) || gs::same(entry.component, earlier.component)) { gs::fail("duplicate example slug/component"); } }
         var route:   u8[>..] = []; format(route, "website/routes/", if gs::eq(entry.section, "examples") { "learn/examples" } else { gs::view(entry.section) }, "/", if entry.slug.len == 0 { "index" } else { gs::view(entry.slug) }, ".gsx");
         var wrapper: u8[>..] = [];
-        if !read_file(route, wrapper) || find(wrapper, gs::view(entry.component)) < 0 { gs::fail("example needs a matching authored website/routes page wrapper"); }
+        // Consolidated supporting cases retain their catalog/source identity
+        // and runtime alias, but no longer need a route wrapper.  The owner
+        // walkthrough renders them as sections; the server canonicalizes the
+        // historical child URL before route dispatch.
+        if entry.chapter.len == 0 {
+            if !read_file(route, wrapper) || find(wrapper, gs::view(entry.component)) < 0 { gs::fail("example needs a matching authored website/routes page wrapper"); }
+        }
         if gs::eq(entry.section, "samples") || entry.chapter.len > 0 { continue; }
         if !gs::same(entry.group, group) {
             if group.len > 0 { out.append("</ul></li>"); }
@@ -377,7 +404,8 @@ fn main() {
     }
     out.append("</ul></li></ul></nav><p class=\"example-tree-note\">Complete applications keep their source, configuration and styling together.</p><a href=\"/learn/examples\">Teaching examples →</a></aside>); }\n");
     let shared_symbols = [gs::store("ExamplesTree"), gs::store("DocsExampleLinks"), gs::store("DocsExamplesIndex"), gs::store("SamplesTree")];
-    output_module(module_index, "build/site-examples/modules/navigation.gsx", out, shared_symbols);
+    output_module(module_index, "build/site-examples/modules/navigation.gsx", out, shared_symbols,
+                  module_requires(shared_symbols, gs::Text {}, []));
     for entry, i in example_catalog::entries {
         let module_start = out.len;
         var source: u8[>..] = [];
@@ -409,7 +437,7 @@ fn main() {
             }
         }
         if live { documentation_player(out, entry, files, default_file); }
-        if !live && files.len > 0 { documentation_code_player(out, entry, files, default_file); }
+        if !live { documentation_code_player(out, entry, files, default_file); }
         if entry.chapter.len > 0 {
             format(out, "fn ", gs::view(entry.component), "() { return(<main><Title>Example moved / Gandr</Title><h1>");
             text(out, gs::view(entry.title)); out.append("</h1><p>This source is now part of a fuller walkthrough.</p><a href=");
@@ -453,16 +481,21 @@ fn main() {
             out.append("</article>"); if gs::eq(entry.section, "examples") { out.append("<DocsOnThisPage />"); } out.append("</main><SiteFooter /></div>);\n}\n");
         }
         var symbols: gs::Text[>..] = [entry.component, gs::cat(entry.component, gs::store("Source"))];
-        if live || files.len > 0 { symbols.push(gs::cat(entry.component, gs::store("Player"))); }
+        symbols.push(gs::cat(entry.component, gs::store("Player")));
         for file, index in files { symbols.push(gs::cat(entry.component, gs::store("File"), gs::number(index), gs::store("Source"))); }
+        var child_modules: gs::Text[>..] = [];
+        for child in example_catalog::entries {
+            if gs::same(child.chapter, entry.slug) { child_modules.push(gs::cat(gs::store("build/site-examples/modules/"), child.component, gs::store(".gsx"))); }
+        }
         var module_file: u8[>..] = []; format(module_file, "build/site-examples/modules/", gs::view(entry.component), ".gsx");
-        output_module(module_index, module_file, out[module_start..], symbols);
+        output_module(module_index, module_file, out[module_start..], symbols,
+                      module_requires(symbols, entry.component, child_modules));
         if i > 0 { manifest.push(','); }
         manifest.append("{\"path\":"); var path: u8[>..] = []; page_path(path, entry.section, entry.slug); json::format_string(manifest, path);
         member(manifest, "chapter", entry.chapter);
         member(manifest, "title", entry.title); member(manifest, "group", entry.group); member(manifest, "section", entry.section); member(manifest, "download", entry.download);
         member(manifest, "verificationCoverage", coverage);
-        member(manifest, "source", entry.source); member(manifest, "preview", entry.preview); member(manifest, "capability", entry.capability); member(manifest, "output", output); member(manifest, "outputId", entry.output); member(manifest, "project", entry.project); member(manifest, "verificationSuite", entry.suite); member(manifest, "verificationReceipt", entry.receipt); member(manifest, "verificationTarget", entry.target); member(manifest, "verificationProfile", entry.profile);
+        member(manifest, "source", entry.source); member(manifest, "component", entry.component); member(manifest, "preview", entry.preview); member(manifest, "capability", entry.capability); member(manifest, "output", output); member(manifest, "outputId", entry.output); member(manifest, "project", entry.project); member(manifest, "verificationSuite", entry.suite); member(manifest, "verificationReceipt", entry.receipt); member(manifest, "verificationTarget", entry.target); member(manifest, "verificationProfile", entry.profile);
         member(manifest, "verificationMode", if has_receipt { entry.profile } else { gs::store(if entry.output.len > 0 { "native-output" } else if entry.preview.len > 0 { "browser-preview" } else { "source-only" }) }); member(manifest, "verificationStatus", gs::store(if entry.output.len > 0 { "verified" } else if has_receipt { "verified" } else if entry.preview.len > 0 { "not-recorded" } else { "source-only" }));
         if entry.project.len > 0 { let files = entry_files(entry); project_manifest(manifest, entry.project, files); }
         manifest.push('}');

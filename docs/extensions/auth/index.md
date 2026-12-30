@@ -46,7 +46,7 @@ The local application has its own bounded login and cookie transport with strict
 
 General compiler-propagated request context and authenticated server-function declarations remain open beyond this explicit local adapter. Other providers and fuller account lifecycle remain separate work. Durable storage, concurrency, account lifecycle, authorization policy and production review are separate follow-ups.
 
-[Provider lifecycle →](../../design/release-plan.md) · [Application integration →](../../design/release-plan.md) · [Storage and release readiness →](../../design/release-plan.md)
+[Provider lifecycle →](/roadmap) · [Application integration →](/roadmap) · [Storage and release readiness →](/roadmap)
 
 ## Influence
 

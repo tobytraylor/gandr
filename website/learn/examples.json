@@ -2393,7 +2393,7 @@
       "component": "ExampleContextCallback",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/context-callback",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -2418,7 +2418,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/context-callback",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -2839,7 +2839,7 @@
       "component": "ExampleEnumCallback",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/enum-callback",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -2866,7 +2866,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/enum-callback",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -2898,7 +2898,7 @@
       "component": "ExampleEnumEffects",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/enum-effects",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -2923,7 +2923,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/enum-effects",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -3762,7 +3762,7 @@
       "component": "ExampleImportedRecord",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/imported-record",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -3789,7 +3789,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/imported-record",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -4100,7 +4100,7 @@
       "component": "ExampleIntroCounter",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/counter",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -4124,7 +4124,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/counter",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -4495,7 +4495,7 @@
       "component": "ExampleApplicationModules",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/modules",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -4522,7 +4522,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/modules",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -4554,7 +4554,7 @@
       "component": "ExampleNamedChildren",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/named-children",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -4579,7 +4579,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/named-children",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -5162,7 +5162,7 @@
       "component": "ExampleNestedRecords",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/nested-records",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -5189,7 +5189,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/nested-records",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -5502,7 +5502,7 @@
       "component": "ExampleReactiveCounter",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/reactive-counter",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -5527,7 +5527,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/reactive-counter",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -5557,7 +5557,7 @@
       "component": "ExampleRecordArguments",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/record-arguments",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -5584,7 +5584,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/record-arguments",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -5617,7 +5617,7 @@
       "component": "ExampleRecordCallback",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/record-callback",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -5644,7 +5644,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/record-callback",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -5731,7 +5731,7 @@
       "component": "ExampleRecordTextArguments",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/record-text-arguments",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -5756,7 +5756,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/record-text-arguments",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -5817,7 +5817,7 @@
         {
           "path": "examples/reactivity/RefBlur.gsx",
           "role": "primary",
-          "sha256": "da77498b8de689f6d2287dadca869f3bf669d3b6ade3bb684fb27b27039c66bf"
+          "sha256": "f9433bdfb2d0c3847da342a1ba00393eb8d354369e940741e43c21b89f7fa735"
         }
       ],
       "projectKind": "browser-project",
@@ -5828,7 +5828,7 @@
         {
           "path": "examples/reactivity/RefBlur.gsx",
           "role": "primary",
-          "sha256": "da77498b8de689f6d2287dadca869f3bf669d3b6ade3bb684fb27b27039c66bf"
+          "sha256": "f9433bdfb2d0c3847da342a1ba00393eb8d354369e940741e43c21b89f7fa735"
         }
       ],
       "title": "Checked DOM blur",
@@ -5842,7 +5842,7 @@
       "component": "ExampleReturningContextCallback",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/returning-context-callback",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -5867,7 +5867,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/returning-context-callback",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -5897,7 +5897,7 @@
       "component": "ExampleReturningRecordProjection",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/returning-record-projections",
+        "preview": "",
         "profile": "",
         "projectFiles": [
           {
@@ -5922,7 +5922,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/returning-record-projections",
+      "preview": "",
       "profile": "",
       "projectFiles": [
         {
@@ -7603,7 +7603,7 @@
       "component": "ExampleZeroArgCallbacks",
       "contract": {
         "kind": "browser-project",
-        "preview": "/demos/callback-reset",
+        "preview": "",
         "profile": "wasm-browser",
         "projectFiles": [
           {
@@ -7630,7 +7630,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "/demos/callback-reset",
+      "preview": "",
       "profile": "wasm-browser",
       "projectFiles": [
         {
@@ -8870,7 +8870,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "2987ea35569a792fcd2c19069f56cb54284de8c250dee22ec95ab635eadc0e9a"
+          "sha256": "7c93ef471b2a2addbc3df3ff518b6884e0b541220e3273a2f6ddbb437f3d5fb2"
         }
       ],
       "sourceReference": "examples/catalog.goose"
@@ -9023,7 +9023,7 @@
       "sourceFiles": [
         {
           "path": "packages/compiler/gsxc.goose",
-          "sha256": "5513eeaa614f91d166b0251ed6d9542b11391ac118b849abb4d82b3a7613c040"
+          "sha256": "713f3e7369fcbb2c9a61f97c77391a18add88b7d39246c28b39d8c50b70ef992"
         }
       ]
     }

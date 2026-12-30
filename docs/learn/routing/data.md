@@ -47,7 +47,7 @@ limits.
 The documentation host can warm destination Wasm on link intent. It does not
 provide a general route loader, shared query cache, navigation-intent data
 prefetch, automatic query revalidation or optimistic route submissions.
-Those router integrations remain on the [roadmap](../../design/release-plan.md).
+Those router integrations remain on the [roadmap](/roadmap).
 Do not wrap data in an effect just to imitate an API that has not been
 implemented.
 

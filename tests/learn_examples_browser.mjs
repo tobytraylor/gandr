@@ -115,34 +115,6 @@ async function checkEveryLesson(page){
   }
   return checked;
 }
-async function checkI18n(page){
-  const response=await page.goto(origin+'/demos/i18n',{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
-  await page.getByText('Hello, Ada!',{exact:true}).waitFor();
-  await page.getByText('2 messages',{exact:true}).waitFor();
-  await page.waitForFunction(()=>globalThis.gooseSolid?.accepted===true);
-  assert.equal(await page.evaluate(()=>globalThis.gooseSolid.metrics.textWrites.length),0,'isolated i18n SSR resume wrote text');
-  await page.getByRole('button',{name:'Español',exact:true}).click();
-  await page.getByText('¡Hola, Ada!',{exact:true}).waitFor();
-  await page.getByText('2 mensajes',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Fewer messages',exact:true}).click();
-  await page.getByText('Exactamente un mensaje',{exact:true}).waitFor();
-  const callbackPage=await page.goto(origin+'/demos/enum-callback',{waitUntil:'domcontentloaded'});assert.equal(callbackPage?.status(),200);
-  await page.getByRole('button',{name:'Hello, Ada!',exact:true}).click();
-  await page.getByRole('button',{name:'¡Hola, Ada!',exact:true}).waitFor();
-  await page.getByRole('button',{name:'English',exact:true}).click();
-  await page.getByRole('button',{name:'Hello, Ada!',exact:true}).waitFor();
-  const recordPage=await page.goto(origin+'/demos/record-text-arguments',{waitUntil:'domcontentloaded'});assert.equal(recordPage?.status(),200);
-  await page.getByText('3',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Exact UTF-8',exact:true}).click();
-  await page.getByText('7',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Empty UTF-8',exact:true}).click();
-  await page.getByText('1',{exact:true}).waitFor();
-  const enumPage=await page.goto(origin+'/demos/enum-context',{waitUntil:'domcontentloaded'});assert.equal(enumPage?.status(),200);
-  await page.getByText('Locale.en',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Update',exact:true}).click();
-  await page.getByText('Locale.es',{exact:true}).waitFor();
-  return {i18n:'initial English, Spanish and plural update; zero SSR restore writes',enumCallback:'English/Spanish callback',recordTextArguments:'3/7/1 UTF-8 draft update',enumContext:'initial en, changed es'};
-}
 async function checkDownloads(page){
   const checks=[];
   for(const asset of assets){
@@ -170,9 +142,9 @@ for(const [name,type] of [['chromium',chromium],['firefox',firefox]]){
       if(name==='firefox'&&text.includes('/graphics/shared/vendor/three.module.js')&&/AllowWebgl2:false|Error creating WebGL context|WebGL context could not be created/.test(text))graphicsEnvironmentDiagnostics.push(text);
       else errors.push(text);
     });
-    const sidebar=await checkSidebar(page); const footers=await checkFooters(page); const firstCounter=await checkFirstCounter(page); const allLessons=await checkEveryLesson(page); const coexistence=await checkI18n(page); const downloads=await checkDownloads(page);
+    const sidebar=await checkSidebar(page); const footers=await checkFooters(page); const firstCounter=await checkFirstCounter(page); const allLessons=await checkEveryLesson(page); const downloads=await checkDownloads(page);
     assert.deepEqual(errors,[],`${name}: browser errors`);
-    report.push({engine:name,sidebar,footers,firstCounter,allLessons,coexistence,downloads,errors,graphicsEnvironmentDiagnostics,graphicsConformanceClaim:false});
+    report.push({engine:name,sidebar,footers,firstCounter,allLessons,downloads,errors,graphicsEnvironmentDiagnostics,graphicsConformanceClaim:false});
   }finally{await browser.close();}
 }
 writeFileSync(path.join(out,'learn-browser-checks.json'),JSON.stringify({origin,navPath,manifestPath,report,listenersStarted:false},null,2)+'\n');

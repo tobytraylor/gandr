@@ -201,7 +201,7 @@ B078 adds schema-generated semantic row comparison and a reusable dirty-position
 
 ## Backlog and responses
 
-The first Git publication is an unversioned source-readiness checkpoint, not a release milestone. Current milestones are **0.1 Core Language**, **0.2 Framework and Developer Workflow**, **0.3 Batteries Included / Extensions**, **0.4 Benchmarks and Optimization**, and **1.0 Stabilizing**. This December17/18 decision supersedes older versioned Initial-git notes below. The ToDo sample remains browser-persistent initially; its persistent backend is deferred until1.0. Milestone naming does not authorize publishing the repository. [release-plan.md](docs/design/release-plan.md) records decisions and the next discussion; `website/routes/roadmap.gsx` is the concise pending overview; `website/roadmap/roadmap_catalog.goose` groups short descriptions by release phase using canonical backlog statuses. Pending item proposals are authored under `docs/roadmap/Bnnn.md` with descriptions, proposed examples and acceptance checks, then generated as individual `/roadmap/Bnnn` pages. `/roadmap/details` is retired; its R01–R24 source remains filesystem-only at `docs/design/archive/roadmap-details-retired.gsx`. Keep its B-number references consistent with `docs/design/burndown.md` and close gates using application evidence. Detailed preview criteria remain proposals until agreed. Production readiness and full Solid 2.0 functionality remain separate targets; recording requirements does not authorize implementing them all.
+The first Git publication is an unversioned source-readiness checkpoint, not a release milestone. Current milestones are **0.1 Core Language**, **0.2 Framework and Developer Workflow**, **0.3 Batteries Included / Extensions**, **0.4 Benchmarks and Optimization**, and **1.0 Stabilizing**. This December17/18 decision supersedes older versioned Initial-git notes below. The ToDo sample remains browser-persistent initially; its persistent backend is deferred until1.0. Milestone naming does not authorize publishing the repository. [release-plan.md](docs/design/release-plan.md) records decisions and the next discussion; `website/routes/roadmap.gsx` is the concise pending overview; `website/roadmap/roadmap_catalog.goose` groups short descriptions by release phase using canonical backlog statuses. Pending item proposals stay under `docs/roadmap/Bnnn.md` for filesystem/GitHub review. The website keeps concise roadmap summaries and links backlog keys to GitHub; it does not compile individual proposal pages or embed design documents. The source producer observes canonical backlog status without exporting private proposal/design prose. `/roadmap/details` is retired; its R01–R24 source remains filesystem-only at `docs/design/archive/roadmap-details-retired.gsx`. Keep its B-number references consistent with `docs/design/burndown.md` and close gates using application evidence. Detailed preview criteria remain proposals until agreed. Production readiness and full Solid 2.0 functionality remain separate targets; recording requirements does not authorize implementing them all.
 
 The Goose-written browser binding generator is `packages/compiler/bindings.goose`, launched by `scripts/gbind`; consult [browser-bindings.md](docs/design/browser-bindings.md). It reads the pinned raw Webref inputs in `bindings/idl` and a selection policy, emitting ordinary Goose and matched JavaScript metadata/runtime. Current ABI is browser-bindings-v1, wasm32, with a generated schema handshake. Preserve scoped monotonic handles, checked nullable/scalar/text results, UTF-8/ByteString rules, explicit 512-byte diagnostic truncation, listener cleanup and borrowed-event expiry. Callbacks use an explicit typed dispatcher because Goose function values cannot escape; reject reentry and poison the host after a Wasm callback trap. Text-Promise polling is raw interop, not a B003 adapter or GSX async lowering. Existing benchmark/site bridges are separate. Run `npm run test:bindings` (24 browser + 16 CLI checks); it shares fixed test port 5589 sequentially with site checks. Unsupported selected definitions must fail rather than inventing signatures; the 23-operation default is not full WebIDL/browser coverage. Generated build outputs are not authoring sources.
 
@@ -931,7 +931,7 @@ head override order. One-parameter wrappers may surround typed Markdown template
 metadata-only templates reject GSX leaves. Persistent layout navigation, root
 shells, async route configuration and dynamic paths remain separate. Existing
 route caches/Source chains include every matching physical ancestor. Run
-npm test -- --route-layouts-only and tests/route_layouts_browser.mjs, plus routing/
+npm test -- --route-layouts-only, plus routing/
 content regressions as needed. Reports belong under build; source examples are
 the four actual website/routes/demos/route-layouts files, grouped by Goose catalog
 metadata using the existing multi-file Code/Preview viewer, with no new JSON app
@@ -1302,6 +1302,72 @@ B302 process migration remains deferred. Focused checks: event_notifications.py
 and installed native_watch.mjs (notification routed +polling minimal profiles).
 Do not overwrite the frozen build/b328/sdk while promoting newer SDKs.
 
+December29 filesystem-site development update: `gandr dev --watch` discovers
+inputs without compiling all routes. The dev client's automatic route requests
+select GSX/Wasm/native builds after invalidation; unrequested changed routes
+wait. Preserve matching HTML/state/Wasm publication, last-good/error feedback,
+per-route revisions and complete normal build/check/export behavior. Partial
+development snapshots are format3 (complete format2/C ABI2 remain supported).
+Use `npm test -- --on-demand-dev-only` for this path; old eager site-wide-revision
+test assumptions do not apply. See docs/design/native-route-modules.md.
+
+December30 website producer watch exports reuse only source/copy bytes already
+verified in that process, with unchanged device/inode/size/mtime/ctime at both
+paths and a matching prior publication hash. Changed inputs/copies still take
+full byte validation, with final identity fences and success-only cache updates.
+Normal exports and producer restarts validate ordinary source files afresh.
+See tests/website_source_project.py and docs/design/website-watch.md; this does
+not relax the native builder's exact dependency/output validation.
+
+Website watch uses pinned doit0.37.0 for documentation, examples, capability data,
+Source navbar and watch-only sitemap/declared-include dependencies.
+`tools/examples.goose` emits per-symbol module requirements; handwritten providers
+are declared in `website/buildtools/page_dependencies.py`. Markdown example
+directives declare their dependencies. Do not restore a separate website GSX
+parser/include-discovery tool; the general compiler validates actual GSX.
+Run `make setup-website` once, then `make dev` selects `.tools/website-python`.
+Setup is hash-verified wheel installation only: no hooks/source builds/bytecode
+compilation. Native application/SDK builds do not depend on Python/doit. Keep
+registered inputs, missing-target regeneration and the during-task identity
+fence; task success is not a documentation verification receipt. Focused check:
+`.tools/website-python/bin/python tests/website_generation_tasks.py`.
+Preparation declarations use existing manifests/receipts, not a Python Goose
+parser. Watch example generation stays bootstrap/source display, without running
+verification plans. Normal exports validate all declared module/input hashes; changed
+watch candidates execute the same validators. Additional focused
+checks: `tests/website_generation_preparation.py` and
+`tests/website_source_project.py` with the same interpreter.
+
+Direct page-edit optimization: request-directory notifications wake demand
+processing without marking sources dirty. Reuse exact file digests only within
+one observation, resetting before the next. Edits confined to existing page
+sources in the current route plan skip host preparation; route membership,
+shared/config/native and unknown changes retain full preparation. Requested
+builds still validate exact inputs and publication; do not absorb late edits
+into the accepted key after a job. See docs/roadmap/B335.md for measured scope.
+
+Native CLI/site-build hashes use packages/cli/build_hash and pinned goose-hash,
+with runtime CPU dispatch and portable Goose fallback. Preserve exact lowercase
+SHA-256 identities and initial/final content checks; this is not a stat-only
+cache or a browser/application hash migration. Route emission reuses observed
+dependency bytes across stale unopened manifests, but compares each expected
+hash and fresh-verifies distinct files before publication. Focused checks:
+`npm test -- --build-hash-only` and `npm test -- --on-demand-dev-only`.
+
+Development native modules may reuse the pinned Goose `--emit-runtime` object
+for eligible package-free pages. Runtime symbols must remain hidden and live
+state private per image; keep ABI2 shutdown order and checked/debug behavior.
+Verify runtime source/object/cache bytes and candidate modules before publication.
+Packages, refs and customized toolchains retain the full Goose shared driver.
+See docs/design/native-route-modules.md; extend the existing on-demand proof
+instead of adding a broad test campaign for each cache refinement.
+
+Coordinator waits must honor the remaining25ms quiet deadline. Defer queued
+demand while source changes are pending, including between queued jobs, and
+discard old generations after observation. Child completion polling is10ms only
+during builds; preserve idle notification behavior and2s safety scans. Measure
+browser request arrival separately from dispatch; the browser still polls250ms.
+
 ## Upstream issue and workaround tracking
 
 Maintain docs/design/upstream-followups.md whenever a dependency defect is
@@ -1314,3 +1380,14 @@ experimental probe a shipped fix. External issues/PRs require authorization.
 B344 records a later pinned-source/patch-series toolchain option; current binary
 installation remains unchanged, and contributor build dependencies must not
 silently become requirements for Gandr application developers.
+
+Website preview selection (December 29): retain roughly half of the small
+teaching previews, choosing interaction where it explains timing, focus, keyed
+identity or lifecycle behavior. Source alone is enough for straightforward
+syntax, value passing and near-duplicate variants. For new teaching examples,
+decide whether a preview materially clarifies the concept; do not automatically
+add a public demo route. The catalog preview URL is the selection authority.
+Keep source-only documentation players valid for single- and multi-file examples.
+The landing counter remains interactive; the async teaching animation runs
+inside its Learn lesson. Complete samples and separately prepared runtime/HTTP
+applications retain their existing contracts.

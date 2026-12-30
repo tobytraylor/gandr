@@ -430,7 +430,7 @@ and its shared functions source. This is a qualified authored-record path, not
 a general async UI boundary or foreign adapter.
 
 Foreign enum-record adapters remain admitted in standalone `--async` under the
-bounded mapping contract in the [foreign-enum-records design](/roadmap/design/foreign-enum-records.md).
+bounded mapping contract in the [foreign-enum-records design](https://github.com/tobytraylor/gandr/blob/main/docs/design/foreign-enum-records.md).
 The private static async-view extension has focused native/Wasm owner and
 client-bridge qualification; actions, collections and RPC combinations remain gated. This
 foreign-adapter qualification is separate from the authored async-view proof.
@@ -633,4 +633,4 @@ must be ready. A literal zero divisor rejects at compile time; a dynamic zero
 or MIN/-1 pair fails the owned task with INVALID before arithmetic. Lazy logical
 branches stay lazy. Pure synchronous helper bodies still exclude these
 operators. See [the source example](/learn/examples/async-division) and
-[the precise limits](../design/async-compiler.md#checked-async-division-and-modulo).
+[the precise limits](https://github.com/tobytraylor/gandr/blob/main/docs/design/async-compiler.md#checked-async-division-and-modulo).

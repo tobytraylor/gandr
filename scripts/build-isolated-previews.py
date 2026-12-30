@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the three collision-free canonical package previews for the site host."""
+"""Build the selected collision-free canonical package preview for the site host."""
 from __future__ import annotations
 
 import argparse
@@ -57,8 +57,6 @@ fn main() {{
 
 CASES = [
     {"slug": "i18n", "url": "/demos/i18n", "source": ROOT / "examples/i18n_gsx/Component.gsx", "packages": [ROOT / "build/packages/i18n"], "package_alias": "messages"},
-    {"slug": "enum-callback", "url": "/demos/enum-callback", "source": ROOT / "examples/components/EnumCallback.gsx", "packages": [ROOT / "build/packages/i18n"], "package_alias": "messages"},
-    {"slug": "record-text-arguments", "url": "/demos/record-text-arguments", "source": ROOT / "examples/modules/record-text-args/App.gsx", "packages": [ROOT / "examples/modules/record-text-args/helpers"], "package_alias": "people"},
 ]
 
 

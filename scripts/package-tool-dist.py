@@ -122,6 +122,7 @@ def main() -> None:
         (ROOT / "packages/routing", "framework/packages/routing"),
         (ROOT / "packages/runtime", "framework/packages/runtime"),
         (ROOT / "packages/cli/third_party", "framework/packages/cli/third_party"),
+        (ROOT / "packages/cli/build_hash", "framework/packages/cli/build_hash"),
         (ROOT / "packages/cli/output", "framework/packages/cli/output"),
         (ROOT / "third_party", "framework/third_party"),
         (ROOT / "packages/server/development", "framework/packages/server/development"),

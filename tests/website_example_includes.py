@@ -3,9 +3,7 @@
 from pathlib import Path
 import hashlib
 import json
-import os
-import subprocess
-import tempfile
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/example-includes-dec17';OUT.mkdir(parents=True,exist_ok=True)
@@ -18,43 +16,43 @@ for m in modules:
     combined+=body
     for symbol in m['symbols']:
         assert symbol not in symbols;symbols[symbol]=m['file']
+    assert isinstance(m.get('requires',{}),dict), 'module metadata needs per-symbol requires'
 assert combined==(ROOT/catalog['aggregate']).read_bytes()
 assert hashlib.sha256(combined).hexdigest()==catalog['aggregateSha256']
-planner=ROOT/'build/example-includes'
-subprocess.run([str(ROOT/'scripts/goose'),'build','--debug','-o',str(planner),
-                'website/buildtools/example_includes.goose'],cwd=ROOT,check=True,capture_output=True)
-with tempfile.TemporaryDirectory(prefix='example-includes-',dir=ROOT/'build') as raw:
-    folder=Path(raw)
-    def write(name,body):
-        p=folder/name;p.write_text(body);return str(p)
-    bridge=write('bridge.gsx','fn Bridge() { return <ExampleCounterPlayer />; }\n')
-    page=write('page.gsx','fn Page() { let text = "<ExampleEffectCleanupPlayer />"; return <Bridge />; }\n')
-    md=write('page.md','''# Example
-<!-- gandr:example {"kind":"preview","ref":"ExampleCounterPlayer"} -->
-```gsx
-:::example ExampleEffectCleanupPlayer
-```
-''')
-    metadata=write('metadata.gsx','fn Page() { return <div data-example-player="ExampleCounterSource" />; }\n')
-    unused=write('unused.gsx','fn Page() { return <p>ExampleEffectCleanupPlayer</p>; }\n')
-    request=folder/'request.json';output=folder/'plan.json'
-    request.write_text(json.dumps({'shared':[str(ROOT/'website/components.gsx'),str(ROOT/'build/doc-examples/snippets.gsx'),bridge],
-                                  'routes':[{'path':'/gsx','file':page,'includes':[str(ROOT/'build/doc-examples/snippets.gsx')]},{'path':'/md','file':md},{'path':'/unused','file':unused},{'path':'/metadata','file':metadata}]}))
-    command=[str(planner),str(index),str(request),str(output)]
-    result=subprocess.run(command,cwd=ROOT,capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
-    plan=json.loads(output.read_text());selected={r['path']:r['includes'] for r in plan['routes']}
-    expected=[symbols['ExampleCounterPlayer']]
-    assert selected['/gsx']==expected and selected['/md']==expected,selected
-    assert selected['/unused']==[] and selected['/metadata']==expected,selected
-    for item in plan['inputs']:
-        assert hashlib.sha256((ROOT/item['file']).read_bytes()).hexdigest()==item['sha256']
-    tampered=json.loads(index.read_text());tampered['modules'][0]['sha256']='0'*64
-    bad=folder/'tampered.json';bad.write_text(json.dumps(tampered))
-    rejected=subprocess.run([str(planner),str(bad),str(request),str(folder/'rejected.json')],cwd=ROOT,capture_output=True)
-    assert rejected.returncode!=0 and not (folder/'rejected.json').exists()
-    (OUT/'include-proof.json').write_text(json.dumps({'passed':True,'modules':len(modules),
-        'symbols':len(symbols),'aggregateBytes':len(combined),'exactReconstruction':True,
-        'sharedTransitiveReference':True,'markdownAnnotation':True,'stringsAndFencesIgnored':True,
-        'tamperedModuleRejected':True,'fullSuiteRun':False},indent=2)+'\n')
-print('PASS exact example partition, shared transitive references, Markdown selection and provenance')
+sys.path.insert(0,str(ROOT/'website/buildtools'))
+from page_dependencies import select, markdown_symbols
+
+request={'shared':['website/components.gsx'],
+         'optional':['build/doc-examples/snippets.gsx'],
+         'routes':[
+             {'path':'/gsx','file':'website/routes/index.gsx',
+              'symbols':['ExampleCounterPlayer','ExampleEffectCleanupPlayer'],
+              'dependencies':['website/components.gsx']},
+             {'path':'/md','file':'docs/learn/first-component.md'},
+             {'path':'/unused','file':'website/routes/index.gsx'},
+             {'path':'/metadata','file':'website/routes/index.gsx',
+              'symbols':['ExampleCounterSource']},
+             {'path':'/main','file':'website/routes/index.gsx',
+              'symbols':['ExampleCounter']},
+         ]}
+assert list(markdown_symbols('```gsx\n:::example Hidden\n```\n:::example Visible\n')) == ['Visible']
+plan=select(ROOT,request)
+assert plan['version']==1 and [r['path'] for r in plan['routes']]==['/gsx','/md','/unused','/metadata','/main']
+selected={r['path']:r['includes'] for r in plan['routes']}
+assert symbols['ExampleCounterPlayer'] in selected['/gsx']
+assert symbols['ExampleEffectCleanupPlayer'] in selected['/gsx']
+assert selected['/md']==['build/doc-examples/snippets.gsx'], selected['/md']
+assert selected['/unused']==[]
+assert symbols['ExampleCounterSource'] in selected['/metadata']
+# A main walkthrough needs its chapter files/navigation; a Player does not.
+main = next(row for row in modules if row['requires'].get('ExampleCounter'))
+assert main['requires']['ExampleCounter'] and not main['requires']['ExampleCounterPlayer']
+assert set(selected['/main'])=={symbols['ExampleCounter'],*main['requires']['ExampleCounter']}
+assert selected['/metadata']==[symbols['ExampleCounterSource']]
+for item in plan['inputs']:
+    path=item['file']; assert hashlib.sha256((ROOT/path).read_bytes()).hexdigest()==item['sha256']
+(OUT/'include-proof.json').write_text(json.dumps({'passed':True,'modules':len(modules),
+    'symbols':len(symbols),'aggregateBytes':len(combined),'exactReconstruction':True,
+    'declaredTransitiveReference':True,'markdownAnnotation':True,'codeFencesIgnored':True,
+    'fullSuiteRun':False},indent=2)+'\n')
+print('PASS exact example partition, declared requirements, Markdown selection and provenance')

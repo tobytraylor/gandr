@@ -56,4 +56,4 @@ Gandr has a bounded scalar/keyed resumption proof, a native reactor, explicit ta
 
 These comparisons cover the implemented compiler profiles. Leptos addresses a wider class of applications. The [benchmarks page](../../website/benchmarks/README.md) reports the saved table results; it does not establish full-stack parity or a universal winner.
 
-[Implemented optimizations and measured results →](../design/collection-dirty.md)
+[Implemented optimizations and measured results →](https://github.com/tobytraylor/gandr/blob/main/docs/design/collection-dirty.md)

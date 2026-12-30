@@ -69,7 +69,7 @@ The application router currently matches static filesystem paths. A public
 code-defined route tree, dynamic path parameters, general retained client
 navigation and integrated route-data caches are not implemented. The
 [route-file reference](../reference/routing.md) gives the compact contract;
-the [roadmap](../design/release-plan.md) tracks the remaining work.
+the [roadmap](/roadmap) tracks the remaining work.
 
 ## Routing topic map
 

@@ -9,7 +9,7 @@ eyebrow: "BUILDING APPS"
 Send a useful shell before all async data is ready.
 
 Looking for the animation? Open [How async requests start](../concepts/async-dispatch.md)
-or [the animation directly](../../../website/routes/demos/async-execution.gsx). It illustrates requests,
+and its embedded animation. It illustrates requests,
 renderer visits, slots and later patches. The Code/Preview example below runs
 the actual compiled streaming implementation.
 

@@ -21,7 +21,7 @@ language choices behind the framework.
 - **Async work and visible boundaries.** Independent server calls run concurrently. [`Loading`](../reference/loading.md), [`Errored`](../reference/errored.md) and [`Reveal`](../reference/reveal.md) coordinate readiness, recovery and display order.
 - **Concise authoring for people and LLMs.** A small language surface and compiler feedback are design priorities.
 
-This is an experimental framework with bounded implemented profiles. See [Features](../../README.md), the [complete dashboard sample](../../examples/apps/dashboard/README.md) and [Roadmap](../design/release-plan.md) for current scope.
+This is an experimental framework with bounded implemented profiles. See [Features](../../README.md), the [complete dashboard sample](../../examples/apps/dashboard/README.md) and [Roadmap](/roadmap) for current scope.
 
 ## Goals and guidance
 

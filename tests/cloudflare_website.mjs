@@ -21,16 +21,9 @@ for (const [engine, type] of [['chromium', chromium], ['firefox', firefox]]) {
     const staticResponse = await page.goto(origin + '/learn/concepts/reactivity');
     assert.equal(staticResponse.status(), 200);
     assert.equal(staticResponse.headers()['x-gandr-execution'], undefined, 'static pages bypass the server Worker');
-    await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
-    checks.push(engine + ': static documentation and browser resumption');
+    checks.push(engine + ': static source-backed documentation');
     await page.goto(origin + '/reference/latest');
     assert.equal(await page.getByRole('heading', { name: 'Inspect a pending replacement', exact: true }).count(), 1);
-    await page.goto(origin + '/demos/reactive-counter');
-    await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
-    await page.getByRole('button', { name: 'Increment', exact: true }).click();
-    await page.waitForFunction(() => /x = 1/.test(document.getElementById('solid-view').textContent)
-      && /x \* 2 = 2/.test(document.getElementById('solid-view').textContent));
-    checks.push(engine + ': updated pending reference and live cross-component counter');
     await page.goto(origin + '/learn/examples/auth-application');
     await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
     assert(await page.locator('#example-preview').isDisabled());

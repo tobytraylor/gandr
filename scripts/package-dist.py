@@ -138,7 +138,7 @@ def main() -> None:
             "website/public/preview-layout.css",
             "website/public/landing-brand.js",
             "website/public/site-graphics.js",
-            "website/routes/demos/async-execution.css",
+            "website/visualizations/async-execution.css",
             "examples/async/reveal.css",
             "website/routes/index.gsx",
             "docs/learn/index.md",

@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import fcntl
+import importlib.util
 import json
 import os
 import signal
@@ -21,6 +22,8 @@ def main():
     parser.add_argument('--prepared', action='store_true', help='Reuse prepared specialized demo inputs')
     parser.add_argument('--once', action='store_true', help='Export source and run one normal Gandr build without listeners')
     args = parser.parse_args()
+    if not args.once and importlib.util.find_spec('doit') is None:
+        parser.error('Website watch requires doit; run make setup-website, then make dev')
     ports = json.loads((ROOT/'config/ports.json').read_text())['reservedRange']
     if not ports['start'] <= args.port <= ports['end'] or not 1 <= args.jobs <= 16:
         parser.error('Use a reserved port and 1–16 jobs')

@@ -329,6 +329,6 @@ in-memory public data, not application persistence or a permission policy.
 
 The schema/query surface remains deliberately small. General query composition,
 joins, migrations, transactions, durable application storage, connection pooling
-and broader HTTP/application integration remain follow-ups under [database adapters](../../design/release-plan.md).
+and broader HTTP/application integration remain follow-ups under [database adapters](/roadmap).
 The first-party package takes API guidance from Drizzle; it does not embed a
 JavaScript ORM or claim a complete Drizzle-compatible query builder.

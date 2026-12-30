@@ -4,6 +4,8 @@ namespace website_features;
 import std;
 import json;
 import common from "../../packages/compiler";
+import common.sha256;
+import roadmap_catalog from "../roadmap";
 namespace g = gs;
 struct Feature { category: g::Text, title: g::Text, description: g::Text, href: g::Text, parent: g::Text }
 var features: Feature[>..] = [];
@@ -35,7 +37,7 @@ fn load() {
     add("Components and the browser", "ARIA and data attributes", "Publish accessibility state and application metadata with standard escaped aria-* and data-* attributes.", "/reference/attributes");
     add("Components and the browser", "Retained hidden panels", "Use native boolean hidden visibility while component state and work stay mounted.", "/learn/concepts/visibility");
     add("Components and the browser", "GSX components", "Compose typed components with familiar markup and live, read-only props.", "/reference/components");
-    add("Components and the browser", "Shared modules and Goose helpers", "Reuse local GSX components in default and private async-view inputs, including two imported views sharing one owner, with checked helper types and dependency fingerprints.", "/learn/building/modules");
+    add("Components and the browser", "Shared modules and Goose helpers", "Import local GSX components in default and private async-view inputs. Two conditional views can share root state and typed callbacks in one resumed Wasm instance; independent route bundling remains separate.", "/learn/building/modules");
     add("Components and the browser", "Text-bearing record arguments", "Copy bounded live UTF-8 fields into nominal imported Goose records before helper calls, with capacity guards and native/Wasm parity.", "/learn/building/modules#pass-records-with-text-fields");
     add("Components and the browser", "Owned text in Goose record results", "Return limited UTF-8 byte-array fields from ordinary Goose helpers as owned Gander strings, with native and Wasm support in the synchronous profile.", "/learn/building/modules");
     add("Components and the browser", "Typed ancestor context", "Read a named, typed value from the nearest rendered ancestor while retaining its reactive dependencies.", "/learn/concepts/context", "GSX components");
@@ -99,7 +101,7 @@ fn load() {
     add("Developer tools", "Compiler-owned diagnostics and formatting", "Check unsaved GSX and function/server overlays through native stdio LSP, with explicit standalone async, async-view or action profile inputs. CLI errors include source excerpts and expected/actual types; the native SDK also formats open documents.", "/reference/editor");
     add("Developer tools", "Goose-written compiler", "Compile the signal-native GSX language to Goose for native and browser targets.", "/reference/compiler");
     add("Developer tools", "Interactive scaffolding", "Opt into native project questions with prefilled flags, supported template/extension choices and confirmation before copying.", "/learn/quick-start");
-    add("Developer tools", "Structured compiler diagnostics", "Read authored binding/component locations and excerpts with actionable hints. Missing and cyclic component imports have binary-embedded repair cards; unknown locations stay explicit.", "/reference/compiler");
+    add("Developer tools", "Structured compiler diagnostics", "Read authored locations, excerpts and actionable hints. Missing and cyclic component imports use M018/M019 with offline compiler cards; unknown locations stay explicit.", "/reference/compiler");
     add("Developer tools", "Program-sized async frames", "Size saved async computation storage for each compiled program and reuse its slots while preserving cancellation and stale-result checks.", "/learn/building/async-frames");
     add("Developer tools", "Verified build reuse", "Reuse unchanged browser modules and native hosts for filesystem sites after checking their inputs, toolchains and saved output bytes.", "/learn/building/development");
     add("Async behavior", "Fixed async inputs", "Start a defined async signal with fixed arguments, retain its result across unrelated state changes and explicitly refresh the same inputs.", "/learn/concepts/async#fixed-arguments");
@@ -167,5 +169,89 @@ fn emit() -> u8[>..] {
         }
         out.append("</ul></section>\n");
     }
-    out.append("</div>); }\n"); return out;
+    out.append("</div>); }\n"); emit_core_comparison(out); return out;
+}
+
+// Partial core areas only. Pending scenarios explain behavior, not new syntax.
+struct CoreComparison {
+    id:          g::Text, title: g::Text, profile: g::Text, working: g::Text, pending: g::Text,
+    source:      g::Text, scenario: g::Text, href: g::Text, related: g::Text[3],
+    commands:    g::Text = g::Text {}, pending_source: g::Text = g::Text {},
+    source_hash: g::Text = g::Text {}, pending_hash: g::Text = g::Text {},
+}
+var core_comparisons: CoreComparison[>..] = [];
+fn compare(id: const u8[:], title: const u8[:], profile: const u8[:], working: const u8[:], pending: const u8[:], source: const u8[:], scenario: const u8[:], href: const u8[:], first: const u8[:], second: const u8[:] = "", third: const u8[:] = "", commands: const u8[:] = "", pending_source: const u8[:] = "") {
+    core_comparisons.push(CoreComparison { id: g::store(id), title: g::store(title), profile: g::store(profile), working: g::store(working), pending: g::store(pending), source: g::store(source), scenario: g::store(scenario), href: g::store(href), related: [g::store(first), g::store(second), g::store(third)], commands: g::store(commands), pending_source: g::store(pending_source) });
+}
+fn load_core_comparisons() {
+    core_comparisons.clear();
+    compare("updates", "Reactive updates and transactions", "Default GSX; static async behavior has its own profile", "Signals and derived values update together. Event writes queue until publication, with DOM-before-effects and explicit synchronous flush scopes.", "General async transactions that hold related writes across suspension, then commit or discard them together. Broader runtime dependency graphs also remain open.", "website/snippets/Derived.gsx", "Stage a related set of edits\nWait for a server decision\nCommit or discard the owned transaction\nKeep unrelated updates and cancellation correct", "/reference/flush", "B002", "B006");
+    compare("owners", "Component ownership and shared state", "Private async-view, with a real async signal", "Two imported conditional views share root state and typed callbacks in one resumed Wasm instance. View locals reset on remount; retired events reject.", "The same conditional ownership without an async job, plus general generated child/task/stream lifetimes. The example below is rejected in the default synchronous profile today.", "examples/async_app_state/App.gsx", "", "/learn/examples/shared-app-state", "B007", "B011", "", "", "website/snippets/SyncShowPending.gsx");
+    compare("stores", "Values, keyed lists and store projections", "Default synchronous GSX", "Typed records and bounded list drafts support indexed nested edits; keyed rows retain identity and local state through reorder. The default page has a 63-field/slot budget, typical flat keyed lists have eight slots, and owned text has a 256-byte UTF-8 bound.", "General store graphs, writable lenses, lazy/computed-index recovery and runtime-sized resumable nesting. The eager bounds checks do not make inactive lazy branches run.", "examples/records/NestedCollectionDraft.gsx", "Select a record by stable identity\nFollow it through structural edits\nKeep a live writable projection with base-owner authority\nCompose that projection with an async owner", "/reference/update", "B009", "B010", "B013");
+    compare("async", "Async functions and recovery", "Standalone async; requires a capability support input", "Independent calls start eagerly and dependent calculations wait for their inputs. Supported owned values and saved locals survive waits; cancellation and stale completions retain task authority.", "General iterators, richer local typed recovery and per-item outcomes. Runtime cycle/admission handling needs broader integration and qualification.", "examples/async/Parallel.gsx", "One item fails while others succeed\nHandle a typed per-item outcome inside the async flow\nKeep successful items and owned cleanup consistent", "/reference/async", "B004", "B051", "B052");
+    compare("boundaries", "Loading, errors and pending status", "Qualified async-view boundary profiles", "Loading/Errored/Reveal keep ready views during refresh and support scoped retry in their qualified combinations. Direct rendered isPending works for named scalar sources/results/memos in a separate private static profile.", "Broader dynamic/boundary status inspection, fallback escalation and wider reset/settlement composition. A working boundary combination does not make every status query valid there.", "examples/async/Loading.gsx", "Inspect pending state through a dynamic boundary\nHandle an error raised by the fallback itself\nSettle the containing owner without losing unrelated progress", "/reference/loading", "B005", "B002");
+    compare("effects", "Effects, streams and cleanup", "Default helper effects; stream operators are a separate runtime library", "Supported effects run after DOM publication and release captured scalar handles before replacement or disposal. The separate owned stream library has bounded scalar/tuple operators.", "Richer captures and stream payloads, asynchronous cleanup, and automatic general stream-to-component ownership. Automatic async-row stream ownership is not qualified.", "examples/reactivity/EffectCleanup.gsx", "Mount a generated child with an owned subscription\nDeliver a richer payload without dropping equal occurrences\nRemove the child and await resource release before reuse", "/reference/effect", "B008", "B047");
+    compare("actions", "Actions and optimistic UI", "Separate server-action profile with shared/server/support inputs", "One busy action lane can show an explicitly captured proposal while pending. Confirmed values change on success; failure retains the confirmed result and newer draft edits.", "An explicit optimistic-versus-confirmed policy, automatic rollback of arbitrary owned writes, concurrent/out-of-order settlement and read revalidation. No policy flag or helper syntax has been selected.", "examples/actions/Optimistic.gsx", "Start optimistic write A\nStart write B before A settles\nAccept B, then reject A\nReconcile each proposal without erasing newer edits", "/reference/actions", "B014");
+    compare("forms", "Forms, controls and refs", "Default and qualified private static control profiles", "Controlled text/number inputs, checkboxes, radios and selects use typed events and native constraints. Static logical refs support checked focus/blur operations; their profile limits still apply.", "Multi-select, dynamic options, richer form-data handling, dynamic ref slots and broader mixed ref-operation ordering.", "examples/forms/NumberInput.gsx", "Build select options from changing data\nBind multiple selected values\nAttach a logical ref to a changing child lifetime\nPreserve failure and disposal ordering", "/reference/forms", "B011", "B012");
+    compare("resources", "Resource lifetime contracts", "Synchronous native initialization; adapter support required", "Nominal resource contracts check inspect/consume/cleanup operations, reject consumed aliases and release unused handles. Resource handles are not serialized into browser state.", "General borrowing, transfer, async cleanup and rollback. Server-only contracts cannot enter an imported resumable view.", "examples/resources/ResponseBody.gsx", "Borrow a live resource without consuming it\nTransfer its authority to a different owner\nAwait cleanup before the old owner retires", "/reference/resources", "B050");
+    compare("feedback", "Types, modules and agent feedback", "Configured project CLI and supported compiler/LSP profiles", "Typed props and callbacks, project-local imports, source-located errors, JSON checks, offline cards and bounded editor completion/navigation are available. Filesystem projects also support JSON checks.", "Broader parser recovery/linting, workspace indexing/rename and general server/layout import visibility. Cross-profile conformance remains a separate coverage task.", "", "Repair several dependent syntax errors in one pass\nNavigate and rename across a whole workspace\nPreserve native/browser visibility across general module composition", "/reference/compiler", "B084", "B099", "B312", "gandr check --diagnostics json\ngandr guide GANDR-M018");
+}
+fn comparison_code(out: u8[>..]&, body: g::Text, language: const u8[:]) {
+    out.append("<pre><code class="); json::format_string(out, str("language-", language)); out.push('>'); literal(out, body); out.append("</code></pre>");
+}
+fn comparison_source(path: g::Text) -> g::Text {
+    var bytes: u8[>..] = []; if !read_file(g::view(path), bytes) { g::fail(str("missing core comparison source: ", g::view(path))); }
+    return g::store(bytes);
+}
+fn comparison_topic(id: g::Text) -> g::Text {
+    if g::eq(id, "B002") { return g::store("Scheduling"); }
+    if g::eq(id, "B004") { return g::store("Async functions"); }
+    if g::eq(id, "B005") { return g::store("Boundaries"); }
+    if g::eq(id, "B006") { return g::store("Dependencies"); }
+    if g::eq(id, "B007") { return g::store("Ownership"); }
+    if g::eq(id, "B008") { return g::store("Effects"); }
+    if g::eq(id, "B009") { return g::store("Values"); }
+    if g::eq(id, "B010") { return g::store("Lists"); }
+    if g::eq(id, "B011") { return g::store("Refs and callbacks"); }
+    if g::eq(id, "B012") { return g::store("Forms"); }
+    if g::eq(id, "B013") { return g::store("Stores"); }
+    if g::eq(id, "B014") { return g::store("Actions"); }
+    if g::eq(id, "B047") { return g::store("Streams"); }
+    if g::eq(id, "B050") { return g::store("Resources"); }
+    if g::eq(id, "B051") { return g::store("Runtime safety"); }
+    if g::eq(id, "B052") { return g::store("Typed recovery"); }
+    if g::eq(id, "B084") { return g::store("Diagnostics"); }
+    if g::eq(id, "B099") { return g::store("Modules"); }
+    if g::eq(id, "B312") { return g::store("Editor tooling"); }
+    g::fail("unknown core comparison topic");
+    return g::Text {};
+}
+fn emit_core_comparison(out: u8[>..]&) {
+    load_core_comparisons();
+    out.append("\nfn CoreFeatureComparison() { return (<section class=\"core-comparison\" id=\"core-status\" aria-labelledby=\"core-status-heading\"><h2 id=\"core-status-heading\">Core language: works now and pending</h2><p class=\"core-comparison-intro\">The partially implemented core areas being split between the first two releases. Later framework, extension and optimization backlogs are omitted here. Each example belongs to its named profile and may require companion inputs from the linked example.</p><p class=\"core-comparison-key\">Working examples come from real source files. Pending scenarios describe behavior without choosing an API; the synchronous Show example is explicitly rejected today. These are code views, not live previews.</p><div class=\"core-comparison-rows\">");
+    for i in core_comparisons.len {
+        let row = core_comparisons[i];
+        out.append("<article class=\"core-comparison-row\" data-core-comparison="); json::format_string(out, g::view(row.id)); out.append("><header><h3>"); literal(out, row.title); out.append("</h3><p class=\"core-comparison-links\">");
+        for id in row.related { if id.len == 0 { continue; } out.append("<a href="); json::format_string(out, g::view(website_roadmap::item_url(id))); out.push('>'); literal(out, comparison_topic(id)); out.append("</a> "); }
+        out.append("</p></header><section class=\"core-comparison-cell core-comparison-working\"><h4>Works now</h4><p class=\"core-comparison-profile\">"); literal(out, row.profile); out.append("</p><p>"); literal(out, row.working); out.append("</p><details class=\"core-comparison-code\"><summary>Working example</summary>");
+        if row.source.len > 0 {
+            let body = comparison_source(row.source); core_comparisons[i].source_hash = g::store(sha256::hex(g::view(body)));
+            out.append("<p class=\"core-comparison-file\">"); literal(out, row.source); out.append("</p><div data-core-source="); json::format_string(out, g::view(row.source)); out.push('>'); comparison_code(out, body, "gsx"); out.append("</div>");
+        } else { comparison_code(out, row.commands, "text"); }
+        out.append("</details><a class=\"feature-doc-link\" href="); json::format_string(out, g::view(row.href)); out.append(">Guide and source context →</a></section><section class=\"core-comparison-cell core-comparison-pending\"><h4>Pending core work</h4><p>"); literal(out, row.pending); out.append("</p><details class=\"core-comparison-code\"><summary>");
+        if row.pending_source.len > 0 {
+            out.append("Rejected today — default synchronous profile</summary>");
+            let body = comparison_source(row.pending_source); core_comparisons[i].pending_hash = g::store(sha256::hex(g::view(body)));
+            out.append("<div data-core-rejected-source="); json::format_string(out, g::view(row.pending_source)); out.push('>'); comparison_code(out, body, "gsx"); out.append("</div>");
+        } else { out.append("Scenario only — API not selected</summary>"); comparison_code(out, row.scenario, "text"); }
+        out.append("</details></section></article>");
+    }
+    out.append("</div><p class=\"core-comparison-coverage\">These examples establish their linked profiles, not universal combinations. Wider <a href=\"https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B015.md\">conformance coverage</a> and <a href=\"https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B026.md\">progress, fairness and backpressure qualification</a> remain open across the core.</p></section>); }\n");
+}
+fn core_comparison_manifest(out: u8[>..]&) {
+    out.append(",\"coreComparisons\":[");
+    for row, i in core_comparisons {
+        if i > 0 { out.push(','); } out.append("{\"id\":"); json::format_string(out, g::view(row.id)); out.append(",\"title\":"); json::format_string(out, g::view(row.title)); out.append(",\"profile\":"); json::format_string(out, g::view(row.profile)); out.append(",\"source\":"); json::format_string(out, g::view(row.source)); out.append(",\"sourceSha256\":"); json::format_string(out, g::view(row.source_hash)); out.append(",\"pendingSource\":"); json::format_string(out, g::view(row.pending_source)); out.append(",\"pendingSourceSha256\":"); json::format_string(out, g::view(row.pending_hash)); out.append(",\"pendingKind\":"); json::format_string(out, if row.pending_source.len > 0 { "rejected" } else { "scenario" }); out.push('}');
+    }
+    out.push(']');
 }

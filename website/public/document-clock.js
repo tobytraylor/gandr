@@ -55,25 +55,3 @@
   addEventListener('pageshow', start);
   start();
 })();
-
-// Same-origin frame sizing is presentation only. The host accepts only this
-// illustration's window and bounded heights, never markup or model values.
-(() => {
-  const route = '/demos/async-execution';
-  addEventListener('message', event => {
-    if (event.origin !== location.origin || event.data?.type !== 'gandr:illustration-height') return;
-    const height = event.data.height;
-    if (!Number.isInteger(height) || height < 400 || height > 4096) return;
-    for (const frame of document.querySelectorAll('iframe')) {
-      if (frame.contentWindow !== event.source || new URL(frame.src, location.href).pathname !== route) continue;
-      if (frame.style.height !== height + 'px') frame.style.height = height + 'px';
-    }
-  });
-  const content = document.querySelector('.execution-demo');
-  if (content && parent !== window) {
-    const publish = () => parent.postMessage({type: 'gandr:illustration-height',
-      height: Math.max(400, Math.min(4096, Math.ceil(content.getBoundingClientRect().height) + 32))}, location.origin);
-    const observer = new ResizeObserver(publish); observer.observe(content); publish();
-    addEventListener('pagehide', () => observer.disconnect(), {once: true});
-  }
-})();

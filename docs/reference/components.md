@@ -24,7 +24,7 @@ child work while independent siblings retain their values. See
 the default synchronous callback profile. See [static async ownership](ownership.md)
 for independent child updates and lifecycle interop. Show-controlled conditional mounting is a separate bounded profile. Its
 children can use synchronous zero-argument owner callback props, as checked by
-the [shared-state project](../../examples/async_app_state/README.md). General
+the [shared-state project](/learn/examples/shared-app-state). General
 dynamic ownership and callbacks that themselves suspend remain unsupported.
 
 ## Children

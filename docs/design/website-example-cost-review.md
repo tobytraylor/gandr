@@ -375,3 +375,141 @@ The measured static native executable is retained separately from the watch
 variant. Evidence and failed attempts: `build/dec27-clean-site/qualification.json`,
 `timing.json`, `measured-build.json` and `local-refresh.json`. No remote deploy
 or full test/browser campaign was run.
+
+## Current size and remaining build work — December29
+
+Read-only follow-up after the private backlog/design-page removal and selective
+preview pass. The current local publication has **397 filesystem pages**, of
+which 268 have browser modules. Twenty-one filesystem preview pages plus the
+checked i18n preview retain 22 of the previous 44 preview URLs. The async teaching
+animation now runs inside its Learn lesson. Measurements below use logical,
+uncompressed byte sizes; native libraries and caches are not browser transfers.
+No new full build, production export or performance benchmark was run for this
+review. Evidence: `build/website-size-review/`.
+
+| Current material | Size | Meaning |
+| --- | ---: | --- |
+| Active native page libraries | 303,522,792 bytes across 397 libraries | Local development renderers, loaded through the existing module host; not a download on every page visit. |
+| Active filesystem-route Wasm | 8,777,616 bytes across the active route artifacts | Combined inventory, not one visitor's initial download; separately hosted application clients are additional assets. |
+| Exported source-project inputs | 59,717,640 bytes | Includes the 22,063,361-byte SDK-download input group, about 9.29 MB of generated teaching display/source-map code and 6.93 MB of public assets. |
+| Exported canonical example inputs | 564,029 bytes | Raw example code is a small fraction of these inputs. |
+| Retained native development cache | 1,826,194,619 bytes | 2,522 library generations plus their generated wrappers/cache markers; only 397 are active. Retention needs current/rollback/in-flight/evidence protection before pruning. |
+
+The previous Cloudflare export totals 84,121,830 bytes and predates these latest
+cuts. It is historical context, not the size of a newly exported 397-page site.
+Current HTTP samples are more useful for individual page weight: home 31,472
+bytes, Features 131,328, async-request lesson 727,029, and animation source page
+875,446. The latter still includes the highlighted **whole website stylesheet**
+as one of its source tabs. Shared `/source/components` is 955,936 bytes, now
+served once as a shared view rather than repeated inside every page Source.
+
+### Recommended next increments
+
+1. **Stop compiling 25 consolidated supporting-case pages.** Their content
+   already lives in six owner walkthroughs and the native host canonicalizes
+   their old example paths to the owner. Discovery still compiles the old wrapper
+   pages and retains 13,671,552 bytes of otherwise unnecessary native libraries.
+   Preserve old-link/source/export compatibility through the existing mappings
+   or small redirect artifacts, without another GSX/native page per old case.
+2. **Deduplicate dependency checks within each build, then narrow shared includes.**
+   All 397 route manifests include `website/components.gsx` (62,257 bytes) and
+   `build/doc-examples/snippets.gsx` (28,192 bytes); 324 also include the 106,304-byte
+   generated navigation module. The complete per-route dependency lists repeat
+   76,886,758 bytes from 4,156,918 unique source bytes in one validation pass.
+   These are logical repeated bytes, not a measurement of physical disk I/O.
+   Reuse checked per-build identities and a unique final verification pass while
+   preserving change-during-build detection. Separately, select only required
+   snippet/navigation definitions so one snippet edit does not invalidate every
+   page. Prefer the existing include planner and cache to a new dependency system.
+3. **Detach nine now-source-only proof stages from website preparation.**
+   `modules-proof`, `server-record-parameters-proof`, `callback-reset-proof`,
+   `nested-records-proof`, `record-callback-proof`, `enum-callback-proof`,
+   `record-effect-proof`, `imported-record-proof` and `record-arguments-proof`
+   are still requested by `website/buildtools/site.py`. Their dedicated preview
+   consumers are gone. Trace remaining generated-output/receipt requirements,
+   then keep feature tests as feature tests rather than prerequisites for
+   displaying source. Existing caching helps warm builds; this still matters
+   after invalidation and on clean preparation. Keep selected live examples,
+   generated-output walkthroughs and executable Markdown proofs checked.
+4. **Keep immutable downloads outside repeated page-edit capture.** The SDK
+   archive group alone contributes about 22 MB of the 59.7 MB source snapshot.
+   Ordinary export still reads/captures unchanged inputs. Reuse an explicitly
+   validated immutable asset publication separately from changing source, keeping
+   distribution completeness and existing asset/hash checks intact.
+5. **Trim large source presentations and unnecessary decorative delivery.**
+   Link the animation source page to shared global CSS instead of embedding it
+   again. Consider loading the roughly 2.06 MB decorative graphics tree only on
+   the landing page; current site chrome imports it on ordinary documentation
+   pages too. That changes the decorative background, so discuss it separately.
+   These target browser/export size; they are not major compiler speedups.
+6. **Add bounded development-cache retention later.** Most of the 1.83 GB native
+   module directory is earlier generations. Preserve explicit pins and active
+   serving/rollback authority before offering dry-run pruning. This reduces disk
+   growth, not the size of an ordinary rendered page.
+
+The last logged fully warm build compiled no GSX/native pages: GSX selection and
+cache checks took 1.60 s, Wasm checks 0.58 s, native module checks 2.01 s, and the
+site-build helper 4.72 s overall. This excludes producer/export/browser reload.
+The earlier actual one-line save-to-browser trace was 7.76 s; no new matching
+end-to-end timing is claimed here. A broad changed-page build remains a different
+case: recent preview/generator edits rebuilt many native libraries and relinked
+the host. The existing completed full-build timing file is from December28 and
+must not be presented as a fresh measurement of today's smaller site.
+
+### Example-source review status
+
+The refreshed inventory still finds 551 canonical non-numbered files, 457
+explicitly registered source/project/doc inputs and 431 editable numbered Learn
+workcopy files. Every canonical family has a website association. The 94 other
+files include helpers, hosts, conformance controls and root browsing files;
+25 are GSX files requiring individual caller review. Literal registration is
+not a complete import graph: `Minimal.gsx`, for example, is used by the starter
+and linked from Learn without a dedicated catalog page.
+
+The exact-content scan finds only two small pairs above 100 bytes: the 119-byte
+`FlushViewFunctions.gsx` / `async_app_state/Functions.gsx`, and 129-byte
+`async_effects/Functions.gsx` / `CleanupFunctions.gsx`. Merging them would have
+negligible website benefit and could make otherwise independent examples less
+clear. Test-only branch/loop/conformance inputs can move to fixtures when their
+callers are adjusted; reusable app support should stay with its app. Useful
+unlisted record-argument or nested-list cases belong in existing walkthroughs,
+not another crop of tiny pages. Do not delete the 94 merely for lacking literal
+catalog registration. The earlier approved prototype/workcopy/source-fork
+retirements were completed; see the current outside-site review.
+
+### Implemented items1,2,4 — December29
+
+Three isolated lanes produced the wrapper removal, dependency/planner reuse,
+and immutable-download reuse, then were integrated and checked together.
+
+| Change | Qualified result |
+| --- | --- |
+| Supporting-case wrappers |25 fewer compiled pages;397→372. Six owner walkthroughs and all source cases retained, with50 native/static Learn/Source aliases checked. Historical native cache generations are retained. |
+| Shared dependency validation | Repeated source/package fingerprints memoized per build; fresh final file and directory-membership verification still rejects concurrent edits. Route/tool/output/generation checks remain. |
+| Snippet includes |18 referenced consumers instead of unconditional inclusion by all397 former pages. Existing Goose planner selects by component origin/reference. |
+| Immutable SDK payloads |22,059,606 bytes retained as independent validated copies; unchanged export made no full-payload reads of these source/destination assets. Discovery can still inspect small magic headers. |
+
+One matched local text edit/restore was observed before and after this batch:
+
+| Observation | Before | After |
+| --- | ---: | ---: |
+| Save to visible edit |8.97s|6.57s|
+| Restore to visible original |7.68s|5.68s|
+| Edit source-export completion |1.27s|1.03s|
+| Restore source-export completion |1.10s|0.98s|
+
+These are non-quiet diagnostic observations, not a benchmark ranking. The
+changed page was rebuilt and371 other native pages reused; the native host was
+reused. Narrowing shared dependencies caused a one-time broad cache rebuild,
+separate from these warm-edit times. No full suite, clean build, SDK packaging
+or deployment was run. Evidence: `build/website-opt-batch/qualification.json`.
+Focused production-helper/mutation, include-cache, immutable-asset and source/
+redirect checks pass; Chromium checks retained previews, exact source/copy and
+legacy links on the actual local site.
+
+Items3 and5 remain unimplemented: detach the nine source-only proof stages
+from display preparation only after tracing their generated-output consumers;
+consider sharing the animation's CSS and restricting decorative graphics only
+after reviewing the visitor-facing change. Awesome Goose/Goose Index review
+favored reusing the current planner, caches and export machinery for this batch;
+no replacement dependency was added.

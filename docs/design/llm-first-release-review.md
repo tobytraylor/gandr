@@ -328,3 +328,30 @@ Ranked later review:
 **Defer adoption.** First inspect pinned source/APIs and licenses. Do not import
 Swan's indexer stack or replace compiler-owned GSX analysis. No dependency,
 installation or implementation was added by this review.
+
+## December29 — agent ease-of-use discussion inputs from Blood
+
+Toby requested parking this comparison for a **later agent ease-of-use
+conversation**, while current development continues. These are user-supplied
+claims and possible influences to verify against Blood's actual versioned source;
+this note does not establish that the features, syntax or attributed origins are
+implemented as described. The author attribution supplied was Kit Langton,
+formerly active in the Scala ecosystem; verify attribution if it matters to a
+published comparison. No implementation, language migration or release gate is
+authorized by recording these ideas.
+
+Use this provisional discussion order, subordinate to the existing ranked review
+above. LLM authoring success, quick trustworthy feedback, type safety and low
+implementation/maintenance cost remain the priorities.
+
+| Discussion order | Supplied comparison claim | What to evaluate for Goose/Gandr |
+| --- | --- | --- |
+| 1 | Scala / Effect-TS / Koka: algebraic capability and failure declarations using `needs { std.sys.Fs }`, `fails`, and replaceable `provide { ... }` boundaries, described as type-checked dependency injection and an alternative to explicit result plumbing or async coloring. | Can existing helper summaries, server/browser capability checks and deterministic host adapters expose dependencies and supported failures clearly to an agent? Compare better diagnostics and internal metadata with a new effect system; do not conflate these effects with reactive `effect` blocks or assume transparent suspension fits Goose. B004/B016/B052/B084/B099/B349. |
+| 2 | TLA+ / Lean / Ada: predicate-constrained values such as `Month` restricted to `1..=12` with `where`, shrinking property tests, and built-in state-space model checking. | Start with literal diagnostics, nominal validated values and shared runtime/boundary validators. Then assess a small reproducible counterexample and shrinking/replay. Treat general refinement proofs, theorem proving and state-space exploration as separate, higher-cost research; ask about soundness, bounds, compile/check latency and actionable failure output. B001/B009/B033/B051/B084/B348/B349. |
+| 3 | Zig / Hylo: call-site `mut`, `move` and read-only views instead of explicit lifetime annotations; Zig-style compile-time generation through `@derive` invoking ordinary language functions. | Compare which ownership/access conventions make Goose repair loops clearer without changing its storage model. Evaluate compile-time generation separately: one canonical schema and existing generators may provide the value without a new macro/runtime system. Record token/context cost, invalidation, reproducibility and diagnostics rather than assuming fewer annotations improve agent outcomes. B001/B033/B082/B084/B099/B349. |
+| 4 | Go-inspired flat package paths with no import statements; non-prelude symbols use full paths such as `std.sys.Fs` to reduce ambiguity for agents. | Verify the actual Blood rule and distinguish the claimed inspiration from Go's own import mechanism. Compare unambiguous names, discoverability and easier edits against token verbosity, refactor support and Goose's existing package/alias rules. A compiler query or clearer import diagnostic may be a smaller repair than changing name resolution. B033/B084/B099/B312. |
+
+For any candidate, bring one real agent authoring mistake or repair trace, the
+smallest existing-system alternative, supported native/Wasm constraints, expected
+feedback cost and an explicit keep/defer/reject decision. Do not start a broad
+language port or benchmark/test campaign merely to prepare this conversation.

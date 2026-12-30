@@ -97,9 +97,10 @@ const releaseCoreChecks={
   '--selected-record-only':[['python3',['tests/selected_record_projection.py']],['python3',['tests/collection_selected_projection.py']]],
 };
 const addedChecks={
+  '--build-hash-only':[['python3',['tests/build_hash.py']],['python3',['tests/site_dependency_cache.py']]],
   '--shared-app-state-only':[['python3',['tests/shared_app_state.py']]],
   '--test-runner-only':[['node',['tests/test_runner_selectors.mjs']]],
-  '--learn-examples-only':[['python3',['tests/learn_curriculum.py']],['python3',['scripts/refresh-learn-example-inventory.py','--check']],['python3',['tests/learn_example_projects.py']],['python3',['tests/learn_example_downloads.py']],['python3',['tests/isolated_preview_assets.py']]],
+  '--learn-examples-only':[['python3',['tests/learn_curriculum.py']],['python3',['scripts/refresh-learn-example-inventory.py','--check']],['python3',['tests/learn_example_projects.py']],['python3',['tests/learn_example_downloads.py']]],
   '--sdk-project-root-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_project_root.py']]],
   '--sdk-authoring-pack-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_authoring_pack.py']]],
   '--release-examples-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/release_examples.py']]],
@@ -153,6 +154,7 @@ const addedChecks={
   '--installed-runtime-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/installed_async_runtime.py']]],
   '--async-constants-only':[['python3',['scripts/build-async-constants.py']],['node',['tests/async_constants_browser.mjs']]],
   '--resident-compiler-only':[['python3',['tests/compiler_service.py']]],
+  '--on-demand-dev-only':[['node',['tests/on_demand_dev.mjs']]],
   '--native-watch-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/native_watch_cli.py']],['python3',['tests/site_gsx_cache.py']],['node',['tests/native_watch.mjs']]],
   '--static-html-only':[['python3',['tests/static_html.py']]],
   '--route-prerender-only':[['python3',['tests/route_prerender.py']],['node',['tests/route_prerender_browser.mjs']]],

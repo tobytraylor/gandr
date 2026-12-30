@@ -32,7 +32,7 @@ Import `search` from `extensions/search/src`. Call `search::query(index, needle,
 
 Title matches rank above heading matches, then body matches. Matching folds ASCII case and accepts word prefixes. Equal scores retain document order. Snippets stop at a valid UTF-8 boundary. The initial package supports at most 256 documents; larger manifests fail during the build rather than silently losing results.
 
-This package currently supplies the index and query API. A website search field, navigation to individual heading matches, language-aware normalization and more advanced ranking remain separate work on the [search roadmap](../../design/burndown.md).
+This package currently supplies the index and query API. A website search field, navigation to individual heading matches, language-aware normalization and more advanced ranking remain separate work on the [search roadmap](/roadmap).
 
 
 ## Repeated builds

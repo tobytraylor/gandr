@@ -94,10 +94,10 @@ translations, undeclared placeholders and omitted inputs fail generation;
 there is no silent base-language fallback. A bounded ICU-style plural/select slice is available; numeric interpolation
 remains ordinary Goose formatting rather than locale-aware formatting.
 
-Language-correct plurals and formatting are [message rules and formatting](../../design/release-plan.md). Request-owned
+Language-correct plurals and formatting are [message rules and formatting](/roadmap). Request-owned
 locale and localized routing are
-[framework locale integration](../../design/release-plan.md). Translator workflows, rich component slots, fallback
-policy and page/locale delivery are [catalog workflow and delivery](../../design/release-plan.md).
+[framework locale integration](/roadmap). Translator workflows, rich component slots, fallback
+policy and page/locale delivery are [catalog workflow and delivery](/roadmap).
 
 The API takes guidance from [Paraglide's typed message functions](https://paraglidejs.com/en/basics).
 This package is an independent Goose implementation with no Paraglide or React
@@ -150,5 +150,5 @@ Miembro
 same program executes natively and as Wasm; the website verifies its terminal
 output. Locale selection is still an explicit typed argument. Nested choices,
 fractional/ordinal plurals, broader locale data and general number/date/currency
-formatting remain [message rules and formatting](../../design/release-plan.md). This is a documented ICU-style subset,
+formatting remain [message rules and formatting](/roadmap). This is a documented ICU-style subset,
 not a complete ICU runtime or automatic reactive language switching.

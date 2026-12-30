@@ -96,7 +96,7 @@ The new component-output runtime immediately creates an owned instance and outpu
 
 ## What works, and what is next.
 
-This is an experimental developer preview. The [Features](../../README.md) page lists current capabilities; the [roadmap](../design/release-plan.md) keeps release plans separate.
+This is an experimental developer preview. The [Features](../../README.md) page lists current capabilities; the [roadmap](/roadmap) keeps release plans separate.
 
 - Scalar signals, derived values, static GSX components and live integer props.
 - Native SSR, generated Wasm bindings and bounded binary resumption proofs.

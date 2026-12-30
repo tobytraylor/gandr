@@ -7,6 +7,7 @@ tool_bin="$project_dir/build/gandr"
 python3 "$project_dir/scripts/compiler_bootstrap.py" --checked-opt --output "$tool_bin" \
     --input "$project_dir/packages/cli/scaffolding.goose" --input "$project_dir/packages/cli/example_projects.goose" --input "$project_dir/packages/cli/scaffold_questions.goose" --input "$project_dir/extensions/prompts" --input "$project_dir/packages/cli/third_party" --input "$project_dir/packages/cli/output" --input "$project_dir/packages/cli/gandr.goose" --input "$project_dir/packages/runtime/tasks/third_party/goose_text" --input "$project_dir/packages/compiler" --input "$project_dir/packages/formatting" \
     --input "$project_dir/scripts/goose" --input "$project_dir/scripts/gandr" --input "$project_dir/scripts/compiler_bootstrap.py" \
+    --input "$project_dir/packages/cli/build_hash" \
     --input "$project_dir/packages/cli/gandr_exec.c" --input "$project_dir/packages/cli/gandr.build" \
     --tool "$project_dir/.tools/goose-v2026.6-linux-x64/goose" --tool "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" \
     -- "$project_dir/scripts/goose" build --debug --stdlib "$project_dir/.tools/goose-v2026.6-linux-x64/stdlib" -o "{output}" "$project_dir/packages/cli/gandr.goose" >&2

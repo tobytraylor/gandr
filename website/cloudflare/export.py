@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import mimetypes
+from html import escape
 from policy import CODE_ONLY, notice, code_only_controls
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,6 +77,28 @@ def registered_files(destination, entries):
     return list(by_path.values())
 
 
+def legacy_example_redirects(project):
+    legacy_redirects = {}
+    examples_manifest = project / 'build/site-examples/manifest.json'
+    if examples_manifest.is_file():
+        for entry in json.loads(examples_manifest.read_text()).get('examples', []):
+            if not entry.get('chapter') or not entry.get('path'):
+                continue
+            old = entry['path']
+            owner = '/learn/examples/' + entry['chapter']
+            legacy_redirects[old] = owner + '#' + old.rsplit('/', 1)[-1]
+            legacy_redirects['/source/page' + old] = '/source/page' + owner.split('#', 1)[0]
+    return legacy_redirects
+
+def legacy_redirect_document(destination):
+    target = escape(destination, quote=True)
+    return ('<!doctype html><meta charset="utf-8"><title>Moved example</title>'
+            '<link rel="canonical" href="' + target + '">'
+            '<meta http-equiv="refresh" content="0;url=' + target + '">'
+            '<p>This example is now part of a fuller walkthrough. '
+            '<a href="' + target + '">Continue to the walkthrough</a>.</p>').encode()
+
+
 def export(project, origin, destination, resume=False):
     project = project.resolve(); destination = destination.resolve()
     if urlsplit(origin).hostname not in {'localhost', '127.0.0.1'}:
@@ -88,6 +111,7 @@ def export(project, origin, destination, resume=False):
     generation_file = project / 'source-generation'
     generation = generation_file.read_bytes()
     routes = json.loads(before)['routes']
+    legacy_redirects = legacy_example_redirects(project)
     staging = destination.with_name(destination.name + '.staging')
     cached = {}
     if resume:
@@ -110,6 +134,11 @@ def export(project, origin, destination, resume=False):
              '/sitemap.xml', '/robots.txt'}
     queue.update(r['path'] for r in routes)
     queue.update('/source/page' + r['path'] for r in routes)
+    # Supporting Learn cases are no longer compiled as individual route
+    # wrappers.  Keep their historical URLs in the static export: the native
+    # server canonicalizes them, while the exporter emits tiny compatibility
+    # redirects, preserving old links without restoring 25 page compiles.
+    queue.update(legacy_redirects)
     seen = set(); entries = []; failures = []
 
     def link(base, target):
@@ -127,6 +156,8 @@ def export(project, origin, destination, resume=False):
     def capture(path):
         if path in CODE_ONLY:
             return path, 'text/html', notice(path), None
+        if path in legacy_redirects:
+            return path, 'text/html', legacy_redirect_document(legacy_redirects[path]), None
         if path in cached:
             entry = cached[path]
             return path, entry['mime'], (staging/entry['file']).read_bytes(), None

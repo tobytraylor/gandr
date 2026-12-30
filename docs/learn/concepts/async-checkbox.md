@@ -57,4 +57,4 @@ async fn loadChecked(enabled: bool) -> i64 {
 
 This async-view slice accepts checked events on static checkbox inputs.
 Select/radio controls in this profile and keyed/collection checkbox events are
-unsupported. They are tracked on the [roadmap](../../design/release-plan.md).
+unsupported. They are tracked on the [roadmap](/roadmap).

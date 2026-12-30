@@ -34,6 +34,144 @@ host, which is not restarted for an ordinary page edit. This does not claim a
 new generic async component ABI or new async lowering. The earlier ABI1 proof
 below separately validates a pending module-owned stream across replacement.
 
+## Accepted next step — on-demand development compilation
+
+December29: Toby chooses on-demand compilation before multi-route native
+grouping. The site generator continues producing ordinary route/source inputs;
+Gandr's normal development coordinator owns demand, compilation and reload.
+Implemented first slice: normal Linux filesystem-site `gandr dev --watch`
+discovers all routes but builds only requested pages. Production remains eager.
+
+| Situation | Required development behavior |
+| --- | --- |
+| Start dev server | Discover routes/inputs and start the host without compiling every page. |
+| First uncached visit | Queue one route build, show development loading/error feedback, then load the actual SSR page automatically after successful publication. |
+| Edit an input used by an open page | Notify invalidation; the dev client automatically requests its current route, triggering a needed build. Retain last-good content until the new revision is ready. |
+| Edit a route with no browser request | Invalidate it; defer compilation until demand returns. |
+| Shared layout/helper changes | Invalidate dependents; compile only those subsequently requested, including automatic requests by open pages. |
+| CSS-only changes | Preserve existing stylesheet replacement and page state. |
+| Failed or superseded build | Keep the previous publication, show diagnostics, and publish only a valid latest generation. |
+
+Reuse the existing watcher, source-generation fencing, module loader and browser
+reload client. Extend their protocol with input invalidation and per-route
+freshness/ready/build/error replies. The browser's automatic refresh request is
+the demand signal; the server need not maintain open-page leases or eagerly
+compile on filesystem changes. A connected browser must not wait for a manual
+navigation to request fresh output, or reload for an unchanged route merely
+because another route's inputs changed. Invalidation alone is not publication.
+First-visit loading must not advertise incomplete HTML/state/Wasm as a ready
+application. No compiler should block the HTTP event loop; queue requests to the
+coordinator and deduplicate work for matching route/input identities. Coalesce
+repeated edits and keep existing immutable artifact URLs tied to their original
+bytes. Produce the matching new HTML/state/Wasm set before the browser switches.
+
+The implementation keeps one native module per demanded route. Retain
+the existing four-route planner for later measurement rather than coupling it
+to this change. Normal production build/check/export remain complete. This
+uses full page reload for page updates; state-preserving component replacement
+is separate under B120. Track remaining optimization under B338/B335.
+
+The development client polls the existing transport every250ms. Its route
+request checks a generation-scoped receipt and queues missing work; there is no
+server-maintained open-tab registry. The native coordinator deduplicates requests,
+compiles outside the HTTP process, and publishes the matching renderer/Wasm
+snapshot before marking a route ready. Initial visits receive a small loading
+document. Failed builds retain existing browser content and show the actual
+compiler diagnostic in a text-only overlay. Resident-compiler stderr is captured
+without recompiling a failed source to recover its diagnostic.
+
+Coordinator settling now follows its25ms quiet deadline instead of a100ms tick;
+unsettled source edits defer queued requests before generation selection. Child
+completion polling is10ms during builds. Request notifications already wake
+dispatch promptly; time before a request arrives includes the unchanged browser
+polling phase. See `build/gandr-dispatch/qualification.json` for separate scopes.
+
+Partial inventories use snapshot format3, allowing an unbuilt route without
+native metadata. The loader also accepts existing complete format2 snapshots;
+the C module ABI remains2. Native checksums/schema and tool/source/package/batch
+fences remain. For producer-generated inputs, a completed batch token guards the
+requested stage in addition to the helper's exact validation. Ordinary projects
+retain authored-source guards. Requested builds skip the already-prepared host
+stage; discovery still refreshes its dependencies before accepting new demand.
+Discovery, source snapshots and some watcher hashing remain site-wide work.
+Existing page-source-only edits now skip repeated discovery/host preparation
+before demand. New/deleted routes, layouts, helpers and host configuration retain
+the conservative preparation flow. Per-observation file digests are shared
+across authored and live-dependency scans; private request-queue events do not
+dirty sources. Requested builds retain exact validation and discovery. A late
+edit is never absorbed into the accepted key at the end of a requested job.
+The direct372-route page edit/restore diagnostic, with the website generator
+paused, improved from5.80/4.87s to2.09/1.55s; this is not a quiet-machine benchmark.
+See `build/gandr-input-loop/qualification.json` and
+[direct-input timing scope](website-watch.md#direct-gandr-input-edit-path--december29).
+The subsequent native-tool hash acceleration and route dependency observation
+reuse reduce that same scope to1.31/0.84s; requested helper work is0.66/0.15s.
+Full content checks and hash identities remain; evidence is
+`build/gandr-input-hash/qualification.json`.
+Switching away from the filesystem-site build profile stops that
+coordinator with an explicit restart instruction; cross-profile watch migration
+is not part of this slice.
+
+Focused check: `npm test -- --on-demand-dev-only`. It starts with an invalid
+unopened route and zero compiled pages, exercises two-tab demand deduplication,
+unopened edits, state retention for an unaffected page, automatic reload/error/
+repair, normalized navigation, route addition/removal discovery and one normal
+all-route production build.
+Evidence: `build/on-demand-dev/proof/checks.json`. The installed watch harness
+delegates its filesystem profile to this same proof; the fresh installed-SDK
+run was not performed for this increment. Current runtime proof is Chromium,
+not a new Firefox/platform qualification or a full-suite result.
+
+## Cached private runtime object — December29
+
+The default Linux filesystem-site watcher now reuses upstream Goose's
+`--emit-runtime` / `--header` C interface for eligible pages. It compiles one
+checked PIC runtime object per project/toolchain/flags/environment identity,
+then compiles and links only each changed page's C against that object.
+The object is compiled with hidden symbol visibility. Each resulting page
+library contains its own runtime definitions, TLS and state; this is build-time
+reuse, with the existing module lifetime and copied-byte ABI2 contract intact.
+The serving process has no new runtime-object file dependency.
+
+The bounded fast path requires an empty Goose-package manifest, no browser refs,
+a normal gcc/clang/cc path, and no custom Goose config/compiler/CFLAGS/LDFLAGS.
+Other pages retain Goose's complete `build --debug --shared` driver. Shared GSX
+still rejects native extern declarations and native build sidecars. This change
+does not broaden that authoring profile or replace ordinary package/native
+dependency handling. Production combined builds stay unchanged.
+
+Runtime cache receipts verify the actual object bytes. A corrupt object is
+regenerated; generated runtime source is checked around compilation. Page links
+retain a fixed verified object digest and check it before/after use. Candidate
+objects are atomically renamed and only successful compilations acquire cache
+receipts. Compiler/tool/environment and final source/publication checks remain.
+The generated runtime-version link symbol rejects mismatched Goose runtimes;
+undefined symbols are rejected at link time. Module validation still checks the
+exported ABI/schema/identity before publication. Module input/recipe identities
+distinguish this backend from old self-contained cache entries.
+
+Both Goose checked generation and C `-O0 -g` are retained. In the same372-route
+direct-input observation, warm native module work falls from507ms to118ms:
+about3ms runtime cache,11ms Goose-to-C,84ms C compile/link and1ms validation,
+plus dependency/metadata work. Total requested helper time is277ms versus658ms;
+save-to-visible is1.02s versus1.31s. Cached restore stays about0.83s. The first
+visit pays about462ms once to build the runtime object. These are non-quiet
+diagnostic observations for one text-only page, with the website generator
+paused; no broad subsecond or precision benchmark claim is made.
+
+The all-purpose runtime object includes worker support, so the observed debug
+page library grows from545,136 to585,128 bytes. Browser bytes and production
+delivery are unchanged. Broader package eligibility and runtime/disk-size work
+remain follow-ups. Focused demand checks cover actual interactive native/Wasm
+pages, multiple module loads, hidden runtime exports, object timestamp reuse,
+corrupt-object repair, error retention, an ordinary-Goose-package fallback and
+the normal production-build control. Evidence:
+`build/gandr-native-profile/qualification.json`.
+
+Both Awesome Goose and Goose Index were consulted again. Reuse the pinned
+compiler's documented runtime-object interface and Gandr's existing native
+cache/loader, without another runtime implementation or compiler checkout.
+
 ## Runtime lifetime
 
 Goose installs process-wide fault handlers. The loader therefore retires only

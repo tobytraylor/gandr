@@ -352,4 +352,4 @@ fn Checkbox<onChange: fn(bool)>(
 
 The package uses supported compiler includes for composition. General package imports, arbitrary attribute forwarding and a complete headless component suite are outside this slice.
 
-For the broader component-library direction, see the [UI package roadmap](../../design/burndown.md).
+For the broader component-library direction, see the [UI package roadmap](/roadmap).

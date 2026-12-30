@@ -22,4 +22,4 @@ This is a bounded library and build-time foundation, verified with native and Wa
 
 [Read the package guide →](guide.md)
 
-[Search integration roadmap →](../../design/burndown.md)
+[Search integration roadmap →](/roadmap)

@@ -148,6 +148,31 @@
       },
       "localAdaptations": "Public API headers 1.1.0 only. Local angle includes changed to quoted sibling includes. Runtime libbrotlienc/libbrotlicommon loaded from host; implementation is not vendored or pinned by these hashes.",
       "upstreamNotice": false
+    },
+    {
+      "name": "goose-hash",
+      "repository": "https://github.com/kaitk/goose-hash",
+      "release": "v0.0.6",
+      "commit": "96c6a6717f0d6cac1f75a7664d05df5895325f5e",
+      "license": "MIT OR Apache-2.0",
+      "path": "packages/cli/third_party/goose_hash",
+      "files": {
+        "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSE-MIT": "c496b4dd379d51e862ba7c4d41927a4c65b08f98402b722517c22ffeb0b90070",
+        "UPSTREAM.md": "883a318ad624692306bc319a89239ebf9271052d2dc111086bf770cfaac78ecb",
+        "docs/credits.md": "8ff07e11f14a4ef674fb599b359f06e11d2d7e937237f8742ada7b9914d1e106",
+        "hash.build": "2b0fcb5140d183b5c69b867b5343e5a6a75253e61d4ddd75171505ac19c0bf8d",
+        "hash.goose": "879609cada981c7181e35e53b01bd1176b2ed87df13c2475541a36b1e835e856",
+        "hmac.goose": "eb438728110926f41e04fed899ac0ad4c9ceb1f1fd986a1a4296180f24147ba3",
+        "random.goose": "ee9bb5e9bdc1a488063e3d110f9a4ced897b62b80291add83dcfb85ba85e8d0a",
+        "sha1.goose": "39134b0d478b8a4048ba81a483ba721d6280d73ce78d3d61f2bba42b7a90173f",
+        "sha256.goose": "b35893df380869edb5587b0d7fc16cce08de6f31b2193c61aaf1d8128287e761",
+        "shim/random.c": "bced8642f27c8750a9541ad83a4d8e64f6a0e541266b21f1697ef1c5847eed81",
+        "shim/sha.c": "3e64afe546119e44dad6cd44d27ada6d18b71047bd4587ebaf70176998f1d204",
+        "shim/sha.h": "220ff0b872ea91d42e1d05abaf8c14bd1ee13d6420de3e235cd3d95a9ccdac57"
+      },
+      "upstreamNotice": false,
+      "scope": "Native CLI/site-build SHA-256 only; CPU dispatch with portable Goose fallback, no system crypto dependency"
     }
   ]
 }

@@ -112,7 +112,7 @@ The native router matches the URL pathname; a query string does not select anoth
 
 The documentation shell marks its active link and updates the right-hand outline. Compatible Learn/Reference links load the new native-rendered page while retaining the left sidebar, with Back/Forward support. This is a website navigation capability, not a public application router-state API.
 
-The [typed query codec](../building/url-query.md) reads and updates typed query values. Automatic query-to-signal and browser-history binding is not implemented. The current site provides active-link presentation and compatible Docs navigation; native pathname matching ignores query strings. The [roadmap](../../design/release-plan.md) records routing work outside this contract.
+The [typed query codec](../building/url-query.md) reads and updates typed query values. Automatic query-to-signal and browser-history binding is not implemented. The current site provides active-link presentation and compatible Docs navigation; native pathname matching ignores query strings. The [roadmap](/roadmap) records routing work outside this contract.
 
 ## Link intent on this documentation site
 
@@ -139,7 +139,7 @@ outside the authored `routes/` tree.
 
 Dynamic `[id]`, optional `[[id]]` and catch-all `[...path]` routes are not supported. Neither are Svelte-style `+page`/`+layout` files, general API-route modules, dynamic-parameter SSG, general typed URL bindings or general persistent application layouts. Unsupported route patterns receive diagnostics; do not use them as static filenames.
 
-Read the compact [route-file reference](../../reference/routing.md), [project structure](../project-structure.md) and [release roadmap](../../design/release-plan.md) for the current scope.
+Read the compact [route-file reference](../../reference/routing.md), [project structure](../project-structure.md) and [release roadmap](/roadmap) for the current scope.
 
 ## Missing pages and redirects
 
