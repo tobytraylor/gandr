@@ -164,8 +164,10 @@ the canonical 14-check LSP trace and synchronous owner native/O2 preparation
 also pass. Evidence: build/lsp-local-binding-navigation.log,
 build/lsp-sync-profile-attempt2.log, build/lsp-binding-regression.log and
 build/sync-owned-editor-gates.log and build/lsp-event-target-navigation.log.
-Rename, local references and broader recovery
-remain pending.
+Same-document scalar Find References now reuses those identities and existing
+result bounds; exact ranges, declaration inclusion and same-name scope
+separation pass build/lsp-local-references.log. Rename, workspace searches and
+broader recovery remain pending.
 
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),

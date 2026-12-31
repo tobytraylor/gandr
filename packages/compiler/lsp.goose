@@ -1203,6 +1203,23 @@ fn local_binding_definition_json(declaration_index: i64) -> u8[>..] {
     if origin.file.len == 0 || finish > source.len || source[declaration.name_pos..finish] != gs::view(declaration.name) { return "[]"; }
     var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(origin.file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(source, declaration.name_pos, finish)); out.append("}]"); return out;
 }
+fn references_json_for_binding(declaration_index: i64, current_file: gs::Text) -> u8[>..] {
+    if !scalar_binding_declaration(declaration_index) || declaration_index < 0 || declaration_index >= gs::declarations.len { return "[]"; }
+    let declaration = gs::declarations[declaration_index]; if declaration.expression < 0 || declaration.expression >= gs::nodes.len || declaration.name_pos < 0 { return "[]"; }
+    let origin = gs::nodes[declaration.expression]; if origin.file.len == 0 || !gs::same(origin.file, current_file) { return "[]"; }
+    let source = gs::view(origin.source_text); let finish = declaration.name_pos + declaration.name.len;
+    if finish > source.len || source[declaration.name_pos..finish] != gs::view(declaration.name) { return "[]"; }
+    var out: u8[>..] = []; var seen: u8[>..] = []; var first = true; var count: i64 = 0; let name = gs::view(declaration.name);
+    if query_include_declaration {
+        if !append_reference(out, seen, first, count, gs::view(origin.file), source, declaration.name_pos, finish, name) { return "{\"referenceLimit\":true}"; }
+    }
+    for node in gs::nodes {
+        if node.resolved_declaration != declaration_index || !gs::same(node.file, current_file) || node.pos < 0 { continue; }
+        if node.kind != gs::NAME && !(node.kind == gs::ACTION && !node.flag) { continue; }
+        if !append_reference(out, seen, first, count, gs::view(node.file), gs::view(node.source_text), node.pos, node.pos + node.text.len, name) { return "{\"referenceLimit\":true}"; }
+    }
+    var wrapped: u8[>..] = "["; wrapped.append(out); wrapped.push(']'); return wrapped;
+}
 fn async_call_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
     if !async_profile_file(current_file) { return -1; }
     for node in gs::nodes {
@@ -1321,6 +1338,8 @@ fn query_json() -> u8[>..] {
         }
     }
     if query_kind == 5 {
+        let local_binding = local_binding_at_offset(source_offset, current_file);
+        if local_binding >= 0 { return references_json_for_binding(local_binding, current_file); }
         let field_record, field_ordinal = typed_record_member_at_offset(source_offset, current_file);
         if field_record >= 0 { return references_json_for_record_field(field_record, field_ordinal, current_file); }
         let enum_member = imported_enum_member_at_offset(source_offset, current_file);

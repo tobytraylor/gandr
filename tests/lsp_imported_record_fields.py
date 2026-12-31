@@ -112,6 +112,17 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-imported-fields-", dir=ROOT /
         assert fixed_hover["result"]["contents"]["value"] == "**let fixed: i64**", fixed_hover
         send({"jsonrpc":"2.0", "id":167, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:fixed_start + 2])}}})
         assert receive(process.stdout)["result"] == [{"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:fixed_decl_start])},"end":{"line":signal_row,"character":units(signal_line[:fixed_decl_start]) + len("fixed")}}}]
+        local_count_decl = {"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:signal_start])},"end":{"line":signal_row,"character":units(signal_line[:signal_start]) + len("localCount")}}}
+        local_count_reads = []
+        memo_read_start = signal_line.index("localCount", signal_line.index("localMemo"))
+        local_count_reads.append({"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:memo_read_start])},"end":{"line":signal_row,"character":units(signal_line[:memo_read_start]) + len("localCount")}}})
+        callback_count_start = callback_line.index("localCount")
+        local_count_reads.append({"uri":uri,"range":{"start":{"line":callback_row,"character":units(callback_line[:callback_count_start])},"end":{"line":callback_row,"character":units(callback_line[:callback_count_start]) + len("localCount")}}})
+        local_count_reads.append({"uri":uri,"range":{"start":{"line":direct_row,"character":units(direct_line[:direct_start])},"end":{"line":direct_row,"character":units(direct_line[:direct_start]) + len("localCount")}}})
+        local_count_position = {"line":signal_row,"character":units(signal_line[:signal_start + 2])}
+        for request_id, position, include, expected in ((174, local_count_position, False, local_count_reads), (175, local_count_position, True, [local_count_decl] + local_count_reads), (178, {"line":direct_row,"character":units(direct_line[:direct_start + 2])}, False, local_count_reads)):
+            send({"jsonrpc":"2.0", "id":request_id, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":position,"context":{"includeDeclaration":include}}})
+            assert receive(process.stdout)["result"] == expected
         comment_row = next(i for i, value in enumerate(body.splitlines()) if 'let comment = "helpers::Profile.count"' in value)
         comment_line = body.splitlines()[comment_row]
         comment_start = comment_line.index("helpers::Profile") + 2
@@ -125,6 +136,12 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-imported-fields-", dir=ROOT /
         assert receive(process.stdout)["result"]["contents"]["value"] == "**let fixed: bool**"
         send({"jsonrpc":"2.0", "id":169, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":shadow_row,"character":shadow_read + 2}}})
         assert receive(process.stdout)["result"] == [{"uri":uri,"range":{"start":{"line":shadow_row,"character":shadow_decl},"end":{"line":shadow_row,"character":shadow_decl + 5}}}]
+        app_fixed_reference = {"uri":uri,"range":{"start":{"line":return_row,"character":units(return_line[:fixed_start])},"end":{"line":return_row,"character":units(return_line[:fixed_start]) + len("fixed")}}}
+        shadow_fixed_reference = {"uri":uri,"range":{"start":{"line":shadow_row,"character":units(shadow_line[:shadow_read])},"end":{"line":shadow_row,"character":units(shadow_line[:shadow_read]) + len("fixed")}}}
+        send({"jsonrpc":"2.0", "id":176, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:fixed_start + 2])},"context":{"includeDeclaration":False}}})
+        assert receive(process.stdout)["result"] == [app_fixed_reference]
+        send({"jsonrpc":"2.0", "id":177, "method":"textDocument/references", "params":{"textDocument":{"uri":uri},"position":{"line":shadow_row,"character":shadow_read + 2},"context":{"includeDeclaration":False}}})
+        assert receive(process.stdout)["result"] == [shadow_fixed_reference]
         line_no = next(i for i, value in enumerate(body.splitlines()) if "helpers::Profile" in value)
         line = body.splitlines()[line_no]
         count = line.index("count", line.index("Profile"))

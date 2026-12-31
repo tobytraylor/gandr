@@ -247,10 +247,13 @@ Successfully checked component signals and immutable lets with `i64`, `bool`
 or bounded string values support hover and Go to Definition at their declaration
 names, bare reads and direct/named-callback assignment targets. Types and lexical
 identities come from normal lowering;
-same-named bindings in different components stay distinct. Unresolved or
-non-consuming documents get no guessed binding type. This does not add rename,
-local-variable Find References, general expression recovery or navigation for
-record-valued locals and resource handles.
+same-named bindings in different components stay distinct. Find References
+returns same-document scalar reads and direct/named callback writes, including
+the declaration only when requested. Results use checked identity, physical
+deduplication and the existing 512-location/64KiB response limits. Unresolved
+or non-consuming documents get no guessed binding type. Workspace searches,
+rename, general expression recovery and navigation for record-valued locals
+and resource handles remain pending.
 
 The source compiler supports hover and Go to Definition for validated ordinary
 Goose helper calls such as `helpers::adjust(value)`. It reuses the imported
