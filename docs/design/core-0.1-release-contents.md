@@ -4,7 +4,9 @@ The next release would distribute the documented bounded language/SDK, not
 completion of every pending core backlog item. The canonical release-note draft
 is [CHANGELOG.md — Unreleased](../../CHANGELOG.md#unreleased). Its published
 beta.1 entry remains unchanged. The final version, date and channel are still
-unassigned; the current local candidate is `0.1.0-dev.fe676fa1dd61`.
+unassigned. The artifact inventory below describes the December25 local
+candidate `0.1.0-dev.fe676fa1dd61`; subsequent December26 candidates and their
+separate evidence are recorded in the [release plan](release-plan.md#december26-development-batch).
 The [project-root follow-up](sdk-project-root-workflow.md) fixes an installed
 launcher dot-path failure found during manual review. The earlier expanded
 `0.1.0-dev.678d9aecaa02` package and qualification remain historical.
@@ -15,6 +17,24 @@ qualified editor asset, compatibility/recovery/reporting instructions and a
 clean-environment qualification summary. The new content-derived candidate
 supersedes `0.1.0-dev.70e09f1d7a6b` for this expanded payload; the earlier evidence
 and immutable archive remain intact.
+
+## December31 source checkpoint
+
+The source checkout has moved beyond those frozen SDK inventories. It now
+contains the private job-free conditional owner with flush, bounded effects/
+cleanup, static Children and independent prop seeds; conditional retirement/
+capacity guards; checked arithmetic; and additional compiler/editor provenance,
+scalar references and cancellation feedback. Bounded static export/deployment
+validation and the landing-page updates also have focused source evidence.
+See [the current burndown](burndown.md#current-01-ownership-collections-and-composition-status)
+and the feature-specific B007/B084/B312 records for their tested limits.
+
+This development window did not assemble a new SDK or VSIX, replace installed
+defaults, update a download channel or deploy the website. Earlier candidate
+qualifications remain tied to their exact artifacts and do not certify the
+new source automatically. The next release review must freeze the selected
+profile/support contract and qualify one newly matched candidate before
+publication. No broader parent feature is closed by the source checkpoints.
 
 ## Proposed downloadable artifacts
 
