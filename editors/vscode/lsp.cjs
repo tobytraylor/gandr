@@ -56,6 +56,7 @@ function activateLanguageServer(vscode,context){
     });
   }
   function settle(id,value){const entry=pending.get(id);if(!entry)return false;pending.delete(id);entry.subscription?.dispose?.();entry.resolve(value);return true;}
+  function cancelPending(){for(const id of [...pending.keys()]){notify('$/cancelRequest',{id});settle(id,undefined);}}
   function completeRequest(message){
     const entry=pending.get(message.id);if(!entry)return false;if(entry.token?.isCancellationRequested||entry.document.isClosed||entry.document.version!==entry.version){settle(message.id,undefined);return true;}if(message.error||message.result===null||message.result===undefined){settle(message.id,undefined);return true;}settle(message.id,message.result);return true;
   }
@@ -84,7 +85,7 @@ function activateLanguageServer(vscode,context){
   }
   context.subscriptions.push(
     vscode.workspace.onDidOpenTextDocument(doc=>{start();open(doc);}),
-    vscode.workspace.onDidChangeTextDocument(event=>{if(ready&&supported(event.document)&&opened.has(event.document.uri.toString()))notify('textDocument/didChange',{textDocument:{uri:event.document.uri.toString(),version:event.document.version},contentChanges:[{text:event.document.getText()}]});}),
+    vscode.workspace.onDidChangeTextDocument(event=>{if(ready&&supported(event.document)&&opened.has(event.document.uri.toString())){cancelPending();notify('textDocument/didChange',{textDocument:{uri:event.document.uri.toString(),version:event.document.version},contentChanges:[{text:event.document.getText()}]});}}),
     vscode.workspace.onDidCloseTextDocument(doc=>{const uri=doc.uri.toString();diagnostics.delete(doc.uri);if(opened.delete(uri))notify('textDocument/didClose',{textDocument:{uri}});}),
     vscode.workspace.onDidGrantWorkspaceTrust(()=>start()),
     {dispose(){disposed=true;ready=false;for(const id of [...pending.keys()])settle(id,undefined);if(connection)connection.send({jsonrpc:'2.0',id:2,method:'shutdown'});const process=child;if(process){const timer=setTimeout(()=>process.kill(),500);timer.unref();}}}

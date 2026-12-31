@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');
 const {EventEmitter}=require('node:events');
-const {activateLanguageServer,compilerCommand}=require('./lsp.cjs');
+const {Connection,activateLanguageServer,compilerCommand}=require('./lsp.cjs');
 const root=path.resolve(__dirname,'../..');
 require('node:child_process').execFileSync(path.join(root,'scripts/gsxc'),['--help'],{stdio:'ignore'});
 const out=path.join(root,'build/ssg-lsp/editor');fs.mkdirSync(out,{recursive:true});
@@ -37,7 +37,15 @@ const wait=async check=>{const end=Date.now()+10000;while(!check()){assert(Date.
   assert.deepEqual(referencesWithoutDeclaration.map(item=>item.range.args),[[1,cardOffset,1,cardOffset+4]]);
   const canceledReferences=token();const canceledReferenceRequest=providers.references.provideReferences(doc,{line:1,character:cardOffset},{includeDeclaration:true},canceledReferences);canceledReferences.cancel();assert.equal(await canceledReferenceRequest,undefined);
   checks.push('native-backed references provider maps declaration and opening-tag locations');
-  const staleReferenceRequest=providers.references.provideReferences(doc,{line:1,character:cardOffset},{includeDeclaration:true},token());text='fn App() { return <Missing />; }';doc.version=6;events.emit('change',{document:doc});assert.equal(await staleReferenceRequest,undefined);
+  const protocol=[];const send=Connection.prototype.send;Connection.prototype.send=function(message){protocol.push(message);return send.call(this,message);};
+  try{
+    const staleReferenceRequest=providers.references.provideReferences(doc,{line:1,character:cardOffset},{includeDeclaration:true},token());
+    const requested=protocol.find(message=>message.method==='textDocument/references');assert(requested);
+    text='fn App() { return <Missing />; }';doc.version=6;events.emit('change',{document:doc});assert.equal(await staleReferenceRequest,undefined);
+    const canceled=protocol.find(message=>message.method==='$/cancelRequest'&&message.params.id===requested.id);
+    const changed=protocol.find(message=>message.method==='textDocument/didChange'&&message.params.textDocument.version===6);
+    assert(canceled&&changed,'an edit must cancel the pending request before didChange');assert(protocol.indexOf(canceled)<protocol.indexOf(changed));
+  }finally{Connection.prototype.send=send;}
   text='fn App() { return <p>Newer</p>; }';doc.version=7;events.emit('change',{document:doc});
   text='import helpers from "./helpers";\nfn App() { let profile = helpers::Profile { count: 1, label: "π" }; return <p>{profile.count}</p>; }';doc.version=8;events.emit('change',{document:doc});await wait(()=>seen.get(uri.toString())?.length===0);const profileLine=text.split('\n')[1];const profileStart=profileLine.indexOf('helpers::')+'helpers::'.length;const profileCompletion=await providers.completion.provideCompletionItems(doc,{line:1,character:profileStart+'Pro'.length},token());const profileItem=profileCompletion.items.find(item=>item.label==='Profile');assert(profileItem);assert.equal(profileItem.kind,vscode.CompletionItemKind.Struct);assert.equal(profileItem.detail,'struct helpers::Profile { count: i64, label: string }');assert(profileItem.range instanceof vscode.Range);assert.deepEqual(profileItem.range.args,[1,profileStart,1,profileStart+'Profile'.length]);assert.equal(profileItem.insertText,'Profile');const fieldCursor=profileLine.indexOf('label')+2;const fieldCompletion=await providers.completion.provideCompletionItems(doc,{line:1,character:fieldCursor},token());const fieldItem=fieldCompletion.items.find(item=>item.label==='label');assert(fieldItem);assert.equal(fieldItem.kind,vscode.CompletionItemKind.Field);assert.equal(fieldItem.detail,'helpers::Profile.label: string');assert.equal(fieldItem.insertText,'label');
   text='import helpers from "./helpers";\nstruct Local { count:i64 }\nfn App() { signal count=1; let label="ready"; let choice=helpers::Mode.cold; let profile=Local { count:helpers::adjust(2,) }; return <p>{count}{label}{profile.count}</p>; }';doc.version=9;events.emit('change',{document:doc});

@@ -255,6 +255,12 @@ or non-consuming documents get no guessed binding type. Workspace searches,
 rename, general expression recovery and navigation for record-valued locals
 and resource handles remain pending.
 
+The source VS Code adapter proactively cancels pending semantic requests
+before sending an opened GSX file change, while retaining its document-version
+checks. It conservatively cancels across open documents because imported GSX
+overlays may affect another query; it does not duplicate the native dependency
+analyzer. A later query uses the updated overlay.
+
 The source compiler supports hover and Go to Definition for validated ordinary
 Goose helper calls such as `helpers::adjust(value)`. It reuses the imported
 function signature and exact declaration range from compilation, including

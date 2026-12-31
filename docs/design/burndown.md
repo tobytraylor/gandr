@@ -196,6 +196,13 @@ named parameter token, and shadowing errors identify that name with a direct
 rename instruction. Seven existing compile-table checks pass exact feedback
 and output preservation in build/event-parameter-feedback.log.
 
+December31 **B312 editor request cancellation:** the thin client now sends
+normal cancellation for pending semantic requests before a supported opened
+GSX change. Existing version guards remain; cancellation is conservative across
+open docs instead of inventing another import graph. The native-backed client
+test verifies the exact request ID/order and later repair in
+build/editor-edit-cancellation.log. No server protocol or packaged VSIX changes.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and
