@@ -1908,7 +1908,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let ref_binding = lookup(env, val.text);
             if ref_binding < 0 || env.entries[ref_binding].value.typ != REF_TYPE { fail("ref must name a declared HTMLElement slot"); }
             if actions_mode { error_node(store("refs are not supported in the actions profile"), val); }
-            if current_owner >= 0 || collection_mode || async_view_mode { fail("refs are supported only in the static default profile"); }
+            if current_owner >= 0 || collection_mode || async_view_mode { error_node(store("refs are supported only in the static default profile"), val); }
             let slot, slot_ok = parse_int(view(env.entries[ref_binding].value.code));
             if !slot_ok || slot < 0 || slot >= ref_slots.len { fail("ref must name a declared HTMLElement slot"); }
             if ref_slots[slot].node >= 0 { error_node(store("a ref declaration may be attached only once per component instance"), val); }

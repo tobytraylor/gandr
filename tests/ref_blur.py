@@ -35,22 +35,29 @@ def main():
     run([wasm / 'bin/goosew', OUT / 'client.goose', '--stdlib', wasm / 'stdlib-web', '--target', 'wasm-direct', '-O2',
          '--debug', '-o', OUT / 'client.wasm'])
     snapshot = {p.relative_to(OUT): p.read_bytes() for p in OUT.rglob('*') if p.is_file()}
-    for name, source, message in [
-        ('multiple', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'field.blur(); field.focus();'), 'exactly one blur() operation'),
-        ('blur-not-first', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'blurRequested = true; field.blur();'), 'blur() to be the first event operation'),
-        ('nonref', SOURCE.read_text().replace('field.blur()', 'focused.blur()'), 'blur() requires a declared HTMLElement ref slot'),
-        ('ref-prop-literal', SOURCE.read_text().replace('<ForwardedInput field={field} />', '<ForwardedInput field={1} />'), 'HTMLElement ref props require a direct named ref slot'),
-        ('duplicate-attachment', SOURCE.read_text().replace('<button onClick={() => field.focus()}>Focus input</button>', '<button ref={field} onClick={() => field.focus()}>Focus input</button>'), 'a ref declaration may be attached only once'),
+    for name, source, message, extra in [
+        ('multiple', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'field.blur(); field.focus();'), 'exactly one blur() operation', []),
+        ('blur-not-first', SOURCE.read_text().replace('field.blur(); blurRequested = true;', 'blurRequested = true; field.blur();'), 'blur() to be the first event operation', []),
+        ('nonref', SOURCE.read_text().replace('field.blur()', 'focused.blur()'), 'blur() requires a declared HTMLElement ref slot', []),
+        ('ref-prop-literal', SOURCE.read_text().replace('<ForwardedInput field={field} />', '<ForwardedInput field={1} />'), 'HTMLElement ref props require a direct named ref slot', []),
+        ('duplicate-attachment', SOURCE.read_text().replace('<button onClick={() => field.focus()}>Focus input</button>', '<button ref={field} onClick={() => field.focus()}>Focus input</button>'), 'a ref declaration may be attached only once', []),
+        ('async-view-ref', 'fn App() { ref field: HTMLElement; return <button ref={field}>Focus</button>; }', 'refs are supported only in the static default profile', ['--async-view']),
     ]:
         path = OUT.parent / ('ref-blur-' + name + '.gsx')
         path.write_text(source)
         result = subprocess.run([str(ROOT / 'build/gsxc'), str(path), '--out', str(OUT), '--namespace',
-            'ref_blur_model', '--diagnostics', 'json'], cwd=ROOT, env={**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT)},
+            'ref_blur_model', *extra, '--diagnostics', 'json'], cwd=ROOT, env={**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT)},
             capture_output=True, text=True)
         assert result.returncode != 0, name
         diagnostic = json.loads(result.stdout)
         assert message in diagnostic['message'], diagnostic
         assert diagnostic['location'] and diagnostic['excerpt'], diagnostic
+        if name == 'async-view-ref':
+            expected_column = source.index('{field}') + 2
+            assert diagnostic['location']['file'] == str(path)
+            assert diagnostic['location']['line'] == 1
+            assert diagnostic['location']['column'] == expected_column, diagnostic
+            assert diagnostic['excerpt']['caretColumn'] == expected_column, diagnostic
         assert snapshot == {p.relative_to(OUT): p.read_bytes() for p in OUT.rglob('*') if p.is_file()}, name
     run(['node', ROOT / 'tests/ref_blur.mjs'], env={**os.environ, 'GANDR_REF_BLUR_OUT': str(OUT)})
     print('PASS ref blur native/O2, browser dispatch and rejection guards')
