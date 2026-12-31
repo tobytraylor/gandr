@@ -79,9 +79,20 @@ source supplies native queued-write/owner isolation checks and the unchanged
 Chromium trace verifies one resumed Wasm instance, root callbacks, remount reset,
 stale rejection and disposal. Both sync and existing async profiles pass.
 Broader lifecycle/ref/composition and normal app-profile selection remain open;
-explicit handler flush scopes are still rejected. Evidence:
+explicit handler flush integration is qualified by the follow-up below. Evidence:
 build/sync-owned-views-browser.log and
 build/shared-app-state-regression-browser.log. B007 stays partial.
+
+December31 **B002/B007 conditional event flush integrated:** synchronous owned
+views now admit existing handler flush/scopes and recheck the captured caller's
+child authority after publication. Shared conditional client dispatch forwards
+the inline publish callback for both sync and async owners; a flush with no
+remaining queued writes therefore still updates the DOM immediately. The
+canonical two-view source now demonstrates callback flush. Existing native/O2
+and Chromium traces pass both profiles, including native retirement/disposal
+checks. Evidence: build/sync-owned-flush-final-browser.log and
+build/async-owned-flush-final-browser.log. Parent ownership/scheduling remains
+partial; no effects/lifecycle/ref or route integration is added.
 
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),

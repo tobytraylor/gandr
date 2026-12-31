@@ -524,7 +524,6 @@ fn compile<T>(argv: T[:]) {
                 var cursor = event.instructions.head;
                 while cursor >= 0 {
                     let instruction = gs::instructions[gs::edges[cursor].value];
-                    if instruction.kind == gs::FLUSH || instruction.kind == gs::RETURN_FLUSH_INSTRUCTION { gs::fail("job-free conditional views currently reject explicit flush scopes"); }
                     if instruction.kind == gs::REF_FOCUS_INSTRUCTION { gs::fail("job-free conditional views currently reject ref focus events"); }
                     cursor = gs::edges[cursor].next;
                 }

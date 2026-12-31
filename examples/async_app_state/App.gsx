@@ -5,7 +5,7 @@ fn App() {
     signal loaded = loadValue(1);
     signal shared = 0;
     signal active = false;
-    fn increment() { shared++; }
+    fn increment() { shared++; flush(); }
     return
     <main>
         <h1>Shared application state views</h1>

@@ -144,10 +144,10 @@ fn initialize_lifetimes(out: u8[>..]&) {
     }
     out.append("    m.writes.enabled=m.current.enabled;\n");
 }
-fn client_globals(out: u8[>..]&) {
+fn client_globals(out: u8[>..]&, synchronous: bool = false) {
     if gs::conditional_branches.len == 0 { return; }
     format(out, "var rendered_branches:u64=0; var rendered_generation:i64[", gs::conditional_branches.len, "]=[0;", gs::conditional_branches.len, "];\nextern fn host_branch_remove(id:i32);\nextern fn host_branch_place(id:i32,html:const u8[:]);\nfn restore_branches() { rendered_branches=image[0].branches; rendered_generation=image[0].branch_generation; }\n");
-    out.append("export fn event_component(id:i32,generation:i64) -> u64 {\n    if !resumed || state.closed { return 0; } var handle=owner::child(state,owner::event_instance(id));\n    if handle.generation!=generation { return 0; } let mask=owner::stage_scoped(state,id,handle);\n    if state.writes.mask!=0 || state.writes.refresh_mask!=0 || !owner::queued_matches(state,state.current) { host_schedule_flush(); } return mask;\n}\n");
+    format(out, "export fn event_component(id:i32,generation:i64) -> u64 {\n    if !resumed || state.closed { return 0; } var handle=owner::child(state,owner::event_instance(id));\n    if handle.generation!=generation { return 0; } let mask=owner::stage_scoped_with_publish(state,id,handle,[],false,-1) { ignored => ", if synchronous { "publish_inline()" } else { "update()" }, " };\n    if state.writes.mask!=0 || state.writes.refresh_mask!=0 || !owner::queued_matches(state,state.current) { host_schedule_flush(); } return mask;\n}\n");
 }
 fn client_publish(out: u8[>..]&) {
     if gs::conditional_branches.len == 0 { return; }

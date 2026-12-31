@@ -85,14 +85,17 @@ namespace model={model}; namespace owner={owner}; namespace q=async_tasks; names
 fn main() {{
     var m=owner::begin(); assert(m.published.{shared}==0 && m.published.{active}==0);
 {write_initial}
-    var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a}); assert(owner::stage_scoped(m,{shared_a},old)!=0); owner::flush(m); assert(m.published.{shared}==1);
+    var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a});
     assert(owner::stage_scoped(m,{local_a_event},old)!=0); assert(owner::stage_scoped(m,{local_a_event},old)!=0);
-    assert(m.published.{local_a}==0); owner::flush(m); assert(m.published.{local_a}==2 && m.published.{shared}==1);
-    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==1); assert(owner::stage_scoped(m,{shared_a},old)==0);
-    var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); owner::flush(m); assert(m.published.{shared}==2);
+    assert(m.published.{local_a}==0 && m.writes.p{local_a[1:]}==2);
+    assert(owner::stage(m,{switch})!=0); assert(owner::stage_scoped(m,{shared_a},old)==0); assert(m.published.{active}==1 && m.published.{shared}==1 && m.writes.mask==0);
+    var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); assert(m.published.{shared}==2 && m.writes.mask==0);
     assert(owner::stage_scoped(m,{local_b_event},fresh)!=0); owner::flush(m); assert(m.published.{local_b}==1);
     assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0);
-    var second=owner::begin(); assert(second.published.{shared}==0 && second.published.{active}==0 && m.published.{shared}==2); owner::dispose(second);
+    var second=owner::begin(); assert(second.published.{shared}==0 && second.published.{active}==0 && m.published.{shared}==2);
+    let second_handle=owner::child(second,{route_a});
+    let stopped=owner::stage_scoped_with_publish(second,{shared_a},second_handle,[],false,-1) {{ dirty => owner::dispose(second); 0 }};
+    assert(stopped==0 && second.closed && second.writes.mask==0);
     owner::dispose(m); print("PASS shared app synchronous owner callbacks, route reset and stale rejection");
 }}
 '''

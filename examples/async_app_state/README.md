@@ -29,5 +29,6 @@ declaration and its display removed. It retains the actual imported views,
 callbacks and root state, and resumes through the same browser bridge. The
 private compiler entry is `--async-view` without functions/support; automatic
 flush is supported, while effects, lifecycle hooks, UI boundaries beyond
-unkeyed Show, refs and explicit handler flush scopes are excluded. This does
+unkeyed Show, and refs are excluded. The root callback uses `flush()`; the owner publishes
+before continuing and rejects a caller whose child generation was retired. This does
 not select a new general-purpose app or navigation profile.
