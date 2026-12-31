@@ -29,16 +29,18 @@ fn ref_binding_asset(name: const u8[:], stored: const u8[:], out: u8[>..]&) -> b
     if application_dev::enabled { return read_file(name, out); }
     out.append(stored); return out.len > 0;
 }
-var browser_bindings:     u8[>..] = [];
-var browser_binding_host: u8[>..] = [];
-var bridge:               u8[>..] = [];
-var css:                  u8[>..] = [];
-var has_css:              bool    = false;
-var runtime:              u8[>..] = [];
-var memory:               u8[>..] = [];
-var floats:               u8[>..] = [];
-var math:                 u8[>..] = [];
-var task_bridge:          u8[>..] = [];
+var browser_bindings:       u8[>..] = [];
+var browser_binding_host:   u8[>..] = [];
+var bridge:                 u8[>..] = [];
+var css:                    u8[>..] = [];
+var has_css:                bool    = false;
+var runtime:                u8[>..] = [];
+var memory:                 u8[>..] = [];
+var floats:                 u8[>..] = [];
+var math:                   u8[>..] = [];
+var task_bridge:            u8[>..] = [];
+var export_inventory:       u8[>..] = [];
+var export_inventory_first: bool    = true;
 struct StaticPage { id: i64, start: i64, length: i64, gzip_start: i64, gzip_length: i64, brotli_start: i64, brotli_length: i64, hash: u8[64], gzip_hash: u8[64], brotli_hash: u8[64] }
 var static_pages:  StaticPage[>..] = [];
 var static_bytes:  u8[>..]         = [];
@@ -69,6 +71,26 @@ fn cached_response(route: i64, request: i64) -> bool {
     return false;
 }
 fn static_file(path: const u8[:]) -> u8[>..] { return str(if path == "/" { "" } else { path[1..] }, if path == "/" { "index.html" } else { "/index.html" }); }
+fn valid_export_path(path: const u8[:]) -> bool {
+    if path.len == 0 || path[0] == '/' { return false; }
+    var start: i64 = 0; var at: i64 = 0;
+    while at <= path.len {
+        if at == path.len || path[at] == '/' {
+            let segment = path[start..at];
+            if segment.len == 0 || segment == "." || segment == ".." { return false; }
+            start = at + 1;
+        } else if path[at] == '\\' || path[at] < 32 || path[at] == 127 { return false; }
+        at++;
+    }
+    return true;
+}
+fn export_inventory_add(path: const u8[:], bytes: const u8[:]) {
+    var relative = path; if relative.len > 0 && relative[0] == '/' { relative = relative[1..]; }
+    assert(valid_export_path(relative));
+    if !export_inventory_first { export_inventory.push(','); } export_inventory_first = false;
+    export_inventory.push('{'); export_inventory.append("\"path\":"); json::format_string(export_inventory, relative);
+    format(export_inventory, ",\"bytes\":", bytes.len, ",\"sha256\":"); json::format_string(export_inventory, sha256::hex(bytes)); export_inventory.push('}');
+}
 fn renderer_identity() -> u8[64] {
     let argv = args(); var executable: u8[>..] = [];
     if argv.len == 0 || !read_file(argv[0], executable) { abort("cannot read native renderer identity"); }
@@ -84,7 +106,13 @@ fn load_prerendered() {
     let entries = json::member(manifest, "routes"); assert(entries); var route = entries.first;
     while route {
         let path, path_ok = json::as_string(json::member(route, "path")); assert(path_ok); let id = page_routes::find(path); assert(id >= 0);
-        if route_rendering::selected(path) {
+        let mode, mode_ok = json::as_string(json::member(route, "mode"));
+        let selected = route_rendering::selected(path);
+        // The manifest is an exported contract, not an additional route
+        // selector.  Refuse a stale/mixed artifact whose declared delivery
+        // mode disagrees with the current selection before loading bytes.
+        if !mode_ok || (selected && mode != "static") || (!selected && mode != "server") { abort("prerender route mode changed; run gandr build"); }
+        if selected {
             let file, file_ok = json::as_string(json::member(route, "file")); let expected = static_file(path); assert(file_ok && file == expected);
             let hash, hash_ok = json::as_string(json::member(route, "sha256")); assert(hash_ok); var bytes: u8[>..] = [];
             if !read_file(str("prerender/", expected), bytes) || bytes.len > 4194304 || sha256::hex(bytes) != hash { abort("prerender bytes changed; run gandr build"); }
@@ -121,6 +149,15 @@ fn load_prerendered() {
     var plan: u8[>..] = []; assert(read_file("manifest.json", plan)); var plan_nodes: json::Node[>..] = []; var plan_text: u8[>..] = []; let root, plan_error = json::parse(plan, plan_nodes, plan_text); assert(plan_error.len == 0);
     let discovered = json::member(root, "routes"); assert(discovered); route .= discovered.first;
     while route { let path, ok = json::as_string(json::member(route, "path")); assert(ok); if route_rendering::selected(path) { var found = false; for page in static_pages { if page.id == page_routes::find(path) { found = true; } } if !found { abort("prerender route missing; run gandr build"); } } route .= route.next; }
+    // Keep the existing route/representation diagnostics before validating the
+    // remaining exported browser and public assets. Nothing is served yet.
+    let files = json::member(manifest, "files");
+    if files { var file = files.first; while file {
+        let name, name_ok = json::as_string(json::member(file, "path")); let size, size_ok = json::as_i64(json::member(file, "bytes")); let hash, hash_ok = json::as_string(json::member(file, "sha256"));
+        assert(name_ok && size_ok && hash_ok && valid_export_path(name) && size >= 0);
+        var bytes: u8[>..] = []; if !read_file(str("prerender/", name), bytes) || bytes.len != size || sha256::hex(bytes) != hash { abort("prerender export file changed; run gandr build"); }
+        file .= file.next;
+    } }
 }
 
 fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
@@ -208,7 +245,7 @@ fn make_dirs(path: const u8[:]) {
     if !is_dir(path) { assert(make_dir(path)); }
 }
 fn export_public(destination: const u8[:]) {
-    for item in public_items { var path = public_paths[item.path_start..item.path_start + item.path_length]; var folder: u8[>..] = []; var last: i64 = 0; for c, i in path { if c == '/' { last = i; } } if last > 0 { format(folder, destination, path[..last]); make_dirs(folder); } var target: u8[>..] = []; format(target, destination, path); assert(write_file_atomic(target, public_data[item.data_start..item.data_start + item.data_length])); }
+    for item in public_items { var path = public_paths[item.path_start..item.path_start + item.path_length]; var folder: u8[>..] = []; var last: i64 = 0; for c, i in path { if c == '/' { last = i; } } if last > 0 { format(folder, destination, path[..last]); make_dirs(folder); } var target: u8[>..] = []; format(target, destination, path); let bytes = public_data[item.data_start..item.data_start + item.data_length]; assert(write_file_atomic(target, bytes)); export_inventory_add(path, bytes); }
 }
 fn reject_symlink_segments(path: const u8[:]) {
     if path.len == 0 || path[0] != '/' { abort("export destination must be an absolute path"); }
@@ -217,13 +254,14 @@ fn reject_symlink_segments(path: const u8[:]) {
 fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
     var folder:    u8[>..] = []; format(folder, destination, if route == "/" { "" } else { route }); make_dirs(folder);
     var html_path: u8[>..] = []; format(html_path, folder, "/index.html");
-    var html:      u8[>..] = []; if !cached_document(id, html) { if !document(id, html) { abort("resource initialization failed during static export"); } } assert(write_file_atomic(html_path, html));
+    var html:      u8[>..] = []; if !cached_document(id, html) { if !document(id, html) { abort("resource initialization failed during static export"); } } assert(write_file_atomic(html_path, html)); export_inventory_add(str("/", static_file(route)), html);
     let wasm = page_routes::wasm(id); if wasm.len > 0 {
         var asset_path: u8[>..] = []; format(asset_path, destination, wasm); var asset: u8[>..] = []; assert(page_routes::asset(wasm, asset));
-        var asset_dir:  u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset));
+        var asset_dir:  u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset)); export_inventory_add(wasm, asset);
     }
 }
 fn export_static(destination: const u8[:], selected_only: bool) {
+    export_inventory.clear(); export_inventory_first = true;
     var encoder = compress::encoder(compress::GZIP, 3);
     var identity_total: i64 = 0; var encoded_total: i64 = 0; var brotli_total: i64 = 0;
     if destination.len == 0 || destination[0] != '/' || find(destination, "..") >= 0 { abort("export destination must be a canonical absolute path"); }
@@ -249,35 +287,36 @@ fn export_static(destination: const u8[:], selected_only: bool) {
             while at < html.len { let end = min(html.len, at + 16384); compress::write(encoder, html[at..end], encoded); at = end; }
             compress::finish(encoder, encoded);
             if encoded.len > html.len + html.len / 8 + 65536 || (selected_only && encoded_total + brotli_total + encoded.len > 16777216) { abort("prerender gzip cache exceeds server capacity"); }
-            encoded_total += encoded.len; let gzip_file = str(file, ".gz"); assert(write_file_atomic(str(destination, "/", gzip_file), encoded));
+            encoded_total += encoded.len; let gzip_file = str(file, ".gz"); assert(write_file_atomic(str(destination, "/", gzip_file), encoded)); export_inventory_add(str("/", gzip_file), encoded);
             hosting.append(",\"gzip\":{\"file\":"); json::format_string(hosting, gzip_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(encoded)); format(hosting, ",\"bytes\":", encoded.len, "}");
             var brotli: u8[>..] = []; let br_status = r_precompress_brotli(html, brotli);
             if br_status < 0 { abort("prerender Brotli encoding failed"); }
             if br_status == 1 {
                 if selected_only && encoded_total + brotli_total + brotli.len > 16777216 { abort("prerender encoded cache exceeds server capacity"); }
-                brotli_total += brotli.len; let br_file = str(file, ".br"); assert(write_file_atomic(str(destination, "/", br_file), brotli));
+                brotli_total += brotli.len; let br_file = str(file, ".br"); assert(write_file_atomic(str(destination, "/", br_file), brotli)); export_inventory_add(str("/", br_file), brotli);
                 hosting.append(",\"br\":{\"file\":"); json::format_string(hosting, br_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(brotli)); format(hosting, ",\"bytes\":", brotli.len, "}");
             }
         } else { server_required = true; hosting.append(",\"mode\":\"server\""); }
         hosting.push('}'); item .= item.next;
     }
     hosting.push(']'); if public_items.len > 0 { hosting.append(",\"assets\":["); var asset_first = true; for item in public_items { if !asset_first { hosting.push(','); } asset_first = false; hosting.append("{\"path\":"); json::format_string(hosting, public_paths[item.path_start..item.path_start + item.path_length]); hosting.append(",\"bytes\":"); format(hosting, item.data_length, ",\"mime\":"); json::format_string(hosting, public_mime_name(item.mime)); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(public_data[item.data_start..item.data_start + item.data_length])); hosting.push('}'); } hosting.push(']'); }
-    format(hosting, ",\"serverFallback\":", server_required, "}\n");
-    export_public(destination); assert(write_file_atomic(str(destination, "/hosting.json"), hosting));
-    if has_css { var css_path: u8[>..] = []; format(css_path, destination, "/app.css"); assert(write_file_atomic(css_path, css)); }
+    export_public(destination);
+    if has_css { var css_path: u8[>..] = []; format(css_path, destination, "/app.css"); assert(write_file_atomic(css_path, css)); export_inventory_add("/app.css", css); }
     if interactive {
         if browser_bindings.len > 0 {
             let binding_dir = str(destination, "/_pages"); make_dirs(binding_dir);
-            assert(write_file_atomic(str(binding_dir, "/bindings.js"), browser_bindings)); assert(write_file_atomic(str(binding_dir, "/browser-host.js"), browser_binding_host));
+            assert(write_file_atomic(str(binding_dir, "/bindings.js"), browser_bindings)); export_inventory_add("/_pages/bindings.js", browser_bindings); assert(write_file_atomic(str(binding_dir, "/browser-host.js"), browser_binding_host)); export_inventory_add("/_pages/browser-host.js", browser_binding_host);
         }
-        var bridge_path:  u8[>..] = []; format(bridge_path, destination, "/application-bridge.js"); assert(write_file_atomic(bridge_path, bridge));
+        var bridge_path:  u8[>..] = []; format(bridge_path, destination, "/application-bridge.js"); assert(write_file_atomic(bridge_path, bridge)); export_inventory_add("/application-bridge.js", bridge);
         var vendor_dir:   u8[>..] = []; format(vendor_dir, destination, "/vendor"); make_dirs(vendor_dir);
-        var path_runtime: u8[>..] = []; format(path_runtime, vendor_dir, "/runtime.js"); assert(write_file_atomic(path_runtime, runtime));
-        var path_memory:  u8[>..] = []; format(path_memory, vendor_dir, "/memory.js"); assert(write_file_atomic(path_memory, memory));
-        var path_float:   u8[>..] = []; format(path_float, vendor_dir, "/float.js"); assert(write_file_atomic(path_float, floats));
-        var path_math:    u8[>..] = []; format(path_math, vendor_dir, "/math.js"); assert(write_file_atomic(path_math, math));
-        if task_bridge.len > 0 { var path_task: u8[>..] = []; format(path_task, vendor_dir, "/task-bridge.js"); assert(write_file_atomic(path_task, task_bridge)); }
+        var path_runtime: u8[>..] = []; format(path_runtime, vendor_dir, "/runtime.js"); assert(write_file_atomic(path_runtime, runtime)); export_inventory_add("/vendor/runtime.js", runtime);
+        var path_memory:  u8[>..] = []; format(path_memory, vendor_dir, "/memory.js"); assert(write_file_atomic(path_memory, memory)); export_inventory_add("/vendor/memory.js", memory);
+        var path_float:   u8[>..] = []; format(path_float, vendor_dir, "/float.js"); assert(write_file_atomic(path_float, floats)); export_inventory_add("/vendor/float.js", floats);
+        var path_math:    u8[>..] = []; format(path_math, vendor_dir, "/math.js"); assert(write_file_atomic(path_math, math)); export_inventory_add("/vendor/math.js", math);
+        if task_bridge.len > 0 { var path_task: u8[>..] = []; format(path_task, vendor_dir, "/task-bridge.js"); assert(write_file_atomic(path_task, task_bridge)); export_inventory_add("/vendor/task-bridge.js", task_bridge); }
     }
+    hosting.append(",\"files\":["); hosting.append(export_inventory); hosting.push(']'); format(hosting, ",\"serverFallback\":", server_required, "}\n");
+    assert(write_file_atomic(str(destination, "/hosting.json"), hosting));
 }
 fn main() {
     let argv = args(); if argv.len == 3 && (argv[1] == "--export" || argv[1] == "--prerender") {

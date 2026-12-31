@@ -99,6 +99,28 @@ normal builds keep all routes server rendered, and [`gandr export`](../../refere
 existing whole-site export behavior. Successful rebuilds replace the generated
 static tree so removed selections do not leave old pages behind.
 
+You can inspect this choice before compiling pages with `gandr plan` from the
+project root:
+
+| `prerender` selection | `gandr build` delivery | `gandr export` output |
+| --- | --- | --- |
+| None | Every route renders on requests | Every supported route exports as static HTML |
+| Selected URLs | Selected routes use built HTML; others render on requests | Selected HTML and assets, with remaining routes marked `server` |
+| `*` | Every route uses built HTML | Every supported route exports as static HTML |
+
+The plan reports `build_delivery`, `export_delivery`, the selected URLs and the
+export/manifest locations. It executes your trusted `build.goose` selection but
+does not compile pages or create an export. Route discovery during check/build
+validates the selected URLs. Deployment tools must use the resulting
+`hosting.json` route modes and `serverFallback` value: a mixed export still
+requires a server for its remaining routes, while an all-static export does not.
+
+The export also records a `files` inventory with byte counts and SHA-256 hashes
+derived from the actual writes, including page Wasm, browser runtime modules,
+CSS and public assets. This lets deployment checks catch a missing interactive
+asset as well as a missing HTML page. It is generated metadata, not another
+asset list to maintain by hand.
+
 The first mixed profile supports synchronous GSX/Markdown routes, matched layouts
 and page Wasm. Dynamic parameter enumeration, live server-function/RPC routes,
 request-dependent data and incremental regeneration remain unsupported. Keep

@@ -113,6 +113,29 @@ def main() -> None:
         )
         assert failed.returncode != 0
         assert "must select resumable or filesystem-site" in failed.stderr
+
+        # Inspect delivery intent without compiling any route or application.
+        site = Path(tmp) / "site"
+        run(str(ROOT / "scripts/gandr"), "new", str(site), "--template", "filesystem-site")
+        definition = site / "build.goose"
+        source = definition.read_text()
+        for selections, build_delivery, export_delivery in (
+            ("", "server", "all-static"),
+            ("prerender=/about\\nprerender=/counter\\n", "selected-static", "selected-static"),
+            ("prerender=*\\n", "all-static", "all-static"),
+        ):
+            definition.write_text(source.replace("profile=filesystem-site\\n", "profile=filesystem-site\\n" + selections))
+            planned = run(str(ROOT / "scripts/gandr"), "plan", str(site))
+            assert f"build_delivery={build_delivery}\n" in planned, planned
+            assert f"export_delivery={export_delivery}\n" in planned, planned
+            assert "export_manifest=build/gandr/static/hosting.json\n" in planned
+            expected = selections.replace("\\n", "\n")
+            assert [line for line in planned.splitlines() if line.startswith("prerender=")] == expected.splitlines()
+            assert ("stage=prerender " in planned) == bool(selections)
+            assert not (site / "build/gandr/native").exists()
+            assert not (site / "build/gandr/plan.json").exists()
+            assert not (site / "build/gandr/static").exists()
+            assert not (site / "build/gandr/generated").exists()
     print("consumer plan: pass")
 
 

@@ -254,8 +254,19 @@ fn plan(root: const u8[:]) {
     if selected_site {
         print("version=1\nprofile=filesystem-site"); print("project=", root); print("config=", build_path);
         print("build_config_sha256=", build_hash::hex(build_bytes)); print("routes=", site_routes); print("shared=", site_shared);
+        let all_static = site_prerender == "*\n";
+        print("build_delivery=", if all_static { "all-static" } else if site_prerender.len > 0 { "selected-static" } else { "server" });
+        print("export_delivery=", if site_prerender.len == 0 || all_static { "all-static" } else { "selected-static" });
+        var at: i64 = 0;
+        while at < site_prerender.len {
+            let start = at; while at < site_prerender.len && site_prerender[at] != '\n' { at++; }
+            print("prerender=", site_prerender[start..at]); at++;
+        }
+        print("export_output=build/gandr/static\nexport_manifest=build/gandr/static/hosting.json");
         print("stage=routes output=build/gandr/plan.json"); print("stage=pages output=per-route Goose and browser Wasm");
-        print("stage=native output=build/gandr/native"); return;
+        print("stage=native output=build/gandr/native");
+        if site_prerender.len > 0 { print("stage=prerender output=build/gandr/prerender"); }
+        return;
     }
     var config_path:  u8[>..] = []; format(config_path, root, "/gandr.json");
     var entry_bytes:  u8[>..] = []; if !read_file(entry_path, entry_bytes) { fail("configured entry source is missing"); }
@@ -1431,9 +1442,9 @@ fn publish_site_files(root: const u8[:], name: const u8[:], mode: const u8[:]) {
 }
 
 fn export_consumer(root: const u8[:]) {
-    build_config(root); config(root);
+    trace_phase("start"); build_config(root); config(root); trace_phase("configuration");
     if !selected_site { fail("static export currently requires the filesystem-site profile"); }
-    build_consumer(root);
+    build_site_consumer(root);
     publish_site_files(root, "static", "--export");
 }
 

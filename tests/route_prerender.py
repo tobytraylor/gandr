@@ -6,15 +6,21 @@ ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/ssg-lsp/ssg';OUT.mkdir(
 if project.exists():shutil.rmtree(project)
 shutil.copytree(ROOT/'examples/apps/filesystem-site',project,ignore=shutil.ignore_patterns('build'))
 config=project/'build.goose';original=(ROOT/'examples/routing/prerender/build.goose').read_text();config.write_text(original.replace('["/about", "/counter"]','["/about", "/counter", "/fixed"]'))
+config.write_text(config.read_text().replace('fn main() {', 'fn main() {\n    var runs: u8[>..] = [];\n    read_file("config-runs", runs); runs.push(\'x\');\n    assert(write_file_atomic("config-runs", runs));'))
 for name in ['fixed','live']:(project/'routes'/f'{name}.gsx').write_text('fn Page() { return <p>42</p>; }\n')
+(project/'public').mkdir(exist_ok=True);(project/'public/two..dots.txt').write_text('Ordinary asset filename\n')
 env={**os.environ,'GANDR_TEST_RESULTS_DIR':'build'}
 def run(label,*args,ok=True,cwd=ROOT):
  r=subprocess.run(list(map(str,args)),cwd=cwd,env=env,capture_output=True,text=True);(OUT/(label+'.log')).write_text(r.stdout+r.stderr);assert (r.returncode==0) if ok else (r.returncode!=0),(label,r.stdout,r.stderr);return r
 checks=[];run('build',ROOT/'scripts/gandr','build',project);build=project/'build/gandr';manifest=json.loads((build/'prerender/hosting.json').read_text());static={r['path'] for r in manifest['routes'] if r['mode']=='static'};assert static=={'/about','/counter','/fixed'};assert (build/'prerender/counter/index.html').is_file() and not (build/'prerender/live/index.html').exists();checks.append('Goose configuration selects static URLs while other routes remain server rendered')
+assert (project/'config-runs').read_bytes()==b'x';(project/'config-runs').write_bytes(b'')
 run('export',ROOT/'scripts/gandr','export',project);exported=build/'static';mixed=OUT/'mixed-static';shutil.rmtree(mixed,ignore_errors=True);shutil.copytree(exported,mixed);assert (exported/'fixed/index.html').is_file() and not (exported/'live/index.html').exists();assert list((exported/'_pages').glob('*.wasm'));checks.append('mixed export emits selected HTML, hosting manifest and interactive browser assets')
+assert (project/'config-runs').read_bytes()==b'x';checks.append('export executes build configuration once before rendering selected artifacts')
+validator=ROOT/'extensions/adapters/cloudflare/validate_static_export.py'
+rejected=run('mixed-static-deployment','python3',validator,exported,ok=False);assert 'server fallback' in rejected.stderr;checks.append('static-only deployment rejects a mixed export instead of dropping server routes')
 # Native serving must use built HTML for fixed routes, with live request-time execution elsewhere.
 # Test-only tracing in the actual generated host: no model or policy is replaced.
-host=(build/'site_application.goose').read_text();match=re.search(r'fn document\(id\s*:\s*i64\s*,\s*out\s*:\s*u8\[>\.\.\]&\)\s*\{',host);assert match;anchor=match.group(0)
+host=(build/'site_application.goose').read_text();match=re.search(r'fn document\(id\s*:\s*i64\s*,\s*out\s*:\s*u8\[>\.\.\]&\)\s*->\s*bool\s*\{',host);assert match;anchor=match.group(0)
 (build/'instrumented.goose').write_text(host.replace(anchor,anchor+'\n    write_stderr(str("RENDER:",id,"\\n"));'))
 (build/'instrumented.build').write_text((build/'site_application.build').read_text())
 run('instrument-native',ROOT/'scripts/goose','build','--debug','-o',build/'proof-native',build/'instrumented.goose')
@@ -37,5 +43,11 @@ config.write_text(config.read_text().replace('["/not-a-route"]','["/counter", "/
 # The existing no-selection export remains available; * also marks server delivery static.
 legacy=(ROOT/'examples/apps/filesystem-site/build.goose').read_text();config.write_text(legacy);run('legacy-export',ROOT/'scripts/gandr','export',project)
 legacy_manifest=json.loads((build/'static/hosting.json').read_text());assert all(r['mode']=='static' for r in legacy_manifest['routes']) and legacy_manifest['serverFallback'] is False;checks.append('legacy whole-site export retains all supported routes without a backend fallback')
+run('static-deployment','python3',validator,build/'static')
+wasm=next((build/'static/_pages').glob('*.wasm'));saved=wasm.read_bytes();wasm.write_bytes(bytes([saved[0]^1])+saved[1:])
+try:
+ bad=run('corrupt-deployment-wasm','python3',validator,build/'static',ok=False);assert 'SHA-256 does not match' in bad.stderr
+finally:wasm.write_bytes(saved)
+checks.append('static-only deployment validates the generated browser asset inventory')
 config.write_text(original.replace('["/about", "/counter"]','["*"]'));run('all-static',ROOT/'scripts/gandr','build',project);all_manifest=json.loads((build/'prerender/hosting.json').read_text());assert all(r['mode']=='static' for r in all_manifest['routes']) and not all_manifest['serverFallback'];checks.append('wildcard selection prerenders every discovered route for native static delivery')
 (OUT/'report.json').write_text(json.dumps({'checks':checks,'project':str(project),'fullSuiteRun':False},indent=2)+'\n');print(len(checks),'per-route prerender checks passed')

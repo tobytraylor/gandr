@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gandr-static-export",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "build/gandr/static",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

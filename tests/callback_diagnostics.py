@@ -47,6 +47,15 @@ COMPILER = ROOT / "build/gsxc"
 _, returning = compile_case("returning-valid", RETURNING)
 assert returning.returncode == 0, returning.stdout + returning.stderr
 before = snapshot()
+ordinary_callback = 'fn Child(onChange: fn()) { return <button onClick={() => onChange()}>Go</button>; }\nfn App() { return <Child onChange={() => {}} />; }\n'
+_, ordinary = compile_case("ordinary-callback-prop", ordinary_callback)
+assert ordinary.returncode != 0
+ordinary_diagnostic = json.loads(ordinary.stdout)
+assert ordinary_diagnostic["message"] == "component callback props use angle-bracket syntax: fn Child<onChange: fn()>() (see docs/reference/callbacks.md)"
+assert ordinary_diagnostic["location"]["line"] == 1
+assert ordinary_diagnostic["location"]["column"] == ordinary_callback.splitlines()[0].index("fn()") + 1
+assert ordinary_diagnostic["excerpt"]["caretColumn"] == ordinary_diagnostic["location"]["column"]
+assert snapshot() == before
 cases = [
     ("argument", VOID.replace("onChange(true)", "onChange(1)"), "1)",
      "callback argument type does not match its fn signature: onChange expects bool, received i64"),

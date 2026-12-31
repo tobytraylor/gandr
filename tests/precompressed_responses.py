@@ -28,7 +28,7 @@ fn main() {
 (PROJECT / 'components.gsx').write_text('fn SharedNote() { return <small>Shared</small>; }\n')
 prose = 'Résumé — immutable prerendered output reused across requests. ' * 128
 source = PROJECT / 'routes/index.gsx'
-source.write_text(f'fn Page() {{ return <article>{prose}</article>; }}\n')
+source.write_text(f'fn Page() {{ signal count = 0; return <article><p>{prose}</p><button onClick={{() => count++}}>{{count}}</button></article>; }}\n')
 (PROJECT / 'routes/live.gsx').write_text('fn Page() { return <p>Live route ' + ('long ' * 256) + '</p>; }\n')
 (PROJECT / 'routes/short.gsx').write_text('fn Page() { return <p>Short route</p>; }\n')
 env = {**os.environ, 'GANDR_TEST_RESULTS_DIR': 'build', 'GANDR_COMPILER_MODE': 'process'}
@@ -81,6 +81,12 @@ run('build', ROOT / 'scripts/gandr', 'build', PROJECT)
 build = PROJECT / 'build/gandr'
 manifest = json.loads((build / 'prerender/hosting.json').read_text())
 assert manifest['precompressed'] == 2
+inventory = {row['path']: row for row in manifest['files']}
+actual = {path.relative_to(build / 'prerender').as_posix() for path in (build / 'prerender').rglob('*') if path.is_file() and path.name != 'hosting.json'}
+assert inventory and set(inventory) == actual
+assert all((build / 'prerender' / path).is_file() for path in inventory)
+assert all(hashlib.sha256((build / 'prerender' / path).read_bytes()).hexdigest() == row['sha256'] and
+           (build / 'prerender' / path).stat().st_size == row['bytes'] for path, row in inventory.items())
 entry = next(row for row in manifest['routes'] if row['path'] == '/')
 raw_path = build / 'prerender' / entry['file']
 gzip_path = build / 'prerender' / entry['gzip']['file']
@@ -91,6 +97,26 @@ assert hashlib.sha256(encoded).hexdigest() == entry['gzip']['sha256']
 assert len(encoded) == entry['gzip']['bytes'] < len(raw)
 raw_tag, gzip_tag = f'"{entry["sha256"]}"', f'"{entry["gzip"]["sha256"]}"'
 assert raw_tag != gzip_tag
+
+# The host must not silently serve a selected route from a manifest that
+# declares it server-rendered.  Restore the artifact before the normal trace.
+hosting_path = build / 'prerender/hosting.json'
+hosting_bytes = hosting_path.read_bytes()
+mode_manifest = json.loads(hosting_bytes)
+next(row for row in mode_manifest['routes'] if row['path'] == '/')['mode'] = 'server'
+hosting_path.write_text(json.dumps(mode_manifest) + '\n')
+run('mode-mismatch', build / 'native', PORT, '16', cwd=build, success=False)
+assert 'prerender route mode changed' in (OUT / 'mode-mismatch.log').read_text()
+hosting_path.write_bytes(hosting_bytes)
+
+wasm_entries = [path for path in inventory if path.endswith('.wasm')]
+assert wasm_entries
+wasm_path = build / 'prerender' / wasm_entries[0]
+wasm_bytes = wasm_path.read_bytes()
+wasm_path.unlink()
+run('missing-inventory-wasm', build / 'native', PORT, '16', cwd=build, success=False)
+assert 'prerender export file changed' in (OUT / 'missing-inventory-wasm.log').read_text()
+wasm_path.write_bytes(wasm_bytes)
 
 br_path = build / 'prerender' / entry['br']['file']
 br = br_path.read_bytes()

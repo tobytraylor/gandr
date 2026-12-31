@@ -1046,3 +1046,16 @@ Goose-compiled browser-Wasm reactive component model. Targeted public discovery
 found no equivalent, which is not an exhaustive absence claim. Keep these as
 architecture references; no replacement or migration recommended from this
 review, and no performance/feature-completeness claims independently tested.
+
+### December31 — SSG/export deployment and callback feedback
+
+Reuse the existing Goose-owned route selection/export, stdlib JSON/SHA-256 and
+compiler source-position diagnostics. The directory/framework review above
+identified no drop-in provider for Gandr's versioned HTML/state/browser-asset
+contract. Record the output inventory at actual writes rather than maintaining
+a second dependency list. The optional Cloudflare artifact validator uses Python
+standard-library filesystem/hash/CLI facilities alongside existing deployment
+tooling; it is not a replacement renderer/build system or runtime dependency.
+Use Wrangler's actual Assets configuration/ignore-file behavior, with no new
+storage or network package. Callback placement reuses the parser's authored
+type position and canonical callback syntax rather than adding a syntax alias.

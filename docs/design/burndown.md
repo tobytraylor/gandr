@@ -43,6 +43,26 @@ combined native checks cover exact live/cache responses and owner lifetimes.
 
 ## Current 0.1 ownership, collections and composition status
 
+December31 active batch after checkpoint ffbb172:
+
+- **B100/B027 — bounded SSG/export and static deployment increment implemented.**
+  `gandr plan` distinguishes native-build rendering from export intent;
+  `gandr export` executes configuration once. The host rejects inconsistent
+  prerender route modes and exports a file inventory derived from actual writes,
+  including browser Wasm/runtime/CSS. The static-only Cloudflare adapter example
+  and artifact validator reject server fallbacks and corrupt/missing assets.
+  Existing consumer-plan, route-prerender and compressed-response fixtures pass;
+  local Workers Static Assets checks route/index behavior, exact Wasm/MIME,
+  metadata exclusion and unknown-route404. No cloud upload or whole-site build.
+  General server adapters, dynamic SSG/regeneration and partial shells remain
+  open/deferred. Evidence: build/ssg-deployment-integrated.log,
+  build/ssg-inventory-integrated.log and build/b027-static-assets/checks.json.
+- **B084 — callback placement repair implemented.** Ordinary `fn()` component
+  parameters now point to the authored type and show copyable supported
+  angle-bracket syntax. The existing callback diagnostic table passes exact
+  location/excerpt and retained-output checks. Evidence:
+  build/callback-placement-integrated.log. Broader B084 remains partial.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

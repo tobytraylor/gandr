@@ -690,6 +690,9 @@ fn parse() {
                 let failure_info = async_view_mode && eq(annotation, "FailureInfo");
                 let reset = async_view_mode && eq(annotation, "fn");
                 if reset { take("("); take(")"); }
+                if eq(annotation, "fn") && !reset {
+                    fail("component callback props use angle-bracket syntax: fn Child<onChange: fn()>() (see docs/reference/callbacks.md)", type_pos);
+                }
                 if eat("=") {
                     if !children || !at("<") { fail("only Children parameters support GSX defaults", position); }
                     default_value = parse_element(0);
