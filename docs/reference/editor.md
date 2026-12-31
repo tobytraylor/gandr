@@ -256,8 +256,8 @@ rename, general expression recovery and navigation for record-valued locals
 and resource handles remain pending.
 
 The source VS Code adapter proactively cancels pending semantic requests
-before sending an opened GSX file change, while retaining its document-version
-checks. It conservatively cancels across open documents because imported GSX
+before sending a GSX overlay open, change or close, while retaining its
+document-version checks. It conservatively cancels across open documents because imported GSX
 overlays may affect another query; it does not duplicate the native dependency
 analyzer. A later query uses the updated overlay.
 

@@ -197,11 +197,12 @@ rename instruction. Seven existing compile-table checks pass exact feedback
 and output preservation in build/event-parameter-feedback.log.
 
 December31 **B312 editor request cancellation:** the thin client now sends
-normal cancellation for pending semantic requests before a supported opened
-GSX change. Existing version guards remain; cancellation is conservative across
+normal cancellation for pending semantic requests before supported GSX
+overlay opens, edits and closes. Existing version guards remain; cancellation is conservative across
 open docs instead of inventing another import graph. The native-backed client
 test verifies the exact request ID/order and later repair in
-build/editor-edit-cancellation.log. No server protocol or packaged VSIX changes.
+build/editor-edit-cancellation.log and build/editor-overlay-lifecycle.log.
+No server protocol or packaged VSIX changes.
 
 December31 **B007 async remount/retirement repair:** terminal structural
 failures now retain the coherent published/latest image and reject new work

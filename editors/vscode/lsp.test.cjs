@@ -58,7 +58,17 @@ const wait=async check=>{const end=Date.now()+10000;while(!check()){assert(Date.
   const enumStart=typedLine.indexOf('helpers::Mode')+'helpers::'.length;const enumCompletion=await providers.completion.provideCompletionItems(doc,{line:2,character:enumStart+2},token());const enumItem=enumCompletion.items.find(item=>item.label==='Mode');assert(enumItem);assert.equal(enumItem.kind,vscode.CompletionItemKind.Enum);assert.equal(enumItem.detail,'enum helpers::Mode');assert.deepEqual(enumItem.range.args,[2,enumStart,2,enumStart+'Mode'.length]);
   checks.push('native signature hints, enum kinds and scoped signal/let/record outlines map through the thin adapter');
   await new Promise(resolve=>setTimeout(resolve,200));assert.equal(seen.get(uri.toString()).length,0);
-  doc.isClosed=true;events.emit('close',doc);assert(!seen.has(uri.toString()));
+  const closeProtocol=[];const closeSend=Connection.prototype.send;Connection.prototype.send=function(message){closeProtocol.push(message);return closeSend.call(this,message);};
+  try{
+    const closeLine=text.split('\n').findIndex(line=>line.startsWith('fn App'));
+    const pendingClose=providers.hover.provideHover(doc,{line:closeLine,character:4},token());
+    const requested=closeProtocol.find(message=>message.method==='textDocument/hover');assert(requested);
+    doc.isClosed=true;events.emit('close',doc);assert.equal(await pendingClose,undefined);
+    const closeCancel=closeProtocol.find(message=>message.method==='$/cancelRequest'&&message.params.id===requested.id);
+    const didClose=closeProtocol.find(message=>message.method==='textDocument/didClose');
+    assert(closeCancel&&didClose,'closing an opened GSX document cancels pending work before didClose');assert(closeProtocol.indexOf(closeCancel)<closeProtocol.indexOf(didClose));
+  }finally{Connection.prototype.send=closeSend;}
+  assert(!seen.has(uri.toString()));
  }finally{context.subscriptions.forEach(item=>item.dispose());}
  text='enum Mode { cold, warm }\nasync fn App(id:i64) -> i64 { let mode=Mode.cold; return id; }';doc.version=10;doc.isClosed=false;
  vscode.workspace.getConfiguration=()=>({get:(name,fallback)=>name==='languageServer.path'?path.join(root,'build/gsxc'):name==='languageServer.arguments'?['--async','--support',path.join(root,'examples/async/capabilities.goose')]:fallback});
