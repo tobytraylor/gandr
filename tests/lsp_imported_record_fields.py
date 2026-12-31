@@ -41,8 +41,9 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-imported-fields-", dir=ROOT /
             '    let prefix: string = "π 🪿"; let value = helpers::Profile { label: prefix, count: 1 }; let typedLocal: Local = Local { label: "typed", count: 3 }; signal typedImported: helpers // π 🪿\r\n    :: Profile = helpers::Profile { label: prefix, count: 4 }; let mode = helpers::Mode.cold;\r\n'
             '    let comment = "helpers::Profile.count"; // helpers::Profile.label\r\n'
             '    let note="π 🪿"; let read = value.label; let localRead = typedLocal.label;\r\n'
-            '    let local = Local { label: "x", count: 2 };\r\n'
-            '    return <p>{value.count}{local.count}{comment}{typedImported.label}{local.label}</p>;\r\n}\r\n'
+            '    let local = Local { label: "x", count: 2 }; signal localCount = 1; signal localMemo = localCount + 1; let fixed = 7;\r\n'
+            '    return <p>{value.count}{local.count}{comment}{typedImported.label}{local.label}{localMemo}{fixed}<Shadow /></p>;\r\n}\r\n'
+            'fn Shadow() { let fixed = true; return <span>{fixed}</span>; }\r\n'
             'fn Annotated(local: Local, remote: helpers // π 🪿\r\n'
             '    :: Profile, mode: helpers::Mode) { return <p>{local.count}</p>; }\r\n')
     shared = root / "Shared.gsx"
@@ -66,6 +67,47 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-imported-fields-", dir=ROOT /
         assert receive(process.stdout)["result"]["capabilities"]["hoverProvider"]
         notification("textDocument/didOpen", {"textDocument":{"uri":uri,"languageId":"gsx","version":1,"text":body}})
         initial_diagnostics = diagnostics(); assert initial_diagnostics["diagnostics"] == [], initial_diagnostics
+        signal_row = next(i for i, value in enumerate(body.splitlines()) if "signal localCount" in value)
+        signal_line = body.splitlines()[signal_row]
+        signal_start = signal_line.index("localCount")
+        send({"jsonrpc":"2.0", "id":160, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":signal_row,"character":units(signal_line[:signal_start + 2])}}})
+        signal_hover = receive(process.stdout)
+        assert signal_hover["result"]["contents"]["value"] == "**signal localCount: i64**", signal_hover
+        send({"jsonrpc":"2.0", "id":161, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":signal_row,"character":units(signal_line[:signal_start + 2])}}})
+        signal_definition = receive(process.stdout)["result"]
+        assert signal_definition == [{"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:signal_start])},"end":{"line":signal_row,"character":units(signal_line[:signal_start]) + len("localCount")}}}], signal_definition
+        memo_start = signal_line.index("localMemo")
+        send({"jsonrpc":"2.0", "id":162, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":signal_row,"character":units(signal_line[:memo_start + 2])}}})
+        memo_hover = receive(process.stdout)
+        assert memo_hover["result"]["contents"]["value"] == "**signal localMemo: i64**", memo_hover
+        return_row = next(i for i, value in enumerate(body.splitlines()) if "return <p>{value.count}" in value)
+        return_line = body.splitlines()[return_row]
+        read_start = return_line.index("localMemo")
+        send({"jsonrpc":"2.0", "id":163, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:read_start + 2])}}})
+        memo_read_hover = receive(process.stdout)
+        assert memo_read_hover["result"]["contents"]["value"] == "**signal localMemo: i64**", memo_read_hover
+        send({"jsonrpc":"2.0", "id":165, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:read_start + 2])}}})
+        assert receive(process.stdout)["result"] == [{"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:memo_start])},"end":{"line":signal_row,"character":units(signal_line[:memo_start]) + len("localMemo")}}}]
+        fixed_start = return_line.index("fixed")
+        fixed_decl_start = signal_line.index("fixed")
+        send({"jsonrpc":"2.0", "id":166, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:fixed_start + 2])}}})
+        fixed_hover = receive(process.stdout)
+        assert fixed_hover["result"]["contents"]["value"] == "**let fixed: i64**", fixed_hover
+        send({"jsonrpc":"2.0", "id":167, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":return_row,"character":units(return_line[:fixed_start + 2])}}})
+        assert receive(process.stdout)["result"] == [{"uri":uri,"range":{"start":{"line":signal_row,"character":units(signal_line[:fixed_decl_start])},"end":{"line":signal_row,"character":units(signal_line[:fixed_decl_start]) + len("fixed")}}}]
+        comment_row = next(i for i, value in enumerate(body.splitlines()) if 'let comment = "helpers::Profile.count"' in value)
+        comment_line = body.splitlines()[comment_row]
+        comment_start = comment_line.index("helpers::Profile") + 2
+        send({"jsonrpc":"2.0", "id":164, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":comment_row,"character":units(comment_line[:comment_start])}}})
+        assert receive(process.stdout)["result"] is None
+        shadow_row = next(i for i, text in enumerate(body.splitlines()) if text.startswith("fn Shadow"))
+        shadow_line = body.splitlines()[shadow_row]
+        shadow_read = shadow_line.index("{fixed}") + 1
+        shadow_decl = shadow_line.index("fixed")
+        send({"jsonrpc":"2.0", "id":168, "method":"textDocument/hover", "params":{"textDocument":{"uri":uri},"position":{"line":shadow_row,"character":shadow_read + 2}}})
+        assert receive(process.stdout)["result"]["contents"]["value"] == "**let fixed: bool**"
+        send({"jsonrpc":"2.0", "id":169, "method":"textDocument/definition", "params":{"textDocument":{"uri":uri},"position":{"line":shadow_row,"character":shadow_read + 2}}})
+        assert receive(process.stdout)["result"] == [{"uri":uri,"range":{"start":{"line":shadow_row,"character":shadow_decl},"end":{"line":shadow_row,"character":shadow_decl + 5}}}]
         line_no = next(i for i, value in enumerate(body.splitlines()) if "helpers::Profile" in value)
         line = body.splitlines()[line_no]
         count = line.index("count", line.index("Profile"))

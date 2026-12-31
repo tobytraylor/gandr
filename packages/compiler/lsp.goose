@@ -1162,6 +1162,47 @@ fn async_declared_value_hover(source_offset: i64, current_file: gs::Text) -> u8[
     }
     return "null";
 }
+// Resolve the compiler's actual lexical binding metadata. Declaration tokens
+// use Decl.name_pos; reads use the Node link written by lower_expression.
+fn scalar_binding_declaration(index: i64) -> bool {
+    if index < 0 || index >= gs::declarations.len { return false; }
+    let typ = gs::declarations[index].resolved_type;
+    return typ == gs::INT_TYPE || typ == gs::BOOL_TYPE || typ == gs::STRING_TYPE || typ == gs::OWNED_TEXT_TYPE;
+}
+fn local_binding_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    for node in gs::nodes {
+        if node.kind == gs::NAME && scalar_binding_declaration(node.resolved_declaration) && gs::same(node.file, current_file) && node.pos >= 0 {
+            let finish = node.pos + node.text.len;
+            if source_offset >= node.pos && source_offset < finish && finish <= gs::source.len && gs::source[node.pos..finish] == gs::view(node.text) { return node.resolved_declaration; }
+        }
+    }
+    for component in gs::components {
+        if !gs::same(component.origin_file, current_file) { continue; }
+        var edge = component.declarations.head;
+        while edge >= 0 {
+            let declaration_index = gs::edges[edge].value; let declaration = gs::declarations[declaration_index];
+            if scalar_binding_declaration(declaration_index) && (declaration.kind == gs::SIGNAL || declaration.kind == gs::INFERRED || declaration.kind == gs::MEMO || declaration.kind == gs::CONSTANT) && declaration.name_pos >= 0 {
+                let finish = declaration.name_pos + declaration.name.len;
+                if source_offset >= declaration.name_pos && source_offset < finish && finish <= gs::source.len && gs::source[declaration.name_pos..finish] == gs::view(declaration.name) { return declaration_index; }
+            }
+            edge = gs::edges[edge].next;
+        }
+    }
+    return -1;
+}
+fn local_binding_hover_json(declaration_index: i64) -> u8[>..] {
+    if declaration_index < 0 || declaration_index >= gs::declarations.len { return "null"; }
+    let declaration = gs::declarations[declaration_index]; if declaration.resolved_type < 0 { return "null"; }
+    return declared_value_hover_json(if declaration.kind == gs::CONSTANT { "let" } else { "signal" }, declaration.name, declaration.resolved_type);
+}
+fn local_binding_definition_json(declaration_index: i64) -> u8[>..] {
+    if !scalar_binding_declaration(declaration_index) { return "[]"; }
+    let declaration = gs::declarations[declaration_index];
+    if declaration.expression < 0 || declaration.expression >= gs::nodes.len || declaration.name_pos < 0 { return "[]"; }
+    let origin = gs::nodes[declaration.expression]; let source = gs::view(origin.source_text); let finish = declaration.name_pos + declaration.name.len;
+    if origin.file.len == 0 || finish > source.len || source[declaration.name_pos..finish] != gs::view(declaration.name) { return "[]"; }
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(origin.file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(source, declaration.name_pos, finish)); out.append("}]"); return out;
+}
 fn async_call_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
     if !async_profile_file(current_file) { return -1; }
     for node in gs::nodes {
@@ -1242,6 +1283,8 @@ fn query_json() -> u8[>..] {
     if query_kind == 2 || query_kind == 3 {
         if query_kind == 2 { let parameter = component_parameter_hover(source_offset, current_file); if parameter != "null" { return parameter; } }
         if query_kind == 2 { let declared = async_declared_value_hover(source_offset, current_file); if declared != "null" { return declared; } }
+        let local_binding = local_binding_at_offset(source_offset, current_file);
+        if local_binding >= 0 { return if query_kind == 3 { local_binding_definition_json(local_binding) } else { local_binding_hover_json(local_binding) }; }
         if query_kind == 2 { let receiver = typed_record_receiver_hover(source_offset, current_file); if receiver != "null" { return receiver; } }
         let async_call = async_call_at_offset(source_offset, current_file);
         if async_call >= 0 { return if query_kind == 3 { async_function_definition_json(async_call) } else { async_function_hover_json(async_call) }; }
@@ -1513,7 +1556,8 @@ fn run() {
     if profile_actions && profile_server.len == 0 { write_stderr("--actions requires --server-functions\n"); exit(2); }
     if profile_server.len > 0 && !profile_async_view && !profile_actions { write_stderr("--server-functions requires --async-view or --actions\n"); exit(2); }
     if profile_async && profile_support.len == 0 { write_stderr("--async requires --support\n"); exit(2); }
-    if (profile_async_view || profile_actions) && (profile_functions.len == 0 || profile_support.len == 0) { write_stderr("async document profiles require --functions and --support\n"); exit(2); }
+    let sync_owned = profile_async_view && profile_functions.len == 0 && profile_server.len == 0 && !profile_stream && !profile_actions;
+    if (profile_async_view || profile_actions) && !sync_owned && (profile_functions.len == 0 || profile_support.len == 0) { write_stderr("async document profiles require --functions and --support\n"); exit(2); }
     if profile_async_view && includes.len > 0 { write_stderr("--async-view cannot combine with --include\n"); exit(2); }
     var initialized = false; var stopped = false;
     loop {

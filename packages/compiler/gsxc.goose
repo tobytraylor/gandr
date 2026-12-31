@@ -157,6 +157,33 @@ fn check_resource_contracts() {
         }
     }
 }
+fn validate_sync_owned_view(support_available: bool) {
+    var helper_effect_source = gs::Node {};
+    for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
+    if gs::effects_mode && !support_available { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
+    if gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions() {
+        gs::fail("job-free conditional views currently support scalar Show ownership, static Children and bounded effects only; lifecycle hooks, refs, Loading/Errored/Reveal and keyed Show remain unsupported");
+    }
+    for field in gs::fields {
+        if field.value.typ != gs::INT_TYPE && field.value.typ != gs::BOOL_TYPE {
+            let message = gs::cat(gs::store("job-free conditional view field "), field.name, gs::store(" has unsupported type "), async_compiler::source_type_name(field.value.typ), gs::store("; only i64/bool signals, props and memos are supported"));
+            if field.origin >= 0 && field.origin < gs::nodes.len { gs::error_node(message, gs::nodes[field.origin]); }
+            else { gs::fail(gs::view(message)); }
+        }
+    }
+    for event in gs::events {
+        if event.payload != 0 { gs::fail("job-free conditional views currently reject text/checked event payloads"); }
+        var cursor = event.instructions.head;
+        while cursor >= 0 {
+            let instruction = gs::instructions[gs::edges[cursor].value];
+            if instruction.kind == gs::REF_FOCUS_INSTRUCTION { gs::fail("job-free conditional views currently reject ref focus events"); }
+            cursor = gs::edges[cursor].next;
+        }
+    }
+    if gs::instances.len == 0 { gs::fail("async-view requires a static component instance"); }
+    if gs::instances.len > 64 { gs::fail("async-view supports at most 64 static component lifetimes"); }
+    if gs::conditional_branches.len == 0 { gs::fail("job-free async-view requires at least one Show branch"); }
+}
 // Configure the shared async parser for editor analysis.  This intentionally
 // stops before component lowering and never calls an emitter: diagnostics and
 // completion see the same declarations as a normal profile without producing
@@ -174,6 +201,16 @@ fn prepare_lsp_profile(profile_path: const u8[:]) {
     async_compiler::default_timeout_ms = language_server::profile_timeout;
     if language_server::profile_support_name.len > 0 { async_compiler::support_namespace = gs::store(language_server::profile_support_name); }
     else { async_compiler::support_namespace = gs::store("lsp_async_support"); }
+    let sync_owned = language_server::profile_async_view && language_server::profile_functions.len == 0 && language_server::profile_server.len == 0 && !language_server::profile_stream && !language_server::profile_actions;
+    if sync_owned {
+        gs::sync_owned_view_mode = true;
+        gs::effects_support_namespace = async_compiler::support_namespace;
+        if language_server::profile_support.len > 0 {
+            var support: u8[>..] = [];
+            if !language_server::read_overlay(language_server::profile_support, support) && !read_file(language_server::profile_support, support) { gs::fail("cannot read effect support module"); }
+        }
+        return;
+    }
     var function_path: u8[>..] = []; function_path.append(language_server::profile_functions);
     if function_path.len == 0 && language_server::profile_async { function_path.append(profile_path); }
     if function_path.len == 0 { gs::fail("async LSP analysis requires --functions"); }
@@ -327,7 +364,7 @@ fn analyze_document(path: const u8[:]) {
     // body is checked when an open consuming root supplies those props.
     let index = gs::component_index(root);
     let semantic = index >= 0 && gs::components[index].props.count == 0;
-    if semantic { let preflight = lsp_preflight_unknown(root); if preflight.len > 0 { write_stdout(preflight); return; } gs::ref_slots.clear(); let props = gs::Env {}; gs::lower_component(root, props); }
+    if semantic { let preflight = lsp_preflight_unknown(root); if preflight.len > 0 { write_stdout(preflight); return; } gs::ref_slots.clear(); let props = gs::Env {}; gs::lower_component(root, props); if gs::sync_owned_view_mode && !language_server::completion_projection_active { validate_sync_owned_view(language_server::profile_support.len > 0); } }
     if language_server::query_requested() { write_stdout(language_server::query_json()); write_stdout("\n"); return; }
     write_stdout(str("{\"ok\":true,\"semantic\":", semantic, "}\n"));
 }
@@ -510,30 +547,9 @@ fn compile<T>(argv: T[:]) {
         if gs::effects_mode {
             for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
             if gs::actions_mode || server_path.len > 0 || gs::stream_output_mode { gs::error_node(gs::store("effect helpers and cleanup, including owned UTF-8 cleanup captures, require a private non-streaming async-view; actions and server functions are not supported"), helper_effect_source); }
-            if sync_owned && support_path.len == 0 { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
         }
         let async_props = gs::Env {}; gs::lower_component(root, async_props); lifecycle_compiler::validate();
-        if sync_owned && (gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions()) {
-            gs::fail("job-free conditional views currently support scalar Show ownership, static Children and bounded effects only; lifecycle hooks, refs, Loading/Errored/Reveal and keyed Show remain unsupported");
-        }
-        if sync_owned {
-            for field in gs::fields {
-                if field.value.typ != gs::INT_TYPE && field.value.typ != gs::BOOL_TYPE {
-                    let message = gs::cat(gs::store("job-free conditional view field "), field.name, gs::store(" has unsupported type "), async_compiler::source_type_name(field.value.typ), gs::store("; only i64/bool signals, props and memos are supported"));
-                    if field.origin >= 0 && field.origin < gs::nodes.len { gs::error_node(message, gs::nodes[field.origin]); }
-                    else { gs::fail(gs::view(message)); }
-                }
-            }
-            for event in gs::events {
-                if event.payload != 0 { gs::fail("job-free conditional views currently reject text/checked event payloads"); }
-                var cursor = event.instructions.head;
-                while cursor >= 0 {
-                    let instruction = gs::instructions[gs::edges[cursor].value];
-                    if instruction.kind == gs::REF_FOCUS_INSTRUCTION { gs::fail("job-free conditional views currently reject ref focus events"); }
-                    cursor = gs::edges[cursor].next;
-                }
-            }
-        }
+        if sync_owned { validate_sync_owned_view(support_path.len > 0); }
         if (gs::ui_latest_seen || gs::ui_pending_seen) && (server_path.len > 0 || gs::actions_mode || gs::stream_output_mode || gs::conditional_branches.len > 0 || gs::keyed_groups.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::child_slots.len > 0 || gs::ref_slots.len > 0) {
             gs::error_node(gs::store("latest controls and pending status require private static async-view owners without UI/keyed boundaries, Children or refs"), if gs::ui_pending_seen { gs::ui_pending_site } else { gs::ui_latest_site });
         }
@@ -544,13 +560,12 @@ fn compile<T>(argv: T[:]) {
         if gs::actions_mode {
             if gs::instances.len != 1 || gs::action_calls.len == 0 || gs::action_targets.len > 4 { gs::fail("--actions requires one static component with one to four action result targets"); }
             if gs::async_signals.len > 0 || gs::conditional_branches.len > 0 || gs::keyed_conditions() || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 { gs::fail("--actions does not combine with async signals or dynamic/UI boundaries in this slice"); }
-        } else if gs::instances.len == 0 || (!sync_owned && gs::async_signals.len == 0) { gs::fail("async-view requires a static component instance with async signals"); }
-        if sync_owned && gs::conditional_branches.len == 0 { gs::fail("job-free async-view requires at least one Show branch"); }
+        } else if !sync_owned && (gs::instances.len == 0 || gs::async_signals.len == 0) { gs::fail("async-view requires a static component instance with async signals"); }
         if gs::stream_output_mode && (gs::conditional_branches.len > 0 || gs::error_boundaries.len > 0) { gs::fail("--stream-output supports static Loading/Reveal boundaries; Show and Errored are not supported"); }
         if gs::conditional_async() && (gs::instances.len != 1 || gs::conditional_branches.len != 0 || gs::loading_boundaries.len != 0 || gs::error_boundaries.len != 0 || gs::reveal_groups.len != 0) { gs::fail("conditional async signals require one static owner without UI boundaries"); }
         if gs::reveal_groups.len == 0 && gs::async_signals.len > 8 { gs::fail("async-view supports at most eight async signals in the browser-safe owner"); }
         if gs::reveal_groups.len == 0 && gs::loading_boundaries.len > 8 { gs::fail("async-view supports at most eight Loading boundaries without Reveal"); }
-        if gs::instances.len > 64 { gs::fail("async-view supports at most 64 static component lifetimes"); }
+        if !sync_owned && gs::instances.len > 64 { gs::fail("async-view supports at most 64 static component lifetimes"); }
         var inputs: u8[>..] = [];
         if gs::ui_latest_seen { inputs.append("latest-controls-v1\n"); }
         if gs::ui_pending_seen { inputs.append("pending-status-v1\n"); }

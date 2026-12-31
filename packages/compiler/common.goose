@@ -340,7 +340,7 @@ struct Node {
     kind:          i32  = 0, text: Text = Text {}, aux: Text = Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1,
     list:          List = List {}, attrs: List = List {}, flag: bool = false, pos: i64 = -1,
     file:          Text = Text {}, source_text: Text = Text {}, member_name_pos: i64 = -1, member_name_end: i64 = -1,
-    type_name_pos: i64  = -1, type_name_end: i64 = -1, resolved_member: i64 = -1,
+    type_name_pos: i64  = -1, type_name_end: i64 = -1, resolved_member: i64 = -1, resolved_declaration: i64 = -1,
 }
 var nodes: Node[>..] = [];
 fn node(n: Node) -> i64 {
@@ -353,7 +353,7 @@ fn error_node(t: Text, n: const Node&) {
     }
     error(t, n.pos);
 }
-struct Decl { kind: i32, name: Text, setter: Text = Text {}, param_type: i32 = INT_TYPE, expression: i64, body: List = List {}, name_pos: i64 = -1 }
+struct Decl { kind: i32, name: Text, setter: Text = Text {}, param_type: i32 = INT_TYPE, expression: i64, body: List = List {}, name_pos: i64 = -1, resolved_type: i32 = -1 }
 var declarations: Decl[>..] = [];
 struct Component { name: Text, props: List, declarations: List, callbacks: List = List {}, context: List = List {}, tree: i64, origin_file: Text = Text {}, name_pos: i64 = -1 }
 struct CallbackDecl { name: Text, param: Text, param_type: i32 = INT_TYPE, body: List }

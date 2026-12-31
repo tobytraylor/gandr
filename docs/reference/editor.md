@@ -243,6 +243,14 @@ and navigation run through the native language server.
 
 ## Current analysis profile
 
+Successfully checked component signals and immutable lets with `i64`, `bool`
+or bounded string values support hover and Go to Definition at their declaration
+names and bare reads. Types and lexical identities come from normal lowering;
+same-named bindings in different components stay distinct. Unresolved or
+non-consuming documents get no guessed binding type. This does not add rename,
+local-variable Find References, general expression recovery or navigation for
+record-valued locals and resource handles.
+
 The source compiler supports hover and Go to Definition for validated ordinary
 Goose helper calls such as `helpers::adjust(value)`. It reuses the imported
 function signature and exact declaration range from compilation, including
@@ -330,8 +338,9 @@ its originating file rather than claiming that its position belongs to the root.
 
 ### Async profile inputs
 
-An async-view editor session needs the same function and support inputs as its
-normal compilation. Configure one profile for the editor window:
+An async-view editor session containing async functions needs the same function
+and support inputs as its normal compilation. Configure one profile for the
+editor window:
 
 ```json
 {
@@ -353,6 +362,12 @@ For a command-line editor, the installed launcher accepts the same inputs:
 ```sh
 gandr lsp --async-view --functions Functions.gsx --support capabilities.goose
 ```
+
+The private job-free conditional owner instead uses `gandr lsp --async-view`
+without `--functions`; add `--support EFFECTS.goose` for effect helpers.
+It shares the compiler's scalar/Show/feature validation, including rejection of
+unsupported field types. Completion projection retains its existing bounded
+recovery behavior; it does not make unsupported source compile successfully.
 
 Standalone `--async` and `--actions` with their server-function inputs are also
 supported. Open GSX function and server inputs use unsaved overlays, so a changed

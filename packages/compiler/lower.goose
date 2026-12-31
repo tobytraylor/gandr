@@ -11,7 +11,7 @@ import async;
 // synchronous conditional expressions). Keeping both lets unsupported or
 // opaque expressions retain the established conservative behavior.
 struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, projection_bounds: i64 = -1, member_path: Text = Text {}, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
-struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {} }
+struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {}, declaration: i64 = -1 }
 struct Env { entries: Binding[128] = [Binding {}; 128], count: i64 = 0 }
 // Compile-time composition handles capture lexical bindings, never runtime pointers.
 struct ChildSlot { tree: List, env: Env, component: i64, lexical_instance: i64, depth: i64, attached: bool = false, optional: bool = false }
@@ -403,7 +403,16 @@ recursive fn lower_array(id: i64, env: const Env&, expected: i32 = -1) -> Value 
 }
 recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text {}, local: Value = Value {}) -> Value {
     let n = nodes[id];
-    if n.kind == NAME && !(local_name.len > 0 && same(n.text, local_name)) { let found = lookup(env, n.text); if found >= 0 && env.entries[found].value.typ == CHILDREN_TYPE { fail("Children may only be placed with {children} or forwarded as nested markup"); } }
+    if n.kind == NAME {
+        nodes[id].resolved_declaration = -1;
+        if !(local_name.len > 0 && same(n.text, local_name)) {
+            let found = lookup(env, n.text);
+            if found >= 0 {
+                nodes[id].resolved_declaration = env.entries[found].declaration;
+                if env.entries[found].value.typ == CHILDREN_TYPE { fail("Children may only be placed with {children} or forwarded as nested markup"); }
+            }
+        }
+    }
     if n.kind == CALL && effects_mode && in_effect_apply && !eq(n.text, "isPending") {
         var code = cat(effects_support_namespace, store("::"), n.text, store("(")); var deps: u64 = 0; var p = n.list.head; var first = true;
         while p >= 0 { let arg = lower_expression(edges[p].value, env, local_name, local); if !first { code = cat(code, store(", ")); } first = false; if arg.typ == OWNED_TEXT_TYPE { code = cat(code, store("av::view("), arg.code, store(")")); } else { code = cat(code, arg.code); } deps |= arg.deps; p = edges[p].next; }
@@ -1695,6 +1704,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
         if fields.len >= 63 { fail("prototype supports at most 63 reactive bindings per page"); }
         let kind = if async_function >= 0 { ASYNC_SIGNAL } else if decl.kind == INFERRED { if value.deps == 0 { SIGNAL } else { MEMO } }
             else { decl.kind };
+        let declaration_index = edges[cursor].value; declarations[declaration_index].resolved_type = value.typ;
         let id = fields.len;
         fields.push(Field { instance: instance, name: decl.name, kind: kind, value: value, owner: current_owner, origin: decl.expression });
         if kind == MEMO { capture_projection_bounds(value); }
@@ -1703,8 +1713,8 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
             async_signals.push(AsyncSignal { field: id, function: async_function, argument: async_argument, otherwise: other_function, other_argument: other_argument, selector: selector });
         }
         if async_function >= 0 || (value.deps & async_influence) != 0 { async_influence |= (1 as u64) << id; }
-        bind(env, Binding { name: decl.name, kind: kind, field: id, value: value });
-        if decl.setter.len > 0 { bind(env, Binding { name: decl.setter, kind: SETTER, field: id, value: value }); }
+        bind(env, Binding { name: decl.name, kind: kind, field: id, value: value, declaration: declaration_index });
+        if decl.setter.len > 0 { bind(env, Binding { name: decl.setter, kind: SETTER, field: id, value: value, declaration: declaration_index }); }
         cursor = edges[cursor].next;
     }
     if depth == 0 { keyed_page_top_groups = keyed_count_top_level_for(components[index].tree); }

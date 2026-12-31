@@ -33,22 +33,60 @@ def receive(process):
     return json.loads(process.stdout.read(size))
 
 
-def wait_diagnostics(process):
+def wait_diagnostics(process, uri=URI):
     while True:
         message = receive(process)
-        if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == URI:
+        if message.get("method") == "textDocument/publishDiagnostics" and message["params"]["uri"] == uri:
             return message["params"]
 
 
-def query(process, ident, method, character=0, line=0):
+def query(process, ident, method, character=0, line=0, uri=URI):
     send(process.stdin, {
         "jsonrpc": "2.0", "id": ident, "method": method,
-        "params": {"textDocument": {"uri": URI}, "position": {"line": line, "character": character}},
+        "params": {"textDocument": {"uri": uri}, "position": {"line": line, "character": character}},
     })
     while True:
         response = receive(process)
         if response.get("id") == ident:
             return response
+
+
+def check_sync_owned_profile(extra_args, check_unsupported=False):
+    source = ('fn Card(value: i64) { return <p>{value}</p>; }\n'
+              'fn App() { signal count = 0; return <Show when={count == 0}><Card value={count} /></Show>; }\n')
+    if extra_args:
+        source = source.replace('signal count = 0;', 'signal count = 0; effect(count) { value => marker(value); }')
+    path = OUT / ('sync-owned-support.gsx' if extra_args else 'sync-owned-no-support.gsx')
+    path.write_text(source)
+    before_files = {p.relative_to(OUT): p.read_bytes() for p in OUT.iterdir() if p.is_file()}
+    uri = path.as_uri()
+    process = subprocess.Popen([str(ROOT / 'build/gsxc'), '--lsp', '--async-view', *extra_args], cwd=OUT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+    try:
+        send(process.stdin, {'jsonrpc': '2.0', 'id': 'sync-init', 'method': 'initialize', 'params': {}})
+        assert receive(process)['id'] == 'sync-init'
+        send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didOpen', 'params': {'textDocument': {'uri': uri, 'languageId': 'gsx', 'version': 1, 'text': source}}})
+        assert wait_diagnostics(process, uri)['diagnostics'] == []
+        line_number = 1
+        line = source.splitlines()[line_number]
+        card_start = line.index('<Card') + 1
+        completion = query(process, 101, 'textDocument/completion', card_start + 2, line_number, uri)['result']
+        assert any(item['label'] == 'Card' for item in completion['items']), completion
+        definition = query(process, 102, 'textDocument/definition', card_start + 1, line_number, uri)['result']
+        assert definition and definition[0]['uri'] == uri, definition
+        if check_unsupported:
+            invalid = source.replace('signal count = 0;', 'signal count = 0; signal label = "ready";')
+            send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didChange', 'params': {'textDocument': {'uri': uri, 'version': 2}, 'contentChanges': [{'text': invalid}]}})
+            diagnostics = wait_diagnostics(process, uri)['diagnostics']
+            assert any('unsupported type string' in item['message'] for item in diagnostics), diagnostics
+        send(process.stdin, {'jsonrpc': '2.0', 'id': 'sync-shutdown', 'method': 'shutdown'})
+        assert receive(process)['result'] is None
+        send(process.stdin, {'jsonrpc': '2.0', 'method': 'exit', 'params': {}})
+        assert process.wait(timeout=5) == 0
+        after_files = {p.relative_to(OUT): p.read_bytes() for p in OUT.iterdir() if p.is_file()}
+        assert after_files == before_files, (before_files.keys(), after_files.keys())
+    finally:
+        if process.poll() is None:
+            process.kill(); process.wait()
 
 
 env = dict(os.environ)
@@ -103,6 +141,13 @@ with (OUT / "stderr.log").open("wb") as log:
         if process.poll() is None:
             process.kill()
             process.wait()
+
+support = OUT / 'sync-owned-support.goose'
+support.write_text('namespace lsp_async_support;\nfn marker(value: i64) { }\n')
+check_sync_owned_profile([], check_unsupported=True)
+checks.append('job-free async-view LSP works without functions or support')
+check_sync_owned_profile(['--support', str(support)])
+checks.append('job-free async-view LSP works with support-only profile')
 
 (OUT / "report.json").write_text(json.dumps({"checks": checks, "fullSuiteRun": False, "listenersStarted": False}, indent=2) + "\n")
 print(len(checks), "LSP query-failure checks passed")
