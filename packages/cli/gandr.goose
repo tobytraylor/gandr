@@ -14,6 +14,7 @@ import os;
 import json;
 import dictionary;
 import common from "../compiler";
+import native_diagnostics;
 import build_hash from "./build_hash";
 import hash from "./third_party/goose_hash";
 
@@ -235,8 +236,13 @@ fn check_project_json(root: const u8[:]) {
     let log = str(temp, "/native-check.log"); command.append(") >"); quoted(command, log); command.append(" 2>&1");
     let status = gandr_exec(command, command.len);
     var detail: u8[>..] = []; if status != 0 { detail = native_log_detail(log); }
+    if status != 0 {
+        let source_record = native_diagnostics::record(log, root, "generated Goose check failed: ");
+        cleanup_check(temp);
+        if source_record.len > 0 { write_stdout(source_record); exit(1); }
+        fail(str("generated Goose check failed: ", detail));
+    }
     cleanup_check(temp);
-    if status != 0 { fail(str("generated Goose check failed: ", detail)); }
 }
 
 // Emit the framework-owned, deterministic input plan for a starter project.
@@ -974,15 +980,22 @@ fn check_site_project(root: const u8[:]) {
         c.append(" >"); quoted(c, log); c.append(" 2>"); quoted(c, errors);
         let status = gandr_exec(c, c.len); var record: u8[>..] = []; read_file(log, record);
         var detail: u8[>..] = []; if status != 0 { detail = native_log_detail(errors); }
-        cleanup_check(temp);
         if status != 0 {
+            let source_record = native_diagnostics::record(errors, root, "filesystem-site check failed: ");
+            cleanup_check(temp);
+            if source_record.len > 0 { write_stdout(source_record); exit(1); }
             var nodes: json::Node[>..] = []; var scratch: u8[>..] = [];
             let doc, error = json::parse(record, nodes, scratch);
             let format, valid = json::as_i64(json::member(doc, "format"));
             let severity, severity_ok = json::as_string(json::member(doc, "severity"));
-            if error.len == 0 && valid && format == 1 && severity_ok && severity == "error" { write_stdout(record); exit(1); }
+            if error.len == 0 && valid && format == 1 && severity_ok && severity == "error" {
+                let located_record = native_diagnostics::from_text(record, root, "");
+                if located_record.len > 0 { write_stdout(located_record); exit(1); }
+                write_stdout(record); exit(1);
+            }
             fail(str("filesystem-site check failed: ", detail));
         }
+        cleanup_check(temp);
         if record.len > 0 { fail("filesystem-site check returned unexpected output"); }
         return;
     }

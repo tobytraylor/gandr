@@ -63,6 +63,15 @@ December31 active batch after checkpoint ffbb172:
   location/excerpt and retained-output checks. Evidence:
   build/callback-placement-integrated.log. Broader B084 remains partial.
 
+December31 **B084 imported-Goose check provenance implemented:** project and
+filesystem-site JSON checks preserve the true authored helper file/line/excerpt
+from recognized native errors, using the common diagnostic formatter. A hint
+distinguishes line-level reports from token precision. Generated/toolchain-only
+failures stay unlocated; existing GSX records and published artifacts remain
+unchanged, and temporary check output is cleaned. The focused existing
+project-json-diagnostics test passes. Evidence:
+build/imported-goose-diagnostics-integrated.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

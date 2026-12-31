@@ -92,7 +92,16 @@ with tempfile.TemporaryDirectory(prefix="projects-", dir=OUT) as raw:
     assert native.returncode == 1, native.stdout + native.stderr
     native_record = json.loads(native.stdout)
     assert "generated Goose check failed" in native_record["message"] and "missing_name" in native_record["message"], native_record
-    assert native_record["location"] is None and native_record["code"] is None
+    assert native_record["code"] is None
+    assert native_record["location"] == {
+        "file": str(helper), "line": 1, "column": 1,
+        "columnUnit": "unicode-codepoint",
+    }, native_record
+    assert "does not provide a token column" in native_record["hint"], native_record
+    assert native_record["excerpt"] == {
+        "text": "namespace math; fn double(value:i64)->i64 { return missing_name; }",
+        "caretColumn": 1, "columnUnit": "unicode-codepoint",
+    }, native_record
     assert sentinel.read_text() == "keep existing output\n"
     records["native-helper"] = native_record
     helper.write_bytes(original_helper)
@@ -182,7 +191,11 @@ with tempfile.TemporaryDirectory(prefix="projects-", dir=OUT) as raw:
     site_native = check_site()
     assert site_native.returncode == 1, site_native.stdout + site_native.stderr
     native_record = json.loads(site_native.stdout)
-    assert native_record["location"] is None and "missing_site_name" in native_record["message"], native_record
+    assert "missing_site_name" in native_record["message"], native_record
+    assert native_record["location"] == {
+        "file": str(site / "helpers/math.goose"), "line": 1, "column": 1,
+        "columnUnit": "unicode-codepoint",
+    }, native_record
     records["site-native-helper"] = native_record
     assert before == {str(p.relative_to(site / "build/gandr")): p.read_bytes()
                       for p in (site / "build/gandr").rglob("*") if p.is_file()}, "site check changed published artifacts"

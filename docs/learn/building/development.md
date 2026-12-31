@@ -27,7 +27,9 @@ For structured feedback from a resumable app or filesystem site's root, use
 include the compiler's code, authored location and repair link when available.
 Generated Goose validation still runs. Filesystem sites validate discovered
 pages and their shared/layout inputs without replacing published output.
-Native-tool failures include their details with a null GSX location.
+Native failures in authored project-local Goose helpers include that file and
+line, with an explicit hint when no token column is available. Generated or
+toolchain-only failures retain their details without an invented GSX location.
 
 ### Build output and project-local tools
 

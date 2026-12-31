@@ -66,8 +66,11 @@ For structured source feedback in a resumable starter or filesystem site, run
 `gandr check --diagnostics json` from its root, or supply an explicit project
 path. Fatal GSX errors keep the compiler's format-1 JSON record, code, authored
 location/excerpt and repair link. Success is quiet; contributor preparation
-logs stay on stderr. Generated Goose validation still runs: its failures report
-their native details with null source metadata. Site checks validate discovered
+logs stay on stderr. Generated Goose validation still runs. When native Goose
+identifies an authored `.goose` helper inside the project, the diagnostic keeps
+that file, line and source excerpt. Its line-start caret includes a hint when
+the native report supplies no token column. Generated wrappers and toolchain
+failures retain null source metadata. Site checks validate discovered
 pages and shared/layout inputs in temporary output directories, preserving
 published artifacts. Route-discovery and native failures report their available
 details without inventing GSX locations. CLI usage/path errors may still use stderr.
