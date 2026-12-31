@@ -191,6 +191,11 @@ pre-radio/select wording and an obsolete async-checkbox rejection were cleaned
 up. Six compile-only checks pass in
 build/checkbox-member-feedback-attempt2.log. No event admission changed.
 
+December31 **B084 event parameter provenance:** handler parsing retains the
+named parameter token, and shadowing errors identify that name with a direct
+rename instruction. Seven existing compile-table checks pass exact feedback
+and output preservation in build/event-parameter-feedback.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

@@ -1130,7 +1130,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
         if collection_mode { fail("checkbox onChange is not supported in the client collection profile"); }
         let parameter = nodes[handler].aux;
         if parameter.len == 0 { fail("checkbox onChange requires a named event parameter"); }
-        if lookup(env, parameter) >= 0 { fail("checkbox event parameter shadows an existing binding"); }
+        if lookup(env, parameter) >= 0 { var origin = nodes[handler]; if origin.member_name_pos >= 0 { origin.pos = origin.member_name_pos; } error_node(cat(store("event parameter "), parameter, store(" shadows an existing binding; use a different parameter name")), origin); }
         bind(event_env, Binding { name: parameter, kind: PROP, value: Value { code: store("__gs_event"), typ: EVENT_TYPE } });
     }
     var list = List {}; var cursor = nodes[handler].list.head;

@@ -39,6 +39,7 @@ rejected('non-checkbox onChange', f'fn App() {{ {base} return (<input type="text
 rejected('missing event parameter', f'fn App() {{ {base} return (<input type="checkbox" onChange={{() => agreed = false}}/>); }}', 'expected name')
 rejected_json('unknown event member', f'fn App() {{ {base} return (<input type="checkbox" onChange={{(event) => agreed = event.target.checked}}/>); }}', 'event values only expose currentTarget.checked in checkbox handlers', 'target')
 rejected_json('unsupported checkbox currentTarget member', f'fn App() {{ {base} return (<input type="checkbox" onChange={{(event) => agreed = event.currentTarget.value}}/>); }}', 'checkbox event targets only expose checked', 'value')
+rejected_json('shadowed event parameter', f'fn App() {{ {base} return (<input type="checkbox" onChange={{(agreed) => agreed = agreed.currentTarget.checked}}/>); }}', 'event parameter agreed shadows an existing binding; use a different parameter name', 'agreed) =>')
 rejected('event escape', f'fn App() {{ {base} return (<input type="checkbox" onChange={{(event) => agreed = event.currentTarget}}/>); }}', 'requires a bool')
 collection = 'struct Entry { key: i64, title: string, ready: bool } fn App() { signal items: Entry[>..] = []; signal agreed = false; return (<input type="checkbox" onChange={(event) => agreed = event.currentTarget.checked}/>); }'
 rejected('valid collection profile rejects checkbox', collection, 'unsupported attribute onChange', '--collections', '--support', str(ROOT / 'packages/runtime/collections/checks-data.goose'))

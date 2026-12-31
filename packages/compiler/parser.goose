@@ -401,14 +401,14 @@ recursive fn parse_action() -> i64 {
     return node(Node { kind: ACTION, text: name, a: expression, pos: name_token.pos });
 }
 fn parse_handler(payload: bool = false) -> i64 {
-    take("("); var parameter = Text {};
-    if payload { parameter = take_name(); } else { take(")"); }
+    let handler_pos = peek().pos; take("("); var parameter = Text {}; var parameter_pos: i64 = -1;
+    if payload { parameter_pos = peek().pos; parameter = take_name(); } else { take(")"); }
     if payload { take(")"); }
     take("=>");
     var actions = List {};
     if eat("{") { while !eat("}") { append_action(actions, parse_action()); eat(";"); } }
     else { append_action(actions, parse_action()); }
-    return node(Node { kind: HANDLER, aux: parameter, list: actions });
+    return node(Node { kind: HANDLER, aux: parameter, list: actions, pos: handler_pos, member_name_pos: parameter_pos, member_name_end: if parameter_pos >= 0 { parameter_pos + parameter.len } else { -1 } });
 }
 fn attribute_name() -> Text {
     var name = take_name();
