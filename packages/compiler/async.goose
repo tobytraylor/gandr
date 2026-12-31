@@ -11,7 +11,7 @@ const JUMP: i32 = 105; const PRINT: i32 = 106; const ARG: i32 = 107; const LOCAL
 struct Function { name: gs::Text, parameter_base: i64 = 0, result_type: i32 = gs::INT_TYPE, result_type_pos: i64 = -1, result_type_end: i64 = -1, arity: i64, public_arity: i64 = 0, context: bool = false, async: bool, external: bool, server: bool = false, server_only: bool = false, mutation: bool = false, body: gs::List, pos: i64, name_pos: i64 = -1, file: gs::Text, source: gs::Text,
     first: i64 = 0, count: i64 = 0, start: i64 = 0, end: i64 = 0, sync_body: gs::List = gs::List {} }
 struct Expr { kind: i32, text: gs::Text = gs::Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1, callee: i64 = -1, imported: i64 = -1, typ: i32 = gs::INT_TYPE, slot: i64 = 0, args: gs::List = gs::List {} }
-struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false, subtract: bool = false, multiply: bool = false }
+struct Instruction { kind: i32, expression: i64 = -1, target: i64 = -1, aux: i64 = -1, member_base: i64 = -1, member_count: i64 = 0, begin: i64 = -1, end: i64 = -1, range_end: i64 = -1, limit: i64 = -1, ranged: bool = false, while_loop: bool = false, replace: bool = false, subtract: bool = false, multiply: bool = false, divide: bool = false, modulo: bool = false }
 struct Env { names: gs::Text[64] = [gs::Text {}; 64], values: i64[64] = [0; 64], mutable: bool[64] = [false; 64], count: i64 = 0 }
 var functions:        Function[>..] = []; var parameter_names: gs::Text[>..] = []; var parameter_name_positions: i64[>..] = []; var parameter_types: i32[>..] = []; var parameter_type_positions: i64[>..] = []; var parameter_type_ends: i64[>..] = [];
 var expressions:      Expr[>..]     = []; var instructions: Instruction[>..] = [];
@@ -173,9 +173,11 @@ recursive fn parse_block(depth: i64 = 0) -> gs::List {
             if gs::eat("+=") { n.aux = gs::store("+="); }
             else if gs::eat("-=") { n.aux = gs::store("-="); }
             else if gs::eat("*=") { n.aux = gs::store("*="); }
+            else if gs::eat("/=") { n.aux = gs::store("/="); }
+            else if gs::eat("%=") { n.aux = gs::store("%="); }
             else { gs::take("="); n.aux = gs::store("="); }
             n.flag = gs::eat("await"); n.a = gs::parse_expression(); gs::take(";");
-        } else { gs::fail("async profile supports let/var, =, +=, -=, *=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
+        } else { gs::fail("async profile supports let/var, =, +=, -=, *=, /=, %=, await, if/else, while/for loops with break/continue and return; recovery is not implemented", gs::position); }
         gs::append(result, gs::node(n));
         if result.count > 64 { gs::fail("async block exceeds 64 statements", gs::position); }
     }
@@ -546,7 +548,7 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
             if binding < 0 { var message: u8[>..] = []; format(message, "unknown mutable local ", gs::view(root_name), "; declare var before assigning it"); bad(message, n.pos); }
             if !env.mutable[binding] { bad("only var locals may be reassigned", n.pos); }
             let target = env.values[binding];
-            let replacement = gs::eq(n.aux, "="); let subtract = gs::eq(n.aux, "-="); let multiply = gs::eq(n.aux, "*=");
+            let replacement = gs::eq(n.aux, "="); let subtract = gs::eq(n.aux, "-="); let multiply = gs::eq(n.aux, "*="); let divide = gs::eq(n.aux, "/="); let modulo = gs::eq(n.aux, "%=");
             if field_assignment {
                 if expressions[target].typ < gs::RECORD_BASE || expressions[target].typ >= gs::LIST_BASE { bad("record field updates require a declared record local", n.pos); }
                 let async_rhs = async_expression(value);
@@ -559,20 +561,20 @@ recursive fn lower_block(body: gs::List, var env: Env, depth: i64 = 0, loop_dept
                     let member_type = gs::nodes[member].a as i32; var field_index: i64 = 0; var field = gs::records[path_type - gs::RECORD_BASE].fields.head;
                     while field >= 0 && gs::edges[field].value != member { field_index++; field = gs::edges[field].next; }
                     mutation_members.push(field_index); path_count++;
-                    if gs::edges[path_cursor].next < 0 { if !replacement && member_type != gs::INT_TYPE { bad(if subtract { "record field -= requires an i64 leaf" } else if multiply { "record field *= requires an i64 leaf" } else { "record field += requires an i64 leaf" }, n.pos); } if expressions[value].typ != member_type { bad_assignment_type(n.text, member_type, expressions[value].typ, n.pos, true); } break; }
+                    if gs::edges[path_cursor].next < 0 { if !replacement && member_type != gs::INT_TYPE { bad(if subtract { "record field -= requires an i64 leaf" } else if multiply { "record field *= requires an i64 leaf" } else if divide { "record field /= requires an i64 leaf" } else if modulo { "record field %= requires an i64 leaf" } else { "record field += requires an i64 leaf" }, n.pos); } if expressions[value].typ != member_type { bad_assignment_type(n.text, member_type, expressions[value].typ, n.pos, true); } break; }
                     if member_type < gs::RECORD_BASE || member_type >= gs::LIST_BASE { gs::error_node(gs::cat(gs::store("nested record paths require record-valued intermediate fields; received "), source_type_name(member_type)), path_node); }
                     path_type = member_type; path_cursor = gs::edges[path_cursor].next;
                 }
-                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement, subtract: subtract, multiply: multiply });
+                instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, member_base: path_base, member_count: path_count, replace: replacement, subtract: subtract, multiply: multiply, divide: divide, modulo: modulo });
                 p = gs::edges[p].next; continue;
             }
             if replacement && expressions[target].typ != gs::INT_TYPE && expressions[target].typ != gs::BOOL_TYPE && expressions[target].typ != gs::STRING_TYPE && !(expressions[target].typ >= gs::RECORD_BASE && expressions[target].typ < gs::LIST_BASE) && expressions[target].typ < gs::ENUM_BASE { bad("mutable assignment supports only i64, bool, bounded string, fieldless enum or declared record locals", n.pos); }
-            if !replacement && expressions[target].typ != gs::INT_TYPE { bad(if subtract { "-= supports i64 accumulators only" } else if multiply { "*= supports i64 accumulators only" } else { "+= supports i64 accumulators only" }, n.pos); }
+            if !replacement && expressions[target].typ != gs::INT_TYPE { bad(if subtract { "-= supports i64 accumulators only" } else if multiply { "*= supports i64 accumulators only" } else if divide { "/= supports i64 accumulators only" } else if modulo { "%= supports i64 accumulators only" } else { "+= supports i64 accumulators only" }, n.pos); }
             if expressions[target].typ != expressions[value].typ { bad_assignment_type(root_name, expressions[target].typ, expressions[value].typ, n.pos); }
             let async_rhs = async_expression(value);
             if replacement && async_rhs && !n.flag { bad("mutable local async assignments require await", n.pos); }
             if async_rhs && mutable_read_expression(value) && !n.flag { bad("unawaited async expressions cannot read mutable locals; snapshot the value first or use await", n.pos); }
-            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement, subtract: subtract, multiply: multiply });
+            instructions.push(Instruction { kind: MUTATE, expression: value, aux: target, replace: replacement, subtract: subtract, multiply: multiply, divide: divide, modulo: modulo });
         } else if n.kind == LOOP {
             if n.flag {
                 if expressions[value].typ != gs::BOOL_TYPE { bad_control_type("async while condition", gs::BOOL_TYPE, expressions[value].typ, gs::nodes[n.a].pos); }
@@ -1352,14 +1354,18 @@ fn emit_model(module: gs::Text, entry: i64) -> u8[>..] {
                     for path_index in ins.member_count - 1 { let prefix_handle = if path_index == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(path_index - 1)) }; format(out, "let ", gs::view(tag), "_h", path_index, "=av::member(m.payloads,", gs::view(prefix_handle), ",", path_types[path_index], ",", mutation_members[ins.member_base + path_index], "); "); }
                     if !ins.replace {
                         let leaf_handle = if ins.member_count == 1 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(ins.member_count - 2)) };
-                        format(out, gs::view(tag), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], ")", if ins.subtract { "-" } else if ins.multiply { "*" } else { "+" }, gs::view(tag), "; ");
+                        let leaf_value = gs::cat(tag, gs::store("_leaf"));
+                        format(out, "var ", gs::view(leaf_value), "=av::member(m.payloads,", gs::view(leaf_handle), ",", path_types[ins.member_count - 1], ",", mutation_members[ins.member_base + ins.member_count - 1], "); ");
+                        if ins.divide || ins.modulo { format(out, "if ", gs::view(tag), " == 0 || (", gs::view(leaf_value), " == (-9223372036854775807 - 1) && ", gs::view(tag), " == -1) { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; f::stop(m,q::FAILED,q::Error{kind:q::INVALID}); return; } "); }
+                        format(out, gs::view(tag), "=", gs::view(leaf_value), if ins.subtract { "-" } else if ins.multiply { "*" } else if ins.divide { "/" } else if ins.modulo { "%" } else { "+" }, gs::view(tag), "; ");
                     }
                     var reverse = ins.member_count; while reverse > 0 { reverse--; let handle = if reverse == 0 { gs::cat(gs::store("m.frames[slot].values["), gs::number(expressions[ins.aux].slot), gs::store("]")) } else { gs::cat(gs::store(gs::view(tag)), gs::store("_h"), gs::number(reverse - 1)) }; format(out, gs::view(tag), "=av::replace_member(m.payloads,", gs::view(handle), ",", path_types[reverse], ",", mutation_members[ins.member_base + reverse], ",", gs::view(tag), "); if ", gs::view(tag), "==0 { m.payloads.count=payload_count_before; m.payloads.used=payload_used_before; f::stop(m,q::FAILED,q::Error{kind:q::CAPACITY}); return; } "); }
                     format(out, "m.frames[slot].values[", expressions[ins.aux].slot, "]=", gs::view(tag), "; }\n"); path_types.clear();
                 } else {
                     format(out, "            if !m.frames[slot].ready[", expressions[ins.aux].slot, "] || !eval_", ins.expression, "(m,slot) { return; }\n            m.frames[slot].values[", expressions[ins.aux].slot, "]");
-                    if ins.replace { out.append(" = "); } else if ins.subtract { out.append(" -= "); } else if ins.multiply { out.append(" *= "); } else { out.append(" += "); }
-                    format(out, "m.frames[slot].values[", expressions[ins.expression].slot, "];\n");
+                    if !ins.replace && (ins.divide || ins.modulo) { format(out, " = if m.frames[slot].values[", expressions[ins.expression].slot, "] == 0 || (m.frames[slot].values[", expressions[ins.aux].slot, "] == (-9223372036854775807 - 1) && m.frames[slot].values[", expressions[ins.expression].slot, "] == -1) { f::stop(m,q::FAILED,q::Error{kind:q::INVALID}); return; } else { m.frames[slot].values[", expressions[ins.aux].slot, "]", if ins.divide { " / " } else { " % " }, "m.frames[slot].values[", expressions[ins.expression].slot, "] };\n"); }
+                    else if ins.replace { out.append(" = "); } else if ins.subtract { out.append(" -= "); } else if ins.multiply { out.append(" *= "); } else if ins.divide { out.append(" /= "); } else if ins.modulo { out.append(" %= "); } else { out.append(" += "); }
+                    if !(ins.divide || ins.modulo) { format(out, "m.frames[slot].values[", expressions[ins.expression].slot, "];\n"); }
                 }
                 format(out, "            m.frames[slot].ready[", expressions[ins.aux].slot, "]=true; m.frames[slot].enabled[", expressions[ins.aux].slot, "]=true;\n");
             }

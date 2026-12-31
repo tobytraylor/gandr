@@ -89,3 +89,29 @@ async fn Immediate(id: i64) -> i64 {
     return old.visits * 10000 + old.child.count * 100 + person.visits * 10
         + person.child.count;
 }
+
+async fn DivideModulo(id: i64) -> i64 {
+    var value = 100;
+    value /= await fetchNumber(id);
+    var profile = Profile {
+        visits: 1,
+        child: Child { count: 23, active: true, label: "x" },
+        title: "x"
+    };
+    profile.child.count %= await fetchNumber(id + 1);
+    return value * 10 + profile.child.count;
+}
+
+async fn DivideInvalid(id: i64) -> i64 {
+    var profile = Profile {
+        visits: 1,
+        child: Child {
+            count: -9223372036854775807 - 1,
+            active: true,
+            label: "x"
+        },
+        title: "x"
+    };
+    profile.child.count /= await fetchNumber(id);
+    return profile.child.count;
+}

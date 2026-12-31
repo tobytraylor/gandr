@@ -17,6 +17,17 @@ fn App() {
                 }
             }
         }>Multiply</button>
+        <button onClick={
+            () => {
+                count /= 3;
+                count %= count;
+                update(counter) {
+                    draft =>
+                    draft.factor /= 3;
+                    draft.factor %= 5;
+                }
+            }
+        }>Divide and take remainder</button>
     </main>
     ;
 }

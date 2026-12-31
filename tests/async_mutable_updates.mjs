@@ -19,6 +19,6 @@ assert.equal(output, readFileSync(`${out}/native.txt`, 'utf8'));
 assert.deepEqual(output.trim().split('\n'), [
   'SUBTRACT 2029943', 'SCALAR 17007090', 'SCALAR IMPLICIT 10',
   'LOOP -28', 'BOOL SNAPSHOT true false', 'TEXT SNAPSHOT old π 🪿 -> awaited 🪿',
-  'IMMEDIATE 20285', 'CANCEL STALE', 'RECORD ROLLBACK CAPACITY', 'TEXT ROLLBACK CAPACITY',
+  'IMMEDIATE 20285', 'DIVIDE MODULO 103', 'DIVIDE INVALID', 'CANCEL STALE', 'RECORD ROLLBACK CAPACITY', 'TEXT ROLLBACK CAPACITY',
 ]);
 console.log('PASS mutable updates native/Wasm execution parity');

@@ -688,9 +688,9 @@ fn load() {
     entries[entries.len - 1].files[0] = gs::store("CleanupComponent.gsx");
     entries[entries.len - 1].files[1] = gs::store("CleanupFunctions.gsx");
     entries[entries.len - 1].files[2] = gs::store("cleanup_capabilities.goose");
-    add("compound-multiply", "ExampleCompoundMultiply", "Integer multiplication assignment", "Async",
+    add("compound-multiply", "ExampleCompoundMultiply", "Integer compound assignment", "Async",
         "examples/reactivity/CompoundMultiply.gsx", "",
-        "Use *= with queued signal targets, sequential owner drafts and mutable async integer locals or record leaves.",
+        "Use compound integer assignments with queued signal targets, sequential owner drafts and mutable async locals or record leaves.",
         "Code-only source group with one focused native/executed-O2-Wasm trace. Explicit RHS names remain committed, async record RHS values require await and immutable record snapshots are retained. Noninteger compound targets reject. Existing bounded ownership and Goose arithmetic behavior remain; no divide/modulo compound operations or overflow guarantee are added.", "B004, B009", "", "examples", "tests/compound_multiply.py");
     entries[entries.len - 1].file_count = 3;
     entries[entries.len - 1].files[0] = gs::store("reactivity/CompoundMultiply.gsx");

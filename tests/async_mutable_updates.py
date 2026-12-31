@@ -25,7 +25,7 @@ assert result.returncode == 0, result.stdout + result.stderr
 manifest = json.loads((OUT / "generated/manifest.json").read_text())
 assert manifest["profile"] == "scalar-async" and manifest["root"] == "App"
 declared = re.findall(r"(?m)^(?:extern )?async fn ([A-Za-z_][A-Za-z0-9_]*)\s*\(", SOURCE.read_text())
-assert declared == ["fetchNumber", "loadProfile", "App", "Scalar", "ScalarImplicit", "LoopSubtract", "loadBool", "loadLabel", "BoolMutation", "TextMutation", "Immediate"], declared
+assert declared == ["fetchNumber", "loadProfile", "App", "Scalar", "ScalarImplicit", "LoopSubtract", "loadBool", "loadLabel", "BoolMutation", "TextMutation", "Immediate", "DivideModulo", "DivideInvalid"], declared
 ids = {name: index for index, name in enumerate(declared)}
 generated = OUT / "generated/mutable_updates_model.goose"
 text = generated.read_text()
@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory(prefix="gandr-mutable-updates-negative-") as te
         "scalar_unawaited": "extern async fn fetchNumber(id:i64)->i64; async fn Bad(id:i64)->i64 { var value=20; value -= fetchNumber(value); return value; }\n",
         "scalar_bool": "async fn Bad()->i64 { var value=true; value -= false; return 0; }\n",
         "scalar_string": 'async fn Bad()->i64 { var value="x"; value -= "y"; return 0; }\n',
+        "scalar_divide_bool": "async fn Bad()->i64 { var value=true; value /= 2; return 0; }\n",
         "scalar_immutable": "async fn Bad()->i64 { let value=20; value -= 1; return value; }\n",
         "scalar_wrong": "async fn Bad()->i64 { var value=20; value -= false; return value; }\n",
     }
@@ -74,20 +75,21 @@ with tempfile.TemporaryDirectory(prefix="gandr-mutable-updates-negative-") as te
         "bool": "record field -= requires an i64 leaf",
         "string": "record field -= requires an i64 leaf",
         "immutable": "only var locals may be reassigned",
-        "wrong": "record field assignment type mismatch",
+        "wrong": "mutable record field assignment type mismatch: p.visits expects i64, received bool",
         "unawaited": "mutable record field async assignments require await",
         "scalar_unawaited": "unawaited async expressions cannot read mutable locals; snapshot the value first or use await",
         "scalar_bool": "-= supports i64 accumulators only",
         "scalar_string": "-= supports i64 accumulators only",
+        "scalar_divide_bool": "/= supports i64 accumulators only",
         "scalar_immutable": "only var locals may be reassigned",
-        "scalar_wrong": "mutable local assignment type mismatch",
+        "scalar_wrong": "mutable local assignment type mismatch: value expects i64, received bool",
     }
     for name, message in expected.items():
         assert diagnostics[name]["message"] == message, diagnostics[name]
         loc = diagnostics[name]["location"]
         assert Path(loc["file"]).resolve() == (work / f"{name}.gsx").resolve()
         line = cases[name].splitlines()[-1]
-        marker = "p.active -=" if name == "bool" else "p.label -=" if name == "string" else "value -=" if name.startswith("scalar_") else "p.visits -="
+        marker = "p.active -=" if name == "bool" else "p.label -=" if name == "string" else "value /=" if name == "scalar_divide_bool" else "value -=" if name.startswith("scalar_") else "p.visits -="
         column = line.index(marker) + 1
         assert loc["line"] == len(cases[name].splitlines()) and loc["column"] == column
         assert loc["columnUnit"] == "unicode-codepoint"
@@ -107,7 +109,7 @@ template = (ROOT / "tests/fixtures/async_mutable_updates.goose.in").read_text()
 record_types = re.findall(r"fn valid_record_\d+\(.*?valid_record_handle\(m.payloads,handle,(\d+),", text, re.S)
 assert len(record_types) == 2
 replacements = {"__TASKS__": str(ROOT / "packages/runtime/tasks"), "__CHILD_TYPE__": record_types[0], "__PROFILE_TYPE__": record_types[1],
-    "__APP_ID__": str(ids["App"]), "__SCALAR_ID__": str(ids["Scalar"]), "__IMPLICIT_ID__": str(ids["ScalarImplicit"]), "__LOOP_ID__": str(ids["LoopSubtract"]),
+    "__APP_ID__": str(ids["App"]), "__SCALAR_ID__": str(ids["Scalar"]), "__IMPLICIT_ID__": str(ids["ScalarImplicit"]), "__LOOP_ID__": str(ids["LoopSubtract"]), "__DIVIDE_ID__": str(ids["DivideModulo"]), "__DIVIDE_INVALID_ID__": str(ids["DivideInvalid"]),
     "__BOOL_ID__": str(ids["BoolMutation"]), "__TEXT_ID__": str(ids["TextMutation"]), "__IMMEDIATE_ID__": str(ids["Immediate"]),
     "__APP_ROOT__": str(root_slots[0]), "__BOOL_ROOT__": str(bool_slots[0]), "__TEXT_ROOT__": str(text_slots[0])}
 for marker, value in replacements.items(): template = template.replace(marker, value)
@@ -122,7 +124,7 @@ assert run.returncode == 0 and not run.stderr, run.stdout + run.stderr
 (OUT / "native.txt").write_text(run.stdout)
 subprocess.run([str(TOOL / "bin/goosew"), str(fixture), "--stdlib", str(TOOL / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(OUT / "conformance.wasm")], cwd=ROOT, check=True)
 subprocess.run(["node", str(ROOT / "tests/async_mutable_updates.mjs")], cwd=ROOT, env={**os.environ, "GANDR_ASYNC_MUTABLE_UPDATES_OUT": str(OUT)}, check=True)
-print("PASS mutable i64 subtraction and bool/string record replacement native/Wasm")
+print("PASS mutable i64 compounds and bool/string record replacement native/Wasm")
 (OUT / "qualification.json").write_text(json.dumps({"status": "passed", "native": True, "executedWasm": "O2", "browserEngineRun": False,
     "sourceSha256": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in (SOURCE, SUPPORT, ROOT / "tests/fixtures/async_mutable_updates.goose.in", Path(__file__), ROOT / "tests/async_mutable_updates.mjs")},
     "negativeCases": len(cases), "exactSourceLocations": True, "priorOutputPreserved": True, "compilerSha256": hashlib.sha256((ROOT / "build/gsxc").read_bytes()).hexdigest(),

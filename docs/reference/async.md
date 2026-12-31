@@ -16,7 +16,7 @@ Mutable record locals use ordinary assignment after a `var` binding:
 path and performs a bounded copy-on-write replacement. A `let` snapshot keeps
 the previous record unchanged. Scalar and bounded-text leaves, including
 already-supported nested record paths, are accepted. Integer leaves also accept
-`+=`, `-=` and `*=`; boolean, text and enum leaves use same-type replacement with `=`.
+`+=`, `-=`, `*=`, `/=` and `%=`; boolean, text and enum leaves use same-type replacement with `=`.
 Collections and dynamic paths are not supported. An async right-hand side must
 be explicitly awaited, and a failed allocation restores payload accounting and leaves the old handle
 visible. The source-backed mutation proof covers native and Wasm execution,

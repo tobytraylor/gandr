@@ -543,6 +543,18 @@ Evidence: `tests/async_record_compound.py` and
 `build/dec24-three-hour/B004/qualification.json`. Source-view publication is
 batched with the next completed increments.
 
+**B004 — integer `/=` and `%=` updates — qualified bounded increment.** Mutable
+i64 locals and integer leaves of mutable records reuse the existing async
+readiness and copy-on-write paths for division and remainder assignment. Zero
+and `i64::MIN / -1` are guarded as existing `INVALID` failures before mutation;
+non-i64, immutable and mismatched targets remain rejected. Record-field async
+right-hand sides require `await`, while scalar readiness follows the existing
+compound-assignment policy. Focused
+native and executed O2 Wasm parity, including a nested invalid case, passes in
+`tests/async_mutable_updates.py` using
+`examples/async_records/MutableUpdates.gsx`. No general overflow, recovery, owner API
+or general mutable-store contract is claimed; B004 remains partial.
+
 **B002 — scalar RPC flush over real HTTP — qualified bounded evidence.** The
 existing `FlushComponent.gsx`, generated native SSR/RPC and browser Wasm pass
 through the unchanged libuv transport. Actual Chromium/Firefox verify SSR without

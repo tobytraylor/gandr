@@ -78,6 +78,16 @@ fn check_immediate() {
     assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 20285);
     print("IMMEDIATE 20285");
 }
+fn check_divide_modulo() {
+    var m = model::begin_function(__DIVIDE_ID__, 2); finish(m, next(m, 2), 10); finish(m, next(m, 3), 20);
+    assert(m.outcome.status == q::SUCCEEDED && m.outcome.value == 103);
+    print("DIVIDE MODULO 103");
+}
+fn check_divide_invalid() {
+    var m = model::begin_function(__DIVIDE_INVALID_ID__, 2); finish(m, next(m, 2), -1);
+    assert(m.outcome.status == q::FAILED && m.outcome.error.kind == q::INVALID);
+    print("DIVIDE INVALID");
+}
 fn check_cancel() {
     var m = model::begin_function(__APP_ID__, 2); let work = next(m, 2); model::dispose(m);
     assert(m.outcome.status == q::CANCELLED);
@@ -108,4 +118,4 @@ fn check_text_capacity() {
     unchanged_live_payloads(m.payloads, before); let retained = label(m, old_child); assert(av::view(retained) == "old π 🪿");
     print("TEXT ROLLBACK CAPACITY");
 }
-fn main() { check_subtract(); check_scalars(); check_loop(); check_bool(); check_text(); check_immediate(); check_cancel(); check_record_capacity(); check_text_capacity(); }
+fn main() { check_subtract(); check_scalars(); check_loop(); check_bool(); check_text(); check_immediate(); check_divide_modulo(); check_divide_invalid(); check_cancel(); check_record_capacity(); check_text_capacity(); }

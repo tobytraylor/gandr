@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One sync/async *= trace, run natively and through the existing Wasm host."""
+"""Compound integer updates through the existing native and Wasm fixture."""
 from pathlib import Path
 import hashlib
 import json
@@ -49,6 +49,11 @@ fn main() {
     multiply_sync::commit(s,writes);
     assert(multiply_sync::valid(s) && s.v0==12 && s.v1==24 && s.v2.factor==36);
     print("PASS queued scalar and sequential draft multiplication");
+    multiply_sync::stage(s,writes,1,multiply_sync::commit);
+    assert(s.v0==12 && writes.p0==4 && writes.p2.factor==2);
+    multiply_sync::commit(s,writes);
+    assert(multiply_sync::valid(s) && s.v0==4 && s.v1==8 && s.v2.factor==2);
+    print("PASS queued division/remainder and sequential draft updates");
     var m=multiply_async::begin(2); var starts:i64=0;
     loop {
         let work,ok=q::take_work(m.scope); if !ok { break; }

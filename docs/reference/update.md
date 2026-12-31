@@ -10,7 +10,7 @@ Stage a validated record or bounded list replacement through a synchronous draft
 
 ## Syntax
 
-`update(source) { draft => ... }` is supported for writable record signals with declared nested records whose string, boolean and integer leaves are bounded. The block may assign flat or nested fields, or use `+=`, `-=`, `*=`, `++` and `--`.
+`update(source) { draft => ... }` is supported for writable record signals with declared nested records whose string, boolean and integer leaves are bounded. The block may assign flat or nested fields, or use `+=`, `-=`, `*=`, `/=`, `%=`, `++` and `--`.
 
 String fields use the same owned representation as text signals:
 

@@ -54,7 +54,7 @@ fn token(block_comments: bool = true) -> Token {
         while position < source.len && source[position] >= '0' && source[position] <= '9' { position++; }
         return Token { value: store(source[start..position]), pos: start, kind: 2 };
     }
-    for op in ["=>", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "++", "--"] {
+    for op in ["=>", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "++", "--"] {
         if position + 2 <= source.len && source[position..position + 2] == op {
             position += 2;
             return Token { value: store(op), pos: start };
@@ -239,7 +239,7 @@ fn parse_cleanup_body(body: List&, mark_effect: bool) {
         } else {
             if !mark_effect { append_action(body, parse_action()); eat(";"); continue; }
             if at("return") { fail("returned cleanup blocks are not supported; use cleanup(handle) { ... }", position); }
-            let call = take_name(); if at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
+            let call = take_name(); if at("=") || at("+=") || at("-=") || at("*=") || at("/=") || at("%=") || at("++") || at("--") { fail("effect bodies cannot assign signals; use an event handler for state writes", position); }
             take("("); var args = List {};
             if !eat(")") { loop { append(args, parse_expression()); if eat(")") { break; } take(","); } }
             take(";"); if mark_effect && !eq(call, "print") { effects_mode = true; } append(body, node(Node { kind: if eq(call, "print") { PRINT } else { CALL }, text: call, list: args }));
@@ -263,7 +263,7 @@ recursive fn parse_action() -> i64 {
         // path without changing how supported focus/blur calls are parsed.
         let member_end = position;
         while eat(".") { take_name(); }
-        let member_write = at("=") || at("+=") || at("-=") || at("*=") || at("++") || at("--");
+        let member_write = at("=") || at("+=") || at("-=") || at("*=") || at("/=") || at("%=") || at("++") || at("--");
         position = member_end;
         if member_write { fail("direct member writes are not supported in event handlers; for record state use update(source) { draft => ... } on its writable owner where supported; props and derived values are read-only", name_token.pos); }
         if !eq(member, "focus") && !eq(member, "blur") { fail("supported ref operations are focus() and blur()", position); }
@@ -320,8 +320,8 @@ recursive fn parse_action() -> i64 {
                 lhs = node(Node { kind: MEMBER, text: next, a: lhs, pos: field_pos, member_name_pos: member_pos, member_name_end: member_pos + next.len }); member = next;
             }
             let op = token();
-            if !eq(op.value, "=") && !eq(op.value, "+=") && !eq(op.value, "-=") && !eq(op.value, "*=") && !eq(op.value, "++") && !eq(op.value, "--") {
-                fail("update fields require =, +=, -=, *=, ++ or --", op.pos);
+            if !eq(op.value, "=") && !eq(op.value, "+=") && !eq(op.value, "-=") && !eq(op.value, "*=") && !eq(op.value, "/=") && !eq(op.value, "%=") && !eq(op.value, "++") && !eq(op.value, "--") {
+                fail("update fields require =, +=, -=, *=, /=, %=, ++ or --", op.pos);
             }
             let expression = if eq(op.value, "++") || eq(op.value, "--") {
                 node(Node { kind: BINARY, text: store(if eq(op.value, "++") { "+" } else { "-" }),
@@ -330,7 +330,7 @@ recursive fn parse_action() -> i64 {
             } else {
                 let rhs = parse_expression();
                 if eq(op.value, "=") { rhs } else {
-                    node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else { "*" }),
+                    node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else if eq(op.value, "*=") { "*" } else if eq(op.value, "/=") { "/" } else { "%" }),
                         a: lhs, b: rhs, pos: field_pos })
                 }
             };
@@ -373,7 +373,7 @@ recursive fn parse_action() -> i64 {
         let lhs = node(Node { kind: STAGED, text: name });
         let rhs = node(Node { kind: NUM, text: store("1") });
         expression = node(Node { kind: BINARY, text: store(if eq(op.value, "++") { "+" } else { "-" }), a: lhs, b: rhs });
-    } else if eq(op.value, "=") || eq(op.value, "+=") || eq(op.value, "-=") || eq(op.value, "*=") {
+    } else if eq(op.value, "=") || eq(op.value, "+=") || eq(op.value, "-=") || eq(op.value, "*=") || eq(op.value, "/=") || eq(op.value, "%=") {
         // `result = flush() { ... finalExpression }` is represented as a
         // return-valued flush marker.  The scope itself is parsed here so the
         // normal event instruction ordering is retained.
@@ -395,7 +395,7 @@ recursive fn parse_action() -> i64 {
         }
         if !eq(op.value, "=") {
             let lhs = node(Node { kind: STAGED, text: name });
-            expression = node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else { "*" }), a: lhs, b: expression, pos: name_token.pos });
+            expression = node(Node { kind: BINARY, text: store(if eq(op.value, "+=") { "+" } else if eq(op.value, "-=") { "-" } else if eq(op.value, "*=") { "*" } else if eq(op.value, "/=") { "/" } else { "%" }), a: lhs, b: expression, pos: name_token.pos });
         }
     } else { fail("event actions must assign a signal or call an explicitly declared setter", op.pos); }
     return node(Node { kind: ACTION, text: name, a: expression, pos: name_token.pos });

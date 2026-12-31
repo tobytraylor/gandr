@@ -440,6 +440,21 @@ stronger overflow contract. Both Goose ecosystem directories were consulted;
 reuse the compiler's arithmetic AST and canonical async-values copy-on-write
 implementation instead of an external numeric or ownership adapter.
 
+### Integer division and remainder assignment — December31
+
+Mutable i64 locals and integer leaves of mutable records also accept `/=` and
+`%=`. They reuse the same explicit-await/readiness policy and nested
+copy-on-write path as the earlier compound operators. Division by zero and
+`i64::MIN / -1` (including the corresponding remainder case) stop with the
+existing `INVALID` failure before mutation. Non-i64, immutable and mismatched targets remain rejected. Async record-field
+right-hand sides still require `await`; scalar readiness retains the earlier
+compound-assignment policy. The focused proof is
+`tests/async_mutable_updates.py`, with source in
+`examples/async_records/MutableUpdates.gsx`; native and executed O2 Wasm agree
+on positive scalar/nested updates and the nested invalid guard. This remains a
+bounded integer operation increment: no general overflow guarantee, recovery API,
+general mutable store or new runtime/owner contract is added.
+
 December26 parser convenience: ordinary function calls and async/component
 parameter lists accept an optional final comma. For example,
 `async fn total(id:i64,) -> i64 { return id; }` and `total(2,)` retain the same
