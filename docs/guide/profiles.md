@@ -8,8 +8,9 @@ syntax will be lowered automatically.
 | Need | Profile and inputs | Bounded first slice |
 | --- | --- | --- |
 | Signals, GSX, keyed synchronous rows | default; `src/App.gsx` or a `build.goose` override | Scalar signals, static readonly HTMLElement/list props and the documented keyed records. |
-| Async scalar functions | `--async SOURCE.gsx --support CAPABILITIES.goose --out build/out` | Bounded scalar/text, nominal enum and admitted flat/nested record results, explicit `await`, finite control flow, cancellation, and cooperative continuation. The source itself contains the async functions. |
+| Async scalar functions | `--async SOURCE.gsx --support CAPABILITIES.goose --out build/out` | Bounded scalar/text, nominal enum and admitted flat/nested record results, explicit `await`, finite control flow, cancellation, cooperative continuation, and integer local/record-leaf `+=`, `-=`, `*=`, `/=` and `%=` updates with checked division/modulo guards. The source itself contains the async functions. |
 | Async signal binding | `--async-view SOURCE.gsx --functions FUNCTIONS.gsx --support CAPABILITIES.goose --out build/out` | A static component owner with retained refresh, completed-image resumption, bounded async signals, selected effects, and documented Loading/Errored/Reveal combinations; dynamic ownership remains out of scope. |
+| Job-free conditional view (private) | `--async-view SOURCE.gsx --out build/out` | A scalar, unkeyed `Show` owner with staged writes, inline event flush and readonly scalar props/memos. This shape has no async functions or task host; effects, lifecycle hooks, refs, Children, Loading/Errored/Reveal, keyed Show and UI boundaries remain rejected. |
 | Public server functions | add `--server-functions SERVER.gsx` | Strict bounded codecs and controlled RPC; no auth, rich errors, or collections. |
 | Server actions | `--actions SOURCE.gsx --functions SHARED.gsx --server-functions SERVER.gsx --support BACKEND.goose --out build/out` | One final action call, committed argument capture, bounded scalar/text prefixes, and busy/token/cancellation authority. |
 | Keyed rendering | default keyed syntax | Eight rows per flat list, or two-level nesting with two rows per participating list, within 63 stored fields. Named readonly list props retain source ownership; keyed ref slots and async nesting remain excluded. |
@@ -21,11 +22,17 @@ the exact inputs shown above. `gandr check` validates the current project, but
 it is not a substitute for selecting a specialized `gsxc` profile and its
 required files. Keep server/native capability files out of browser inputs.
 
+The job-free conditional view is a private implementation slice behind the
+existing `--async-view` flag, not the default project profile. It must contain
+an unkeyed `Show` and must omit `--functions` and `--support`; use the
+functions/support form whenever the component actually reads an async function.
+
 Private async-view entries can import project-local components with
 `import .RouteA;`. The shared application-state example keeps root state while
 `Show` remounts two child views; readonly props and typed callback props cross
-that boundary. This remains one compiled application with a real async signal,
-not URL/history routing or a synchronous-only owner. See
+that boundary. Its async form includes a real async signal; the private job-free
+form uses the same ownership and callback rules without task frames. Neither
+form provides URL/history routing. See
 [the actual project](../../examples/async_app_state/README.md).
 
 Private static async-view owners may use direct scalar `latest` previews in

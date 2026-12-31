@@ -143,6 +143,30 @@ def main() -> None:
                    '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
     run(command,
         env={'GANDR_PROJECT_ROOT': str(ROOT)})
+    if SYNC:
+        declaration = '    signal shared = 0;\n'
+        assert app.count(declaration) == 1
+        bad_source = app.replace(declaration, declaration + '    signal note = "unsupported";\n')
+        bad_file = source / 'UnsupportedField.gsx'
+        bad_file.write_text(bad_source)
+        before = {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
+                  for path in GENERATED.rglob('*') if path.is_file()}
+        bad_command = command.copy()
+        bad_command[1] = str(bad_file)
+        rejected = subprocess.run([*bad_command, '--diagnostics', 'json'], cwd=ROOT,
+                                  env={**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT)},
+                                  capture_output=True, text=True)
+        assert rejected.returncode == 1 and not rejected.stderr, rejected.stdout + rejected.stderr
+        diagnostic = json.loads(rejected.stdout)
+        assert diagnostic['message'] == ('job-free conditional view field note has unsupported type string; '
+                                         'only i64/bool signals, props and memos are supported'), diagnostic
+        line = next(i for i, text in enumerate(bad_source.splitlines(), 1) if 'signal note =' in text)
+        column = bad_source.splitlines()[line - 1].index('"unsupported"') + 1
+        assert diagnostic['location'] == {'file': str(bad_file.resolve()), 'line': line,
+                                          'column': column, 'columnUnit': 'unicode-codepoint'}, diagnostic
+        assert diagnostic['excerpt']['text'] == bad_source.splitlines()[line - 1], diagnostic
+        assert before == {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
+                          for path in GENERATED.rglob('*') if path.is_file()}
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
     plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,

@@ -111,6 +111,13 @@ compiler table checks the authored divisor location and preserved output.
 Dynamic division still follows Goose's runtime error behavior; this adds no
 new action recovery API. Evidence: build/action-zero-diagnostics-integrated.log.
 
+December31 **B084 job-free field provenance:** unsupported field types now name
+the field/authored type and locate its initializer. An existing shared-owner
+fixture case verifies JSON source feedback and preservation of every generated
+file; native ownership and the O2 client build pass. Offline profile cards now
+distinguish the private synchronous owner from its async form. Evidence:
+build/sync-owned-type-feedback-attempt3.log and build/guide-profiles-current.json.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

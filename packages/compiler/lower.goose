@@ -155,7 +155,7 @@ fn bind(env: Env&, binding: Binding) {
     if env.count >= 128 { fail("component binding limit exceeded"); }
     env.entries[env.count] = binding; env.count++;
 }
-struct Field { instance: i64, name: Text, kind: i32, value: Value, owner: i64 = -1 }
+struct Field { instance: i64, name: Text, kind: i32, value: Value, owner: i64 = -1, origin: i64 = -1 }
 struct Instruction { field: i64, code: Text, kind: i32 = ACTION, inline_flush: bool = false }
 struct Event { instance: i64, instructions: List, owner: i64 = -1, payload: i32 = 0, preview_start: i64 = 0, preview_count: i64 = 0, lifecycle_count: i64 = 0 }
 struct LifecycleHook { kind: i32, body: Text = Text {}, writes: u64 = 0, owner: i64 = -1, pos: i64 = -1, initial: bool = false, origin: Node = Node {} }
@@ -1689,7 +1689,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
         let kind = if async_function >= 0 { ASYNC_SIGNAL } else if decl.kind == INFERRED { if value.deps == 0 { SIGNAL } else { MEMO } }
             else { decl.kind };
         let id = fields.len;
-        fields.push(Field { instance: instance, name: decl.name, kind: kind, value: value, owner: current_owner });
+        fields.push(Field { instance: instance, name: decl.name, kind: kind, value: value, owner: current_owner, origin: decl.expression });
         if kind == MEMO { capture_projection_bounds(value); }
         if async_function >= 0 {
             if async_signals.len >= 16 { fail("async-view supports at most sixteen async signals"); }

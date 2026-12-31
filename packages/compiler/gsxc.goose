@@ -517,7 +517,11 @@ fn compile<T>(argv: T[:]) {
         }
         if sync_owned {
             for field in gs::fields {
-                if field.value.typ != gs::INT_TYPE && field.value.typ != gs::BOOL_TYPE { gs::fail("job-free conditional views currently support only i64/bool signals, props and memos"); }
+                if field.value.typ != gs::INT_TYPE && field.value.typ != gs::BOOL_TYPE {
+                    let message = gs::cat(gs::store("job-free conditional view field "), field.name, gs::store(" has unsupported type "), async_compiler::source_type_name(field.value.typ), gs::store("; only i64/bool signals, props and memos are supported"));
+                    if field.origin >= 0 && field.origin < gs::nodes.len { gs::error_node(message, gs::nodes[field.origin]); }
+                    else { gs::fail(gs::view(message)); }
+                }
             }
             for event in gs::events {
                 if event.payload != 0 { gs::fail("job-free conditional views currently reject text/checked event payloads"); }
