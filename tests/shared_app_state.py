@@ -129,14 +129,27 @@ def main() -> None:
     if SYNC:
         source = OUT / 'source'
         source.mkdir(parents=True, exist_ok=True)
+        support = OUT / 'sync_effect_support.goose'
+        support.write_text('namespace shared_app_state_model_support;\nimport std;\nvar next_handle:i64 = 1;\nfn acquire(view:i64, value:i64) -> i64 { let handle=next_handle; next_handle+=1; print("ACQUIRE ",handle," ",view," ",value); return handle; }\nfn release(handle:i64, view:i64, value:i64) { print("RELEASE ",handle," ",view," ",value); }\n')
         for name in ('App.gsx', 'RouteA.gsx', 'RouteB.gsx'):
             shutil.copy2(SOURCE / name, source / name)
         app = (source / 'App.gsx').read_text()
         assert app.count('    signal loaded = loadValue(1);\n') == 1
         assert app.count('        <p>{loaded}</p>\n') == 1
         app = app.replace('    signal loaded = loadValue(1);\n', '').replace('        <p>{loaded}</p>\n', '')
+        app = app.replace('    signal shared = 0;\n', '    signal shared = 0;\n    effect(shared) { value => print("ROOT ", value); }\n')
         (source / 'App.gsx').write_text(app)
-        command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
+        for route, view in (('RouteA.gsx', 1), ('RouteB.gsx', 2)):
+            route_path = source / route
+            route_text = route_path.read_text()
+            marker = '    signal local = 0;\n'
+            assert route_text.count(marker) == 1
+            effect = ('    effect(local) { value =>\n'
+                      f'        let handle = acquire({view}, value);\n'
+                      f'        cleanup(handle) {{ token => release(token, {view}, value); }}\n'
+                      '    }\n')
+            route_path.write_text(route_text.replace(marker, marker + effect))
+        command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--support', str(support), '--support-namespace', 'shared_app_state_model_support', '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
     else:
         command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--functions', str(source / 'Functions.gsx'),
                    '--support', str(source / 'capabilities.goose'), '--support-namespace', 'shared_app_state_support',
@@ -170,6 +183,7 @@ def main() -> None:
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
     plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,
+            'profile': 'sync-owned-view' if SYNC else 'async-owner',
             'instances': manifest['instances'], 'fields': manifest['fields'], 'events': manifest['events']}
     (OUT / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
     write_probe(manifest, SYNC)

@@ -748,6 +748,15 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
         if effect.owner >= 0 || (conditional_branches.len > 0 && instances[effect.instance].branch >= 0) { format(out, "var effect_generation", i, ": i64 = 0;\n"); }
     }
     for effect, i in effects { if effect.cleanup_count > 0 { format(out, "fn cleanup_effect", i, "() {\n"); for reverse in effect.cleanup_count { let j = effect.cleanup_count - 1 - reverse; let call = effect_cleanup_calls[effect.cleanup_start + j]; let args = effect_cleanup_args[effect.cleanup_start + j]; format(out, "    if effect_cleanup", i, "_", j, " { ", view(effects_support_namespace), "::", view(call), "(effect_handle", i, "_", j, if args.len > 0 { ", " } else { "" }, view(args), "); effect_cleanup", i, "_", j, " = false; }\n"); } out.append("}\n"); } }
+    if effects_mode && sync_owned_view_mode {
+        out.append("fn cleanup_effects(mask:u64) {\n");
+        for effect, i in effects {
+            format(out, "    if (mask & ", (1 as u64) << effect.instance, ")!=0 { ");
+            if effect.cleanup_count > 0 { format(out, "cleanup_effect", i, "(); "); }
+            format(out, "effect_ready", i, "=false; }\n");
+        }
+        out.append("}\n");
+    }
     if effects_mode { out.append("fn dispose_effects() {\n"); for effect, i in effects { if effect.cleanup_count > 0 { format(out, "    cleanup_effect", i, "();\n"); } } out.append("}\n"); }
     format(out, "fn run_effects(dirty: u64) {\n    if !resumed || image[0].active == 0 { return; }\n    let s: const ", view(module_name), "::State& = image[0];\n");
     for effect, i in effects {

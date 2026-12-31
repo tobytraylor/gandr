@@ -49,6 +49,16 @@ server functions, streaming and asynchronous cleanup remain excluded. See the
 
 ## Ordinary helper calls and cleanup
 
+The private job-free conditional owner also accepts print effects and selected
+synchronous helpers, without async functions or task programs. Supply
+`--async-view SOURCE.gsx --support EFFECTS.goose` for helper calls or cleanup;
+the source must contain an unkeyed `Show` and keep stored state scalar.
+Cleanup retains copied `i64`/`bool` handles and arguments, runs before a branch's
+DOM is removed, and is balanced on client disposal. Changed-trigger cleanup
+still runs before the next apply; new effects see the published DOM. Native SSR
+does not run these effects. Lifecycle hooks, refs, async work and general
+captures remain outside this private slice. See [profile selection](compiler.md).
+
 The default synchronous profile can call ordinary Goose functions from a selected support module. Pass the module through `--support` and, when needed, `--support-namespace`. Goose checks the generated calls against the module's real signatures; helper names are not reserved language operations.
 
 <!-- gandr:example {"ref":"ExampleEffectCleanupPlayer"} -->

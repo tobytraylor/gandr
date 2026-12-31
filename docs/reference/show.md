@@ -8,6 +8,13 @@ eyebrow: "COMPONENT REFERENCE"
 
 Select one component branch with a synchronous boolean signal.
 
+The private job-free form uses `--async-view` without `--functions`; it owns
+synchronous scalar children without task programs. Print effects and selected
+support-module helpers/cleanup are available in that slice. Its state and
+lifetime rules are shared with the conditional owner below, while async work,
+Loading/Errored/Reveal, refs and lifecycle hooks remain separate. See
+[compiler profiles](compiler.md) for the explicit inputs.
+
 ## Syntax
 
 ```gsx

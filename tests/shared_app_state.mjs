@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(path.join(root, 'node_modules/playwright'));
 const out = process.env.GANDR_SHARED_APP_STATE_OUT || path.join(root, 'build/shared-app-state');
 const plan = JSON.parse(readFileSync(path.join(out, 'plan.json'), 'utf8'));
+const syncOwned = plan.profile === 'sync-owned-view';
 const wasm = readFileSync(path.join(out, 'app.wasm'));
 const frame = readFileSync(path.join(out, 'state.frame'));
 const html = readFileSync(path.join(out, 'state.html'), 'utf8');
@@ -43,7 +44,23 @@ try {
       window.wasmInstances = () => instances;
       import { createSolid } from '/packages/browser/solid-bridge.js';
       const image = new Uint8Array(await (await fetch('/state.frame')).arrayBuffer());
-      window.app = await createSolid('/app.wasm', image); window.app.bind(); window.ready = true;
+      let traceBuffer = '';
+      window.effectTrace = [];
+      const options = ${syncOwned ? `{
+        writeStdout(bytes) {
+          traceBuffer += new TextDecoder().decode(bytes);
+          let newline;
+          while ((newline = traceBuffer.indexOf('\\n')) >= 0) {
+            const line = traceBuffer.slice(0, newline).trim(); traceBuffer = traceBuffer.slice(newline + 1);
+            const match = /^(ACQUIRE|RELEASE) (-?\\d+) (-?\\d+) (-?\\d+)$/.exec(line);
+            if (!match) continue;
+            window.effectTrace.push({kind: match[1], handle: Number(match[2]), view: Number(match[3]), value: Number(match[4]),
+              a: document.querySelector('section#view-a button:last-of-type span')?.textContent ?? null,
+              b: document.querySelector('section#view-b button:last-of-type span')?.textContent ?? null});
+          }
+        }
+      }` : '{}'};
+      window.app = await createSolid('/app.wasm', image, options); window.app.bind(); window.ready = true;
     </script>` });
     if (url.pathname === '/app.wasm') { wasmFetches++; return route.fulfill({ contentType: 'application/wasm', body: wasm }); }
     if (url.pathname === '/state.frame') return route.fulfill({ contentType: 'application/octet-stream', body: frame });
@@ -54,34 +71,84 @@ try {
   });
   await page.goto('http://127.0.0.1:5589/');
   await page.waitForFunction(() => window.ready === true);
+  const trace = () => page.evaluate(() => window.effectTrace ?? []);
+  const traceCount = () => page.evaluate(() => (window.effectTrace ?? []).length);
+  const waitForTrace = async (predicate) => page.waitForFunction(predicate);
   assert.equal(wasmFetches, 1);
   assert.equal(asyncRequests, 0);
   assert.equal(await page.evaluate(() => window.wasmInstances()), 1);
   assert.equal(await page.locator('section#view-a p').textContent(), '0');
+  if (syncOwned) {
+    await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0));
+    const initial = (await trace()).find(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0);
+    assert.equal(initial?.a, '0', 'initial effect must observe the published DOM');
+  }
   const oldGeneration = await page.locator('section#view-a').getAttribute('data-gs-component-generation');
   await page.locator(`[data-gs-click="${sharedA}"]`).click();
   await page.waitForFunction(() => document.querySelector('main > button span')?.textContent === '1');
   assert.equal(await page.locator('section#view-a p').textContent(), '1');
   await page.locator('section#view-a button:last-of-type').click();
   await page.waitForFunction(() => document.querySelector('section#view-a button:last-of-type span')?.textContent === '1');
+  if (syncOwned) {
+    await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 1));
+    const updated = (await trace()).find(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 1);
+    assert.equal(updated?.a, '1', 'effect must observe the updated DOM');
+  }
+  const beforeStale = syncOwned ? await traceCount() : 0;
   await page.locator(`[data-gs-click="${switchEvent}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-b') !== null);
   assert.equal(await page.locator('section#view-a').count(), 0);
+  if (syncOwned) {
+    await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 2 && item.value === 0));
+    const switched = await trace();
+    const releaseA = switched.find(item => item.kind === 'RELEASE' && item.view === 1 && item.value === 1);
+    assert.equal(releaseA?.a, '1', 'branch cleanup must run before branch removal');
+  }
   assert.equal(await page.evaluate(({ id, generation }) => Number(window.app.exports.event_component(id, BigInt(generation))), { id: sharedA, generation: oldGeneration }), 0);
+  if (syncOwned) assert.equal(await traceCount(), beforeStale + 2, 'stale removed-branch event must not acquire');
   await page.locator(`[data-gs-click="${sharedB}"]`).click();
   await page.waitForFunction(() => document.querySelector('main > button span')?.textContent === '2');
   await page.locator(`[data-gs-click="${localB}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-b button:last-of-type span')?.textContent === '1');
+  if (syncOwned) {
+    await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 2 && item.value === 1));
+    const updated = (await trace()).find(item => item.kind === 'ACQUIRE' && item.view === 2 && item.value === 1);
+    assert.equal(updated?.b, '1', 'second branch effect must observe the updated DOM');
+  }
   await page.locator(`[data-gs-click="${switchEvent}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-a') !== null);
   assert.equal(await page.locator('section#view-a p').textContent(), '2');
   assert.equal(await page.locator('section#view-a button:last-of-type span').textContent(), '0');
+  if (syncOwned) {
+    await waitForTrace(() => (window.effectTrace ?? []).filter(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0).length >= 2);
+    const remount = (await trace()).filter(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0);
+    assert.equal(remount.length, 2, 'remount must acquire a fresh effect handle');
+    const all = await trace();
+    assert.deepEqual(all.map(item => [item.kind, item.view, item.value]), [
+      ['ACQUIRE', 1, 0], ['RELEASE', 1, 0], ['ACQUIRE', 1, 1],
+      ['RELEASE', 1, 1], ['ACQUIRE', 2, 0], ['RELEASE', 2, 0],
+      ['ACQUIRE', 2, 1], ['RELEASE', 2, 1], ['ACQUIRE', 1, 0],
+    ], 'effect cleanup/publication order changed');
+    assert.equal(all.find(item => item.kind === 'RELEASE' && item.view === 2 && item.value === 1)?.b, '1', 'second branch cleanup precedes removal');
+    const acquired = all.filter(item => item.kind === 'ACQUIRE');
+    const released = all.filter(item => item.kind === 'RELEASE');
+    assert.equal(new Set(acquired.map(item => item.handle)).size, acquired.length, 'effect handles must be unique');
+    assert.equal(released.length, acquired.length - 1, 'only the mounted branch remains acquired');
+    assert.deepEqual(released.map(item => [item.handle, item.view, item.value]), acquired.slice(0, -1).map(item => [item.handle, item.view, item.value]));
+  }
   assert.equal(await page.evaluate(() => window.wasmInstances()), 1);
   assert.equal(wasmFetches, 1);
   assert.equal(asyncRequests, 0);
   assert.deepEqual(errors, []);
   await page.evaluate(() => window.app.dispose());
   assert.equal(await page.locator('#solid-view').count(), 0);
+  if (syncOwned) {
+    const afterDispose = await trace();
+    assert.deepEqual(afterDispose.filter(item => item.kind === 'RELEASE').map(({handle,view,value}) => [handle,view,value]),
+      afterDispose.filter(item => item.kind === 'ACQUIRE').map(({handle,view,value}) => [handle,view,value]));
+    await page.evaluate(() => window.app.dispose());
+    assert.deepEqual(await trace(), afterDispose, 'dispose must be idempotent and suppress late cleanup');
+  }
   console.log('PASS shared app state Chromium SSR resume, callbacks, remount reset, stale rejection and one Wasm instance');
 } finally {
   await browser.close();

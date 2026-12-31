@@ -1,7 +1,7 @@
 # Current 0.1 status and build/state factoring
 
-December29, 2026. Current source status after `d57e632`; this is a planning
-summary, not a new SDK qualification or an agreed reduction of release scope.
+Updated December31, 2026. Current source capability summary, not a new SDK
+qualification or an agreed reduction of release scope.
 Canonical statuses remain in [the burndown](burndown.md) and each B-item.
 
 The latest direction is to divide current 0.1 into two releases and renumber the
@@ -27,8 +27,10 @@ and store dependencies.
 | Authoring and coverage | Remaining diagnostic/recovery/lint coverage, workspace indexing/rename and attributed conformance coverage of advertised profile combinations. | B084, B312, B015 |
 
 The private job-free synchronous owner increment in [B007](../roadmap/B007.md)
-now reuses lifetime/publication machinery without an async Program. The existing
-two-view source passes native and actual Chromium resumption checks.
+now reuses lifetime/publication machinery without an async Program. Its optional
+support-only effect slice runs scalar client effects with copied handle cleanup;
+native SSR remains inert and broader lifecycle/async/boundary composition stays
+open. The existing two-view source passes native and actual Chromium resumption checks.
 It does not by itself close the dynamic ownership/store/transaction parents.
 General routing, bundling and deployment keep their current later milestones;
 they are not silently added to the 0.1 finish line by this review.

@@ -111,7 +111,18 @@ const STRUCTURE:u64=0x8000000000000000;
         var error_retire: u8[>..] = [];
         if gs::error_boundaries.len > 0 { format(error_retire, " retire_error_branch(m,", fields, ");"); }
         var cleanup: u8[>..] = [];
-        if synchronous { format(cleanup, " life::retire(m.children,child(m,", branch.first, "));"); }
+        if synchronous {
+            var effect_mask: u64 = 0;
+            for effect, effect_index in gs::effects {
+                var effect_branch = gs::instances[effect.instance].branch;
+                while effect_branch >= 0 {
+                    if effect_branch == b { effect_mask |= (1 as u64) << effect.instance; break; }
+                    effect_branch = gs::conditional_branches[effect_branch].parent;
+                }
+            }
+            if effect_mask != 0 { format(cleanup, " m.effect_cleanup_instances|=", effect_mask, ";"); }
+            format(cleanup, " life::retire(m.children,child(m,", branch.first, "));");
+        }
         else { format(cleanup, " close_failures(m,", fields, ");", error_retire, " life::retire(m.children,child(m,", branch.first, ")); retire_mask(m,", fields, ");"); }
         var clear_async: u8[>..] = [];
         if !synchronous { format(clear_async, " m.failed &= ~(", fields, " as u64); m.forced &= ~(", fields, " as u64); for i in 63 { m.lanes[i] &= ~(", fields, " as u64); }"); }

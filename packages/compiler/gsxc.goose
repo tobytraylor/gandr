@@ -475,7 +475,7 @@ fn compile<T>(argv: T[:]) {
     if server_path.len > 0 && !gs::async_view_mode && !gs::actions_mode { gs::fail("--server-functions requires --async-view or --actions"); }
     if async_compiler::native_host && (server_path.len == 0 || (!gs::async_view_mode && !gs::actions_mode)) { gs::fail("--native-host requires an async-view or action server-function profile"); }
     if gs::async_view_mode || gs::actions_mode {
-        let sync_owned = gs::async_view_mode && functions_path.len == 0 && support_path.len == 0 && server_path.len == 0 && !gs::stream_output_mode && !gs::actions_mode;
+        let sync_owned = gs::async_view_mode && functions_path.len == 0 && server_path.len == 0 && !gs::stream_output_mode && !gs::actions_mode;
         gs::sync_owned_view_mode = sync_owned;
         if gs::actions_mode && server_path.len == 0 { gs::fail("--actions requires --server-functions"); }
         if gs::collection_mode || includes.len > 0 || (!sync_owned && (support_path.len == 0 || functions_path.len == 0)) { gs::fail("--async-view requires --functions/--support and cannot combine with --collections/--include"); }
@@ -501,7 +501,7 @@ fn compile<T>(argv: T[:]) {
             }
         }
         let entry: i64 = if sync_owned { -1 } else { async_compiler::lower(root, true) };
-        var support: u8[>..] = []; if !sync_owned && !read_file(gs::view(support_path), support) { gs::fail("cannot read async capability support module"); }
+        var support: u8[>..] = []; if support_path.len > 0 && !read_file(gs::view(support_path), support) { gs::fail(if sync_owned { "cannot read effect support module" } else { "cannot read async capability support module" }); }
         let shared_records = gs::records.len; load_source(gs::view(main_file)); gs::parse();
         if !gs::actions_mode && server_path.len == 0 && !gs::stream_output_mode { load_view_component_imports(main_file); }
         if gs::effects_mode { gs::effects_support_namespace = support_name; }
@@ -510,10 +510,11 @@ fn compile<T>(argv: T[:]) {
         if gs::effects_mode {
             for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
             if gs::actions_mode || server_path.len > 0 || gs::stream_output_mode { gs::error_node(gs::store("effect helpers and cleanup, including owned UTF-8 cleanup captures, require a private non-streaming async-view; actions and server functions are not supported"), helper_effect_source); }
+            if sync_owned && support_path.len == 0 { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
         }
         let async_props = gs::Env {}; gs::lower_component(root, async_props); lifecycle_compiler::validate();
-        if sync_owned && (gs::effects.len > 0 || gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::child_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions()) {
-            gs::fail("job-free conditional views currently support scalar Show ownership only; effects, lifecycle hooks, refs, Children, Loading/Errored/Reveal and keyed Show remain unsupported");
+        if sync_owned && (gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::child_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions()) {
+            gs::fail("job-free conditional views currently support scalar Show ownership and bounded effects only; lifecycle hooks, refs, Children, Loading/Errored/Reveal and keyed Show remain unsupported");
         }
         if sync_owned {
             for field in gs::fields {
@@ -536,7 +537,7 @@ fn compile<T>(argv: T[:]) {
         if (gs::ui_latest_seen || gs::ui_pending_seen) && (server_path.len > 0 || gs::actions_mode || gs::stream_output_mode || gs::conditional_branches.len > 0 || gs::keyed_groups.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::child_slots.len > 0 || gs::ref_slots.len > 0) {
             gs::error_node(gs::store("latest controls and pending status require private static async-view owners without UI/keyed boundaries, Children or refs"), if gs::ui_pending_seen { gs::ui_pending_site } else { gs::ui_latest_site });
         }
-        if gs::effects_mode && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }
+        if gs::effects_mode && !sync_owned && (gs::instances.len != 1 || gs::child_slots.len > 0 || gs::conditional_branches.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_groups.len > 0) { gs::error_node(gs::store("async-view effect helpers require one private static owner without UI or keyed boundaries"), helper_effect_source); }
         if gs::actions_mode {
             gs::validate_actions();
         }
@@ -581,7 +582,7 @@ fn compile<T>(argv: T[:]) {
         gs::module_emit_root = gs::store(output); let model = gs::emit_model(module_name, schema);
         if sync_owned {
             let owner = sync_owners_compiler::emit_owner(module_name, owner_name); let client = sync_owners_compiler::emit_client(module_name, owner_name); let manifest = gs::emit_manifest(root, schema, source_hash);
-            ensure_directory(output); var name: u8[>..] = []; format(name, gs::view(module_name), ".goose"); write_output(output, name, model); name.clear(); format(name, gs::view(owner_name), ".goose"); write_output(output, name, owner); write_output(output, "client.goose", client); write_output(output, "manifest.json", manifest); return;
+            ensure_directory(output); var name: u8[>..] = []; format(name, gs::view(module_name), ".goose"); write_output(output, name, model); name.clear(); format(name, gs::view(owner_name), ".goose"); write_output(output, name, owner); write_output(output, "client.goose", client); if support_path.len > 0 { name.clear(); format(name, gs::view(support_name), ".goose"); write_output(output, name, support); } write_output(output, "manifest.json", manifest); return;
         }
         var stream_source: u8[>..] = []; if gs::stream_output_mode { stream_source = stream_output_compiler::emit(module_name); }
         if server_path.len > 0 { server_function_compiler::prepare(module_name, schema); }

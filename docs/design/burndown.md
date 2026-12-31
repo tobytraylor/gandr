@@ -124,6 +124,19 @@ location and retained output, native SSR/O2 compilation and Chromium/Firefox
 behavior. Ref admission and runtime semantics remain unchanged. Evidence:
 build/ref-profile-feedback.log and build/ref-profile-feedback-browser.log.
 
+December31 **B007/B008 synchronous owned effects integrated:** the private
+job-free owner accepts selected Goose helpers through support-only inputs and
+keeps cleanup handles/captures client-owned. Retirement records component
+instances; cleanup drains before DOM removal and new effects run after
+publication. SSR remains inert. The existing two-view fixture proves exact
+acquire/release handle/value pairing, remount freshness, stale events and
+idempotent disposal in Chromium, alongside native ownership/O2 compilation.
+The ordinary async shared-owner path also passes. Evidence:
+build/sync-owned-effects-prepare-attempt4.log,
+build/sync-owned-effects-browser-final.log and
+build/async-owned-effects-regression-browser.log. General lifecycle/async
+cleanup and normal profile integration remain open.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and
