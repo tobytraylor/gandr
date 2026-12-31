@@ -1351,6 +1351,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 if callback_action.kind != ACTION || callback_action.flag || callback_action.a < 0 { fail("component callbacks currently support synchronous signal assignments only"); }
                 let destination = lookup(callback_env, callback_action.text);
                 if destination < 0 || callback_env.entries[destination].kind != SIGNAL { fail("callback may only update its owning writable signal"); }
+                nodes[edges[body].value].resolved_declaration = callback_env.entries[destination].declaration;
                 let entry = callback_env.entries[destination]; let local = Value { code: staged_read(entry.field, entry.value.typ), typ: entry.value.typ };
                 if nodes[callback_action.a].kind == FLUSH_SCOPE {
                     if target.owner >= 0 && current_owner >= 0 && target.owner != current_owner { error_node(store("cross-keyed-owner callbacks may not flush"), callback_action); }
@@ -1388,6 +1389,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             error_node(cat(action.text, store(" is not a signal setter in this component")), action);
         }
         let entry = event_env.entries[index];
+        if entry.declaration >= 0 && (entry.kind == SIGNAL || entry.kind == SETTER) { nodes[edges[cursor].value].resolved_declaration = entry.declaration; }
         let local = Value { code: staged_read(entry.field, entry.value.typ), typ: entry.value.typ };
         if actions_mode && !action.flag && action.a >= 0 && nodes[action.a].kind == CALL {
             if payload != 0 { fail("server actions currently require a form submit handler without an event payload"); }
@@ -1575,6 +1577,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                 if statement.kind != ACTION || statement.flag || statement.a < 0 { fail("component callbacks currently support synchronous signal assignments only"); }
                 let target = lookup(env, statement.text);
                 if target < 0 || env.entries[target].kind != SIGNAL { fail("callback may only update its owning writable signal"); }
+                nodes[edges[action].value].resolved_declaration = env.entries[target].declaration;
                 if nodes[statement.a].kind == FLUSH_SCOPE { action = edges[action].next; continue; }
                 in_event = true; var checked = if decl.param_type == RESET_TYPE { lower_expression(statement.a, callback_env) } else { lower_expression(statement.a, callback_env, decl.setter, Value { code: store("__callback_arg"), typ: decl.param_type }) }; in_event = false;
                 if checked.typ == STRING_TYPE && env.entries[target].value.typ == OWNED_TEXT_TYPE { checked = owned(checked); }

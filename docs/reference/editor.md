@@ -245,7 +245,8 @@ and navigation run through the native language server.
 
 Successfully checked component signals and immutable lets with `i64`, `bool`
 or bounded string values support hover and Go to Definition at their declaration
-names and bare reads. Types and lexical identities come from normal lowering;
+names, bare reads and direct/named-callback assignment targets. Types and lexical
+identities come from normal lowering;
 same-named bindings in different components stay distinct. Unresolved or
 non-consuming documents get no guessed binding type. This does not add rename,
 local-variable Find References, general expression recovery or navigation for

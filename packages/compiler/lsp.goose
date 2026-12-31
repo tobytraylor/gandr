@@ -1171,7 +1171,7 @@ fn scalar_binding_declaration(index: i64) -> bool {
 }
 fn local_binding_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
     for node in gs::nodes {
-        if node.kind == gs::NAME && scalar_binding_declaration(node.resolved_declaration) && gs::same(node.file, current_file) && node.pos >= 0 {
+        if (node.kind == gs::NAME || (node.kind == gs::ACTION && !node.flag)) && scalar_binding_declaration(node.resolved_declaration) && gs::same(node.file, current_file) && node.pos >= 0 {
             let finish = node.pos + node.text.len;
             if source_offset >= node.pos && source_offset < finish && finish <= gs::source.len && gs::source[node.pos..finish] == gs::view(node.text) { return node.resolved_declaration; }
         }

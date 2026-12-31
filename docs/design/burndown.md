@@ -155,14 +155,16 @@ runtime/browser campaign. Evidence: build/action-contract-feedback.log.
 
 December31 **B312 scalar binding navigation and profile parity:** native LSP
 hover/definition reuse checked component declaration/type identities for scalar
-signals and lets, including same-named locals in distinct components. The
+signals and lets, including same-named locals in distinct components and
+direct/named-callback assignment targets. The
 private job-free async-view accepts no-functions and support-only editor inputs
 and shares the compiler's post-lowering gates. Existing LSP conversations pass
 exact locations/types, unsupported-field feedback and source preservation;
 the canonical 14-check LSP trace and synchronous owner native/O2 preparation
 also pass. Evidence: build/lsp-local-binding-navigation.log,
 build/lsp-sync-profile-attempt2.log, build/lsp-binding-regression.log and
-build/sync-owned-editor-gates.log. Rename, local references and broader recovery
+build/sync-owned-editor-gates.log and build/lsp-event-target-navigation.log.
+Rename, local references and broader recovery
 remain pending.
 
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
