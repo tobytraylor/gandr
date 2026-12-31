@@ -79,6 +79,7 @@ try {
   assert.equal(await page.evaluate(() => window.wasmInstances()), 1);
   assert.equal(await page.locator('section#view-a p').textContent(), '0');
   if (syncOwned) {
+    assert.equal(await page.locator('section#view-a .seeded').textContent(), '0', 'RouteA should seed from its initial prop');
     await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0));
     const initial = (await trace()).find(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0);
     assert.equal(initial?.a, '0', 'initial effect must observe the published DOM');
@@ -87,6 +88,7 @@ try {
   await page.locator(`[data-gs-click="${sharedA}"]`).click();
   await page.waitForFunction(() => document.querySelector('main > button span')?.textContent === '1');
   assert.equal(await page.locator('section#view-a p').textContent(), '1');
+  if (syncOwned) assert.equal(await page.locator('section#view-a .seeded').textContent(), '0', 'shared updates must not rewrite untracked RouteA seed');
   await page.locator('section#view-a button:last-of-type').click();
   await page.waitForFunction(() => document.querySelector('section#view-a button:last-of-type span')?.textContent === '1');
   if (syncOwned) {
@@ -99,6 +101,7 @@ try {
   await page.waitForFunction(() => document.querySelector('section#view-b') !== null);
   assert.equal(await page.locator('section#view-a').count(), 0);
   if (syncOwned) {
+    assert.equal(await page.locator('section#view-b .seeded').textContent(), '1', 'RouteB should seed from the first mounted prop');
     await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 2 && item.value === 0));
     const switched = await trace();
     const releaseA = switched.find(item => item.kind === 'RELEASE' && item.view === 1 && item.value === 1);
@@ -108,6 +111,7 @@ try {
   if (syncOwned) assert.equal(await traceCount(), beforeStale + 2, 'stale removed-branch event must not acquire');
   await page.locator(`[data-gs-click="${sharedB}"]`).click();
   await page.waitForFunction(() => document.querySelector('main > button span')?.textContent === '2');
+  if (syncOwned) assert.equal(await page.locator('section#view-b .seeded').textContent(), '1', 'shared updates must not rewrite untracked RouteB seed');
   await page.locator(`[data-gs-click="${localB}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-b button:last-of-type span')?.textContent === '1');
   if (syncOwned) {
@@ -120,6 +124,7 @@ try {
   assert.equal(await page.locator('section#view-a p').textContent(), '2');
   assert.equal(await page.locator('section#view-a button:last-of-type span').textContent(), '0');
   if (syncOwned) {
+    assert.equal(await page.locator('section#view-a .seeded').textContent(), '2', 'remounted RouteA should seed from the current prop');
     await waitForTrace(() => (window.effectTrace ?? []).filter(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0).length >= 2);
     const remount = (await trace()).filter(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0);
     assert.equal(remount.length, 2, 'remount must acquire a fresh effect handle');

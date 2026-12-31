@@ -169,6 +169,13 @@ result bounds; exact ranges, declaration inclusion and same-name scope
 separation pass build/lsp-local-references.log. Rename, workspace searches and
 broader recovery remain pending.
 
+December31 **B007 independent prop seeds qualified:** the existing
+job-free two-view proof now checks `signal seeded = untrack(value)` through
+parent updates, sibling first mount and fresh remount. Native ownership and
+the O2 Chromium trace pass without changing owner code; local state remains
+independent until its lifetime ends. Evidence:
+build/sync-owned-prop-seeds-attempt2.log.
+
 December31 **B084 checkbox member feedback:** unsupported checkbox event
 access now points at the authored member token. The existing compiler table
 checks exact JSON message/location/excerpt and retained output; stale

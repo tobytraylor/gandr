@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(os.environ.get('GANDR_REPO_ROOT', Path(__file__).resolve().parents[1])).resolve()
 BASE = Path(__file__).resolve().parents[1]
 SOURCE = BASE / 'examples' / 'async_app_state'
-OUT = Path(os.environ.get('GANDR_SHARED_APP_STATE_OUT', ROOT / 'build/shared-app-state'))
+OUT = Path(os.environ.get('GANDR_SHARED_APP_STATE_OUT', ROOT / 'build/shared-app-state')).resolve()
 GENERATED = OUT / 'generated'
 GSXC = Path(os.environ.get('GANDR_GSXC', ROOT / 'scripts/gsxc'))
 GOOSEW = Path(os.environ.get('GOOSEW_BIN', ROOT / '.tools/goose-to-wasm-v2026.6-10-linux-x64/bin/goosew'))
@@ -60,6 +60,10 @@ def write_probe(manifest: dict, sync: bool = False) -> Path:
     active = field(manifest, 'active', root)
     local_a = field(manifest, 'local', route_a)
     local_b = field(manifest, 'local', route_b)
+    seeded_a = seeded_b = None
+    if sync:
+        seeded_a = field(manifest, 'seeded', route_a)
+        seeded_b = field(manifest, 'seeded', route_b)
     switch = event_for(manifest, root, field_name=active)
     shared_a = event_for(manifest, route_a, callback=True)
     shared_b = event_for(manifest, route_b, callback=True)
@@ -87,11 +91,11 @@ fn main() {{
 {write_initial}
     var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a});
     assert(owner::stage_scoped(m,{local_a_event},old)!=0); assert(owner::stage_scoped(m,{local_a_event},old)!=0);
-    assert(m.published.{local_a}==0 && m.writes.p{local_a[1:]}==2);
-    assert(owner::stage(m,{switch})!=0); assert(owner::stage_scoped(m,{shared_a},old)==0); assert(m.published.{active}==1 && m.published.{shared}==1 && m.writes.mask==0);
-    var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); assert(m.published.{shared}==2 && m.writes.mask==0);
+    assert(m.published.{local_a}==0 && m.published.{seeded_a}==0 && m.writes.p{local_a[1:]}==2);
+    assert(owner::stage(m,{switch})!=0); assert(owner::stage_scoped(m,{shared_a},old)==0); assert(m.published.{active}==1 && m.published.{shared}==1 && m.published.{seeded_a}==0 && m.writes.mask==0);
+    var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); assert(m.published.{shared}==2 && m.published.{seeded_b}==1 && m.writes.mask==0);
     assert(owner::stage_scoped(m,{local_b_event},fresh)!=0); owner::flush(m); assert(m.published.{local_b}==1);
-    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0);
+    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0 && m.published.{seeded_a}==2);
     var second=owner::begin(); assert(second.published.{shared}==0 && second.published.{active}==0 && m.published.{shared}==2);
     let second_handle=owner::child(second,{route_a});
     let stopped=owner::stage_scoped_with_publish(second,{shared_a},second_handle,[],false,-1) {{ dirty => owner::dispose(second); 0 }};
@@ -144,6 +148,10 @@ def main() -> None:
             route_text = route_path.read_text()
             marker = '    signal local = 0;\n'
             assert route_text.count(marker) == 1
+            seeded = '    signal seeded = untrack(value);\n'
+            value_markup = '        <p>{value}</p>\n'
+            assert route_text.count(value_markup) == 1
+            route_text = route_text.replace(marker, marker + seeded).replace(value_markup, value_markup + '        <span class="seeded">{seeded}</span>\n')
             effect = ('    effect(local) { value =>\n'
                       f'        let handle = acquire({view}, value);\n'
                       f'        cleanup(handle) {{ token => release(token, {view}, value); }}\n'
