@@ -85,6 +85,20 @@ def main():
             .replace("<button type=\"submit\" disabled={isPending(response)}>Save</button>", "<button type=\"submit\">Save</button><p>{isPending(response)}</p>"),
         "no server-action submit handler"))
 
+    literal_zero = BASE.replace("savePreferences(name, plan, contact)", "1 / 0")
+    zero_target = OUT / "literal-zero"
+    zero_target.mkdir(parents=True, exist_ok=True)
+    (zero_target / "sentinel").write_text("preserve this output")
+    zero_result, zero_target = compile_case("literal-zero", literal_zero)
+    assert zero_result.returncode != 0, zero_result.stderr
+    assert "division or remainder by literal zero is not supported" in zero_result.stderr, zero_result.stderr
+    zero_line = literal_zero.splitlines()[6]
+    zero_column = zero_line.index("1 / 0") + len("1 / ") + 1
+    zero_entry = OUT / "literal-zero.gsx"
+    assert f"{zero_entry}:{7}:{zero_column}" in zero_result.stderr, zero_result.stderr
+    assert (zero_target / "sentinel").read_text() == "preserve this output"
+    checks.append("literal-zero action arithmetic is rejected with source location")
+
     private_server = OUT / "private-read.gsx"
     private_server.write_text('''
 extern fn persistPreferences(name: string, plan: string, contact: string) -> i64;

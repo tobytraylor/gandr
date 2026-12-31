@@ -809,7 +809,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             let left_type = async_compiler::source_type_name(a.typ); let right_type = async_compiler::source_type_name(b.typ);
             error_node(cat(store("incompatible operands for "), n.text, store(": "), left_type, store(", "), right_type), n);
         }
-        if !async_view_mode && !actions_mode && !collection_mode && (eq(n.text, "/") || eq(n.text, "%")) && literal_zero_divisor(n.b) {
+        if !async_view_mode && !collection_mode && (eq(n.text, "/") || eq(n.text, "%")) && literal_zero_divisor(n.b) {
             error_node(store("division or remainder by literal zero is not supported"), nodes[n.b]);
         }
         let complete = (a.deps == 0 || a.leaf_complete) && (b.deps == 0 || b.leaf_complete);

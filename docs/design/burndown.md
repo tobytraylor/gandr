@@ -94,6 +94,12 @@ checks. Evidence: build/sync-owned-flush-final-browser.log and
 build/async-owned-flush-final-browser.log. Parent ownership/scheduling remains
 partial; no effects/lifecycle/ref or route integration is added.
 
+December31 **B084 action arithmetic source feedback:** action expressions now
+share the existing literal-zero division/remainder diagnostic. The seven-case
+compiler table checks the authored divisor location and preserved output.
+Dynamic division still follows Goose's runtime error behavior; this adds no
+new action recovery API. Evidence: build/action-zero-diagnostics-integrated.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and
