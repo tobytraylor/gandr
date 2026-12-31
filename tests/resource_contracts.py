@@ -84,6 +84,37 @@ for label, source in branch_cases.items():
     assert diagnostic['excerpt']['text'] == source_line, (label, diagnostic)
     token = {'branch-consume': 'http::read', 'branch-issuer': 'http::response_body', 'branch-alias': 'body'}[label]
     assert source_line[location['column'] - 1:].startswith(token), (label, diagnostic)
+# Resource analysis must preserve the authored location when the invalid
+# operation belongs to an included GSX component rather than the root page.
+imported = metadata / 'imported-child'; imported.mkdir(exist_ok=True)
+imported_http = imported / 'http.goose'; imported_http.write_text((root / 'tests/fixtures/resource-contract/http.goose').read_text())
+imported_child = imported / 'Child.gsx'; imported_child.write_text('''import http from "./http";
+resource ResponseBody {
+    issuer http::response_body() -> ResponseBody;
+    consume http::read(ResponseBody) -> i64;
+    cleanup http::close(ResponseBody) -> bool;
+}
+fn Child() {
+    let body = http::response_body();
+    let alias = body;
+    let first = http::read(alias);
+    let second = http::read(body);
+    return <p>{second}</p>;
+}
+''')
+imported_root = imported / 'App.gsx'; imported_root.write_text('fn App() { return <main><Child /></main>; }\n')
+imported_out = imported / 'out'; sentinel = imported_out / 'sentinel'; imported_out.mkdir(exist_ok=True); sentinel.write_text('retain')
+imported_before = {p.relative_to(imported_out): p.read_bytes() for p in imported_out.rglob('*') if p.is_file()}
+imported_result = subprocess.run([str(root/'scripts/gsxc'), str(imported_root), '--include', str(imported_child), '--out', str(imported_out), '--root', 'App', '--diagnostics', 'json'], cwd=root, env=env, text=True, capture_output=True)
+assert imported_result.returncode != 0, imported_result.stderr
+imported_diagnostic = json.loads(imported_result.stdout)
+assert imported_diagnostic['message'] == 'resource contract analysis rejected ResponseBody: resource handle is already consumed (code 3)', imported_diagnostic
+assert Path(imported_diagnostic['location']['file']).resolve() == imported_child.resolve(), imported_diagnostic
+assert imported_diagnostic['location']['line'] == 11, imported_diagnostic
+assert imported_diagnostic['excerpt']['text'] == '    let second = http::read(body);', imported_diagnostic
+assert imported_diagnostic['excerpt']['text'][imported_diagnostic['location']['column'] - 1:].startswith('http::read'), imported_diagnostic
+assert {p.relative_to(imported_out): p.read_bytes() for p in imported_out.rglob('*') if p.is_file()} == imported_before
+assert imported_diagnostic['excerpt']['caretColumn'] == imported_diagnostic['location']['column']
 # Resource-looking words in raw markup are not resource occurrences and must
 # not trigger a source-text heuristic.
 hidden = metadata / 'hidden-raw-text.gsx'

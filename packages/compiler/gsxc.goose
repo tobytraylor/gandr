@@ -152,7 +152,8 @@ fn check_resource_contracts() {
             if result.code != resource_contracts::OK {
                 var reason = if result.code == resource_contracts::DOUBLE_CONSUME { "resource handle is already consumed" } else if result.code == resource_contracts::ESCAPE { "resource handle escapes its synchronous owner" } else if result.code == resource_contracts::ASYNC_ESCAPE { "resource handle cannot cross an async boundary" } else if result.code == resource_contracts::CONTROL_FLOW { "resource operations must be direct synchronous declarations; conditional or composed use is unsupported" } else if result.code == resource_contracts::BAD_ISSUER { "resource issuer does not match its typed contract" } else { "resource operation does not match its typed contract" };
                 var message: u8[>..] = []; format(message, "resource contract analysis rejected ", gs::view(declaration.name), ": ", reason, " (code ", result.code, ")");
-                gs::fail(message, if result.node >= 0 { gs::nodes[result.node].pos } else { component.name_pos });
+                if result.node >= 0 && result.node < gs::nodes.len { gs::error_node(gs::store(message), gs::nodes[result.node]); }
+                else { gs::fail(message, component.name_pos); }
             }
         }
     }
