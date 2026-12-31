@@ -139,6 +139,7 @@ fn restore_error(m:Owner&) {
     format(out, "fn take_reset(m:Owner&) -> i64[", n, "] {let epochs=m.writes.reset_error;m.writes.reset_error=[0;", n, "];return epochs;}\n");
     out.append("""
 fn reset_error(m:Owner&,epochs:const i64[:]) {
+    if m.mount_failed { return; }
     for b in ERROR_COUNT {
         let epoch=epochs[b];let bit=(1 as u64)<<b;
         if epoch<=0 || m.closed || (m.error_latched & bit)==0 || (m.published.error_visible & bit)==0 || epoch!=m.published.error_generation[b] || epoch!=m.current.error_generation[b] || !model::error_range_active(m.published,b as i32) {continue;}
@@ -161,6 +162,7 @@ fn fallback_boundary(index:i32) -> i32 {
 }
 fn event_generation(m:const Owner&,index:i32) -> i64 {let b=fallback_boundary(index);if b>=0 {return m.published.error_generation[b];}return child(m,index).generation;}
 fn accepts_event(m:const Owner&,event:i32,handle:life::Handle) -> bool {
+    if m.mount_failed { return false; }
     if handle.slot!=event_instance(event) {return false;}
     let b=fallback_boundary(handle.slot);
     if b>=0 {return (m.error_latched & ((1 as u64)<<b))!=0 && (m.published.error_visible & ((1 as u64)<<b))!=0 && m.current.error_generation[b]==m.published.error_generation[b] && handle.tree==m.children.identity && life::live(m.children,handle.slot) && handle.generation==m.published.error_generation[b];}

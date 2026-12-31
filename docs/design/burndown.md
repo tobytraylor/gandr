@@ -203,6 +203,19 @@ open docs instead of inventing another import graph. The native-backed client
 test verifies the exact request ID/order and later repair in
 build/editor-edit-cancellation.log. No server protocol or packaged VSIX changes.
 
+December31 **B007 async remount/retirement repair:** terminal structural
+failures now retain the coherent published/latest image and reject new work
+while queued cancellation drains. Retired branch fields remain in publication
+lanes so zero-dependency selectors remove old DOM. Existing shared-owner
+native/O2/Chromium, synchronous projection and Loading/Errored native/executed-O2
+checks pass; two independent error scopes pass native/O2 and Chromium/Firefox.
+The generation-exhaustion/cancellation assertion is native; broader dynamic
+ownership remains partial. Evidence: build/async-owned-structural-final.log,
+build/sync-owned-structural-browser-final.log,
+build/conditional-loading-regression.log,
+build/conditional-errored-regression.log and
+build/async-owner-two-errors-browser-final.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

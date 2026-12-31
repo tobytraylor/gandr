@@ -81,7 +81,7 @@ fn restore_error(m:Owner&) {
 }
 fn take_reset(m:Owner&) -> i64 { let epoch=m.writes.reset_error; m.writes.reset_error=0; return epoch; }
 fn reset_error(m:Owner&,epoch:i64) {
-    if epoch<=0 || m.closed || !m.error_latched || m.published.error_visible!=1 || epoch!=m.published.error_generation || epoch!=m.current.error_generation { return; }
+    if epoch<=0 || m.closed || m.mount_failed || !m.error_latched || m.published.error_visible!=1 || epoch!=m.published.error_generation || epoch!=m.current.error_generation { return; }
     // No serialized task is revived: this starts new owned frames after draining.
     var requested=impact((m.failed | (ERROR_ASYNC & ~m.current.ready)) & ERROR_ASYNC) & ERROR_FIELDS;
     if requested==0 { requested=impact(ERROR_ASYNC) & ERROR_FIELDS; }
@@ -107,6 +107,7 @@ fn event_generation(m:const Owner&,index:i32) -> i64 {
     return child(m,index).generation;
 }
 fn accepts_event(m:const Owner&,event:i32,handle:life::Handle) -> bool {
+    if m.mount_failed { return false; }
     if handle.slot!=event_instance(event) { return false; }
     if fallback_instance(handle.slot) {
         return m.error_latched && m.published.error_visible==1 && m.current.error_generation==m.published.error_generation && handle.tree==m.children.identity && life::live(m.children,handle.slot) && handle.generation==m.published.error_generation;

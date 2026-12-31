@@ -104,7 +104,7 @@ fn main() {{
     assert(stopped==0 && second.closed && second.writes.mask==0);
     var failed=owner::restore(failure); let failed_image:model::State[1]=[failed.published]; let failure_bytes=to_bytes(failure_image); let failed_bytes=to_bytes(failed_image); assert(failure_bytes.len==failed_bytes.len); for i in failure_bytes.len {{ assert(failure_bytes[i]==failed_bytes[i]); }} let failed_handle=owner::child(failed,{route_a}); failed_handle.generation=owner::event_generation(failed,{route_a});
     assert(owner::stage(failed,{switch})!=0); assert(owner::flush(failed)==0 && owner::status(failed)==q::FAILED && owner::error(failed)==q::CAPACITY);
-    let unchanged_image:model::State[1]=[failed.published]; let unchanged_bytes=to_bytes(unchanged_image); assert(unchanged_bytes.len==failure_bytes.len); for i in failure_bytes.len {{ assert(unchanged_bytes[i]==failure_bytes[i]); }}
+    let unchanged_image:model::State[1]=[failed.published]; let unchanged_bytes=to_bytes(unchanged_image); assert(unchanged_bytes.len==failure_bytes.len); for i in failure_bytes.len {{ assert(unchanged_bytes[i]==failure_bytes[i]); }} assert(owner::latest_state(failed)==failed.published);
     assert(owner::stage(failed,{switch})==0 && owner::stage_scoped(failed,{shared_a},failed_handle)==0 && failed.writes.mask==0);
     owner::dispose(failed);
     owner::dispose(m); print("PASS shared app synchronous owner callbacks, route reset and stale rejection");
@@ -117,13 +117,23 @@ fn main() {{
     var m=owner::begin(); var work:q::Work[>..]=[]; gather(m,work); assert(work.len==1); assert(owner::complete(m,work[0].ticket,200,"10"));
     assert(m.has_view && model::valid(m.published)); assert(m.published.{field(manifest, 'loaded', root)}==10 && m.published.{shared}==0 && m.published.{active}==0);
 {write_initial}
+    var failure=m.published; failure.branch_generation[{branch_b}]=q::MAX; assert(model::valid(failure));
+    var failed=owner::restore(failure); let failed_handle=owner::child(failed,{route_a});
+    assert(owner::refresh(failed,{int(field(manifest, 'loaded', root)[1:])})); var held:q::Work[>..]=[]; gather(failed,held); assert(held.len==1); let held_token=held[0].ticket;
+    assert(owner::stage(failed,{switch})!=0); owner::flush(failed);
+    assert(failed.status==q::FAILED && failed.error.kind==q::CAPACITY && failed.published==failure && owner::latest_state(failed)==failure);
+    assert(owner::stage(failed,{switch})==0 && owner::stage_scoped(failed,{shared_a},failed_handle)==0 && failed.writes.mask==0);
+    assert(!owner::complete(failed,held_token,200,"99") && !owner::advance(failed,failed.now+1) && !owner::continue_work(failed,held_token.owner));
+    var canceled:i64=0; loop {{ let item,ok=owner::take_work(failed); if !ok {{ break; }} assert(item.kind==q::CANCEL || item.kind==q::CANCEL_SCOPE); if item.kind==q::CANCEL_SCOPE {{ assert(item.ticket.owner==held_token.owner); canceled+=1; }} }}
+    assert(canceled==1 && failed.status==q::FAILED && failed.error.kind==q::CAPACITY && owner::deadline(failed)<0); owner::service(failed); owner::flush(failed); assert(failed.status==q::FAILED && failed.published==failure); owner::dispose(failed);
+    print("PASS async conditional mount failure retains the view and drains cancellation");
     var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a}); assert(owner::stage_scoped(m,{shared_a},old)!=0); owner::flush(m); assert(m.published.{shared}==1);
     assert(owner::stage_scoped(m,{local_a_event},old)!=0); owner::flush(m); assert(m.published.{local_a}==1 && m.published.{shared}==1);
     var second=owner::begin(); var second_work:q::Work[>..]=[]; gather(second,second_work); assert(second_work.len==1); assert(owner::complete(second,second_work[0].ticket,200,"20")); assert(second.published.{shared}==0 && second.published.{field(manifest, 'loaded', root)}==20 && m.published.{shared}==1); owner::dispose(second);
-    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==1); assert(owner::stage_scoped(m,{shared_a},old)==0);
+    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==1 && m.published.branches==m.current.branches && model::valid(m.published)); assert(owner::stage_scoped(m,{shared_a},old)==0);
     var fresh=owner::child(m,{route_b}); fresh.generation=owner::event_generation(m,{route_b}); assert(owner::stage_scoped(m,{shared_b},fresh)!=0); owner::flush(m); assert(m.published.{shared}==2);
     assert(owner::stage_scoped(m,{local_b_event},fresh)!=0); owner::flush(m); assert(m.published.{local_b}==1);
-    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0);
+    assert(owner::stage(m,{switch})!=0); owner::flush(m); assert(m.published.{active}==0 && m.published.{shared}==2 && m.published.{local_a}==0 && m.published.branches==m.current.branches && model::valid(m.published));
     owner::dispose(m); print("PASS shared app owner callbacks, request isolation, route reset and stale rejection");
 }}
 '''
@@ -136,21 +146,22 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     GENERATED.mkdir(parents=True, exist_ok=True)
     namespace = 'shared_app_state_model'
-    source = SOURCE
+    source = OUT / 'source'
+    source.mkdir(parents=True, exist_ok=True)
+    for name in ('App.gsx', 'RouteA.gsx', 'RouteB.gsx'):
+        shutil.copy2(SOURCE / name, source / name)
+    app = (source / 'App.gsx').read_text()
+    assert app.count('<Show when={active}>') == 1
+    app = app.replace('<Show when={active}>', '<Show when={untrack(active)}>')
+    (source / 'App.gsx').write_text(app)
     if SYNC:
-        source = OUT / 'source'
-        source.mkdir(parents=True, exist_ok=True)
         support = OUT / 'sync_effect_support.goose'
         support.write_text('namespace shared_app_state_model_support;\nimport std;\nvar next_handle:i64 = 1;\nfn acquire(view:i64, value:i64) -> i64 { let handle=next_handle; next_handle+=1; print("ACQUIRE ",handle," ",view," ",value); return handle; }\nfn release(handle:i64, view:i64, value:i64) { print("RELEASE ",handle," ",view," ",value); }\n')
-        for name in ('App.gsx', 'RouteA.gsx', 'RouteB.gsx'):
-            shutil.copy2(SOURCE / name, source / name)
         app = (source / 'App.gsx').read_text()
         assert app.count('    signal loaded = loadValue(1);\n') == 1
         assert app.count('        <p>{loaded}</p>\n') == 1
         app = app.replace('    signal loaded = loadValue(1);\n', '').replace('        <p>{loaded}</p>\n', '')
         app = app.replace('    signal shared = 0;\n', '    signal shared = 0;\n    effect(shared) { value => print("ROOT ", value); }\n')
-        assert app.count('<Show when={active}>') == 1
-        app = app.replace('<Show when={active}>', '<Show when={untrack(active)}>')
         (source / 'App.gsx').write_text(app)
         for route, view in (('RouteA.gsx', 1), ('RouteB.gsx', 2)):
             route_path = source / route
@@ -187,8 +198,8 @@ def main() -> None:
         (source / 'App.gsx').write_text(app)
         command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--support', str(support), '--support-namespace', 'shared_app_state_model_support', '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
     else:
-        command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--functions', str(source / 'Functions.gsx'),
-                   '--support', str(source / 'capabilities.goose'), '--support-namespace', 'shared_app_state_support',
+        command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--functions', str(SOURCE / 'Functions.gsx'),
+                   '--support', str(SOURCE / 'capabilities.goose'), '--support-namespace', 'shared_app_state_support',
                    '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
     run(command,
         env={'GANDR_PROJECT_ROOT': str(ROOT)})
@@ -218,10 +229,10 @@ def main() -> None:
                           for path in GENERATED.rglob('*') if path.is_file()}
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
+    branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')
+    assert next(item['dependencies'] for item in manifest['branches'] if item['id'] == branch_b) == 0, manifest
     if SYNC:
         assert manifest['childrenSlots'] == 1, manifest
-        branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')
-        assert next(item['dependencies'] for item in manifest['branches'] if item['id'] == branch_b) == 0, manifest
         assert sum('children' in item.get('props', {}) for item in manifest['instances']) == 2, manifest
         assert all('increment' not in item.get('props', {}) for item in manifest['instances']), manifest
     plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,

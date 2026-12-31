@@ -70,7 +70,7 @@ struct Owner {
     published:model::State, current:model::State, writes:model::Writes, jobs:Job[JOBS],
     children:life::Tree, lanes:u64[63]=[0;63], failed:u64=0, forced:u64=0,
     status:i32=q::PENDING, failure_status:i32=q::FAILED, error:q::Error=q::Error{}, has_view:bool=false, closed:bool=false,
-    now:i64=0, dirty:u64=0, mount_error:u64=0, flush_boundary:bool=false,
+    now:i64=0, dirty:u64=0, mount_error:u64=0, mount_failed:bool=false, flush_boundary:bool=false,
 """);
     out.append(if gs::multi_errors() { "    error_latched:u64=0,\n" } else { "    error_latched:bool=false,\n" });
     out.append("""
@@ -105,8 +105,8 @@ fn instance_fields(index:i32) -> u64 {
     out.append("""
 }
 fn retire(m:Owner&) { retire_mask(m,model::READY); }
-fn join_lane(m:Owner&,var mask:u64) -> u64 {
-    mask &= live_fields(m); if mask==0 { return 0; }
+fn join_lane(m:Owner&,var mask:u64,structural_mask:u64=0) -> u64 {
+    mask=(mask & live_fields(m)) | structural_mask; if mask==0 { return 0; }
     for pass in 63 {
         let before=mask;
         for i in 63 { if (m.lanes[i] & mask)!=0 { mask|=m.lanes[i]; m.lanes[i]=0; } }
@@ -120,6 +120,7 @@ fn invalidate(m:Owner&,mask:u64) {
 }
 fn update_status(m:Owner&) {
     if m.closed { m.status=q::CANCELLED; return; }
+    if m.mount_failed { m.status=q::FAILED; return; }
     if m.failed!=0 { m.status=m.failure_status; return; }
     for mask in m.lanes { if mask!=0 { m.status=q::PENDING; return; } }
     m.status=q::SUCCEEDED; m.error=q::Error{};
@@ -134,6 +135,7 @@ fn blocked(m:const Owner&) -> u64 {
     var mask:u64=error_mask(m); for lane in m.lanes { if (lane & (m.failed & ~error_mask(m)))!=0 { mask|=lane; } } return mask;
 }
 fn publish_ready(m:Owner&) -> bool {
+    if m.mount_failed { return false; }
     var changed=false;
     for i in 63 {
         let pending=m.lanes[i];
@@ -166,7 +168,7 @@ fn publish_ready(m:Owner&) -> bool {
     update_status(m); return changed;
 }
 fn service(m:Owner&) {
-    if m.closed { return; }
+    if m.closed || m.mount_failed { return; }
     for pass in 64 {
         var changed=false; model::settle(m.current,0,live_fields(m));
 """);
@@ -211,7 +213,7 @@ fn initialize_children(m:Owner&) {
         }
     }
     out.append("    return result;\n}\n");
-    out.append("fn latest_state(m:const Owner&) -> model::State {\n    var result=model::State{};\n    if m.closed { result.ready=0; result.active=0; return result; }\n    var latest=m.current; var pending=m.writes; model::commit(latest,pending);\n    return fallback_latest(m,latest);\n}\n");
+    out.append("fn latest_state(m:const Owner&) -> model::State {\n    var result=model::State{};\n    if m.closed { result.ready=0; result.active=0; return result; }\n    if m.mount_failed { return m.published; }\n    var latest=m.current; var pending=m.writes; model::commit(latest,pending);\n    return fallback_latest(m,latest);\n}\n");
     if gs::ui_pending_seen { out.append("fn pending_fields(m:const Owner&) -> u64 { if m.closed || !m.has_view || (m.status!=q::PENDING && m.status!=q::SUCCEEDED) {return 0;}return model::pending_projection(m.published,m.current,m.writes); }\n"); }
     out.append("""
 fn begin(now:i64=0) -> Owner {
@@ -228,20 +230,20 @@ fn restore(state:model::State) -> Owner {
 }
 fn child(m:const Owner&,index:i32) -> life::Handle { life::handle(m.children,index) }
 fn event_flush<Publish>(s:model::State&,q:model::Writes&,m:Owner&,event:i32,handle:life::Handle) -> u64 {
-    if m.closed || !m.has_view { return 0; }
+    if m.closed || m.mount_failed || !m.has_view { return 0; }
     if !accepts_event(m,event,handle) { s.active=0; return 0; }
     m.writes=q; flush(m);
     let dirty=m.dirty; m.flush_boundary=dirty!=0; Publish(0);
-    if m.closed || !m.has_view || !accepts_event(m,event,handle) { s.active=0; return 0; } q=m.writes; s=m.published; return dirty;
+    if m.closed || m.mount_failed || !m.has_view || !accepts_event(m,event,handle) { s.active=0; return 0; } q=m.writes; s=m.published; return dirty;
 }
 fn stage_scoped_with_publish<Publish>(m:Owner&,event:i32,handle:life::Handle,input:const u8[:],text_input:bool,checked:i32) -> u64 {
-    if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
+    if m.closed || m.mount_failed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
     if !visible(m,handle.slot) { return 0; }
     let latest=latest_state(m);
     if !HAS_INLINE_FLUSH { return model::stage_projected(m.published,m.writes,event,latest,0,checked,input,text_input,model::commit); }
     var projected=m.published; var event_writes=m.writes;
     let result=model::stage_projected(projected,event_writes,event,latest,0,checked,input,text_input) { s,q => event_flush(s,q,m,event,handle) { ignored => Publish(ignored) } };
-    if m.closed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
+    if m.closed || m.mount_failed || !m.has_view || !accepts_event(m,event,handle) { return 0; }
     m.writes=event_writes;
     return result;
 }
@@ -250,7 +252,7 @@ fn stage_with_publish<Publish>(m:Owner&,event:i32,input:const u8[:],text_input:b
 fn stage(m:Owner&,event:i32,input:const u8[:]=[],text_input:bool=false,checked:i32=-1) -> u64 { return stage_with_publish(m,event,input,text_input,checked) { ignored => 0 }; }
 fn flush_pending(m:const Owner&) -> bool { return m.flush_boundary; }
 fn valid_refresh(m:const Owner&,field:i32) -> bool {
-    if m.closed || !m.has_view { return false; }
+    if m.closed || m.mount_failed || !m.has_view { return false; }
 """);
     for signal, i in gs::async_signals { format(out, "    if field==", signal.field, " { return visible(m,", gs::fields[signal.field].instance, "); }\n"); }
     out.append("    return false;\n}\nfn refresh_impact(field:i32) -> u64 {\n");
@@ -259,7 +261,7 @@ fn valid_refresh(m:const Owner&,field:i32) -> bool {
     return 0;
 }
 fn flush(m:Owner&) {
-    if m.closed || !m.has_view { return; }
+    if m.closed || m.mount_failed || !m.has_view { return; }
     m.flush_boundary=false;
     let reset=take_reset(m);
     let before_active=live_fields(m); m.writes.mask &= before_active; m.writes.refresh_mask &= before_active;
@@ -271,10 +273,15 @@ fn flush(m:Owner&) {
     out.append("""
     m.writes.refresh_mask=0;
     copy_fields(m.current,desired,sources); model::settle(m.current,sources,before_active);
-    let structure=sync_branches(m); let active=live_fields(m);
+    let structure=sync_branches(m);
+    if m.mount_failed {
+        retire(m); close_failures(m,model::READY); m.writes=model::Writes{}; m.mount_error=0; m.dirty=0; m.flush_boundary=false;
+        m.status=q::FAILED; m.error=q::Error{kind:q::CAPACITY}; return;
+    }
+    let active=live_fields(m); let structural=structure & ~active;
     let affected=(impact(sources|requested)|structure) & active;
-    if affected==0 { reset_error(m,reset); return; }
-    let lane=join_lane(m,affected); m.failed &= ~lane; m.failed |= m.mount_error; m.mount_error=0;
+    if affected==0 && structural==0 { reset_error(m,reset); return; }
+    let lane=join_lane(m,affected,structural); m.failed &= ~lane; m.failed |= m.mount_error; m.mount_error=0;
     invalidate(m,affected); m.forced |= requested;
     // Reverting a pending source change can reuse its last committed view.
     if error_mask(m)==0 && !error_retained(m) && structure==0 && matches_structure(m) && (m.forced & lane)==0 && (source_differences(m.current,m.published) & lane)==0 {
@@ -301,7 +308,7 @@ fn take_work(m:Owner&) -> q::Work,bool {
     return q::Work{},false;
 }
 fn complete(m:Owner&,ticket:q::Token,status:i32,body:const u8[:]) -> bool {
-    if m.closed { return false; }
+    if m.closed || m.mount_failed { return false; }
     for i in JOBS {
         if m.jobs[i].phase!=1 || !q::accepts(m.jobs[i].program.scope,ticket) { continue; }
         let accepted=tasks::complete(m.jobs[i].program,ticket,status,body); service(m); return accepted;
@@ -309,13 +316,13 @@ fn complete(m:Owner&,ticket:q::Token,status:i32,body:const u8[:]) -> bool {
     return false;
 }
 fn advance(m:Owner&,now:i64) -> bool {
-    if m.closed || now<m.now { return false; } m.now=now;
+    if m.closed || m.mount_failed || now<m.now { return false; } m.now=now;
     for i in JOBS { if m.jobs[i].phase==1 { tasks::advance(m.jobs[i].program,now); } }
     service(m); return true;
 }
-fn has_continuations(m:const Owner&) -> bool { if m.closed { return false; } for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { return true; } } return false; }
+fn has_continuations(m:const Owner&) -> bool { if m.closed || m.mount_failed { return false; } for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { return true; } } return false; }
 fn continue_work(m:Owner&,owner:i64) -> bool {
-    if m.closed { return false; }
+    if m.closed || m.mount_failed { return false; }
     for i in JOBS {
         if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].waiting_owner==owner && m.jobs[i].program.scope.owner==owner && m.jobs[i].program.scope.active && m.jobs[i].program.yielded && !m.jobs[i].program.scope.continuation {
             m.jobs[i].waiting=false; m.jobs[i].waiting_owner=0; let accepted=tasks::continue_work(m.jobs[i].program); service(m); return accepted;
@@ -324,7 +331,7 @@ fn continue_work(m:Owner&,owner:i64) -> bool {
     return false;
 }
 fn continue_pending(m:Owner&) -> i64 {
-    if m.closed { return 0; }
+    if m.closed || m.mount_failed { return 0; }
     var pending:i64[JOBS]=[0;JOBS]; var count:i64=0; for i in JOBS { if m.jobs[i].phase==1 && m.jobs[i].waiting && m.jobs[i].program.scope.active && m.jobs[i].program.yielded { pending[count]=m.jobs[i].waiting_owner; count+=1; } }
     var accepted:i64=0; for i in count { if continue_work(m,pending[i]) { accepted+=1; } } return accepted;
 }
@@ -360,6 +367,7 @@ fn dispose(m:Owner&) {
     }
     out.append("""
 fn refresh_failed_job(m:Owner&,field:i32) -> bool {
+    if m.closed || m.mount_failed { return false; }
     let requested=refresh_impact(field) & live_fields(m); if requested==0 { return false; }
     let lane=join_lane(m,requested); m.failed &= ~lane;
     invalidate(m,requested); m.forced |= (1 as u64)<<field;
@@ -367,7 +375,7 @@ fn refresh_failed_job(m:Owner&,field:i32) -> bool {
 }
 """);
     errored_owner_compiler::helpers(out);
-    if gs::error_boundaries.len == 0 { out.append("fn accepts_event(m:const Owner&,event:i32,handle:life::Handle) -> bool { life::accepts(m.children,handle) && handle.slot==event_instance(event) }\nfn event_generation(m:const Owner&,index:i32) -> i64 { child(m,index).generation }\nfn errored_visible(m:const Owner&,index:i32) -> bool { true }\nfn error_retained(m:const Owner&) -> bool { false }\n"); }
+    if gs::error_boundaries.len == 0 { out.append("fn accepts_event(m:const Owner&,event:i32,handle:life::Handle) -> bool { !m.mount_failed && life::accepts(m.children,handle) && handle.slot==event_instance(event) }\nfn event_generation(m:const Owner&,index:i32) -> i64 { child(m,index).generation }\nfn errored_visible(m:const Owner&,index:i32) -> bool { true }\nfn error_retained(m:const Owner&) -> bool { false }\n"); }
     else { out.append("fn error_retained(m:const Owner&) -> bool { m.published.error_visible!=0 }\n"); }
     failure_compiler::owner_helpers(out);
     loading_compiler::owner_helpers(out);

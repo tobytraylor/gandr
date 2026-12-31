@@ -123,6 +123,7 @@ try {
   await page.locator(`[data-gs-click="${switchEvent}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-a') !== null);
   assert.equal(await page.locator('section#view-a p').textContent(), '2');
+  assert.equal(await page.locator('section#view-b').count(), 0, 'retired view B must leave the published DOM');
   assert.equal(await page.locator('section#view-a button:last-of-type span').textContent(), '0');
   if (syncOwned) {
     assert.equal(await page.locator('section#view-a .seeded').textContent(), '2', 'remounted RouteA should seed from the current prop');
