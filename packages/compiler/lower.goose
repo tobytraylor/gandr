@@ -656,13 +656,14 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             }
             if !eq(n.text, "currentTarget") {
                 if event_payload == 2 { error_node(store("text input event values only expose currentTarget.value"), n); }
-                fail("event values only expose currentTarget.checked in checkbox handlers");
+                var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; }
+                error_node(store("event values only expose currentTarget.checked in checkbox handlers"), origin);
             }
             return Value { code: store("__gs_event_target"), typ: EVENT_TARGET_TYPE };
         }
         if value.typ == EVENT_TARGET_TYPE {
             if event_payload == 2 { if !eq(n.text, "value") { error_node(store("text input event targets only expose value"), n); } return Value { code: store("__gs_event_text"), typ: if async_view_mode { STRING_TYPE } else { OWNED_TEXT_TYPE } }; }
-            if !eq(n.text, "checked") { fail("checkbox event targets only expose checked"); }
+            if !eq(n.text, "checked") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("checkbox event targets only expose checked"), origin); }
             return Value { code: store("(checked != 0)"), typ: BOOL_TYPE };
         }
         if text_value(value) { if !eq(n.text, "len") { var origin = n; if n.member_name_pos >= 0 { origin.pos = n.member_name_pos; } error_node(store("bounded strings currently expose len (UTF-8 bytes) only"), origin); } return Value { code: cat(store("("), value.code, store(").len")), typ: INT_TYPE, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps, projection_bounds: value.projection_bounds }; }

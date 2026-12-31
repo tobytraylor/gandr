@@ -169,6 +169,13 @@ result bounds; exact ranges, declaration inclusion and same-name scope
 separation pass build/lsp-local-references.log. Rename, workspace searches and
 broader recovery remain pending.
 
+December31 **B084 checkbox member feedback:** unsupported checkbox event
+access now points at the authored member token. The existing compiler table
+checks exact JSON message/location/excerpt and retained output; stale
+pre-radio/select wording and an obsolete async-checkbox rejection were cleaned
+up. Six compile-only checks pass in
+build/checkbox-member-feedback-attempt2.log. No event admission changed.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and
