@@ -13,6 +13,15 @@ source/import closure. A query positioned on either side of a paired component
 tag resolves to that same component reference set. Required
 `context.includeDeclaration` controls whether the trusted declaration is added.
 
+The current scalar-binding slice also resolves checked component `signal`
+declarations and immutable `let` declarations of admitted scalar types
+(`i64`, `bool` and bounded strings). Same-document results can include
+the declaration and cover bare reads, direct event assignments and named
+synchronous callback writes, matched by compiler declaration identity rather
+than spelling. Props, parameters, resources, record-valued locals, async
+locals, workspace search and rename remain outside this slice. The same source
+validation, deduplication and response bounds apply.
+
 The later record-field slice accepts the field token of a typechecked member
 read. It returns other checked member reads with the same resolved field ID in
 the **current document**, optionally preceded by the declared field location.

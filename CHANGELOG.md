@@ -75,6 +75,8 @@ not a fresh full-suite or release-publication pass.
 
 ### Compiler, diagnostics and editor
 
+- The bounded LSP slice resolves checked scalar signal/immutable-let declarations and same-document reads and direct callback writes by compiler identity, with hover, definition and references; workspace indexing and rename remain out of scope.
+
 - Project JSON checks preserve authored Goose helper file/line/excerpt from recognized native failures. Callback-parameter placement and action literal-zero arithmetic errors retain source guidance; generated/toolchain failures without trusted provenance remain unlocated.
 
 - Editor diagnostics can collect independent scalar-literal prop-type mistakes

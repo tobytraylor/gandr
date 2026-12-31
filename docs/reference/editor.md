@@ -307,7 +307,7 @@ These are diagnostic examples, not a browser-hosted editor.
 
 The source compiler now also supports **Find References** for component
 declarations, opening tags, paired closing tag-names and imported helper call
-members. A query on a closing tag-name resolves to the same component set as a
+members, plus the current-document checked scalar references described above. A query on a closing tag-name resolves to the same component set as a
 query on its opening tag. Results cover the currently analyzed source/import
 closure, use exact UTF-16 locations, and can include the declaration. Parsed
 uses are deduplicated by physical location.

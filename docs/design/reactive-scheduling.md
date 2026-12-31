@@ -93,7 +93,7 @@ shared host boundary, not yet boundary-scoped async ownership or async-view
 `latest`/return-valued `flush` semantics.
 
 
-This step is scalar scheduling groundwork, not full Solid 2.0 conformance: async held frames, staged dynamic dependencies, optimistic lanes/actions, general effect cleanup and a native server-loop wakeup adapter remain separate work. The bounded synchronous callback/nested `flush() { ... }` slice is implemented: trailing-block writes drain at block return, nested scopes drain at their own return, and outer code resumes with committed reads. The arrow callback spelling is rejected as a duplicate syntax. It does not resolve async work, define general returning component handlers, or add the separate `onFlush` primitive; async-view uses its separate owner-aware path below, while collection coverage remains open. The standalone stream event queue keeps its own occurrence semantics; it must not be silently coalesced like scalar signal writes.
+This step is scalar scheduling groundwork, not full Solid 2.0 conformance: async held frames, staged dynamic dependencies, optimistic lanes/actions, general effect cleanup and a native server-loop wakeup adapter remain separate work. The bounded synchronous callback/nested `flush() { ... }` slice is implemented: trailing-block writes drain at block return, nested scopes drain at their own return, and outer code resumes with committed reads. The arrow callback spelling is rejected as a duplicate syntax. It does not resolve async work, define general returning component handlers, or broaden the separate `onFlush`/`onSettled` lifecycle foundation; async-view uses its separate owner-aware path below, while collection coverage remains open. The standalone stream event queue keeps its own occurrence semantics; it must not be silently coalesced like scalar signal writes.
 
 The authoring form is deliberately one Goose-style trailing block:
 
@@ -127,9 +127,8 @@ then committed and the outer assignment is staged afterward. This bounded
 synchronous slice does not cover collection profiles or record/list targets.
 The static async-view owner path is described below; ordinary event handlers
 in the action profile also accept these scopes. General callback return
-projections and async waiting,
-`onFlush`, action/onSettled integration and record-draft scope semantics remain
-separate work.
+projections and async waiting remain separate work. Flushes inside action or
+`onSettled` bodies and active record-draft scopes remain rejected.
 
 ### Local event flush while an action is pending
 
