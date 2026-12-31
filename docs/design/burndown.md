@@ -222,7 +222,9 @@ now restore the AST node's original file/source instead of using its byte offset
 against the root document. The existing resource fixture verifies exact child
 file/line/token, caret and unchanged generated output. Native/Wasm resource
 checks pass in build/resource-imported-source-feedback.log; resource semantics
-and profile admission are unchanged.
+and profile admission are unchanged. The existing LSP provenance conversation
+also passes exact related child URI/UTF-16/excerpt and edit-to-repair feedback
+in build/resource-lsp-source-feedback.log.
 
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),

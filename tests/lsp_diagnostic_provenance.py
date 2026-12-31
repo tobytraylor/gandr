@@ -194,8 +194,80 @@ with tempfile.TemporaryDirectory(prefix="gandr-lsp-provenance-") as raw:
         assert "relatedInformation" not in null_diagnostic
         assert "data" not in null_diagnostic, null_diagnostic
 
+        # An included resource child must retain its authored source span in
+        # relatedInformation even when the root document is the one being
+        # reanalysed.  Keep a non-BMP marker before the invalid consume so the
+        # LSP UTF-16 conversion is exercised independently of the JSON
+        # excerpt's code-point caret.
+        resource_http = out / "http.goose"
+        resource_http.write_text((ROOT / "tests/fixtures/resource-contract/http.goose").read_text(), encoding="utf-8")
+        resource_child_body = '''import http from "./http";
+resource ResponseBody {
+    issuer http::response_body() -> ResponseBody;
+    consume http::read(ResponseBody) -> i64;
+    cleanup http::close(ResponseBody) -> bool;
+}
+fn Child() {
+    let body = http::response_body();
+    let alias = body;
+    let first = http::read(alias);
+    let marker = "🦢"; let second = http::read(body);
+    return <p>{second}</p>;
+}
+'''
+        shared.write_text(resource_child_body, encoding="utf-8")
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": main_uri, "version": 3},
+            "contentChanges": [{"text": main.read_text()}],
+        }})
+        resource_diagnostic = wait_diagnostics(process, main_uri)["diagnostics"][0]
+        assert resource_diagnostic["range"] == {
+            "start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0},
+        }, resource_diagnostic
+        assert resource_diagnostic.get("code") is None, resource_diagnostic
+        assert "resource handle is already consumed" in resource_diagnostic["message"], resource_diagnostic
+        resource_related = resource_diagnostic["relatedInformation"]
+        assert len(resource_related) == 1, resource_diagnostic
+        resource_line = next(i for i, line in enumerate(resource_child_body.splitlines()) if "let second = http::read(body)" in line)
+        resource_prefix = resource_child_body.splitlines()[resource_line]
+        resource_token = "http::read"
+        resource_utf16 = len(resource_prefix[:resource_prefix.index(resource_token)].encode("utf-16-le")) // 2
+        assert resource_utf16 == len(resource_prefix[:resource_prefix.index(resource_token)]) + 1
+        assert resource_related[0]["location"] == {
+            "uri": shared_uri,
+            "range": {
+                "start": {"line": resource_line, "character": resource_utf16},
+                "end": {"line": resource_line, "character": resource_utf16},
+            },
+        }, resource_diagnostic
+        assert "resource handle is already consumed" in resource_related[0]["message"], resource_diagnostic
+        assert resource_diagnostic["data"] == {
+            "excerpt": {
+                "text": resource_prefix,
+                "caretColumn": resource_prefix.index(resource_token) + 1,
+                "columnUnit": "unicode-codepoint",
+            },
+        }, resource_diagnostic
+
+        # Repair the included file and reanalyse through the same root change;
+        # the diagnostics publication must clear rather than retain the child
+        # error from the previous version.
+        repaired_child_body = resource_child_body.replace(
+            'let second = http::read(body);',
+            'let second = first;',
+        )
+        shared.write_text(repaired_child_body, encoding="utf-8")
+        send(process.stdin, {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+            "textDocument": {"uri": main_uri, "version": 4},
+            "contentChanges": [{"text": main.read_text()}],
+        }})
+        assert wait_diagnostics(process, main_uri)["diagnostics"] == []
+
         send(process.stdin, {"jsonrpc": "2.0", "id": 2, "method": "shutdown"})
-        assert receive(process)["id"] == 2
+        shutdown = receive(process)
+        while shutdown.get("id") != 2:
+            shutdown = receive(process)
+        assert shutdown["id"] == 2
         send(process.stdin, {"jsonrpc": "2.0", "method": "exit", "params": {}})
         assert process.wait(timeout=5) == 0
     finally:
