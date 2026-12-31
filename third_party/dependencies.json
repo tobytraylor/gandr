@@ -113,10 +113,10 @@
         "shim/crc32.c": "e2b37fcc44809f0a932c29f63c27efe2aa6866777535daabefdb9a0cff1df4c5",
         "shim/deflate.c": "2d2dec7d3525ffe1779fb8526ae95afc7230bc629e8f7df86ab99bcd8578836d",
         "zstd.goose": "211c6af10eb53c1d707e89dfc18b668dce566750bfaf276b646198261b42b872",
-        "zstd_fse.goose": "c40df9b5a8114d5fadf29c05e2dce63e4e21be74abb53af0276e260f2419a8b1",
+        "zstd_fse.goose": "ef706a2ed80f65d983918c86b2531c9104ead886728fd0bd67db41f881c8e509",
         "zstd_literals.goose": "34086ddee4bd9cd28c80a3f92d091fa1d55f45176a72ef6863e5b183dc434759"
       },
-      "localAdaptations": "Native gzip/zlib encoder only; upstream source unchanged. Explicit build of C hot loops; no package install hooks.",
+      "localAdaptations": "Native gzip/zlib encoder with explicit C hot-loop build; no install hooks. zstd_fse.goose uses a package-scoped gs_log2 binding to avoid shadowing by application math packages; algorithm unchanged.",
       "upstreamNotice": false
     },
     {

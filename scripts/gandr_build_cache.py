@@ -71,7 +71,7 @@ def _digest_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _snapshot(paths: Iterable[Path], root: Path) -> dict[str, str]:
+def _snapshot(paths: Iterable[Path], root: Path, *, digest_file: Callable[[Path], str] = _digest_file) -> dict[str, str]:
     entries: dict[str, str] = {}
     for raw in paths:
         path = Path(raw)
@@ -79,12 +79,12 @@ def _snapshot(paths: Iterable[Path], root: Path) -> dict[str, str]:
             path = root / path
         path = path.resolve()
         if path.is_file():
-            entries[_identity(path, root)] = _digest_file(path)
+            entries[_identity(path, root)] = digest_file(path)
         elif path.is_dir():
             entries[_identity(path, root) + "/"] = "directory"
             files = sorted(item for item in path.rglob("*") if item.is_file())
             for item in files:
-                entries[_identity(item, root)] = _digest_file(item)
+                entries[_identity(item, root)] = digest_file(item)
         else:
             raise FileNotFoundError(f"declared cache input is missing: {path}")
     return entries
@@ -143,6 +143,7 @@ def run_cached_stage(
     version: int = FORMAT,
     force: bool = False,
     output_dirs: Iterable[Path] = (),
+    input_digest: Callable[[Path], str] = _digest_file,
 ) -> StageResult:
     """Run a stage only when its declared inputs or outputs changed.
 
@@ -156,6 +157,8 @@ def run_cached_stage(
     The callback is never called for a valid cache entry unless forced. Inputs are snapshotted
     before and after the callback; a concurrent edit rejects the stage and does
     not publish metadata.
+    input_digest may reuse content already checked by this invocation. Closing
+    input snapshots always read bytes afresh, including on a cache hit.
     """
     root = Path(root).resolve()
     cache_dir = Path(cache_dir)
@@ -179,7 +182,7 @@ def run_cached_stage(
             raise ValueError(f"stage output is outside project root: {output}") from error
     if not output_paths:
         raise ValueError("a cached stage must declare at least one output")
-    input_snapshot = _snapshot(input_paths, root)
+    input_snapshot = _snapshot(input_paths, root, digest_file=input_digest)
     output_names = tuple(_relative(item, root) for item in output_paths)
     key_payload = {"format": version, "stage": stage, "inputs": input_snapshot,
                    "outputs": output_names, "context": _canonical(context)}

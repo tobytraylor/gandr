@@ -307,7 +307,7 @@ fn documentation_player(out: u8[>..]&, entry: example_catalog::Entry, files: con
         out.append("</p><pre><"); out.append(gs::view(entry.component)); out.append("Source /></pre>");
     }
     out.append("</section>");
-    out.append("<section class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><iframe data-gandr-capture-output=\"true\" loading={started ? \"eager\" : \"lazy\"} title={"); var title: u8[>..] = []; format(title, gs::view(entry.title), " live preview"); json::format_string(out, title); out.append("} src={"); json::format_string(out, gs::view(entry.preview)); out.append("}></iframe></section></div>); }\n");
+    out.append("<section class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"} aria-label=\"Running example\"><p class=\"example-preview-context\">The lighter surface below is the live component from the source above. The controls inside it belong to the example.</p><div class=\"example-preview-host-label\"><span class=\"live-dot\" aria-hidden=\"true\"></span><strong>Live component</strong><span>Interactive output</span></div><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={started ? \"eager\" : \"lazy\"} title={"); var title: u8[>..] = []; format(title, gs::view(entry.title), " live component preview"); json::format_string(out, title); out.append("} src={"); json::format_string(out, gs::view(entry.preview)); out.append("}></iframe></div></section></div>); }\n");
 }
 // Code-only compiler walkthroughs use the same file controls without implying
 // that an unrelated preview is executing the displayed generated modules.
@@ -417,11 +417,12 @@ fn main() {
                 }
             }
         }
-        else if argv[1] == "--help" { print("usage: gsexamples [--verification-plan PROFILE | --bootstrap]"); return; }
+        else if argv[1] == "--help" { print("usage: gsexamples [--verification-plan PROFILE... | --bootstrap]"); return; }
         else if argv[1] == "--verification-plan" {
-            if argv.len != 3 { gs::fail("--verification-plan requires exactly one profile id"); }
-            let plan = profile_plan::emit(".", argv[2]);
-            write_stdout(gs::view(plan));
+            if argv.len < 3 { gs::fail("--verification-plan requires at least one profile id"); }
+            var plans: u8[>..] = []; var i: i64 = 2;
+            while i < argv.len { let plan = profile_plan::emit(".", argv[i]); plans.append(gs::view(plan)); i++; }
+            write_stdout(plans);
             return;
         }
         else { gs::fail("unknown option (use --help)"); }
@@ -567,7 +568,7 @@ fn main() {
             }
             out.append("</section>");
             if live {
-                out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><p>This is the running native page or Wasm demo. Available controls belong to the example. Switching tabs keeps its state. A reload or another example starts a fresh page.</p><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
+                out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><p class=\"example-preview-context\">The lighter surface below is the live component from the source above. The controls inside it belong to the example. Switching tabs keeps its state; a reload or another example starts a fresh page.</p><div class=\"example-preview-host-label\"><span class=\"live-dot\" aria-hidden=\"true\"></span><strong>Live component</strong><span>Interactive output</span></div><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live component preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></div></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
             }
             chapter_sections(out, entry);
             out.append("</article>"); if gs::eq(entry.section, "examples") { out.append("<DocsOnThisPage />"); } out.append("</main><SiteFooter /></div>);\n}\n");

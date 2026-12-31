@@ -79,6 +79,43 @@ def main():
         else:
             raise AssertionError('server did not listen')
 
+        # Protected requests are admitted by Goose after the C pump yields.
+        base_headers = {'Content-Type': 'application/octet-stream'}
+        cases = [
+            ('/_gsx/rpc/test', {'X-GSX-RPC': '1'}, 404),
+            ('/_gsx/rpc/test', {}, 403),
+            ('/_gsx/rpc/test', {'X-GSX-RPC': '1', 'Content-Type': 'text/plain'}, 415),
+            ('/_gsx/rpc/test', {'X-GSX-RPC': '1', 'Origin': 'https://elsewhere.test'}, 403),
+            ('/_gandr/auth/test', {'X-Gandr-Auth': '1', 'Origin': f'http://127.0.0.1:{PORT}'}, 404),
+            ('/_gandr/auth/test', {'X-Gandr-Auth': '1'}, 403),
+        ]
+        for path, extra, expected_status in cases:
+            connection = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
+            connection.request('POST', path, body=b'', headers=base_headers | extra)
+            response = connection.getresponse(); response.read()
+            assert response.status == expected_status, (path, extra, response.status)
+            connection.close()
+
+        # Reject bad headers without waiting for a declared body.
+        with socket.create_connection(('127.0.0.1', PORT), timeout=3) as peer:
+            peer.sendall((f'POST /_gandr/auth/test HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n'
+                          'Content-Type: application/octet-stream\r\nContent-Length: 4\r\n'
+                          'X-Gandr-Auth: 1\r\nOrigin: https://elsewhere.test\r\n\r\n').encode())
+            assert peer.recv(4096).startswith(b'HTTP/1.1 403')
+        # Valid policy alone does not publish an incomplete body to the handler.
+        with socket.create_connection(('127.0.0.1', PORT), timeout=3) as peer:
+            peer.sendall((f'POST /_gandr/auth/test HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n'
+                          'Content-Type: application/octet-stream\r\nContent-Length: 4\r\n'
+                          f'X-Gandr-Auth: 1\r\nOrigin: http://127.0.0.1:{PORT}\r\n\r\nx').encode())
+            peer.settimeout(.05)
+            try:
+                premature = peer.recv(4096)
+                raise AssertionError(('incomplete body dispatched', premature))
+            except socket.timeout:
+                pass
+            peer.settimeout(3); peer.sendall(b'xyz')
+            assert peer.recv(4096).startswith(b'HTTP/1.1 404')
+
         def decoded(encoding, body):
             if encoding == 'gzip':
                 return gzip.decompress(body)

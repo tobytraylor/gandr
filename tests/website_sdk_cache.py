@@ -33,6 +33,18 @@ v=(r/'packages/version').read_text();(b/'VERSION').write_text('0.1.0-test.'+v+'\
     count=root/'build/count';assert count.read_text()=='1'
     archive=next((root/'build/sdk-downloads').glob('*/*.tar.gz'));stamp=archive.stat().st_mtime_ns
     module.build();assert count.read_text()=='1' and archive.stat().st_mtime_ns==stamp
+    tools=module._toolchain_paths(ROOT,orchestration=False)
+    assert ROOT/'website/buildtools/session.py' not in tools
+    assert ROOT/'scripts/gandr_build_cache.py' not in tools
+    assert ROOT/'.tools/goose-v2026.6-linux-x64/goose' in tools
+    unrelated=root/'scripts/website-only.py';unrelated.write_text('# not used by the SDK\n')
+    module.build();assert count.read_text()=='1' and archive.stat().st_mtime_ns==stamp
+    # Launcher dependencies come from actual scripts, including nested tools.
+    launcher=root/'scripts/compiler-wrapper';launcher.write_text('#!/usr/bin/env bash\n"$project_dir/scripts/helper.py" "$project_dir/tools/compiler.goose" "$project_dir/website/examples/catalog.goose"\n')
+    (root/'scripts/helper.py').write_text('pass\n')
+    closure=module.recipe_inputs(root,'scripts/compiler-wrapper')
+    assert 'scripts/helper.py' in closure and 'tools/compiler.goose' in closure
+    assert 'website/examples/catalog.goose' in closure
     page=root/'website/routes/intro.md';page.parent.mkdir();page.write_text('unrelated lesson')
     module.build();assert count.read_text()=='1' and archive.stat().st_mtime_ns==stamp
     archive.write_bytes(b'corrupt')

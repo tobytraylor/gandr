@@ -45,6 +45,7 @@ def main():
         host = (ROOT / 'tests/fixtures/server_function_flush_http_host.goose.in').read_text()
         host = host.replace('__MODEL__', MODEL).replace('__TASKS__', str(ROOT / 'packages/runtime/tasks'))
         host = host.replace('__BROWSER__', str(ROOT / 'packages/browser'))
+        host = host.replace('__HTTP_POLICY__', str(ROOT / 'packages/server/native'))
         (GEN / 'runner.goose').write_text(host)
         (GEN / 'runner.build').write_text(
             f'c_sources = ["{ROOT / "packages/server/transport.c"}"];\n'
@@ -93,7 +94,7 @@ def main():
     print(browser_log.read_text(), end='')
     sources = ['examples/server_functions/FlushComponent.gsx', 'examples/server_functions/Functions.gsx',
                'examples/server_functions/Server.gsx', 'examples/server_functions/capabilities.goose',
-               'examples/server_functions/page.goose', 'packages/server/transport.c',
+               'examples/server_functions/page.goose', 'packages/server/transport.c', 'packages/server/native/http_policy.goose',
                'packages/browser/solid-bridge.js', 'packages/browser/task-bridge.js',
                'tests/server_function_flush_http.py', 'tests/server_function_flush_http.mjs',
                'tests/fixtures/server_function_flush_http_host.goose.in']

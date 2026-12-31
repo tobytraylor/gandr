@@ -18,6 +18,13 @@ def route_providers(manifest):
     return providers
 
 
+def _file_stamp(path):
+    stat = path.stat()
+    # A cold read can update atime without changing the file. Preserve the
+    # content/replacement fences, including nanosecond mtime and ctime.
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
 def include_projection(root):
     """Return only metadata that can change the include graph.
 
@@ -28,17 +35,17 @@ def include_projection(root):
     root = Path(root).resolve()
     modules_path = root/'build/site-examples/modules.json'
     manifest_path = root/'build/site-examples/manifest.json'
-    before = {path:path.stat() for path in (modules_path,manifest_path)}
+    before = {path:_file_stamp(path) for path in (modules_path,manifest_path)}
     def read_json(path):
-        before=path.stat()
+        before=_file_stamp(path)
         value=json.loads(path.read_text())
-        after=path.stat()
+        after=_file_stamp(path)
         if before != after:
             raise ValueError('Website graph metadata changed while reading: '+str(path))
         return value
     modules = read_json(modules_path)
     manifest = read_json(manifest_path)
-    if any(path.stat()!=stamp for path,stamp in before.items()):
+    if any(_file_stamp(path)!=stamp for path,stamp in before.items()):
         raise ValueError('Website graph metadata changed during projection')
     if modules.get('version') != 1 or not isinstance(modules.get('modules'),list):
         raise ValueError('Invalid example module catalog')
@@ -127,9 +134,9 @@ def request_for(root, routes, *, cache=None, changed=None, providers=None):
             if dirty is not None and file not in dirty and file in previous:
                 refs = previous[file]
             else:
-                path = Path(file); before = path.stat()
+                path = Path(file); before = _file_stamp(path)
                 refs = list(markdown_symbols(path.read_text()))
-                if path.stat() != before: raise ValueError('Markdown changed while reading declarations: '+file)
+                if _file_stamp(path) != before: raise ValueError('Markdown changed while reading declarations: '+file)
             references[file] = refs
         rows.append({'path': route['path'], 'file': file, 'referencesDeclared': True,
                      'symbols': refs, 'layouts': [str(root/p) for p in route.get('layouts', [])],

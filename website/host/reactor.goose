@@ -1,3 +1,4 @@
+import http_policy from "../../packages/server/native";
 import module_loader from "../../packages/server/development/modules";
 import application_dev from "../../packages/server/development";
 import website_graphics from "./graphics";
@@ -127,9 +128,8 @@ import db_reactor from "../../extensions/db/reactor";
 import auth_app_dispatch from "../../examples/auth_app";
 
 extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -> i32;
-extern fn r_next() -> i32;
-extern fn r_auth_attach();
-extern fn r_db_attach();
+extern fn r_auth_attach() -> bool;
+extern fn r_db_attach() -> bool;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_status() -> i32;
@@ -416,14 +416,14 @@ fn main() {
     site_server::load_assets();
     let started = r_start(port as i32, capacity as i32, 1500, 16);
     if started != 0 { abort(str("Cannot start HTTP server on 127.0.0.1:", port, " (libuv error ", started, ")")); }
-    r_auth_attach();
-    r_db_attach();
+    assert(r_auth_attach());
+    assert(r_db_attach());
     database_model_support::initialize();
     auth_http::initialize();
     print("Goose reactor on http://127.0.0.1:", port);
     var data: u8[>..] = [];
     loop {
-        let event = r_next();
+        let event = http_policy::next();
         if event == 0 { break; }
         let id = r_id();
         data.clear();

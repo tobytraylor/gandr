@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""One real filesystem-site build and socket trace for cached representations."""
+from pathlib import Path
+import gzip
+import hashlib
+import http.client
+import json
+import os
+import shutil
+import socket
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'build/precompressed-responses'
+PROJECT = OUT / 'project'
+PORT = json.loads((ROOT / 'config/ports.json').read_text())['tests']['regions']
+OUT.mkdir(parents=True, exist_ok=True)
+shutil.rmtree(PROJECT, ignore_errors=True)
+(PROJECT / 'routes').mkdir(parents=True)
+(PROJECT / 'build.goose').write_text('''import std;
+import os;
+fn main() {
+    assert(write_file_atomic("build/gandr/build-selection", "profile=filesystem-site\\nroutes=routes\\nshared=components.gsx\\nprerender=/\\n"));
+}
+''')
+(PROJECT / 'components.gsx').write_text('fn SharedNote() { return <small>Shared</small>; }\n')
+prose = 'Résumé — immutable prerendered output reused across requests. ' * 128
+source = PROJECT / 'routes/index.gsx'
+source.write_text(f'fn Page() {{ return <article>{prose}</article>; }}\n')
+(PROJECT / 'routes/live.gsx').write_text('fn Page() { return <p>Live route</p>; }\n')
+env = {**os.environ, 'GANDR_TEST_RESULTS_DIR': 'build', 'GANDR_COMPILER_MODE': 'process'}
+
+
+def run(label, *args, cwd=ROOT, success=True):
+    with (OUT / f'{label}.log').open('w') as log:
+        result = subprocess.run(list(map(str, args)), cwd=cwd, env=env,
+                                stdout=log, stderr=subprocess.STDOUT)
+    assert (result.returncode == 0) == success, (OUT / f'{label}.log').read_text()
+
+
+def request(path='/', encoding='identity', tag=None):
+    peer = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
+    headers = {'Accept-Encoding': encoding}
+    if tag is not None:
+        headers['If-None-Match'] = tag
+    try:
+        peer.request('GET', path, headers=headers)
+        response = peer.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    finally:
+        peer.close()
+
+
+def serve(label, check):
+    with socket.socket() as probe:
+        assert probe.connect_ex(('127.0.0.1', PORT)) != 0, f'port {PORT} already in use'
+    with (OUT / f'{label}.log').open('w') as log:
+        server = subprocess.Popen([str(build / 'native'), str(PORT), '16'], cwd=build,
+                                  env=env, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(100):
+                assert server.poll() is None, (OUT / f'{label}.log').read_text()
+                try:
+                    if request('/health')[0] == 200:
+                        break
+                except OSError:
+                    time.sleep(.02)
+            else:
+                raise AssertionError('server did not become ready')
+            check()
+        finally:
+            server.terminate()
+            server.wait(timeout=5)
+            assert server.returncode == 0, (OUT / f'{label}.log').read_text()
+
+
+run('build', ROOT / 'scripts/gandr', 'build', PROJECT)
+build = PROJECT / 'build/gandr'
+manifest = json.loads((build / 'prerender/hosting.json').read_text())
+assert manifest['precompressed'] == 1
+entry = next(row for row in manifest['routes'] if row['path'] == '/')
+raw_path = build / 'prerender' / entry['file']
+gzip_path = build / 'prerender' / entry['gzip']['file']
+raw, encoded = raw_path.read_bytes(), gzip_path.read_bytes()
+assert gzip.decompress(encoded) == raw
+assert hashlib.sha256(raw).hexdigest() == entry['sha256']
+assert hashlib.sha256(encoded).hexdigest() == entry['gzip']['sha256']
+assert len(encoded) == entry['gzip']['bytes'] < len(raw)
+raw_tag, gzip_tag = f'"{entry["sha256"]}"', f'"{entry["gzip"]["sha256"]}"'
+assert raw_tag != gzip_tag
+
+
+def cached_trace():
+    for _ in range(2):
+        status, headers, body = request(encoding='gzip, identity;q=0')
+        assert status == 200 and body == encoded
+        assert headers['Content-Encoding'] == 'gzip' and headers['ETag'] == gzip_tag
+        assert headers['Vary'] == 'Accept-Encoding' and headers['Cache-Control'] == 'no-cache'
+        assert int(headers['Content-Length']) == len(encoded)
+    status, headers, body = request()
+    assert status == 200 and body == raw and headers['ETag'] == raw_tag
+    assert 'Content-Encoding' not in headers and headers['Vary'] == 'Accept-Encoding'
+    for encoding, tag in [('identity', raw_tag), ('gzip, identity;q=0', gzip_tag)]:
+        status, headers, body = request(encoding=encoding, tag=f'"unrelated", W/{tag}')
+        assert status == 304 and body == b'' and headers['ETag'] == tag
+        assert 'Content-Length' not in headers and headers['Vary'] == 'Accept-Encoding'
+    assert request(encoding='gzip, identity;q=0', tag=raw_tag)[0] == 200
+    assert request(tag='*')[0] == 304
+    assert request(encoding='gzip;q=0, identity;q=0')[0] == 406
+    assert request(encoding='deflate, identity;q=0')[0] == 406
+    assert b'Live route' in request('/live')[2]
+    # Cached200/304 and encoded responses also share one persistent connection.
+    peer = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
+    try:
+        held = None
+        for conditional, expected in [(None, 200), (gzip_tag, 304), (raw_tag, 200)]:
+            headers = {'Accept-Encoding': 'gzip, identity;q=0'}
+            if conditional:
+                headers['If-None-Match'] = conditional
+            peer.request('GET', '/', headers=headers)
+            response = peer.getresponse(); body = response.read()
+            assert response.status == expected and response.getheader('Connection') == 'keep-alive'
+            assert body == (encoded if expected == 200 else b'')
+            if held is None:
+                held = peer.sock
+            assert held is not None and peer.sock is held
+    finally:
+        peer.close()
+    # Loaded immutable bytes survive sidecar removal; requests do not read or encode it.
+    gzip_path.unlink()
+    assert request(encoding='gzip, identity;q=0')[2] == encoded
+
+
+# Stored representations remain usable without the legacy encoder provider.
+provider = build / 'gandr-gzip.so'
+disabled = build / 'unused-gzip.so'
+provider.rename(disabled)
+try:
+    serve('cached-server', cached_trace)
+finally:
+    disabled.rename(provider)
+    gzip_path.write_bytes(encoded)
+
+gzip_path.write_bytes(encoded[:-1] + bytes([encoded[-1] ^ 1]))
+run('corrupt-sidecar', build / 'native', PORT, '16', cwd=build, success=False)
+assert 'prerender gzip changed' in (OUT / 'corrupt-sidecar.log').read_text()
+gzip_path.write_bytes(encoded)
+
+# A source edit must regenerate the representation and invalidate the prior ETag.
+source.write_text(source.read_text().replace('immutable', 'revised'))
+run('rebuild', ROOT / 'scripts/gandr', 'build', PROJECT)
+updated = json.loads((build / 'prerender/hosting.json').read_text())
+new_entry = next(row for row in updated['routes'] if row['path'] == '/')
+assert new_entry['sha256'] != entry['sha256'] and new_entry['gzip']['sha256'] != entry['gzip']['sha256']
+
+
+def revised_trace():
+    status, headers, body = request(encoding='gzip, identity;q=0', tag=gzip_tag)
+    assert status == 200 and b'revised' in gzip.decompress(body)
+    assert headers['ETag'] == f'"{new_entry["gzip"]["sha256"]}"'
+
+
+serve('revised-server', revised_trace)
+(OUT / 'checks.json').write_text(json.dumps({
+    'passed': True, 'buildTimeGzip': True, 'exactStoredBytes': True,
+    'noLiveGzipProviderRequired': True, 'representationETags': True,
+    'conditionalGet': True, 'corruptionRejected': True, 'sourceEditInvalidates': True,
+    'liveRoutesPreserved': True,
+    'sourceSha256': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in [
+        'packages/server/site_application.goose', 'packages/server/transport.c',
+        'packages/cli/gandr.goose', 'tests/precompressed_responses.py']},
+    'limits': ['Selected complete prerendered HTML; identity/gzip only',
+               'No component memoization, fragment stitching or throughput claim']
+}, indent=2) + '\n')
+print('PASS precompressed prerender delivery, variant ETags/304, invalidation and provider independence')

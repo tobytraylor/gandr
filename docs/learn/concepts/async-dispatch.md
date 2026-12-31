@@ -179,6 +179,9 @@ struct Writes {
     enabled:u64=READY,
     p0: i64 = 0,
 }
+fn selected_bounds_source_field_0(s: const State&, q: const Writes&, next: const i64&) -> bool { return true; }
+fn selected_bounds_index_field_0(s: const State&, q: const Writes&, next: i64) -> bool { return true; }
+fn selected_bounds_reject(s:State&) {}
 fn initial() -> State {
     var s = State {};
     if (s.ready & 0)==0 { s.v0=3; s.ready|=1; }
@@ -271,7 +274,8 @@ fn escaped(out: u8[>..]&, text: const u8[:]) {
     }
     if start<text.len { out.append(text[start..]); }
 }
-fn html(out: u8[>..]&, s: const State&) {    assert(valid(s));
+fn html(out: u8[>..]&, s: const State&) {
+    let include_nested = true;    assert(valid(s));
 
     out.append("<main data-gs-node=\"0\"><h1 data-gs-node=\"1\">Async parent and child</h1><p data-gs-node=\"2\">Summary: <span data-gs-text=\"0\">");
     format(out, s.v1);

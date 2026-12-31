@@ -24,7 +24,10 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}, reducedMotion: 'reduce'});
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => {
+      errors.push(error.message);
+      console.error(`${name} ${page.url()}\n${error.stack}`);
+    });
     assert.equal((await page.goto(origin + '/reference/effect')).status(), 200);
     const player = page.locator('[data-example-player="ExampleStringEffectsSource"]');
     await player.getByRole('button', {name: 'Preview', exact: true}).click();
@@ -34,6 +37,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await waitOutput('topic=alpha\n');
     assert.equal(await player.locator('iframe').getAttribute('data-gandr-capture-output'), 'true');
     assert.equal(await player.getByRole('heading', {name: 'Output', exact: true}).count(), 1);
+    assert.equal(await player.locator('.example-preview-host > .example-live-output').count(), 0);
+    assert.equal(await player.locator('.example-preview-host + .example-live-output').count(), 1);
     await frame.getByRole('button', {name: 'Set beta', exact: true}).click();
     await waitOutput('topic=alpha\ntopic=beta\n');
     await frame.getByRole('button', {name: 'Set beta', exact: true}).click();
@@ -54,12 +59,16 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     await page.goto(origin + '/learn/by-example');
-    const quiet = page.locator('[data-example-player="ExampleIntroCounterSource"]');
-    await quiet.getByRole('button', {name: 'Preview', exact: true}).click();
-    await quiet.frameLocator('iframe').getByRole('button', {name: '+1', exact: true}).click();
-    assert.equal(await quiet.locator('.example-live-output').count(), 0);
+    const sourceOnly = page.locator('[data-example-player="ExampleIntroCounterSource"]');
+    await sourceOnly.waitFor();
+    assert.equal(await sourceOnly.getByRole('button', {name: 'Preview', exact: true}).count(), 0);
     await page.goto(origin + '/learn/first-component');
-    assert.equal(await page.locator('.docs-example-player iframe[data-gandr-capture-output="true"]').count(), 1);
+    const quiet = page.locator('[data-example-player="DocBlock_first_counterSource"]');
+    await quiet.getByRole('button', {name: 'Preview', exact: true}).click();
+    await quiet.frameLocator('iframe').getByRole('button', {name: 'Clicked 0 times', exact: true}).click();
+    await quiet.frameLocator('iframe').getByRole('button', {name: 'Clicked 1 times', exact: true}).waitFor();
+    assert.equal(await quiet.locator('.example-live-output').count(), 0);
+    assert.equal(await quiet.locator('.example-preview-host > iframe[data-gandr-capture-output="true"]').count(), 1);
     assert.deepEqual(errors, []);
     reports.push({engine: name, initialEffect: true, liveOutput: true, unchangedSuppression: true,
       clearPreservesState: true, tabRetention: true, quietPreview: true, markdownPreview: true, mobile: true});

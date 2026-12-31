@@ -1,3 +1,4 @@
+import http_policy from "../../../packages/server/native";
 // Standalone sample host. Application data and rendering remain generated Goose.
 import std;
 import os;
@@ -6,7 +7,6 @@ import dashboard_model_rpc.dashboard_model_page;
 import Backend;
 import async_tasks from "../../../packages/runtime/tasks";
 extern fn r_start(port: i32, capacity: i32, deadline: i64, work_limit: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_status() -> i32;
@@ -25,7 +25,7 @@ fn main() {
     let argv = args(); let parsed, ok = parse_int(if argv.len > 1 { argv[1] } else { "5590" }); assert(ok && parsed >= 5575 && parsed <= 5599); let port = parsed as i32;
     dashboard_model_page::load_assets(); assert(r_start(port, 256, 1500, 16) == 0); print("Dashboard: http://localhost:", port, "/apps/dashboard/");
     var data: u8[>..] = [];
-    loop { let kind = r_next(); if kind == 0 { break; } let id = r_id(); data.clear(); r_data(data);
+    loop { let kind = http_policy::next(); if kind == 0 { break; } let id = r_id(); data.clear(); r_data(data);
         if kind == 1 {
             if data == "/health" { r_reply_type(id, 200, 0, "ok"); }
             else if data == "/" { dashboard_model_page::handle(id, port, "/apps/dashboard/"); }

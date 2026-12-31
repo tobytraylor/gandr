@@ -17,6 +17,7 @@ def build():
     (OUT/'loading_stream_server.goose').write_text(source)
     (OUT/'compiled_stream_server.goose').unlink(missing_ok=True)
     main=(ROOT/'examples/streaming/native-main.goose').read_text().replace('compiled_stream_server','loading_stream_server')
+    main=main.replace('from "../../packages/server/native"','from "'+str(ROOT/'packages/server/native')+'"')
     for package in ('tasks','output'):
         main=main.replace('"../../packages/runtime/'+package+'"','"'+str(ROOT/'packages/runtime'/package)+'"')
     (OUT/'native-main.goose').write_text(main)

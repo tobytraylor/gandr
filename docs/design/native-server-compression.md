@@ -46,6 +46,11 @@ are excluded. Short complete bodies (below 256 bytes) stay identity if allowed;
 complete bodies also retain identity when compression would expand them.
 Complete responses carry the encoded Content-Length.
 
+Admitted complete HTTP/1.1 responses can reuse their connection after the write
+finishes, with a fresh request identity and reset encoding state. Explicit close,
+HTTP/1.0, rejected requests and streaming remain close-only; see
+[B369](../roadmap/B369.md). Compression state is never shared between requests.
+
 Streaming compresses accepted chunks and flushes each one, then finishes the
 same stream before the terminal HTTP chunk. Chunked framing describes encoded
 bytes; there is no Content-Length. The existing one-write-at-a-time drain rule
@@ -64,8 +69,12 @@ notices. Native source changes invalidate the native stage, not GSX/Wasm;
 unchanged gzip source/toolchain reuses the shared-module artifact. Package
 installation stays data-only; module compilation happens on explicit build.
 
-Whole-response caching/precompression and composition of compressed fragments
-remain B114, not implemented by on-demand compression. Zstandard (B356), llhttp
+The canonical filesystem-site host now writes/validates cached identity/gzip
+representations for explicitly prerendered complete HTML. Its cache delivery
+does not require a live encoder and supplies representation ETags/304 and Vary;
+see [B114](../roadmap/B114.md) for bounds and the focused socket proof. General
+component caching, Brotli variants and compressed-fragment composition remain
+pending. Zstandard (B356), llhttp
 comparison (B357), simdutf (B358) and Ada port comparison (B359) are performance
 milestone work. JSON/number optimization remains low-priority B242.
 

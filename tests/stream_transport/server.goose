@@ -1,8 +1,8 @@
+import http_policy from "../../packages/server/native";
 // Transport-only fixture: real timers keep producing after headers are sent.
 import std;
 import os;
 extern fn r_start(port: i32, capacity: i32, deadline: i64, workers: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_data(out: u8[>..]&);
@@ -46,9 +46,9 @@ fn main() {
     let port, ok = parse_int(argv[1]); assert(ok && port >= 5575 && port <= 5599);
     assert(r_start(port as i32, 64, 1500, 2) == 0);
     var document: u8[>..] = []; for i in 128 { document.append("<p>Résumé — repeated content for compression.</p>\n"); }
-    var data: u8[>..] = [];
+    var data:     u8[>..] = [];
     loop {
-        let kind = r_next(); if kind == 0 { break; }
+        let kind = http_policy::next(); if kind == 0 { break; }
         let id = r_id(); let slot = id % 64; data.clear(); r_data(data);
         if kind == 1 {
             if data == "/stats" { var stats: u8[>..] = []; r_stats(stats); r_reply(id, 200, stats); continue; }

@@ -7733,11 +7733,11 @@
         "verification": {
           "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
           "mode": "compile",
-          "nativeSha256": "4c8d9bf812f01ba55e02fca960861f43a736a8c7e5b0afcc2d829d3d2545b146",
+          "nativeSha256": "2966f75e917aff8d50118ee287ee68495b40815008b4e188a049dee767be17eb",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
-          "wasmSha256": "67c4d54bc3bd62797df13026d133ab76ed37406cb5b3a92d7d1ee635644709d6"
+          "wasmSha256": "8413420fa671346e55fb3bf3ce0d4e96524146d7be61b850ada1c525dfb83ace"
         }
       },
       "execution": "native-only",
@@ -7764,11 +7764,11 @@
       "verification": {
         "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
         "mode": "compile",
-        "nativeSha256": "4c8d9bf812f01ba55e02fca960861f43a736a8c7e5b0afcc2d829d3d2545b146",
+        "nativeSha256": "2966f75e917aff8d50118ee287ee68495b40815008b4e188a049dee767be17eb",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
-        "wasmSha256": "67c4d54bc3bd62797df13026d133ab76ed37406cb5b3a92d7d1ee635644709d6"
+        "wasmSha256": "8413420fa671346e55fb3bf3ce0d4e96524146d7be61b850ada1c525dfb83ace"
       }
     },
     "doc-inline:control-flow-for": {
@@ -7793,11 +7793,11 @@
         "verification": {
           "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
           "mode": "compile",
-          "nativeSha256": "043d4aadb91f6b27832f6ac9d4b495edbd2885e75f4177d4c7c9fc9752de0ff1",
+          "nativeSha256": "cf41209cd3f96a9a307728e218865e6164c5ecd2e6e48d0c80d1b24e5c39caed",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
-          "wasmSha256": "6a29f40e67fd89278fc4220fbe7faaa940fa7b505c4e64ed9379a4988195bd07"
+          "wasmSha256": "330b561397db25c0935a681d9fb9a301ce444d62755f1924e0b0a503f50ef67a"
         }
       },
       "execution": "native-only",
@@ -7824,11 +7824,11 @@
       "verification": {
         "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
         "mode": "compile",
-        "nativeSha256": "043d4aadb91f6b27832f6ac9d4b495edbd2885e75f4177d4c7c9fc9752de0ff1",
+        "nativeSha256": "cf41209cd3f96a9a307728e218865e6164c5ecd2e6e48d0c80d1b24e5c39caed",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
-        "wasmSha256": "6a29f40e67fd89278fc4220fbe7faaa940fa7b505c4e64ed9379a4988195bd07"
+        "wasmSha256": "330b561397db25c0935a681d9fb9a301ce444d62755f1924e0b0a503f50ef67a"
       }
     },
     "doc-inline:control-flow-show-fragment": {
@@ -7913,7 +7913,7 @@
         "verification": {
           "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
           "mode": "run",
-          "nativeSha256": "3ea4cf81cead61f4e7bc0fe9eeab7abdf8ccb099701de29eac4d055fce270b0b",
+          "nativeSha256": "6949ac5047dcc6fab497f0ba93df21e890f15d39498ef572b447ff02b9d9ac53",
           "preview": false,
           "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
           "status": "passed",
@@ -7944,7 +7944,7 @@
       "verification": {
         "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
         "mode": "run",
-        "nativeSha256": "3ea4cf81cead61f4e7bc0fe9eeab7abdf8ccb099701de29eac4d055fce270b0b",
+        "nativeSha256": "6949ac5047dcc6fab497f0ba93df21e890f15d39498ef572b447ff02b9d9ac53",
         "preview": false,
         "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
         "status": "passed",
@@ -7973,11 +7973,11 @@
         "verification": {
           "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
           "mode": "compile",
-          "nativeSha256": "6abdcb72729f6f19b29f9904c11e930fe4cf35f663db9c58a9feaccee2caada1",
+          "nativeSha256": "7308117d7ddd805a273cb526d4e478d7da626ce715a08c830a3bed5a5013148f",
           "preview": true,
           "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
           "status": "passed",
-          "wasmSha256": "5db1f505951d035cee7f7f037d44bcd8192c923a6b746e601d8acb068dafadeb"
+          "wasmSha256": "25630b995cb43e7aa176399f01c6cabb4d32907d90256f45bd1aaae1670132db"
         }
       },
       "execution": "native-only",
@@ -8004,11 +8004,11 @@
       "verification": {
         "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
         "mode": "compile",
-        "nativeSha256": "6abdcb72729f6f19b29f9904c11e930fe4cf35f663db9c58a9feaccee2caada1",
+        "nativeSha256": "7308117d7ddd805a273cb526d4e478d7da626ce715a08c830a3bed5a5013148f",
         "preview": true,
         "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
         "status": "passed",
-        "wasmSha256": "5db1f505951d035cee7f7f037d44bcd8192c923a6b746e601d8acb068dafadeb"
+        "wasmSha256": "25630b995cb43e7aa176399f01c6cabb4d32907d90256f45bd1aaae1670132db"
       }
     },
     "snippet:doc-effects": {
@@ -8870,7 +8870,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "7c93ef471b2a2addbc3df3ff518b6884e0b541220e3273a2f6ddbb437f3d5fb2"
+          "sha256": "9f2da7c29d454439ae6ec9956205ec882865984658b85201a48716f22067d3e9"
         }
       ],
       "sourceReference": "examples/catalog.goose"

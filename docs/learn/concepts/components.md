@@ -93,7 +93,7 @@ Start with [the counter](../../../examples/README.md), [reactive props](../../..
 Keep application state above the part that switches. The
 [shared-state example](/learn/examples/shared-app-state) imports two child views
 as real GSX files, passes a live root value down and a synchronous increment
-callback back up, and uses `Show` to select the view. Root state survives a
+callback back up, and uses [`Show`](../../reference/show.md) to select the view. Root state survives a
 switch; each remounted child starts with fresh local state. One SSR-resumed
 Wasm instance owns the tree. The example uses the private async-view profile,
 not a URL/history router or a synchronous-only application entry.

@@ -35,6 +35,14 @@ with tempfile.TemporaryDirectory(prefix='run-',dir=OUT) as tmp:
     module.run=counted
     warm=module.export(ROOT,navpath,assoc,base/'warm',SDK)
     assert sdk_calls==[],sdk_calls
+    metadata_script=base/'prepare-learn-examples.py'
+    metadata_script.write_text((ROOT/'scripts/prepare-learn-examples.py').read_text().replace('Kind: **','Project kind: **'))
+    metadata_spec=importlib.util.spec_from_file_location('learn_metadata_edit',metadata_script)
+    metadata_module=importlib.util.module_from_spec(metadata_spec);metadata_spec.loader.exec_module(metadata_module)
+    metadata_module.SDKChecks=module.SDKChecks;metadata_module.run=counted
+    republished=metadata_module.export(ROOT,navpath,assoc,base/'metadata-only',SDK)
+    assert sdk_calls==[], 'README-only recipe edit reran SDK compilers'
+    assert republished['projects'][0]['sha256']!=first['projects'][0]['sha256']
     receipt=next((base/'sdk-cache').glob('*/receipt.json'))
     record=json.loads(receipt.read_text());cached_log=receipt.parent/next(iter(record['logs']))
     saved_log=cached_log.read_bytes();cached_log.write_bytes(b'corrupt cached proof')
@@ -48,6 +56,25 @@ with tempfile.TemporaryDirectory(prefix='run-',dir=OUT) as tmp:
     module.export(ROOT,navpath,edited,base/'edited',SDK)
     assert [c[1] for c in sdk_calls]==['check','build'],sdk_calls
     (OUT/'sdk-cache-proof.json').write_text(json.dumps({'passed':True,'sdk':str(SDK),'sdkVersion':(SDK/'VERSION').read_text().strip(),'warmSDKCommands':0,'editedProjectSDKCommands':len(sdk_calls),'corruptProofRejected':True},indent=2)+'\n')
+    # A source diagnostic may retain a source-only classification, never a
+    # successful app claim. Unrelated host failures remain retryable.
+    rejected=json.loads(json.dumps(inputs))
+    rejected['examples']['doc-inline:first-counter']['sourceContext']['body']=context['body'].replace('signal count = 0;', 'signal count = missing_call();')
+    rejected_path=base/'rejected.json';rejected_path.write_text(json.dumps(rejected))
+    sdk_calls.clear()
+    diagnostic=module.export(ROOT,navpath,rejected_path,base/'diagnostic',SDK,only={'doc-inline:first-counter'})
+    assert [c[1] for c in sdk_calls]==['check'],sdk_calls
+    sdk_calls.clear()
+    diagnostic_warm=module.export(ROOT,navpath,rejected_path,base/'diagnostic-warm',SDK,only={'doc-inline:first-counter'})
+    assert sdk_calls==[],sdk_calls
+    assert diagnostic_warm['projects'][0]['executionClass']=='source-only'
+    assert diagnostic_warm['projects'][0]['commands']==[]
+    assert diagnostic_warm['projects'][0]['sha256']==diagnostic['projects'][0]['sha256']
+    failed_receipt=next(p for p in (base/'sdk-cache').glob('*/receipt.json') if json.loads(p.read_text()).get('reason')=='source-diagnostic')
+    failure=json.loads(failed_receipt.read_text())
+    assert not checker.reuse(failure['key'],base/'not-a-success')
+    (failed_receipt.parent/'check.log').write_text('tampered diagnostic')
+    assert not checker.reuse(failure['key'],base/'bad-diagnostic',source_diagnostic=True)
     module.run=original_run
     byid={r['identity']:r for r in first['projects']}
     for identity in ('doc-inline:first-counter','snippet:doc-effects','catalog:starter'):

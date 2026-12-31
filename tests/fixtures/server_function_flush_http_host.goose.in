@@ -1,4 +1,5 @@
-// B002 test host: generated native SSR and RPC share the unchanged libuv transport.
+// B002 test host: generated native SSR and RPC share the native transport and Goose HTTP policy.
+import http_policy from "__HTTP_POLICY__";
 import std;
 import os;
 import __MODEL___rpc;
@@ -8,7 +9,6 @@ import async_tasks from "__TASKS__";
 namespace rpc = __MODEL___rpc;
 namespace page = server_function_flush_http_page;
 extern fn r_start(port: i32, capacity: i32, deadline: i64, workers: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_status() -> i32;
@@ -85,7 +85,7 @@ fn main() {
     page::load_assets(); assert(r_start(port as i32, 128, 15000, 16) == 0);
     var data: u8[>..] = [];
     loop {
-        let event = r_next(); if event == 0 { break; }
+        let event = http_policy::next(); if event == 0 { break; }
         let id = r_id(); data.clear(); r_data(data);
         if event == 1 {
             if data == "/health" { r_reply_type(id, 200, 0, "ok"); }

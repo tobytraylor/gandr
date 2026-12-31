@@ -139,9 +139,11 @@ B201 remains explicitly post-go-live, without blocking our own installer.
 Toby clarifies the desired shipped developer experience: compiler/build tools,
 configuration and library implementation should use Goose/GSX; Python can remain
 for contributor-only repository/website orchestration. The consumer target is
-no Python or Node requirement to create/build/run a Gandr application. Current
-external starter still calls Python (gandr_build.py and cache/bootstrap helpers),
-so this is a concrete migration requirement, not an achieved capability.
+no Python or Node requirement to create/build/run a Gandr application. Earlier
+external starters called Python build/cache/bootstrap helpers. The installed
+native SDK now owns the user-facing command path; contributor packaging
+and verification still use Python. The unused legacy builder was removed on
+December30 after a caller audit; its active contributor cache helper remains.
 
 The payload also necessarily includes prebuilt tools, ordinary CSS/assets,
 Goose native/Wasm toolchains, browser host JavaScript and native C dependencies/

@@ -99,14 +99,14 @@ if project_site and not args.dev_fast:
     registry = json.loads((root/'docs/examples.json').read_text())
     doc_sources = (*registry['files'], *(row['file'] for row in registry['snippets']))
     doc_log = root/'build/website-verification/documentation-proof.log'
-    from session import COMMON_INPUTS
+    from session import COMMON_INPUTS, recipe_inputs
     shared_session.run('documentation-proof',
                        ['python3', str(root/'scripts/test-doc-examples.py'),
                         '--site-output', 'build/doc-examples/snippets.gsx'],
                        ('build/doc-examples', 'build/documentation-examples.json', str(doc_log.relative_to(root))),
                        cwd=root, env={**os.environ, **db_publication['environment']}, persistent=True,
                        output_dirs=('build/doc-examples',), log_path=doc_log,
-                       source_prefixes=(*COMMON_INPUTS, *doc_sources, 'docs/examples.json',
+                       source_prefixes=(*COMMON_INPUTS, *recipe_inputs(root,'scripts/test-doc-examples.py'), *doc_sources, 'docs/examples.json',
                                         'examples', 'extensions', 'build/packages/db', 'build/packages/i18n'))
     doc_publication = json.loads((root/'build/doc-examples/snippets.json').read_text())
     def verify_doc_publication():

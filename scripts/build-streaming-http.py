@@ -18,6 +18,7 @@ source = source.replace('from "../../packages/runtime/tasks"', f'from "{ROOT}/pa
 source = source.replace('from "../../packages/runtime/output"', f'from "{ROOT}/packages/runtime/output"')
 (OUT / 'compiled_stream_server.goose').write_text(source)
 main = (ROOT / 'examples/streaming/native-main.goose').read_text()
+main = main.replace('from "../../packages/server/native"', f'from "{ROOT}/packages/server/native"')
 main = main.replace('from "../../packages/runtime/tasks"', f'from "{ROOT}/packages/runtime/tasks"')
 main = main.replace('from "../../packages/runtime/output"', f'from "{ROOT}/packages/runtime/output"')
 (OUT / 'native-main.goose').write_text(main)

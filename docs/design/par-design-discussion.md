@@ -1,5 +1,211 @@
 # Par design discussions
 
+## December30 pre-beta review: function coloring and transparent async
+
+Latest cache discussion: the Goose-owned complete-response gzip increment now
+passes real two-worker sockets and the existing compression/stream regression.
+Toby authorized B114's first slice, which reuses existing
+validated prerendered complete responses with bounded identity/gzip variants;
+B034 then explores pure component HTML reuse with complete dependency keys;
+streamed shell/encoded-fragment composition follows separately. Preserve existing
+static-run coalescing and request-local owners/state. The B369/B362/B370/B371
+short-term server queue now has B369's bounded sequential HTTP/1.1 reuse
+implemented after a separate Slipstream lane and coordinator integration;
+B362's immediate gathered-write/owned-suffix increment now passes real TCP,
+stream/compression and keep-alive checks; B371 remains deferred. B114's first
+complete-response cache and B370's
+single-root buffer-reuse increment pass focused socket checks. B370 changes
+justified code/storage choices, not a continuously adaptive runtime monitor.
+
+Earlier server discussion: Toby selects proceeding with Goose-owned gzip and
+proposes compiler-aware HTML/encoded component caches and partially prerendered
+shells with late slots. The first complete-response integration is active under
+B366; B034/B114 record the separate cache proposal. Preserve per-request owners,
+bindings/resumption state and decoded-HTML patch ordering. Compression boundaries
+need not coincide with components; gzip members and prepared Brotli fragments
+are distinct codec-level options, not permission for arbitrary byte splicing.
+
+Current server-efficiency investigation: gzip's shared exported Goose image
+cannot become owner-local merely by opening it again. Evaluate ordinary
+goose-compress calls within the owning Goose worker and a native encoded-byte
+send seam, preserving the existing lease/default path until qualified. Keep
+encoder/workspace state reusable and bound its aggregate size. Connection
+reuse, immediate borrowed gather-write with copied-suffix fallback, allocation
+churn and loop delay are the parallel per-request review; no new ABI, keep-alive
+implementation, provider-sharing policy or multicore launcher is selected yet.
+
+The codec feasibility control now passes interleaved live encoders and separate
+Goose-worker gzip round trips. This supports the proposed ownership seam only;
+HTTP/stream ABI, cancellation/cleanup, static parity and performance remain open.
+
+Latest implemented increment: Brotli loader/encoder state and accounting are
+per owner. Two actual Goose loops retain/compress independently; close/shutdown
+releases only their resources. Gzip/auth/SQLite remain behind the exclusive
+lease. B366 records the next proposed gzip/workspace and DB/auth decisions.
+
+Latest direction: Toby authorizes starting the independent-owner-loop path,
+with sticky request graphs, bounded auxiliary work, caller-owned workspaces
+and a small native I/O bridge. B366 now ranks the remaining efficiency gaps.
+The first increment now passes with actual Goose workers, local typed task
+state, caller-owned buffers and identity-only transports;
+full-feature provider isolation and shared application/database semantics remain
+separate work. No same-port ingress or live-graph migration is selected.
+
+
+Latest authorized increments: Toby approved B366's explicit-context first step
+and moving suitable HTTP policy into Goose. Both are implemented and focused
+checks pass; see transport-contexts.md. Normal
+server behavior stays single-worker. Independent identity-transport contexts work,
+while an exclusive lease guards still-shared codecs/auth/SQLite. RPC/auth header
+policy now runs in Goose after the native event pump returns, before handler
+dispatch; C retains framing, bounded body admission, responses and codecs.
+Provider isolation, ingress and a multicore launcher remain future work.
+
+Current topic resumed: transport.c ownership and Goose/C responsibility split.
+Proposed sequence in B366: explicit per-owner contexts first, incremental Goose
+policy/framing helpers, narrow libuv callback/retained-buffer C bridge, then a
+real libuv caller-owned output experiment. The two implemented increments above
+are authorized; remaining topology, ingress distribution and ownership work is
+still discussion only.
+Toby clarifies dogfooding as a rule for new code and suitable small migrations;
+keep Python/doit website infrastructure rather than recreate its dependencies.
+
+December30 deferred follow-up: B366 now includes Apache-style process recycling
+and the ownership split between Goose policy and a minimal native transport
+adapter. No recycling thresholds, process topology or C-to-Goose rewrite is
+selected. Context isolation can be refactored in C independently of language
+migration; FFI callback/borrow rules and underlying shared library state remain.
+
+December30 correction: Toby meant one process with multiple CPU-scale threads,
+not one process per CPU. B366 now compares N independent owner loops in one
+process with process-per-worker deployment. Coordinator preference is evaluating
+the former with explicit C/codec/DB/auth context ownership, without allowing the
+current singleton to dictate topology. Start with bounded eligible-worker round
+robin; least-active is a later measurable policy, not proof of actual CPU load.
+This earlier discussion-only status is superseded by the latest independent-owner-loop direction above; same-port ingress and a general scheduler remain unselected.
+
+December30 architecture clarification: B366 consolidates loop work, fixed-frame
+storage/copies and multicore/transport ownership. Toby's process-per-CPU idea
+is viable with one owner loop per process and many concurrent request owners;
+multiple loop workers per process are not required. Live graphs remain sticky
+to their owner in the present model; offloaded work returns checked messages.
+Admission/load distribution and isolated job scheduling do not imply stealing
+borrowed live request graphs. Go's scheduler P is not an OS process. Process
+counts/affinity/ingress/helper pools remain design choices, not an implemented
+launcher or adopted Go scheduler. B367 starts the separately requested read-only
+background Python tooling inventory; no automatic deletions/rewrites.
+
+December30 experiment closeout: two bounded native probes passed independently:
+caller-owned growable workspace borrowed by interleaved core coroutine frames,
+and synchronous borrowed socketpair writes with real short-write/would-block
+assertions. See caller-owned-streaming-review.md and the sibling research
+archive. No libuv integration, Wasm or performance result is claimed. Transport
+means Gandr's socket/HTTP/event adapter: its connection state is separate per
+connection, while one loop/table/queue/counters object serves the process.
+The concern is multiple independent worker loops using that same C image,
+not that normal concurrent requests share one response body or acquire one
+mandatory global mutex. Separate processes have separate C state.
+
+Latest authorized investigation: Toby requests a bounded caller-owned coroutine
+prototype and review of direct contiguous-buffer output, including a possible
+compression-to-network storage handoff. B020 records the scope: caller-owned
+external buffers, fixed coroutine frames, synchronous borrowed nonblocking writes
+first, no escaping borrowed C pointers. Current data stacks are compiler-owned
+lifetime storage, not movable coroutine-owned runtime stack objects. Trial a
+shared longer-lived owner and ready spans instead. He permits discussion of
+library replacement if evidence shows scaling limits; B357 records adapter vs
+library vs OS attribution, not a rewrite decision. No current function-color,
+production ownership, or transport ABI change is accepted by these experiments.
+
+December30 memory-pressure proposal: Toby asks whether out-of-order streaming
+can drain ready output and recycle frame/buffer slots as resource pressure rises.
+B020 now records the proposal and its limits: fixed arrays remain allocated,
+transport/compression need reserved headroom, slow sockets backpressure upstream
+admission, and reclaim follows actual last-use/reader/transport ownership.
+Keep parent-anchor/progress reservations, cancellation and coherent publication;
+no code, thresholds or storage-layout changes are authorized by this discussion.
+
+Latest December30 direction: keep B261/B364/B365 deferred. Toby agrees today's
+language reads well and sees no immediate reason to remove function colors;
+add an optional inferred async inlay hint to B365's editor review. The next
+conversation is whether the event-loop/processing model fits Goose well, not
+an implementation request. Initial source review finds the single-owner task
+model and owned saved frames align with Goose's storage/borrow rules. Review
+CPU/blocking work on the loop, large fixed-frame copies, callback reentry and
+worker isolation. The native C transport has one process-global state object;
+multiple Goose workers cannot be assumed to get independent C FFI state merely
+because Goose globals are isolated. Goose's experimental caller-owned coroutines
+have explicit resume/no built-in scheduler, and are potential machinery to
+assess later rather than proof our scheduler should be replaced. No concurrency
+migration, coroutine backend or new native threading model is agreed.
+
+December30 follow-up: Toby asks to keep inferred effects (B364) and existing
+pending-argument startup (B261) in the deferred backlog. He proposes two shades
+of the same function color to make async effects subtly inspectable, including
+possible future inference. B365 records that optional compiler-owned semantic
+cue under B312, with text/hover equivalents and no runtime pending recoloring.
+No implementation or replacement of the current execution model is authorized.
+
+Current discussion: Toby requests a pre-beta reconsideration of explicit
+sync/async function colors versus a Go-like, ordinary-function authoring model
+with runtime-managed suspension. He observes that signals fit the explicit
+async model well. This is a design review; no removal of colors, scheduler
+replacement, inference mode or implementation is authorized or agreed.
+Earlier dated decisions below remain history and current behavior is unchanged.
+
+Separate three choices: (1) keep explicit async declarations, (2) infer a
+may-suspend effect for supported Gandr function bodies while retaining generated
+frames/dataflow, or (3) introduce transparent suspension through ordinary calls,
+with stackful scheduling or a whole-call-chain transformation. Removing the
+keyword alone does not resolve ordinary Goose/C/FFI, callback, ownership or
+higher-order contracts. Inference still has an internal effect boundary; it is
+not equivalent to a general Go runtime.
+
+Current evidence: async-compiler.md and examples/async/Parallel.gsx already
+permit independent pending let bindings and resolved-argument synchronous
+helpers without an await at every call. Function-boundary argument readiness
+and early result publication remain the separate open topics in
+async-function-boundaries.md; do not conflate them with colors. Go-style
+blocking-looking sequential calls generally serialize unless work is started
+concurrently, whereas Gandr currently overlaps independent reached async
+initializers. A review must choose that ordering deliberately, including side
+effects, flush atomicity and owner completion/cancellation.
+
+Initial coordinator recommendation (proposal, not agreement): retain the
+compiler-visible suspension/ownership boundary for now and compare the user
+experience of explicit declarations against inferred effects before considering
+a different runtime. Inference could reduce mechanical annotation propagation;
+it does not by itself remove borrowed-value restrictions or establish better
+LLM performance. Keep may-suspend information inspectable in diagnostics,
+guides and public/foreign/callback contracts. Signals and Loading/Errored
+semantics can sit above either scheduler; their existence does not logically
+require explicit async function syntax.
+
+Pinned Goose v2026.6 reference, Coroutines: experimental coro fn uses fixed-size
+caller-owned frames, explicit resume and no scheduler/hidden allocation;
+coroutine-to-coroutine calls propagate compatible yield/resume types. This is
+potential implementation machinery to review, not a drop-in colorless runtime
+or a newly qualified Gandr native/Wasm integration. Awesome Goose and Goose
+Index were reconsulted (Index endpoint and goose-task source unavailable in
+this pass); directory descriptions of caller-driven task scheduling do not
+establish a compatible continuation/runtime replacement. No dependency adopted.
+
+External references: Go runtime scheduler/stacks documentation
+https://go.dev/src/runtime/HACKING and Effective Go goroutines
+https://go.dev/doc/effective_go#goroutines. Browser transparent suspension is
+possible with extra machinery; JSPI is an example, not a selected backend or a
+claim that our current direct-Wasm toolchain supports it:
+https://v8.dev/blog/jspi. Stackful concurrency does not inherently require GC;
+Go's particular runtime and its managed stacks are one implementation choice.
+
+Open decisions: is the desired improvement fewer annotations, uniform
+higher-order/library functions, or fully blocking-looking sequential code?
+Should independent declarations retain eager dataflow overlap? Where must
+suspension remain visible as a stable contract? Evaluate one sequential flow,
+one independent fan-out, one callback/borrow boundary, and one reactive signal
+refresh on paper before authorizing a prototype or migration.
+
+
 December21 current topic: the bounded B004/B099 portable-helper increment is
 source-qualified, including owned values across waits and private-server
 separation. [Contract](async-module-imports.md). B051's existing join/admission

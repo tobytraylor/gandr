@@ -6,6 +6,30 @@ Statuses: unchecked = queued or partial; **in progress** = active; checked = com
 
 The target remains full Solid 2.0 functionality/general API design in a signal-native Goose language, with Leptos guiding Wasm decisions. This backlog records discussed scope; it does not claim that all designs or exact APIs are settled. See the [compatibility ledger](solid-compatibility.md).
 
+## Short-term server queue
+
+December30: Toby wants these kept visible for deliberate pickup, rather than
+lost among longer-term optimizations. **B366 Goose-owned complete-response gzip
+is implemented.** Toby subsequently selected B114's prerendered response cache
+and B370's bounded workspace pass in parallel. Their first increments pass focused
+checks. Toby then selected B369 in a separate Slipstream lane; its bounded sequential
+HTTP/1.1 implementation now passes integration checks. Toby then resumed B362
+for the immediate gathered-write/copy-suffix increment, which now passes. Toby then selected B371's current native-app scope with DB/auth rejected; the single-root worker increment now passes focused checks. Recording the queue does not change release gates.
+
+| Order after gzip | Item | Resume scope |
+| --- | --- | --- |
+| 1 | [B369 — HTTP keep-alive](../roadmap/B369.md) — implemented | Sequential complete HTTP/1.1 reuse, fresh request identities, cleanup and idle limits pass focused integration checks. |
+| 2 | [B362 — Reduce output copying](../roadmap/B362.md) — first increment implemented | Immediate gathered writes and an owned unsent suffix pass; compiler fragment arrays and performance measurement remain pending. |
+| 3 | [B370 — Reuse and right-size workspaces](../roadmap/B370.md) — first increment implemented | Single-root SSR response-buffer reuse passes; broader layout/capacity and aggregate budgeting remain pending. |
+| 4 | [B371 — Enable full application workers](../roadmap/B371.md) | Single-root native worker launcher passes; shared DB/auth services, filesystem-site and general async-host integration remain pending. |
+
+Existing B362 remains the canonical output-copy item; no duplicate ID is added.
+This is a near-term review queue, not a requirement to ship all four before0.1.
+
+- [x] **B369 — Bounded sequential HTTP/1.1 keep-alive — implemented.** Actual Slipstream worker proposal captured against an exact frozen transport base, reviewed and integrated. Final write completion retires old request authority/output, preserves per-connection slot identity, resets state and rearms bounded idle/request deadlines. Same-socket/interleaved connections, stale authority, close/error/idle behavior, existing compression/streaming and cached gzip/304 checks pass. HTTP/1.0, rejected requests and streaming remain close-only; concurrent pipelined handlers and throughput claims are excluded. [Scope and evidence](../roadmap/B369.md).
+- [ ] **B370 — Reuse and right-size server workspaces — partial; first buffer-reuse increment complete.** Toby selected a bounded parallel pass alongside B114. The single-root application now clears/reuses one program-owned SSR response buffer after the transport has copied it; the integrated root/404/root socket proof passes. See build/b370-workspaces/checks.json. A second increment borrows the existing State[1] image instead of constructing another; old/new native HTML byte parity passes. Further layout/capacity/aggregate-budget work remains pending. This is deliberate code tuning, not a runtime adaptive optimizer. Broader layout/aggregate-budget work remains partial. [Scope](../roadmap/B370.md).
+- [ ] **B371 — Enable full application workers — partial; single-root worker launcher implemented December31.** Explicit workers=2..16 uses bounded same-port round robin, independent Goose programs and sticky connections; default1 remains supported. DB/auth packages/providers and watch/site profiles are rejected. Focused normal-app and instrumented native proof passes routing, held sibling progress/cancellation, codecs, shutdown and single-worker HTML parity; see build/b371-workers/checks.json. Shared services/general hosts and scaling measurements remain pending. [Scope](../roadmap/B371.md).
+
 ## Current 0.1 ownership, collections and composition status
 
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
@@ -1431,7 +1455,7 @@ This inventory consolidates [design and plan](design-and-plan.md), [project note
 
 - [x] **B113 — Complete example projects and application explorer — completed first ToDo project December 10.** The project requires full runnable applications showing real build/configuration and shared project files, beyond single-file capability demos. First project is the ToDo reference app (B022), initially using browser persistence, with a later backend extension. Keep each app in its own conventional directory with README, source, supported configuration/build/run path and tests; website source tabs show selected exact files from the built project, with a Running App tab and eventual repository links. Generate presentation from the real files rather than duplicated code; preserve explicit client/server/profile/deployment limits. Recommended follow-ups for discussion: a small issue tracker (master/detail, reusable forms, validation, server functions and persistence), a live dashboard (parallel requests, refresh/cancellation and stream updates), and a Markdown blog/docs starter (typed frontmatter, layouts, content catalogs, search and SSR/SSG). These recommendations are backlog proposals, not authorization to implement all follow-ups. Implemented `examples/apps/todo`, a build/hash manifest, six exact project source views and the live `/apps/todo/` preview. Goose owns task data, mutation, filtering and bounded serialization; generic browser capabilities provide input/storage. Project/source receipt checks and 19 Chromium/Firefox application checks pass. This delivers the chosen browser-persistent first project, not backend persistence or the broader B022 full-stack gate. Coordinate B022/B087/B096/B099/B109. December 11 viewer enhancement completed at the project's request: replace per-file disclosure arrows with a filename tab group inside Code for ToDo and every multi-file project viewer, default to the primary source, preserve Preview/file selection and show exact authored file bytes without duplicate primary display. Chromium/Firefox checks verify six exact sources, Enter/Space selection,320–1440px layouts and retained source selection through Preview; results/source-file-tabs-20261211.json. December 11 steering: separate complete apps into a canonical Samples section (`/samples`, `/samples/todo`) instead of the teaching Examples tree. Complete sample sources/config/styles remain intact and should be downloadable/reusable with the same result; preserve legacy destinations or redirect them. Future full applications belong in Samples. Coordinate B121 teaching markup cleanup; this new section is authorized alongside the active conditional-mount slice.
 
-- [ ] **B114 — Precompressed rendered-output cache — deferred feasibility.** The project requests whether cached component/page output can retain its compressed response bytes so repeated delivery skips recompression. Start future evaluation with complete response variants (identity/gzip/br), explicit Accept-Encoding negotiation, Content-Encoding/Vary, representation-specific validators and bounded cache ownership/invalidation. Cache keys must include component/code version, direct and inherited inputs and declared data dependencies, plus all context that affects output; isolate personalized/authenticated variants. Component fragments are a separate investigation: gzip supports concatenated members but reset dictionaries/member overhead can worsen size and require browser/proxy verification; arbitrary completed Brotli streams cannot be assumed composable as one HTTP representation, but RFC 7932 section 11.3 explicitly describes specially encoded self-contained parts (shared window/header conventions, byte-aligned non-final boundaries and restricted backward/dictionary references). Evaluate an existing encoder API for that construction before considering custom codec work. Keep byte caches above TLS/connection framing; ciphertext and per-connection HTTP frames are not reusable response bodies. Coordinate deferred B034, B020/B023/B027/B100 and a future reusable server response interface. This records feasibility work, not an implemented compressed cache or permission to start it during the current batch. References: [gzip members](https://datatracker.ietf.org/doc/html/rfc1952#section-2.2), [Brotli format](https://www.rfc-editor.org/rfc/rfc7932.html), [precompressed static responses](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html).
+- [ ] **B114 — Precompressed rendered-output cache — partial; complete prerendered identity/gzip cache implemented.** December30: selected filesystem-site pages now build gzip sidecars, validate identity/encoded hashes and renderer/policy identity, retain bounded immutable bytes and deliver negotiated representations with ETags/304 independently of live encoders. The focused actual consumer/socket proof passes: build/precompressed-responses/checks.json. Component/input-dependent reuse, Brotli variants, compressed-fragment assembly and performance measurement remain deferred; coordinate B034/B020/B362. [Current scope and remaining work](../roadmap/B114.md).
 
 - [ ] **B115 — Extract a reusable native server package. Queued December 10.** The project requires separating the generic native web server from Gandr application/compiler code so it can be maintained and used independently. Begin as a package within the accepted monorepo, with optional independent distribution later. Existing src/server/transport.c is a bounded libuv capability layer; src/server/reactor.goose still directly imports website/demo/generated models. Define a reusable transport/reactor/response API, application dispatch boundary and separate demo composition root; avoid dependencies on GSX/site content in the generic package. Preserve deadlines, cancellation, generation/identity safety, bounded admission/output, shutdown behavior and fixed test-port configuration. Consider an interface for already encoded immutable response bodies under B114, with correct ownership and backpressure. Keep current prototype HTTP limitations explicit; extraction does not establish production HTTP, TLS or deployment support. Coordinate B023/B024/B026/B027/B082/B110. Implement after agreed package/API boundary, with independent native examples and existing reactor regression checks; no separate repository or external publication requested now.
 
@@ -1955,7 +1979,7 @@ package resolver is authorized by the discussion. B201 upstream PR stays post-la
 B082/B110 consumer distribution requirement: no Python/Node runtime requirement
 for Gandr application creation/build/run. Use Goose for shipped compiler/build/
 configuration tooling; contributor-only repository/website/testing scripts may
-remain Python/Node. Port current consumer bootstrap, gandr_build.py/stage-cache
+remain Python/Node. Port remaining consumer bootstrap, stage-cache behavior
 and command orchestration rather than merely wrapping them. CSS/assets, generated
 browser JS, prebuilt tools and C/native dependencies remain legitimate payloads.
 Require clean-environment evidence before marking the consumer boundary complete.
@@ -2309,7 +2333,7 @@ The project explicitly authorized one agent per track. B099 remains partial: ord
 
 - [x] **B260 — Relative GSX component/type modules and build invalidation — bounded B099/B045 increment.** Canonical import .shared.card follows Goose's file-relative dotted spelling and loads shared/card.gsx. Dependency-first parsing makes imported records usable by components; transitive diamonds load once and cycles/missing/unsupported imports reject. Manifests retain resolved path/raw-source SHA256 pairs, including CRLF authoring, without emitter-time rereads. tests/gsx_modules.py performs actual native execution and Wasm resumption; 33 content checks preserve the Markdown pipeline. Website page caches validate compiled dependency hashes; tests/module_site_cache.py proves warm reuse, unimported-file exclusion and shared transitive invalidation. Consumer CLI conservatively hashes src; extended tests/starter.py proves a normal imported-file edit rebuilds with an unchanged entry. The initial concurrent compiler-edit attempt correctly rejected changed build inputs; the frozen rerun passes. Reusable User/Card sources and a native preview are published through the example catalog. Ordinary Goose function imports, qualified names, remote/package roots, target-aware visibility and live i18n remain outside this slice; native/extern imports reject rather than entering browser builds.
 
-- [ ] **B261 — Revisit dependency scheduling across function boundaries — discussion only.** The project proposes recognizing pending async arguments and compiling the portions of a called function that can progress independently, analogous to source components wiring a finer-grained executable graph. Separate partial-argument startup from publishing a returned value before other owned work finishes; neither implies adopting the other. December 16: explicitly async functions are the agreed first investigation scope, with a preference for an additional implementation generated only when actual call sites pass pending values; require a meaningful dependency-overlap benefit rather than adding machinery for its own sake. Avoid unnecessary per-call/readiness-mask clones. Preserve current ordinary fn and structured-completion behavior, effect/branch/await ordering, stable frame storage and error/cancellation lifetimes. Consider opaque Goose/C helpers, separate compilation, callbacks/recursion and build/code-size costs; no new syntax or implementation is authorized. Single-owner graph execution needs no graph mutex, but native worker adapters/external databases may use locks and async interleaving still needs stale-result/consistency rules. Keep current Learn examples paired with matching JS dependency wiring. [Discussion](async-function-boundaries.md); coordinate B004/B003/B007 and Par adoption review.
+- [ ] **B261 — Revisit dependency scheduling across function boundaries — deferred design review.** The project proposes recognizing pending async arguments and compiling the portions of a called function that can progress independently, analogous to source components wiring a finer-grained executable graph. Separate partial-argument startup from publishing a returned value before other owned work finishes; neither implies adopting the other. December 16: explicitly async functions are the agreed first investigation scope, with a preference for an additional implementation generated only when actual call sites pass pending values; require a meaningful dependency-overlap benefit rather than adding machinery for its own sake. Avoid unnecessary per-call/readiness-mask clones. Preserve current ordinary fn and structured-completion behavior, effect/branch/await ordering, stable frame storage and error/cancellation lifetimes. Consider opaque Goose/C helpers, separate compilation, callbacks/recursion and build/code-size costs; no new syntax or implementation is authorized. Single-owner graph execution needs no graph mutex, but native worker adapters/external databases may use locks and async interleaving still needs stale-result/consistency rules. Keep current Learn examples paired with matching JS dependency wiring. [Discussion](async-function-boundaries.md); coordinate B004/B003/B007 and Par adoption review.
 
 ## Authorized two-hour implementation pass — December 16
 
@@ -5743,7 +5767,7 @@ contributor tooling, not a new SDK selection or application timing claim. FTLC
 source-unit objects still reparse at link time; parsed dependency reuse remains
 deferred. [Evidence](ftlc-evaluation.md#incremental-contributor-bootstrap--passed).
 
-- [ ] **B361 — Clearly delimit live component previews — pending.** Keep the running component in its own clearly bounded surface matching the displayed source, with headings, runtime badges and host controls outside. Preserve the landing page's lighter component area; move “Try it. This is the real thing.” and WASM above it. Review equivalent Learn preview boundaries using the existing B087/B148 machinery. Recording only; [scope](../roadmap/B361.md).
+- [x] **B361 — Clearly delimit live component previews — implemented December30.** Landing Try it/WASM sit above the lighter Counter-only surface. Generated Learn and Markdown players now keep context, Live component labels and runtime Output/Clear outside the iframe-only component boundary. Existing source/lazy activation/tab machinery is preserved. Focused generated/native markup and Chromium desktop/narrow layout checks pass; landing Chromium/Firefox evidence is retained. Learn changes await the next normal website generation/build; no full-site rebuild or publication here. [Scope/evidence](../roadmap/B361.md).
 
 **December28 B322 trial preparation:** Toby requested checkpointing, a real
 Slipstream layered workspace trial and an hour of multi-agent development with
@@ -5819,7 +5843,7 @@ static-run review rather than creating a duplicate implementation. Preserve
 dynamic/async/capture boundaries and distinguish append counts from syscalls.
 See [B020's pending streaming portion](../roadmap/B020.md#queued-performance-review--compile-time-chunk-coalescing).
 
-- [ ] **B362 — Scatter-gather native response serving — 0.4 Benchmarks and Optimization.** Evaluate bounded static/dynamic output descriptors through the existing asynchronous transport (`writev`/equivalent, and `WSASend` for supported Windows targets) to avoid user-space response concatenation. Retain module/static and dynamic-buffer lifetimes through completion, partial-write progress, segment/byte bounds, cancellation, compression/TLS fallbacks and backpressure. This does not promise zero-copy kernel delivery; `io_uring` is a separate evaluation. Reuse Goose SDK/community and transport facilities before another adapter. [Proposal and focused evidence requirements](../roadmap/B362.md). Recording only.
+- [ ] **B362 — Scatter-gather native response serving — partial; native gathered-write increment implemented.** December30: Toby resumed one immediate libuv write over header/body or prefix/body/suffix, with only the unsent suffix copied into C-owned asynchronous storage. Full sends defer completion through an owner-local pinned-connection queue, preserving backpressure, keep-alive cleanup and stop/drain behavior. The actual TCP proof observes zero retained copy for small full sends, real partial output surviving complete Goose-buffer overwrite, and disconnect/queued-stop cleanup. Existing stream/compression and keep-alive regressions pass. Evidence: build/gathered-output/checks.json. Compiler fragment arrays, TLS/platform validation and throughput measurements remain planned under the existing0.4 placement. [Current contract and remaining work](../roadmap/B362.md).
 - [ ] **B363 — Precomputed HTTP framing for static output — 0.4 Benchmarks and Optimization.** Evaluate storing hexadecimal chunk lengths and CRLF framing for compile-time-known transmitted segments. Preserve runtime framing for dynamic, compressed-to-unknown-length or split output; distinguish HTTP/1.1 chunking from HTTP/2/3 framing. Compare real formatting/CPU savings against descriptor/static-data costs, retaining partial-write, final-chunk and cancellation correctness. [Proposal](../roadmap/B363.md). Recording only.
 
 
@@ -6036,3 +6060,207 @@ Focused graph/Source/on-demand watch checks pass. No isolated timing or broad
 conformance claim. Evidence: build/three-watch-optimizations/qualification.json.
 B335 remains partial. Next proposed pickup is profiling the remaining producer
 and export work within the ~0.66s save-to-input path; no next item started.
+
+## December30 — deferred async authoring and editor cues
+
+- [ ] **B364 — Infer suspension effects for internal functions — deferred review.** Retain the current explicit async model while evaluating whether the compiler can infer may-suspend behavior through supported internal call chains, reducing mechanical async annotation propagation. This concerns function effects, separately from B261's pending-argument startup and early-result/lifetime proposals. Decide public/foreign/callback contracts, ordering, higher-order composition, ownership diagnostics and incremental build costs before changing syntax or runtime. No inference, colorless runtime or prototype is authorized. [Proposal](../roadmap/B364.md); [discussion](par-design-discussion.md).
+- [ ] **B365 — Async function semantic highlighting — deferred editor review under B312.** Evaluate Toby's two shades of one function-color family at declarations and resolved calls, driven by compiler-known may-suspend effects, including inferred effects only if B364 is adopted. A subtle scan cue must remain optional/themeable and readable in light/dark/high-contrast themes, with hover/signature/diagnostic text conveying the same information. Color means a function may suspend, not that this call is currently pending, and unsupported/incomplete analysis must stay neutral. Reuse standard LSP function/async semantic tokens through the thin editor client; no inference from names/regex, runtime recoloring or independent editor type checker. This can cover explicit async independently of B364. [Proposal](../roadmap/B365.md).
+
+December30 B261 clarification: pending-argument execution remains deferred and
+is distinct from B364's inferred function annotations. Record both for later
+review; current functions still enter with ready arguments and keep their
+existing structured completion, cancellation and ownership rules.
+
+December30 B365 follow-up: also discuss an optional compiler-derived async
+inlay hint in subdued editor text, without inserting a keyword into the file.
+Coordinate shade versus hint to avoid clutter, and retain plain-text/hover
+access for agents. All B261/B364/B365 proposals remain deferred. Toby favors
+retaining today's readable explicit-color model rather than removing colors
+immediately; no effect inference or runtime rewrite is authorized.
+
+December30 B020 discussion: evaluate memory-aware ready-output draining and
+producer/frame admission under shared budgets for out-of-order streaming.
+Reclaim reusable slots at last use; fixed slabs do not shrink on flush. Account
+for serialization/compression and in-flight write copies, stop upstream work on
+slow consumers, and preserve progress credits/coherence/cancellation. Details in
+B020 and Par discussion; no implementation or thresholds selected.
+
+December30 B004/B020 bounded native experiments complete: a core Goose
+caller-owned coroutine borrows a growable workspace across yields, and a
+separate socketpair proof sends call-scoped borrowed slices. Positive short
+writes/would-block, suffix retry, byte-count/checksum and two contexts pass;
+two live coroutine frames interleave. No libuv/Wasm/throughput/stack-transfer or
+production backend claim. Sources/evidence live in the sibling research folder
+caller-owned-streaming; see caller-owned-streaming-review.md. B357 keeps adapter
+versus library/OS scaling review separate. Next proposed experiment is one
+libuv/coroutine readiness/cancellation path; no runtime rewrite authorized.
+
+## December30 — server execution and build-tool reviews
+
+- [ ] **B366 — Server execution, memory and CPU scaling — implementation in progress.** Consolidate event-loop blocking, large frame/copy costs and worker/process isolation after the caller-owned coroutine/borrowed-I/O discussion. December30 clarification: Toby meant one process with roughly one owning event-loop thread per CPU budget. The independent-owner-loop path is accepted; retain process-per-worker deployment as an alternative. Start review with round robin across healthy/capable workers, retaining bounded queues and sticky connections/graphs; least-active requests is a later measured candidate, not a CPU-load proxy. A live request graph remains with its owner; external I/O and bounded CPU/legacy jobs may execute elsewhere and return typed/token-checked completions. New request/job distribution is distinct from stealing a live graph containing borrowed buffers, sockets or reactive state. Review fairness/long synchronous calls, specialized/live-only frame storage, memory-aware stream admission/draining and C transport/codec/DB/auth state. Attribute costs to adapter/library/OS before proposing replacements. No new scheduler, live migration, process supervisor, affinity policy or multicore performance claim is accepted. [Review scope](../roadmap/B366.md); coordinate B004/B020/B247/B357/B362 and Par discussion.
+- [x] **B367 — Audit Python build tooling and Goose rewrite candidates — audit and targeted cleanup complete.** At Toby's request, inventory first-party Python and actual callers, distinguish contributor build/site orchestration, tests, packaging/install/deploy and legacy utilities, identify deprecated/redundant candidates, and rank justified Goose rewrites by value. Retain intentional Python/doit orchestration and Goose-owned language parsing/codegen; do not rewrite merely for language purity or assume an unreferenced filename is dead. Preserve installed SDK no-Python/Node consumer contracts. December30 follow-up explicitly authorized removing the superseded builder; no broader rewrite or build/test campaign. [Review scope](../roadmap/B367.md).
+
+December30 B367 findings:565 tracked Python files,401 tests; current website/doit
+orchestration remains justified. No wholesale Goose migration recommended.
+The unused scripts/gandr_build.py was removed after Toby authorized cleanup
+and the worker rechecked callers. Its cache module and both site entrypoints
+remain active. Python also supports contributor bootstrap, packaging, extension
+tooling, repository utilities, profiling and tests outside website generation. See python-build-audit.md for counts, callers and limits.
+
+December30 B089 increment complete: replaced the landing carousel with eight
+scroll-revealed feature sections; integrated the request-memory illustration with a
+source-backed scope/output-lifetime explanation. Preserve source-backed snippets,
+no-JS reading and reduced motion. B089 retains final visual/performance review;
+future signal/async/publication visualizations are proposals only. See
+website-animations.md and roadmap/B089.md. Focused Chromium/Firefox source/Counter/SVG/reduced-motion/mobile/no-JS checks
+pass (build/landing-scroll/browser-proof.json). No Git or remote publication.
+
+- [ ] **B368 — GitHub recognition and highlighting for GSX — review complete; upstream adoption gate deferred.** Reuse the editor TextMate grammar for a later Linguist contribution with real samples, metadata/tests and independent public usage evidence. Repository attributes cannot register a new language; do not relabel GSX as JSX for statistics. No submission or source grammar change. [Findings](github-gsx-language.md); [follow-up](../roadmap/B368.md).
+
+December30 B367 dogfooding clarification: prefer Goose/Gandr for new first-party
+behavior and suitable small scripts over time; remove unused code. Keep useful
+Python/doit website orchestration and established dependency functionality.
+The rule is in AGENTS.md; improving language proportions is not justification
+for duplicating libraries or undertaking a wholesale rewrite.
+
+December30 B366 first increment complete: explicit C-owned transport contexts,
+owner-bearing connections/operations/callbacks, thread-checked compatibility
+binding, unique request identities and explicit shared-provider lease. DB/auth
+jobs capture their owner wake callback; incompatible rebinding and busy release
+fail. Independent two-thread socket/shutdown proof and existing native streaming/
+compression, DB shared-loop and auth checks pass. See transport-contexts.md and
+build/transport-contexts/ logs. Broader B366/provider/Goose policy/multicore work
+remains open; no full site/SDK rebuild, benchmark, commit or publication.
+
+December30 B366 second increment complete: protected RPC/auth marker,
+Host/Origin, content-type, fetch-site and duplicate-header policy now runs in
+ordinary Goose after the native event pump returns. All first-party hosts use
+the wrapper; handlers receive only admitted complete requests. C retains
+framing, method/body bounds, socket/retained-buffer ownership, responses and
+encoding negotiation. No callback reentry or second Goose runtime is introduced.
+Pure policy/real socket checks, Chromium/Firefox actual RPC regression and
+independent context regression pass (build/http-policy/). Existing generated
+RPC model/Wasm were reused; no full website/SDK rebuild. B366 remains open for
+provider isolation, execution/memory review and separately agreed future work.
+Parallel B361 preview-boundary work is complete above.
+
+December30 B366 implementation direction accepted: independent owner loops with
+sticky request graphs, bounded auxiliary work, caller-owned reusable workspaces
+and a small native I/O bridge. The B366 ranked grid now records all identified
+efficiency gaps: provider isolation, loop fairness, saved-frame sizes/copies,
+output/backpressure, allocation churn, repeated header parsing/policy scans,
+HTTP connection reuse and response/compression assembly. Reuse B020/B026/B362
+for overlapping output work rather than duplicate implementations. Start with
+actual Goose-owned identity loops over the existing contexts; keep the default
+host and shared-provider lease until provider/data-sharing decisions are ready.
+No throughput improvement, same-port ingress or broad scheduler rewrite claimed.
+
+December30 B366 Goose-owner increment complete: internal owner_loop lifecycle
+starts identity-only contexts from actual Goose thread_fn workers without
+passing native pointers. Each worker retains its typed request/task state and
+a caller-owned root workspace for reusable event/response buffers. The focused
+two-worker integration passes local task/counter isolation, finite auxiliary
+admission, timer/sibling progress, cancellation/late suppression and shutdown
+with outstanding work. Existing C context regression remains separate. Evidence:
+build/owner-loops/; contract: transport-contexts.md. No default-host change,
+provider parallelism, same-port ingress or throughput claim. Next proposed B366
+slice: isolate codec/provider ownership and decide shared application/database
+semantics before enabling a multicore application launcher.
+
+December30 B335 website efficiency pickup: reuse existing curriculum extraction,
+avoid unchanged source-inventory writes, and profile repeated prerequisite/SDK
+checks from the clean-build timing. Continue with focused improvements while
+Toby is away; keep the running dev site and exact publication validation.
+
+December30 B335 prerequisite increment complete: reuse digests within each
+coordinator check with fresh closing byte checks; skip unneeded output scans.
+The real-input warm fixture improved0.276s→0.200s median; cache and33 process
+checks pass. Learn now reuses the extracted curriculum, avoids unchanged registry
+writes and packages each ZIP once. Exact SDK/project source diagnostics may
+reuse source-only evidence; host/link/runtime failures are excluded. The real
+SDK packaging fixture passes classification, deterministic archives and corrupt
+evidence rejection. SDK script/tool dependencies now follow recipe/launcher
+references, so unrelated website scripts do not force SDK repackaging. See
+website-build-timing.md and build/website-efficiency/. B335 remains partial;
+full warm Learn regeneration improved26.36s→4.33s with all161 archives and
+classifications unchanged. The separate cold recipe refresh took222.92s. The
+validated warm candidate is adopted locally; no site rebuild or publication.
+
+December30 B335 verification-policy factoring complete: scripts/learn_sdk_checks.py
+owns the check commands/qualification/receipt identity independently of Learn
+ZIP/README assembly. The real fixture republishes changed README bytes with zero
+SDK compiler calls; source/flags/SDK changes still invalidate checks. Final warm
+full regeneration is4.85s versus26.36s before, with161 identical archives and
+unchanged classifications. A reversible live prose edit reached Gandr input in
+0.264s and served HTML in1.861s (restore0.269s/0.416s); sources are restored and
+5575 remains running. Evidence: build/website-efficiency/qualification.json.
+B335 remains partial for further profile-led work, not a full-site speedup claim.
+
+December30 B335 prerequisite input narrowing complete: website catalog/host and
+generator inputs follow actual recipe imports/launcher declarations rather than
+invalidating every compiler proof. Documentation verification declares its own
+recipe closure. Real subprocess checks cover both unused metadata reuse and
+consumed-catalog invalidation; actual auth/stream/choice recipe coverage is saved
+in build/website-efficiency/. SDK cache/coordinator code is no longer treated as
+a bundled compiler input. Broad framework/compiler roots remain conservative.
+
+December30 B335 verification-plan batching complete: one native query supplies
+the13 core-demo profiles instead of13 launcher/bootstrap invocations. Canonical
+bytes and159 source inputs match, failures emit no partial plan, and the focused
+warm observation improves0.991s→0.209s. Reuses the existing Goose plan emitter;
+no new cache or application build. Evidence: build/website-efficiency/.
+
+December30 B034/B114 component-aware server proposal: cache compiler-proven static
+runs and eligible input/dependency-keyed render artifacts with encoded variants;
+review partial prerendered shells carrying symbolic request-local slots and typed
+resumption metadata. Preserve lifecycle/cleanup, context/data freshness and
+code/schema identities; cached bytes are not shared live owners. Components need
+not each force a compression reset. Gzip members can concatenate; Brotli requires
+prepared self-contained parts, not arbitrary completed files. Pinned STREAM_OFFSET
+and Varnish ESI are relevant precedents. Current B366 Goose-owned whole-response
+gzip proceeds; caching/fragment composition remains a recorded proposal under
+the existing IDs, not another immediate implementation task. See roadmap/B114.md.
+
+December30 B366 background gzip review: the remaining sharing is the exported
+Goose image/runtime, not goose-compress's Encoder API. Keep the lease; evaluate
+ordinary per-worker Goose encoding plus a native already-encoded send seam
+before selecting a new ABI. Static/dynamic parity, retained streaming state,
+cleanup and shim globals remain feasibility checks. Parallel server discussion
+now separates provider/launcher ownership from per-request connection reuse,
+copies, scratch and loop-delay measurements. No parallel gzip or speedup is
+claimed by this review; see roadmap/B366.md and transport-contexts.md.
+
+B001/B015 follow-up found during profiling: seven native-Goose Learn source
+bundles lack their imported/generated helper closure and therefore correctly
+remain labeled source-only by delivery checks. Before attempting to make them
+standalone, derive the missing source/build dependencies and separate generated
+extensions/native adapters; do not cache them as successful apps or copy broad
+repository snapshots. Examples include failure-runtime, routing-query, auth,
+i18n and prompts. This is a packaging/source-closure review, not implementation
+authorization for new native profiles; the current161 archive bytes are retained.
+
+December30 B366 per-owner Brotli increment complete: opt-in independent Goose
+loops own their Brotli loader references, function tables, encoder counts and
+budgets. Gzip/auth/SQLite keep the exclusive lease. The focused two-owner proof
+passes retained streams, real round trips, budget release, sibling survival and
+the prior task/workspace/cancellation trace; its native companion checks capacity
+rejection and live-owner release guards. Existing gzip/br/deflate streaming
+checks pass. Evidence: build/owner-loops/; limits: transport-contexts.md. Budgets
+are per owner, so aggregate launcher budgeting remains open. Next proposed B366
+slice: gzip image/workspace isolation, followed by explicit DB/auth sharing; no
+new slice started.
+
+December30 B366 Goose-owned complete-response gzip increment complete:
+packages/server/native/gzip_response supplies an optional caller-owned Workspace
+with one reusable goose-compress Encoder and output buffer per Goose worker.
+The native seam validates metadata/negotiation and copies accepted encoded bytes
+into transport-owned output before returning. Independent owners need no shared
+gzip image/provider lease for this path. The two-worker socket proof checks exact
+round trips, repeated workspace reuse, identity fallback/exclusion, invalid
+metadata rejection and sibling shutdown; the existing gzip/br/deflate streaming,
+drain/disconnect and admission regression also passes. Evidence:
+build/owner-gzip/checks.json and
+build/website-efficiency/gzip-legacy-stream-regression.log. Streaming gzip and
+the normal application launcher still use the existing path. No throughput,
+aggregate-memory, static FTLC or full application-worker claim. B366 remains
+partial; B369/B362/B370/B371 remain intentionally deferred.

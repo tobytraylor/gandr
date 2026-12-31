@@ -108,7 +108,7 @@ fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const 
     out.append("<script type=\"module\" src=\"/site-graphics.js\"></script>");
     if dev_pages::enabled() { out.append("<script src=\"/__gandr/dev/client.js\" defer></script>"); }
     if site_config::PRELOAD_ENABLED { format(out, "<script type=\"module\" src=\"/route-preload.js\" data-intent-delay=\"", site_config::PRELOAD_INTENT_DELAY_MS, "\"></script>"); }
-    if page >= 0 && (page == page_routes::find("/") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
+    if page >= 0 && (page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
     if page >= 0 && page == page_routes::find("/learn/concepts/async-dispatch") { out.append("<link rel=\"stylesheet\" href=\"/async-execution.css\">"); }
     if provided_head.len > 0 { out.append(provided_head); }
     else if page >= 0 { page_routes::head(page, out); }

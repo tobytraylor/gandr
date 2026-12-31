@@ -64,6 +64,18 @@ format/diff check must not mask its exit status.
 Use one focused test selector per invocation. Invalid or ambiguous selectors
 must fail before execution, rather than silently ignoring requested work.
 
+## Dogfood Goose and Gandr without replacing useful infrastructure
+
+Toby's December30 direction: remove unused/superseded code and prefer Goose/Gandr
+for new first-party behavior, generators and small utilities where they fit.
+Consult existing Goose libraries first. When touching a small Python script,
+consider whether a simple Goose implementation would improve dogfooding and
+maintenance; migrate incrementally when justified. Do not create extra code or
+reimplement established libraries merely to improve language-percentage reports.
+Keep the Python/doit website generator and useful packaging/process tooling;
+rewriting that system or its dependencies is not the goal. Preserve existing
+consumer/runtime boundaries and use proportionate checks for each actual change.
+
 ## Package installation must not execute package code
 
 Toby's December26 requirement: dependency/tool installation is data-only fetch,
@@ -1416,3 +1428,19 @@ back into generated host code. Preserve candidate validation, request snapshot
 pinning, last-good behavior and both resources in checked export/bundle inputs.
 Focused reader/data/bundle proof: tests/source_index_data.py. This does not
 prerender pages or alter the browser-demand compilation contract.
+
+## Optional Slipstream local tooling
+
+The repository vendors a verified, contributor-only Slipstream archive under
+`tools/slipstream/vendor/`. It is a relative `file:` dev dependency, not a
+runtime requirement for Gandr applications. Install it data-only with
+`npm install --ignore-scripts`; package hooks and binaries are never run by the
+install transaction. The consumer-owned worker/config are in
+`tools/slipstream/`, and the exact archive receipt and source commit are in
+that directory. Use the installed skill at
+`node_modules/slipstream/skills/slipstream/SKILL.md` together with
+`node_modules/slipstream/docs/local-engine.md` for an explicitly authorized
+local session. `npm run slipstream:engine` is restricted to `127.0.0.1:5392`
+and ignored `build/slipstream/engine`; it is separate from Gandr's 5575--5599
+application ports. Do not use a producer checkout, `/tmp` launcher, global
+install, cloud deployment or remote Wrangler command.

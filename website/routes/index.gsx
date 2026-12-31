@@ -10,6 +10,7 @@ fn Page() {
             <main id="content">
                 <Hero />
                 <LiveExample />
+                <HeroFeatures />
                 <FoundationStrip />
                 <WhyGandr />
                 <ExploreSite />

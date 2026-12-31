@@ -87,7 +87,7 @@ def prepare(sdk,adopt=None,install=False):
     sdk=sdk.resolve()
     nav=ROOT/'build/learn-curriculum/learn-curriculum.json';nav.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run([ROOT/'scripts/gslearn',ROOT/'website/components.gsx',nav],cwd=ROOT,check=True)
-    subprocess.run(['python3',ROOT/'scripts/refresh-learn-example-inventory.py'],cwd=ROOT,check=True)
+    subprocess.run(['python3',ROOT/'scripts/refresh-learn-example-inventory.py','--nav',nav],cwd=ROOT,check=True)
     dependencies=[Path(__file__),ROOT/'scripts/prepare-learn-examples.py',ROOT/'tools/learn_curriculum.goose',ROOT/'website/learn/examples.json',ROOT/'docs/examples.json',ROOT/'LICENSE',ROOT/'NOTICE',sdk/'manifest.json',nav]
     checks=runpy.run_path(str(ROOT/'scripts/prepare-learn-examples.py'))['SDKChecks'](ROOT,sdk)
     key=hashlib.sha256(json.dumps({'sdkChecks':checks.identity,'inputs':{str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):digest(p) for p in dependencies}},sort_keys=True).encode()).hexdigest()

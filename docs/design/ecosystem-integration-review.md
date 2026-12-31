@@ -897,3 +897,98 @@ The December30 B335 three-lane continuation likewise reuses native task receipts
 Python/doit graph projection, existing notifications/hash validation and the
 SDK JSON/SHA reader. No additional scheduling, JSON or watcher dependency was
 needed; Goose task/watch packages are not adopted for this orchestration change.
+
+## December30 transport-context increment (B366)
+
+Both library directories were revisited; the existing Goose-net/gweb sources
+were inspected for loop, send-all and handler ownership. They are not drop-in
+adapters for Gandr's task/deadline/cancel and bounded streaming contracts. Keep
+libuv/pico and adapt Gandr's context ownership first. Implemented explicit
+contexts preserve those libraries and existing buffer/FFI semantics; see
+transport-contexts.md. No new library or whole-server migration is adopted.
+
+The subsequent RPC/auth header-policy move reuses the pinned Goose SDK's
+ByteSet/find_any and byte-slice search with spans into one bounded owned header
+copy. The existing Goose-net/gweb handler/send-all models still do not fit this
+event-pump handoff; no alternate HTTP stack or parsing dependency was added.
+Pico and C framing validation remain in place. See transport-contexts.md for
+the non-reentrant Goose handoff and focused HTTP/browser evidence.
+
+December30 independent-owner follow-up rechecked both directories and
+kaitk/goose-http's current README/API examples (the directory endpoint for Goose
+Index was unavailable; its repository inventory was accessible). That package
+also uses per-worker loops and deferred event handlers; it is a useful design
+precedent, and describing all Goose servers as blocking handlers would be
+incorrect. Its complete reactor, event protocol, native dependencies and changing
+API still require a framework adapter/migration review rather than replacing
+Gandr's existing task/RPC/backpressure path during this increment. Reuse the
+pinned SDK thread_fn/flat typed queues and Gandr's task/transport modules now;
+no new package or kernel backend was added. Sources:
+https://github.com/kaitk/goose-http and its http.goose API;
+https://github.com/carabistouflette/awesome-goose;
+https://github.com/safdafang/goose-index.
+
+December30 B366 Brotli ownership increment keeps the selected MIT Brotli C
+implementation and its existing pinned headers/version check. Encoder allocator
+opaque contexts already support per-owner accounting; the adapter now uses that
+mechanism and per-owner loader references. Awesome Goose/Goose Index and the
+previous compression inventory remain the reuse basis: no algorithm port or new
+compression dependency is needed for owner isolation. The native decoder oracle
+reuses the existing stream-test ctypes path, without a new Python package.
+Native owner/stream evidence: build/owner-loops/. The static Brotli source branch
+passes a C syntax check; FTLC bundles were not regenerated.
+
+December30 B335 website-efficiency follow-up rechecked Awesome Goose and Goose
+Index. The identified costs are orchestration, duplicate hashing and repeated
+installed-SDK checks, already covered by Python/doit and Gandr's stage cache,
+FileDigests and recipe-input discovery. Reuse those mechanisms; no additional
+dependency engine, Goose rewrite or new package is warranted for this pass.
+
+December30 B366 server follow-up rechecked both directory repositories and
+kaitk/goose-http's current worker/deferred-handler API. Its per-worker loop,
+borrowed request and bounded slow-work lane model is a useful Goose design
+reference; adoption would still require Gandr task/RPC/output-lifetime
+integration rather than a parser swap. Reuse existing libuv/pico and
+goose-compress while reviewing adapter ownership. Libuv's stream API supports
+immediate `uv_try_write` and retained asynchronous writes; their different buffer
+lifetimes must remain explicit. Sources: https://github.com/kaitk/goose-http and
+https://docs.libuv.org/en/v1.x/stream.html. No server-library migration is adopted.
+
+December30 B114/B370 reuse review revisited both directory entrypoints and the
+already pinned goose-compress source. Its caller-owned Encoder/reset/write/
+finish API supplies build-time gzip; existing prerender policy/renderer hashes,
+Goose JSON/SHA-256 and the native copied-output boundary supply cache identity
+and delivery. No additional cache engine, compression implementation or package
+is needed for the bounded complete-response slice. B370 likewise uses ordinary
+Goose growable-buffer clear/reuse in the sequential single-root host; it adds
+no allocator, pool or adaptive sizing subsystem. Broader component/data caching
+and aggregate worker budgets remain separate work.
+
+December30 B369 keeps the selected libuv/pico transport and existing request
+authority/cancellation machinery. The prior directory/API review of Goose HTTP
+worker models remains applicable: sequential reuse is an internal lifecycle
+change, not grounds to adopt a different parser/server library. The Slipstream
+lane used pinned read-only vendor/toolchain inputs with a small editable
+transport/fixture snapshot; no new HTTP/runtime dependency was introduced.
+
+December30 B362 rechecked Awesome Goose/Goose Index and libuv's actual
+`uv_try_write`/`uv_write` contracts. Reuse the pinned libuv1.48.0 API: immediate
+gathered spans stay borrowed only inside the native call, and the unsent suffix
+uses the existing owned write/cleanup path. Completion is deferred through an
+owner-local intrusive queue to preserve Goose FFI and stream scheduling. No
+new socket, iovec, scheduler or allocator library is adopted. Native TCP copy
+counters and real short-write/overwrite/disconnect checks qualify this slice;
+no throughput, kernel zero-copy or Windows/TLS claim follows.
+Source: https://docs.libuv.org/en/v1.x/stream.html#c.uv_try_write.
+
+### December31 — application-worker ingress (B371)
+
+Reused pinned libuv thread-owned loops/async descriptor handoff and existing
+Goose worker programs, HTTP policy and goose-compress codecs. Awesome Goose
+and Goose Index were consulted for the owner-loop work; no library supplies
+Gandr's connection/task authority and provider-sharing contract. Keep the native
+broker limited to descriptors and I/O lifecycle; do not replace it with an
+unrelated HTTP scheduler or introduce separate per-worker databases. The normal
+starter's math helper exposed a goose-compress stdlib-import shadowing issue;
+a package-scoped binding to the same gs_log2 symbol is recorded as a local
+adaptation with its hash. No codec algorithm or HTTP-library migration.

@@ -605,3 +605,132 @@ Evidence: `build/dec22-route-profile/route-profile.json`,
 `route-timings.jsonl`, `section-aggregates.json` and
 `subsection-aggregates.json`. Failed setup attempts and exact tool hashes remain
 with the profile. No benchmark results, SDK or source inputs were replaced.
+
+
+## December30 clean website generation and compilation
+
+Successful local run: **158.68s (2m39s)** for 372 routes, with installed tools
+and checked demo/dependency caches retained. Five generated website trees were
+removed and the compiler project/output directory was new. This is a clean
+website-output build, not an empty-machine/toolchain-install benchmark; no
+quiet-machine or OS-cache-flush claim.
+
+| Phase | Seconds |
+| --- | ---: |
+| Preparation and site generation |75.61|
+| Export to ordinary Gandr compiler inputs |1.24|
+| Full GSX/Wasm/native website compilation |81.76|
+| Total |158.68|
+
+Preparation includes required demo/extension bookkeeping and SDK/Learn packages.
+The successful run reused checked SDK/example compilation results; Learn
+packaging/validation still took 26.14s. An earlier attempt with a changed SDK
+spent 218.85s in Learn preparation before source export failed. Keep those
+scopes separate rather than describing all preparation as page generation or
+adding failed attempts to the successful clean total.
+
+The clean pass exposed and fixed relocated streaming-host HTTP-policy imports,
+three missing API links, and a cold-read stat comparison that treated atime as
+a concurrent content change. The dependency fence now uses device/inode/size
+and nanosecond mtime/ctime, retaining actual mutation/replacement detection.
+Its focused doit fixture passes cold reads and concurrent-write rejection.
+The previous watcher exited when generated input directories disappeared; the
+retained native site was restored during repair. Future clean runs should pause
+the generator before removing its inputs, while retaining a standalone native
+listener until promotion.
+
+Evidence: build/site-clean-20261231T021308Z-retry3/timing.json, preparation-timing.json,
+compiler.log, retained clean-native and candidate-smoke.json. Earlier failed
+attempts remain in the adjacent original/retry1/retry2 directories. The candidate
+served landing, Reference/effect and Features successfully on 5590 and that
+staging listener was stopped. B366 Brotli work was staged privately and its
+compilation/tests ran only after the timed build finished. The subsequent
+normal dev watcher includes that validated Brotli increment on 5575; its startup
+and checks are separate from the clean timing.
+
+## December30 prerequisite and Learn follow-up
+
+The prerequisite coordinator now shares already-read file digests across stages
+of one process, including their initial persistent-cache snapshots. Its closing
+source/tool checks and the cache's closing input snapshot still read bytes
+afresh; directory membership, executable bits and output validation remain.
+It also avoids reading all outputs for an invocation that has no matching
+session entry. A focused warm coordinator check over the real249 source files
+and installed tools, with an isolated one-file output, fell from a median0.276s
+to0.200s (three observations each, about27%). This is not a whole-site timing.
+Evidence: build/website-efficiency/prerequisite-comparison.json. Existing cache
+and33 real-process prerequisite observations pass, including mutation/corruption.
+Three warm stage checks read about86MiB fewer bytes through the coordinator's
+digest helper when retaining those fresh fingerprints between stages; generic
+cache closing snapshots still read independently. The recorded timing for that
+small follow-up is an uncontrolled observation, not a full-site comparison:
+build/website-efficiency/prerequisite-session-reuse.json.
+
+Learn preparation consumes the curriculum it just extracted rather than
+launching the extractor twice. Unchanged source-inventory/audit files retain
+their timestamps. ZIPs are written once, after final lesson associations.
+The installed-SDK cache can retain a source-backed compiler diagnostic as an
+explicit failed/default-profile check: the package remains source-only and has
+no runnable-app claim. SDK/project/recipe/environment changes invalidate it;
+timeouts, missing tools, build/link and native-run failures are not cached this
+way. A focused real-SDK fixture verifies reuse, source-only labeling, identical
+archive bytes and rejection of corrupted or misclassified evidence.
+
+SDK packaging follows actual packager/launcher recipe references for scripts
+and tools instead of watching their entire contributor directories. Framework,
+toolchain, guide, template and pinned-dependency inputs remain conservative.
+The bounded archive fixture verifies that an unrelated website script no longer
+repackages the SDK and that nested launcher inputs are discovered. No full
+website rebuild or remote publication is part of this follow-up.
+
+The complete161-project Learn regeneration measured26.36s before and4.33s after
+with warm delivery checks (cProfile instrumentation on both, about84% less).
+Every archive SHA and execution classification matched. The first pass after
+changing the verification recipe took222.92s to refresh delivery evidence; that
+cold cost is separate. The validated warm candidate was adopted locally without
+changing downloadable archive bytes. Evidence:
+build/website-efficiency/learn-regeneration-comparison.json and the three saved
+profiles/logs. This does not replace the158.68s full clean-site baseline.
+
+Verification policy now lives in scripts/learn_sdk_checks.py, separately from
+ZIP/README assembly. Receipt keys include that helper, SDK/environment, exact
+commands, expected native stdout and project files; temporary project paths
+are normalized. Changes to the compiler entry/flags therefore invalidate proof,
+while metadata-only packaging changes do not. The real-SDK fixture changes a
+generated README, observes changed ZIP bytes, and makes zero SDK compiler calls.
+
+The final separated policy measured4.85s for the warm161-project regeneration
+(26.36s baseline, about82% less); all161 archives/classifications still match.
+Its one-time cold receipt refresh took253.76s with focused tests overlapping,
+so that value is not a controlled before/after comparison. The final validated
+candidate is published locally. See
+build/website-efficiency/learn-final-policy-comparison.json.
+
+A single live prose edit on `/learn/why-gandr` reached the compiler input in
+0.264s and was returned in HTTP HTML in1.861s. Restoring the original bytes took
+0.269s and0.416s respectively, benefiting from the existing renderer cache.
+No requests failed, and both authored/exported sources were restored. These are
+two observations on the running site, excluding browser reload/paint, not a
+new clean-build timing: build/website-efficiency/live-edit-observation.json.
+
+The remaining blanket website catalog/host/generator entries were removed from
+prerequisite common inputs. Existing recipe discovery follows their actual
+Python imports and literal Bash launcher inputs instead. The documentation proof
+now declares its own recipe closure too. The subprocess fixture checks that
+unused catalog/host edits reuse a result, then adds a real catalog read and
+verifies that edits invalidate it. Actual recipe inspection confirms the auth
+builder retains its host/catalog inputs, the stream builder retains its catalog,
+and the async-choice compiler check needs neither. Compiler/runtime/package and
+pinned-dependency roots remain deliberately conservative. Evidence:
+build/website-efficiency/prerequisite-recipe-coverage.json and
+prerequisite-derived-input-tests.log. SDK toolchain inputs likewise omit the
+website cache/coordinator implementation, which is not shipped by the packager.
+
+The core-demo dependency query now requests all13 verification plans in one
+native-tool invocation. Its single-profile output is unchanged; multiple plans
+are canonical newline-delimited JSON, buffered until all requests succeed.
+The caller validates count/order/profile/coverage before using source paths.
+Focused single/batch equivalence and empty-output failure checks pass. The warm
+query observation improved0.991s→0.209s with the same159 source paths:
+build/website-efficiency/core-plan-query-comparison.json. Native Goose check and
+format checks pass; no application or Wasm compilation was needed.

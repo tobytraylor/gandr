@@ -61,12 +61,39 @@
     }
   }
   document.addEventListener('gandr:document-mounted', schedule);
+  let featureObserver;
+  function setupFeatureBlocks() {
+    featureObserver?.disconnect();
+    const blocks = document.querySelectorAll('[data-feature-reveal="true"]');
+    if (!blocks.length) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in globalThis)) {
+      blocks.forEach(block => block.dataset.featureState = 'visible');
+      return;
+    }
+    blocks.forEach(block => { if (!block.dataset.featureState) block.dataset.featureState = 'pending'; });
+    featureObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.dataset.featureState = 'visible';
+          featureObserver.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: '0px 0px -10% 0px', threshold: .08 });
+    blocks.forEach(block => featureObserver.observe(block));
+  }
+  document.addEventListener('gandr:document-mounted', setupFeatureBlocks);
+  document.addEventListener('focusin', event => {
+    const block = event.target.closest?.('[data-feature-reveal="true"]');
+    if (block) block.dataset.featureState = 'visible';
+  });
   addEventListener('pagehide', () => {
     stopped = true;
     readiness.disconnect();
     for (const observer of records.values()) observer.disconnect();
     records.clear();
+    featureObserver?.disconnect();
   });
-  addEventListener('pageshow', () => { stopped = false; schedule(); });
+  addEventListener('pageshow', () => { stopped = false; schedule(); setupFeatureBlocks(); });
   schedule();
+  setupFeatureBlocks();
 })();

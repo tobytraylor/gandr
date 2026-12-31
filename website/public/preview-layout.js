@@ -24,7 +24,8 @@
         });
         const pre = document.createElement('pre'); pre.append(document.createElement('code'));
         toolbar.append(title, clear); panel.append(toolbar, pre);
-        frame.after(panel); outputs.set(frame, panel);
+        const host = frame.closest('.example-preview-host');
+        (host || frame).after(panel); outputs.set(frame, panel);
       }
       panel.hidden = !state;
       panel.querySelector('code').textContent = state ? (state.truncated ? '[Earlier output omitted]\n' : '') + state.text : '';

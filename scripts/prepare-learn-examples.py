@@ -7,7 +7,6 @@ source bundle is an independently runnable default-profile application.
 """
 from __future__ import annotations
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,95 +14,18 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SDK = ROOT / 'build/tool-dist'
-SKIP = {'build', '.git', 'node_modules', '__pycache__', '.goose-home', '.pixi'}
-
-class ExportError(ValueError):
-    pass
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from learn_sdk_checks import SDKChecks, ExportError, digest, files, run, save
 def slug(value):
     return re.sub('[^a-z0-9]+', '-', value.lower()).strip('-') or 'example'
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-def save(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(value, ensure_ascii=False, indent=2) + '\n'
-    path.write_text(data)
-
 def file_info(path, relative):
     return {'path': relative, 'sha256': digest(path), 'bytes': path.stat().st_size}
-
-def files(directory, project=False):
-    return sorted(p for p in directory.rglob('*') if p.is_file() and not p.is_symlink()
-                  and not (p.relative_to(directory).parts[0] in SKIP if project else any(v in SKIP for v in p.relative_to(directory).parts)))
-
-class SDKChecks:
-    """Successful delivery checks, independent of curriculum-wide packaging."""
-    def __init__(self, root, sdk, cache=None):
-        self.root=root;self.sdk=sdk
-        self.cache=cache or root/'build/cache/learn-sdk-checks'
-        manifest=json.loads((sdk/'manifest.json').read_text())
-        inputs={}
-        for name,record in sorted(manifest['files'].items()):
-            path=sdk/name
-            actual=digest(path)
-            if actual!=record['sha256']:
-                raise ExportError('SDK input differs from its manifest: '+name)
-            inputs[name]=[actual,path.stat().st_mode & 0o111]
-        identity={'sdk':str(sdk),'manifest':digest(sdk/'manifest.json'),'files':inputs,'recipe':digest(Path(__file__)),
-                  'environment':{key:os.environ.get(key,'') for key in ('PATH','CC','CFLAGS','CXXFLAGS','LDFLAGS','GOOSE_CC','GOOSE_STDLIB','CPATH','LIBRARY_PATH','LD_LIBRARY_PATH')}}
-        self.identity=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
-
-    def verify(self):
-        if type(self)(self.root,self.sdk,self.cache).identity!=self.identity:
-            raise ExportError('SDK changed during Learn verification')
-
-    def key(self, project, kind, expected=None):
-        inputs={p.relative_to(project).as_posix():[digest(p),p.stat().st_mode & 0o111]
-                for p in files(project,project=True)}
-        return hashlib.sha256(json.dumps({'sdk':self.identity,'kind':kind,'expected':expected,'inputs':inputs},sort_keys=True).encode()).hexdigest()
-
-    def reuse(self, key, logs):
-        base=self.cache/key
-        try:
-            record=json.loads((base/'receipt.json').read_text())
-            if record.get('key')!=key or record.get('passed') is not True:return False
-            if set(record['logs']) not in ({'check.log','build.log'},{'native-build.log','native-output.log'}):return False
-            captured={}
-            for name,sha in record['logs'].items():
-                if name not in ('check.log','build.log','native-build.log','native-output.log'):return False
-                data=(base/name).read_bytes()
-                if hashlib.sha256(data).hexdigest()!=sha:return False
-                captured[name]=data
-        except (OSError,ValueError,KeyError,TypeError):return False
-        logs.mkdir(parents=True,exist_ok=True)
-        for name,data in captured.items():(logs/name).write_bytes(data)
-        print('Reused installed-SDK check:',key[:16])
-        return True
-
-    def store(self, key, logs):
-        base=self.cache/key;base.mkdir(parents=True,exist_ok=True);captured={}
-        for name in ('check.log','build.log','native-build.log','native-output.log'):
-            path=logs/name
-            if path.is_file():
-                data=path.read_bytes();(base/name).write_bytes(data)
-                captured[name]=hashlib.sha256(data).hexdigest()
-        temporary=base/('receipt.tmp-'+str(os.getpid()))
-        save(temporary,{'key':key,'passed':True,'logs':captured})
-        temporary.replace(base/'receipt.json')
-
-def run(command, cwd, log, env=None):
-    log.parent.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run([str(v) for v in command], cwd=cwd, env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
-    log.parent.mkdir(parents=True, exist_ok=True)
-    log.write_bytes(result.stdout)
-    return result
 
 def canonical_path(root, path):
     value = Path(path)
@@ -230,16 +152,7 @@ def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, less
                 text+='fn App() { return (<'+root_name+' />); }\n'
                 wrapper.write_text(text);selected=wrapper.relative_to(project)
             write_build(project,selected.as_posix())
-            key=checks.key(project,'gandr-project')
-            passed=checks.reuse(key,logs)
-            if not passed:
-                check=run([sdk/'gandr','check'],project,logs/'check.log')
-                if check.returncode==0:
-                    build=run([sdk/'gandr','build'],project,logs/'build.log')
-                    passed=build.returncode==0
-                if passed:
-                    if checks.key(project,'gandr-project')!=key:raise ExportError('Learn project changed during SDK verification: '+identity)
-                    checks.store(key,logs)
+            passed=checks.gandr_project(project,logs,runner=run)
             if passed:
                 provenance.update(executionClass='gandr-project',commands=['gandr check','gandr build','gandr dev --watch'],localVerification='check-and-build-passed')
                 reason='Run these commands from this project folder. The entry wrapper only connects the original lesson component to the standard project root.'
@@ -252,17 +165,7 @@ def prepare_project(root, out, sdk, inspect_tool, item, identity, relative, less
     verified=item.get('verification',{})
     if 'stdout' in verified:expected=verified['stdout']
     if Path(primary).suffix=='.goose' and expected is not None:
-        native=project/'build/native';native.parent.mkdir(parents=True,exist_ok=True)
-        key=checks.key(project,'native-goose',expected)
-        passed=checks.reuse(key,logs)
-        if not passed:
-            result=run([sdk/'toolchains/goose/goose','build','--debug','--stdlib',sdk/'toolchains/goose/stdlib','-o',native,project/'src/tree'/primary],project,logs/'native-build.log',dict(os.environ,GOOSE_HOME=str(out/'goose-home')))
-            if result.returncode==0:
-                result=run([native],project,logs/'native-output.log')
-                if result.returncode!=0 or result.stdout.decode()!=expected:
-                    raise ExportError('documented native output differs: '+identity)
-                if checks.key(project,'native-goose',expected)!=key:raise ExportError('Learn project changed during SDK verification: '+identity)
-                passed=True;checks.store(key,logs)
+        passed=checks.native_project(project,logs,primary,expected,out/'goose-home',runner=run)
         if passed:
             text='''#!/usr/bin/env bash
 set -euo pipefail
@@ -287,7 +190,7 @@ export GOOSE_HOME="$PWD/build/goose-home"
     (project/'README.md').write_text('# '+provenance['title']+'\n\nLesson: '+lesson['url']+'\n\nKind: **'+provenance['executionClass']+'**.\n\n'+reason+'\n\n'+context_text+'\n'+('```sh\n'+commands+'\n```\n' if commands else '')+'\nEdit the files in `src/tree/`; this is the project\'s only source tree. Partial/inline examples include the same verification context the documentation uses. Source paths and hashes are recorded in `.learn-project.json` without storing backup copies. This source package does not claim the website host, HTTP services or specialized profile are bundled.\n')
     provenance['workingFiles']=[file_info(p,p.relative_to(project).as_posix()) for p in files(project,project=True)]
     save(project/'.learn-project.json',provenance)
-    return {**provenance,**package_project(root,out,project,relative)}
+    return provenance
 
 def export(root, nav_path, associations_path, out, sdk=DEFAULT_SDK, only=None):
     root=root.resolve();out=out.resolve();sdk=sdk.resolve()

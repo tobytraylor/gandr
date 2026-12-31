@@ -5,6 +5,65 @@ December 19 coordination with the existing `graphics-experiments` Codex thread
 Gandr website, with the full hero and the separate quiet page background.
 No public repository push, release or remote deployment was performed.
 
+## Scroll feature sections and request-memory illustration — December30
+
+Toby requested removing the carousel in favor of readable feature sections with
+viewport entrances and staggered content. This increment is implemented under
+B089; the
+older carousel description below records the superseded implementation.
+Existing word-reveal/website lifecycle machinery is reused, with no new browser
+framework or application state model.
+
+The Graphics Experiments thread supplied request-arenas.js and
+request-arenas-model.js:23,495 bytes total, no additional dependency, SVG/ES
+modules. Original bytes/hashes are retained in website/public/graphics/upstream.json
+with the existing separate effect notice. Only those runtime files are selected;
+workshop controls, icons and preview server are excluded. User-authorized local
+website integration does not relicense the effect as Apache-2.0.
+
+createRequestArenas(host, options) returns svg, pause/resume, renderAt, snapshot,
+setOptions and destroy. Give the host a responsive height. Lazy-load near the
+feature section; the renderer handles resize, offscreen/document-hidden pausing
+and cleanup. Site activity must not resume it while reduced motion is active.
+The static scene remains an illustration; no benchmark/GPU/per-device result is
+claimed. Source handoff:
+/home/toby/ideas/graphics-experiments/experiments/request-arenas/gandr-handoff.md.
+
+Focused browser evidence: build/landing-scroll/browser-proof.json and adjacent
+screenshots/logs. Chromium/Firefox pass eight scroll sections, source fidelity,
+Counter interaction, mounted SVG, mobile width, reduced-motion static rendering
+and no-JavaScript reading. Only the requested landing route compiled through the
+normal watcher; no full-site/SDK build or remote publication was performed.
+
+### Assumption reconciliation
+
+- **Confirmed:** pinned Goose reference, Data stacks and Lifetimes sections:
+  compiler-assigned data stacks, scope-owned reclamation by restoring stack tops,
+  nonmoving contiguous growable elements, checked reference lifetimes. Ordinary
+  fixed values use registers/call-stack storage. A root struct's fields do not
+  have one contiguous value layout; not all program state is one arena.
+- **Acceptable simplification:** one card is a buffered request, with call stack,
+  one conceptual data stack (drawn over two rows), and a response buffer. Counts,
+  slot geometry, relative sizes and animation rates are artistic, not runtime
+  layouts, allocations or throughput. Async frames/tasks can survive an event
+  callback; they do not disappear simply because its call stack unwinds.
+- **Output boundary:** packages/server/transport.c::respond_cookie and
+  stream_submit copy framing/body into Conn.output before uv_write. Temporary
+  source storage may end after that copy; Conn.output must remain alive until
+  completion/close (stream_written/connection cleanup). The drawing's response
+  reset/ripple can mean completed buffered handoff, not confirmed client delivery.
+  It is not evidence that the server currently sends Goose storage without copies.
+- **Keep explicit:** scope reclamation is logical reuse, not zeroing or returning
+  every page to the OS. Connections, caches, persistent state, external C memory
+  and tasks have separate lifetimes. Contiguous storage supports bulk operations
+  and borrowing; escaping, compression, retained I/O ownership and kernel copies
+  still matter. Streaming uses multiple progress/buffer lifetimes and is not
+  depicted literally by a whole-response build/flush cycle.
+
+Proposed later feature visuals: affected signal edges, ready/waiting async work,
+and staged/coherently revealed versions. These are review ideas only; they do
+not authorize a separate animation implementation or imply parallel threads.
+
 ## Feature-story prototype — December 19
 
 The hero now includes seven GSX-authored slides to the right of the large mascot:

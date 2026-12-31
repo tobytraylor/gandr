@@ -115,6 +115,9 @@ def main() -> None:
             with urlopen("http://127.0.0.1:5590/app.wasm", timeout=1) as response:
                 assert response.status == 200 and response.read(4) == b"\0asm"
                 wasm_http_ok = True
+            # Repeated SSR must clear the reusable response workspace.
+            with urlopen("http://127.0.0.1:5590/", timeout=1) as response:
+                assert response.status == 200 and response.read().decode("utf-8") == body
         finally:
             server.terminate()
             try:

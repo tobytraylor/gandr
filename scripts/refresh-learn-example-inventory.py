@@ -26,11 +26,12 @@ def digest(path: str) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
 
 
-def sidebar_routes() -> list[str]:
-    output = ROOT / "build/learn-curriculum/learn-curriculum.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([str(ROOT / "scripts/gslearn"), str(ROOT / "website/components.gsx"), str(output)],
-                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+def sidebar_routes(output: Path | None = None) -> list[str]:
+    if output is None:
+        output = ROOT / "build/learn-curriculum/learn-curriculum.json"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([str(ROOT / "scripts/gslearn"), str(ROOT / "website/components.gsx"), str(output)],
+                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     nav = json.loads(output.read_text())
     return [lesson["url"] for section in nav["sections"] for group in section["groups"]
             for lesson in group["lessons"]]
@@ -133,9 +134,10 @@ def audit(registry: dict, missing: list[dict[str, str]]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--nav", type=Path, help="reuse the curriculum just extracted by the caller")
     args = parser.parse_args()
     registry = json.loads(REGISTRY.read_text())
-    routes = sidebar_routes()
+    routes = sidebar_routes(args.nav)
     listed = list(registry["lessons"])
     if set(routes) != set(listed):
         raise SystemExit("Learn lesson registry differs from DocsSidebar; regenerate associations before publishing")
@@ -147,9 +149,11 @@ def main() -> int:
         if result != REGISTRY.read_text() or report != (AUDIT.read_text() if AUDIT.exists() else ""):
             raise SystemExit("Learn source inventory is stale; run without --check")
     else:
-        REGISTRY.write_text(result)
+        if result != REGISTRY.read_text():
+            REGISTRY.write_text(result)
         AUDIT.parent.mkdir(parents=True, exist_ok=True)
-        AUDIT.write_text(report)
+        if not AUDIT.is_file() or report != AUDIT.read_text():
+            AUDIT.write_text(report)
     print(f"learn inventory: {len(routes)} lessons, {len(registry['examples'])} examples")
     return 0
 

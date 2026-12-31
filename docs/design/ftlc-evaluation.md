@@ -665,3 +665,37 @@ dynamic loader against the installed runtime library. Evidence is retained in
 The previously measured compiler source bundle remains frozen at its recorded
 identity; this checkpoint does not rebuild it or revise earlier measurements.
 Ordinary dynamic-library builds and installed toolchain selection are unchanged.
+
+### Relocated Gandr adapter (December 31, 2026)
+
+The Gandr-specific FTLC adapter now lives under
+`packages/cli/ftlc/gandr/`. It derives its frontend from the canonical
+`packages/compiler/gsxc.goose`, bundles the required libuv/Brotli source closure
+and Goose gzip module into generated outputs under `build/ftlc/gandr`, and
+consumes the generic FTLC core only through an explicit, source-verified
+`FTLC_GOOSE_ROOT` core manifest. It does not rebuild or modify the generic
+checkout during an adapter build.
+
+The focused relocated proof passed: source-located rejection preserved the
+previous native output; the generated native host served SSR and health; gzip,
+Brotli and deflate responses round-tripped with the expected headers. This is
+one synchronous native profile only. Browser Wasm, all Gandr profiles, SQLite,
+auth, full-site qualification and any production toolchain replacement remain
+out of scope.
+
+
+The former `ftlc-goose/extensions/gandr` working directory is archived at
+`/home/toby/dev/gandr-research/ftlc-integration-history/dec31-original-extension`.
+It retains the original generated frontend/resource files, failed attempts,
+packaged qualification and optional SQLite compatibility research. Earlier
+absolute paths in historical evidence identify the original location; they
+are not current build inputs. The active generic core build no longer reads
+that directory, and its Git history is unchanged.
+
+The relocated adapter uses Gandr's existing checked compiler bootstrap for
+unchanged-input reuse and atomic executable publication. A changed adapter
+input rebuilds the Gandr adapter; the generic Goose/FTLC core remains a
+separately verified retained input. This migration does not claim new build
+speed measurements or per-module/function caching changes. Updating the old
+generic orchestration invalidated its previous receipts and caused one core
+rebuild before the independent core-export path was installed.

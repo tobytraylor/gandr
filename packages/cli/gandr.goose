@@ -17,19 +17,20 @@ import common from "../compiler";
 import build_hash from "./build_hash";
 import hash from "./third_party/goose_hash";
 
-var entry_path:       u8[>..] = [];
-var selected_entry:   bool    = false;
-var default_config:   bool    = false;
-var selected_site:    bool    = false;
-var site_routes:      u8[>..] = [];
-var site_shared:      u8[>..] = [];
-var site_prerender:   u8[>..] = [];
-var site_inputs:      u8[>..] = [];
-var site_host:        u8[>..] = [];
-var site_style:       u8[>..] = [];
-var machine_check:    bool    = false;
-var plan_output:      bool    = false;
-var build_output_log: u8[>..] = [];
+var entry_path:          u8[>..] = [];
+var selected_entry:      bool    = false;
+var default_config:      bool    = false;
+var selected_site:       bool    = false;
+var application_workers: i32     = 1;
+var site_routes:         u8[>..] = [];
+var site_shared:         u8[>..] = [];
+var site_prerender:      u8[>..] = [];
+var site_inputs:         u8[>..] = [];
+var site_host:           u8[>..] = [];
+var site_style:          u8[>..] = [];
+var machine_check:       bool    = false;
+var plan_output:         bool    = false;
+var build_output_log:    u8[>..] = [];
 extern fn gandr_clock_us() -> i64;
 var trace_last: i64 = 0;
 fn trace_phase(label: const u8[:]) {
@@ -110,13 +111,14 @@ fn selection_value(bytes: const u8[:], name: const u8[:]) -> u8[>..] {
     while at < bytes.len {
         let start = at; while at < bytes.len && bytes[at] != '\n' { at++; } let line = bytes[start..at]; at++;
         if line.len == 0 { continue; } let equal = find(line, "="); if equal <= 0 { fail("invalid build.goose selection line"); }
-        let key = line[..equal]; if key != "profile" && key != "entry" && key != "routes" && key != "shared" && key != "prerender" && key != "inputs" && key != "host" && key != "css" { fail(str("unknown build selection field: ", key)); }
+        let key = line[..equal]; if key != "profile" && key != "entry" && key != "routes" && key != "shared" && key != "prerender" && key != "inputs" && key != "host" && key != "css" && key != "workers" { fail(str("unknown build selection field: ", key)); }
         if key == name { if found { fail(str("duplicate build selection field: ", name)); } found = true; out.append(line[equal + 1..]); }
     }
     return out;
 }
 
 fn build_config(root: const u8[:]) {
+    application_workers = 1;
     selected_entry = false; default_config = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
     var path: u8[>..] = []; format(path, root, "/build.goose");
     // config() selects legacy JSON or the built-in starter defaults when
@@ -147,6 +149,7 @@ fn build_config(root: const u8[:]) {
     load_build_selection(root);
 }
 fn load_build_selection(root: const u8[:]) {
+    application_workers = 1;
     selected_entry = false; default_config = false; selected_site = false; entry_path.clear(); site_routes.clear(); site_shared.clear(); site_prerender.clear(); site_inputs.clear(); site_host.clear(); site_style.clear();
     if !file_exists(str(root, "/build.goose")) && !is_dir(str(root, "/build.goose")) { return; }
     let output = str(root, "/build/gandr");
@@ -154,7 +157,14 @@ fn load_build_selection(root: const u8[:]) {
     let profile = selection_value(selected, "profile"); let entry = selection_value(selected, "entry");
     let routes = selection_value(selected, "routes"); let shared = selection_value(selected, "shared");
     let inputs = selection_value(selected, "inputs"); let host = selection_value(selected, "host");
+    let workers = selection_value(selected, "workers");
+    if workers.len > 0 {
+        let count, ok = parse_int(workers);
+        if !ok || count < 1 || count > 16 { fail("workers must be an integer from1 to16"); }
+        application_workers = count as i32;
+    }
     if profile == "filesystem-site" {
+        if application_workers != 1 { fail("application workers currently require the resumable single-root profile"); }
         if entry.len != 0 || !valid_entry(routes) || !valid_entry(shared) { fail("filesystem-site requires safe routes/shared paths and no entry"); }
         if !is_dir(str(root, "/", routes)) || !file_exists(str(root, "/", shared)) { fail("filesystem-site routes or shared source is missing"); }
         var at: i64 = 0;
@@ -406,6 +416,28 @@ fn package_declarations(manifest: const u8[:], out: u8[>..]&) {
         format(out, "import ", name, " from \"", path, "\";\n");
         item .= item.next;
     }
+}
+
+fn check_worker_packages(manifest: const u8[:], repo: const u8[:]) {
+    if application_workers <= 1 { return; }
+    var raw:   u8[>..]         = []; if !read_file(manifest, raw) { fail("application worker package manifest is missing"); }
+    var nodes: json::Node[>..] = []; var scratch: u8[>..] = [];
+    let doc, error = json::parse(raw, nodes, scratch); if error.len > 0 { fail("invalid application package manifest"); }
+    let packages = json::member(doc, "goosePackages"); if !packages { return; }
+    var item = packages.first;
+    while item {
+        let path, ok = json::as_string(json::member(item, "path")); if !ok { fail("invalid application package path"); }
+        for service in ["db", "auth"] {
+            let base = str(repo, "/extensions/", service);
+            if path == base || starts_with(path, str(base, "/")) { fail("DB/auth integrations are not supported in multi-worker mode; use workers=1 until the shared-service bridge is available"); }
+        }
+        item .= item.next;
+    }
+}
+
+fn application_host_key(key: const u8[:], repo: const u8[:], framework: const u8[:]) -> u8[64] {
+    let base = derived_key(key, "host-development-v2", str(repo, "/packages/server/development/application_dev.goose"), str(framework, "/native"), str(framework, "/third_party/picohttpparser"), str(framework, "/native-files.txt"), str(framework, "/transport.c"));
+    return derived_key(base, "host-codecs", str(framework, "/third_party/goose_compress"), "", "", "", "");
 }
 
 // Use the compiler's resolved GSX dependency closure once it is available.
@@ -1039,7 +1071,10 @@ fn site_native_key(output: const u8[:], application: const u8[:], build_file: co
         let entries = json::member(doc, "files"); if entries { var item = entries.first; while item { let path, ok = json::as_string(item); if !ok || !valid_entry(path) { fail("invalid native input path"); } digest_path(str(required_env("GANDR_PROJECT_ROOT"), "/", path), data); item .= item.next; } }
     }
     for file in ["rendering.goose", "development/application_dev.goose", "framework/native-files.txt", "framework/native", "framework/third_party/picohttpparser"] { digest_path(str(output, "/", file), data); }
-    if site_host.len == 0 { digest_path(str(output, "/sha256.goose"), data); }
+    if site_host.len == 0 {
+        digest_path(str(output, "/sha256.goose"), data);
+        digest_path(str(output, "/framework/third_party/goose_compress"), data);
+    }
     for path in [application, build_file, exec_c, transport, ports, routing, goose, native_std, cc] { data.append("host-input:"); data.append(path); data.push(':'); digest_path(path, data); data.push('\n'); }
     append_environment_fingerprint(data, "CPATH", true); append_environment_fingerprint(data, "C_INCLUDE_PATH", true);
     append_environment_fingerprint(data, "LIBRARY_PATH", true); append_environment_fingerprint(data, "LD_LIBRARY_PATH", true);
@@ -1062,7 +1097,9 @@ fn build_site_consumer(root: const u8[:]) {
     }
     build_output::advance("Pages"); build_output::stage("Native host");
     var host:      u8[>..] = []; if !development_modules() { append_site_package_imports(out, host); } else { host.append("import module_loader from \"./development/modules\";\n"); } host.append("import public_assets;\n");
-    var canonical: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.goose"), canonical) { fail("missing canonical filesystem host"); } host.append(canonical);
+    var canonical: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.goose"), canonical) { fail("missing canonical filesystem host"); }
+    let local_policy = replace_all(canonical, "import http_policy from \"./native\";", "import http_policy from \"./framework/native\";");
+    host.append(replace_all(local_policy, "import compress from \"./third_party/goose_compress\";", "import compress from \"./framework/third_party/goose_compress\";"));
     if !write_changed(str(out, "/site_application.goose"), host) { fail("cannot stage filesystem host"); }
     var host_rules: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.build"), host_rules) { fail("missing filesystem host build rules"); }
     let exec_rules = replace_all(host_rules, "../cli/gandr_exec.c", "gandr_exec.c");
@@ -1131,6 +1168,7 @@ fn build_consumer(root: const u8[:]) {
     let bindings_before = browser_binding_key(repo);
     var dev_flag:   u8[>..] = []; let dev_mode = env("GANDR_DEV_MODE", dev_flag) && dev_flag == "1";
     var state_flag: u8[>..] = []; let dev_state_mode = dev_mode && env("GANDR_DEV_STATE", state_flag) && state_flag == "1";
+    if application_workers > 1 && dev_mode { fail("application workers require a non-watch native build"); }
     if dev_mode { var dev_path: u8[>..] = []; if !env("GANDR_DEV_CSS", dev_path) || dev_path.len == 0 || dev_path[0] != '/' { fail("GANDR_DEV_CSS must be an absolute source path in dev mode"); } }
     var build_root:       u8[>..] = []; format(build_root, root, "/build"); reject_symlink(build_root);
     var output_root:      u8[>..] = []; format(output_root, root, "/build/gandr"); reject_symlink(output_root);
@@ -1184,10 +1222,20 @@ fn build_consumer(root: const u8[:]) {
     build_output::advance("Browser Wasm"); build_output::stage("Native host");
     var application: u8[>..] = []; format(application, framework, "/application.goose");
     reject_symlink(application);
-    var source:          u8[>..] = []; format(source, repo, "/packages/server/application.goose");
-    var transport:       u8[>..] = []; format(transport, repo, "/packages/server/transport.c");
-    var ports:           u8[>..] = []; format(ports, repo, "/build/config/ports.goose");
-    var host_source:     u8[>..] = []; if !read_file(source, host_source) { fail("cannot read native host source"); }
+    var source:      u8[>..] = []; format(source, repo, "/packages/server/application.goose");
+    var transport:   u8[>..] = []; format(transport, repo, "/packages/server/transport.c");
+    var ports:       u8[>..] = []; format(ports, repo, "/build/config/ports.goose");
+    var host_source: u8[>..] = []; if !read_file(source, host_source) { fail("cannot read native host source"); }
+    if application_workers > 1 {
+        let renamed = replace_all(host_source, "fn main() {", "fn single_worker_main() {");
+        if renamed == host_source { fail("canonical application entry is missing"); }
+        let configured = replace_all(renamed, "const APPLICATION_WORKERS: i32 = 1;", str("const APPLICATION_WORKERS: i32 = ", application_workers, ";"));
+        if configured == renamed { fail("canonical application worker configuration is missing"); }
+        var worker_source: u8[>..] = [];
+        if !read_file(str(repo, "/packages/server/application_workers.goose"), worker_source) { fail("application worker launcher source is missing"); }
+        host_source.clear(); host_source.append(configured); host_source.push('\n'); host_source.append(worker_source);
+    }
+    check_worker_packages(manifest, repo);
     var package_imports: u8[>..] = []; package_declarations(manifest, package_imports);
     var with_packages:   u8[>..] = []; with_packages.append(package_imports); with_packages.append(host_source); host_source.clear(); host_source.append(with_packages);
     let with_model = replace_all(host_source, "import app_model;", "import app_model from \"../generated\";");
@@ -1210,10 +1258,10 @@ fn build_consumer(root: const u8[:]) {
     stage_file(str(repo, "/packages/browser/dev-watch.js"), str(out, "/dev-watch.js"));
     stage_file(str(repo, "/packages/browser/dev-css.js"), str(out, "/dev-css.js"));
     build_gzip_module(framework, out, goose, native_std, cc);
-    let host_key = derived_key(key, "host-development", str(repo, "/packages/server/development/application_dev.goose"), str(framework, "/native"), str(framework, "/third_party/picohttpparser"), str(framework, "/native-files.txt"), "");
-    var native_key: u8[64] = derived_key(host_key, "native", source, canonical_build, transport, ports, model);
+    let host_key = application_host_key(key, repo, framework);
+    var native_key: u8[64] = derived_key(host_key, "native-v3", application, canonical_build, transport, ports, model);
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit";
-    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } publish_cache(native_marker, native_key, native_outputs); }
+    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } if derived_key(application_host_key(key, repo, framework), "native-v3", application, canonical_build, transport, ports, model) != native_key { fail("native application inputs changed during link"); } publish_cache(native_marker, native_key, native_outputs); }
 
     build_output::advance("Native host"); build_output::stage("Assets");
     var source_out:     u8[>..] = []; format(source_out, out, "/App.gsx");

@@ -11,6 +11,8 @@
 #include <uv.h>
 
 typedef struct { unsigned char *data; int64_t len; } AuthBytes;
+typedef void (*AuthWakeFn)(void *context);
+typedef struct { uv_loop_t *loop; AuthWakeFn wake; void *context; uv_thread_t owner; int bound; } AuthBinding;
 typedef int (*InitFn)(void);
 typedef size_t (*SizeFn)(void);
 typedef int (*AlgFn)(void);
@@ -27,6 +29,8 @@ static void *library;
 static uv_loop_t loop;
 static uv_loop_t *active_loop = &loop;
 static int external_loop;
+static AuthBinding binding;
+extern int r_context_is_current(void *) __attribute__((weak));
 extern void r_auth_wake(void) __attribute__((weak));
 static uv_thread_t owner;
 static int ready;
@@ -39,19 +43,41 @@ typedef struct {
     int64_t id;
     int operation, done, cancelled, ok, matched, off_owner;
     size_t length;
+    AuthWakeFn wake;
+    void *wake_context;
     unsigned char password[256];
     char encoded[128];
 } PasswordJob;
 static PasswordJob jobs[2];
+static int bound_owner_current(void) {
+    if (!binding.bound) return 1;
+    uv_thread_t current = uv_thread_self();
+    return uv_thread_equal(&binding.owner, &current) &&
+        (!binding.context || !r_context_is_current || r_context_is_current(binding.context));
+}
 
 /* The package proof owns its loop by default. The HTTP reactor may attach its
  * already-running loop before the first provider is created; this avoids a
  * nested uv_run and lets r_next provide the only event-loop pump. */
+int auth_password_bind_context(uv_loop_t *target, AuthWakeFn wake, void *context) {
+    if (!target || (context && r_context_is_current && !r_context_is_current(context))) return 0;
+    if (binding.bound && (binding.loop != target || binding.wake != wake || binding.context != context)) return 0;
+    if (ready && !binding.bound) return 0;
+    if (ready && active_loop != target) return 0;
+    if (binding.bound && !bound_owner_current()) return 0;
+    if (!binding.bound) {
+        binding = (AuthBinding){ .loop = target, .wake = wake, .context = context,
+            .owner = uv_thread_self(), .bound = 1 };
+        active_loop = target; external_loop = 1;
+    }
+    return 1;
+}
 void auth_password_use_loop(uv_loop_t *target) {
-    if (!ready && target) { active_loop = target; external_loop = 1; }
+    (void)auth_password_bind_context(target, NULL, NULL);
 }
 int32_t auth_password_ready(void) {
-    if (ready) { uv_thread_t current = uv_thread_self(); return uv_thread_equal(&owner, &current); }
+    if (ready) { uv_thread_t current = uv_thread_self(); return bound_owner_current() && uv_thread_equal(&owner, &current); }
+    if (!bound_owner_current()) return 0;
     library = dlopen("libsodium.so.23", RTLD_NOW | RTLD_LOCAL);
     if (!library) return 0;
     InitFn init = (InitFn)dlsym(library, "sodium_init");
@@ -71,7 +97,7 @@ int32_t auth_password_ready(void) {
     owner = uv_thread_self(); ready = 1; return 1;
 }
 static int on_owner(void) {
-    if (!ready) return 0;
+    if (!ready || !bound_owner_current()) return 0;
     uv_thread_t current = uv_thread_self(); return uv_thread_equal(&owner, &current);
 }
 static PasswordJob *find_job(int64_t id) {
@@ -105,7 +131,8 @@ static void password_done(uv_work_t *work, int status) {
     if (status) job->ok = 0;
     if (job->off_owner) ++off_owner_completed;
     erase(job->password, sizeof job->password); job->done = 1;
-    if (r_auth_wake) r_auth_wake();
+    if (job->wake) job->wake(job->wake_context);
+    else if (r_auth_wake) r_auth_wake();
 }
 int64_t auth_password_start(int32_t operation, AuthBytes password, AuthBytes encoded) {
     if (!auth_password_ready() || (operation != 1 && operation != 2) || !password.data ||
@@ -116,6 +143,7 @@ int64_t auth_password_start(int32_t operation, AuthBytes password, AuthBytes enc
     for (size_t i = 0; i < 2; ++i) if (!jobs[i].id) { job = &jobs[i]; break; }
     if (!job) return 0;
     memset(job, 0, sizeof *job); job->id = next_id++; job->operation = operation;
+    job->wake = binding.wake; job->wake_context = binding.context;
     job->length = (size_t)password.len; memcpy(job->password, password.data, job->length);
     if (operation == 2) memcpy(job->encoded, encoded.data, 128);
     job->work.data = job;
@@ -149,4 +177,21 @@ int64_t auth_password_version(unsigned char *output) {
     if (!output || !auth_password_ready()) return 0;
     const char *text = version(); size_t length = strlen(text); if (length > 63) return 0;
     memset(output, 0, 64); memcpy(output, text, length); return (int64_t)length;
+}
+int auth_password_release_context(uv_loop_t *target, void *context) {
+    if (!binding.bound) return !ready && !jobs[0].id && !jobs[1].id;
+    if (binding.loop != target || binding.context != context || !target || !bound_owner_current()) return 0;
+    if (ready && (!on_owner() || auth_password_busy() != 0)) return 0;
+    if (ready) {
+        for (size_t i = 0; i < 2; ++i) {
+            erase(jobs[i].password, sizeof jobs[i].password);
+            memset(&jobs[i], 0, sizeof jobs[i]);
+        }
+        if (library) dlclose(library);
+        library = NULL;
+        hash_password = NULL; verify_password = NULL; erase = NULL;
+        argon2id = NULL; version = NULL; ready = 0;
+    }
+    active_loop = &loop; external_loop = 0; memset(&binding, 0, sizeof binding);
+    return 1;
 }

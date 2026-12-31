@@ -1,7 +1,7 @@
 {
   "sourceProject": "/home/toby/ideas/graphics-experiments",
-  "scope": "selected effect runtime only; local integration, no publication",
-  "effectLicense": "private; public distribution treatment pending",
+  "scope": "selected effect runtime for Gandr website; source provenance, not framework runtime",
+  "effectLicense": "separate private copyright; selected website use authorized by project owner, no Apache-2.0/general reuse grant",
   "threeVersion": "0.180.0",
   "threeLicense": "MIT",
   "files": {
@@ -32,6 +32,14 @@
     "shared/vendor/THREE-LICENSE": {
       "bytes": 1081,
       "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    "effects/request-arenas.js": {
+      "bytes": 13978,
+      "sha256": "2dbad906572ce7ba870f1b6770eaf982a4bab29bbad08b352f4909f720a4ff26"
+    },
+    "effects/request-arenas-model.js": {
+      "bytes": 9517,
+      "sha256": "af90647c7df30f9f79476a8f6a5d57be57cf3ca71deb58cf96a73c2dc7fc1099"
     }
   }
 }

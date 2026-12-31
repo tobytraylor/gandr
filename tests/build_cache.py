@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Correctness checks for the conservative B045 stage cache."""
 from pathlib import Path
+import hashlib
 import sys
 import subprocess
 import tempfile
@@ -67,12 +68,14 @@ def main() -> None:
                                 run=build, root=root, cache_dir=root / "cache")
         assert invalid_marker.status == "built" and invalid_marker.reason == "declared-input-changed"
 
+        cached_input = hashlib.sha256(main.read_bytes()).hexdigest()
         def concurrent_edit():
             output.write_text("partial")
             main.write_text("changed while building\n")
         try:
             run_cached_stage("concurrent", inputs=[main], outputs=[output], context={},
-                             run=concurrent_edit, root=root, cache_dir=root / "cache")
+                             run=concurrent_edit, root=root, cache_dir=root / "cache",
+                             input_digest=lambda path: cached_input)
         except RuntimeError as error:
             assert "changed during build" in str(error)
         else:

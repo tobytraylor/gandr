@@ -91,6 +91,15 @@ struct Writes {
     p5: i64 = 0,
     p6: i64 = 0,
 }
+fn selected_bounds_source_field_0(s: const State&, q: const Writes&, next: const i64&) -> bool { return true; }
+fn selected_bounds_index_field_0(s: const State&, q: const Writes&, next: i64) -> bool { return true; }
+fn selected_bounds_source_field_1(s: const State&, q: const Writes&, next: const i64&) -> bool { return true; }
+fn selected_bounds_index_field_1(s: const State&, q: const Writes&, next: i64) -> bool { return true; }
+fn selected_bounds_source_field_5(s: const State&, q: const Writes&, next: const i64&) -> bool { return true; }
+fn selected_bounds_index_field_5(s: const State&, q: const Writes&, next: i64) -> bool { return true; }
+fn selected_bounds_source_field_6(s: const State&, q: const Writes&, next: const i64&) -> bool { return true; }
+fn selected_bounds_index_field_6(s: const State&, q: const Writes&, next: i64) -> bool { return true; }
+fn selected_bounds_reject(s:State&) {}
 fn initial() -> State {
     var s = State {};
     s.v0 = 2;
@@ -331,6 +340,7 @@ fn escaped(out: u8[>..]&, text: const u8[:]) {
     if start<text.len { out.append(text[start..]); }
 }
 fn html(out: u8[>..]&, s: const State&) {
+    let include_nested = true;
     out.append("<section data-gs-node=\"0\"><h1 data-gs-node=\"1\">Components authored. Wiring generated.</h1><p data-gs-node=\"2\">Two instances, independent signals, derived values and targeted DOM updates.</p><section data-gs-node=\"3\"><h2 data-gs-node=\"4\">Counter starting at <span data-gs-text=\"0\">");
     format(out, 2);
     out.append("</span></h2><p data-gs-node=\"5\">Count: <strong data-gs-node=\"6\"><span data-gs-text=\"1\">");

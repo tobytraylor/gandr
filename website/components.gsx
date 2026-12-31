@@ -58,15 +58,15 @@ fn Showcase() {
             <pre class="hero-code">
                 <DocCounterSource />
             </pre>
+            <div class="preview-heading">
+                <span
+                    class="live-dot"
+                    aria-hidden="true"
+                ></span>
+                <span>Try it. This is the real thing.</span>
+                <small>WASM</small>
+            </div>
             <div class="live-preview">
-                <div class="preview-heading">
-                    <span
-                        class="live-dot"
-                        aria-hidden="true"
-                    ></span>
-                    <span>Try it. This is the real thing.</span>
-                    <small>WASM</small>
-                </div>
                 <Counter />
             </div>
         </aside>
@@ -74,16 +74,20 @@ fn Showcase() {
 }
 
 fn HeroFeatures() {
-    signal slide = 0;
-    signal playing = true;
     return (
         <section
-            class="hero-features"
+            class="hero-features container"
             aria-label="Gandr feature highlights"
-            data-clock-viewport="true"
         >
-            <div class="hero-feature-stage">
-                <div class="hero-feature-slide" hidden={slide != 0}>
+            <div class="hero-feature-intro">
+                <p class="eyebrow">A SMALLER PATH FROM IDEA TO RUNNING CODE</p>
+                <h2 class="hero-feature-title word-reveal">One language.
+                    <span class="hero-feature-detail">Connected end to end.</span>
+                </h2>
+                <p class="hero-feature-description">Gandr brings checked native memory, fine-grained signals, and direct feedback for the people building with code and the agents helping them.</p>
+            </div>
+            <div class="hero-feature-list">
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">NATIVE FOUNDATION</p>
                     <h2 class="hero-feature-title word-reveal">Native execution.
                         <span class="hero-feature-detail">No lifetime annotations. No garbage collector.</span>
@@ -92,8 +96,8 @@ fn HeroFeatures() {
                     <p class="hero-feature-note">Native compilation and memory model by
                         <a href="https://aardappel.github.io/goose/">Goose</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 1}>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">FIRST-CLASS SIGNALS</p>
                     <h2 class="hero-feature-title word-reveal">Signals built into the language.</h2>
                     <p class="hero-feature-description">Read values by name. Let the compiler connect their dependencies.</p>
@@ -104,8 +108,8 @@ fn HeroFeatures() {
                     <p class="hero-feature-note">Signals inspired by
                         <a href="https://docs.solidjs.com/tutorial/signals/">SolidJS</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 2}>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">REACTIVE BY DESIGN</p>
                     <h2 class="hero-feature-title word-reveal">Fine-grained reactivity.</h2>
                     <p class="hero-feature-description">Signal changes flow through dependent values to the DOM bindings that use them.</p>
@@ -122,8 +126,8 @@ fn HeroFeatures() {
                     <p class="hero-feature-note">Fine-grained reactivity inspired by
                         <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 3}>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">ASYNC BUILT IN</p>
                     <h2 class="hero-feature-title word-reveal">Async belongs in the graph.</h2>
                     <p class="hero-feature-description">Independent requests start early. Dependent work continues when its inputs are ready.</p>
@@ -134,10 +138,41 @@ fn HeroFeatures() {
                     <p class="hero-feature-note">Built-in async inspired by
                         <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 4}>
+                </article>
+                <article
+                    class="hero-feature-block hero-feature-memory"
+                    data-feature-reveal="true"
+                >
+                    <div class="hero-feature-memory-copy">
+                        <p class="eyebrow">STACK-OWNED MEMORY</p>
+                        <h2 class="hero-feature-heading word-reveal">Memory that can leave with the request.</h2>
+                        <p class="hero-feature-description">Goose stores growing buffers contiguously. When their owning scope ends, it can reclaim that storage by restoring the stack tops instead of walking every object.</p>
+                        <p class="hero-feature-note">Contiguous buffers support efficient borrowing and bulk writes. This illustration shows a buffered handoff: the transport keeps its own output alive while the network write completes.</p>
+                        <p class="hero-feature-legend">Top: call stack. Middle: data stack. Bottom: response buffer. A simplified lifetime, not a runtime trace.</p>
+                    </div>
+                    <div
+                        id="feature-memory-visual"
+                        class="hero-feature-memory-visual"
+                        data-memory-visual="stack-arena"
+                        aria-label="Illustration of scope-owned stack and arena memory"
+                    >
+                        <div class="hero-memory-stack" aria-hidden="true">
+                            <span class="hero-memory-label">call stack</span>
+                            <span class="hero-memory-block hero-memory-block-a"></span>
+                            <span class="hero-memory-block hero-memory-block-b"></span>
+                            <span class="hero-memory-label">data stack</span>
+                            <span class="hero-memory-block hero-memory-block-a"></span>
+                            <span class="hero-memory-label">response buffer</span>
+                            <span class="hero-memory-block hero-memory-block-b"></span>
+                            <span class="hero-memory-top">scope top →</span>
+                        </div>
+                        <div class="hero-memory-release">scope ends · restore tops</div>
+                        <p class="hero-feature-visual-caption">A buffered request moves through the call stack, data stack and response buffer.</p>
+                    </div>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">SERVER TO BROWSER</p>
-                    <h2 class="hero-feature-title word-reveal">Resume where the server left off.</h2>
+                    <h2 class="hero-feature-heading word-reveal">Resume where the server left off.</h2>
                     <p class="hero-feature-description">Server-rendered HTML carries its state. Browser Wasm resumes it, without repeating completed async reads.</p>
                     <div
                         class="hero-feature-flow"
@@ -150,8 +185,8 @@ fn HeroFeatures() {
                     <p class="hero-feature-note">Resumability inspired by
                         <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 5}>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">OUT-OF-ORDER STREAMING SSR</p>
                     <h2 class="hero-feature-title word-reveal">Stream now. Fill placeholders later.</h2>
                     <p class="hero-feature-description">Available HTML goes first. Pending regions get placeholders after a shared wait; later HTML fragments replace them in place.</p>
@@ -169,8 +204,8 @@ fn HeroFeatures() {
                         <a href="https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream/">SolidJS</a> and
                         <a href="https://leptos.dev/">Leptos</a>.
                     </p>
-                </div>
-                <div class="hero-feature-slide" hidden={slide != 6}>
+                </article>
+                <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">AGENT-FIRST AUTHORING</p>
                     <h2 class="hero-feature-title word-reveal">Designed for LLM coding agents.</h2>
                     <p class="hero-feature-description">Offline compiler-bundled guide cards, source-located errors, and actionable repair guidance help agents move from edit to verified fix.</p>
@@ -178,115 +213,8 @@ fn HeroFeatures() {
                         <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
                         <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>.
                     </p>
-                </div>
+                </article>
             </div>
-            <div
-                class="hero-feature-controls"
-                role="group"
-                aria-label="Feature slideshow controls"
-            >
-                <button
-                    type="button"
-                    aria-label="Previous feature"
-                    onClick={
-                        () => {
-                            playing = false;
-                            slide = slide == 0 ? 6: slide - 1;
-                        }
-                    }
-                >←</button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show native compilation"
-                    aria-pressed={slide == 0}
-                    onClick={() => { playing = false; slide = 0; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show signals"
-                    aria-pressed={slide == 1}
-                    onClick={() => { playing = false; slide = 1; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show fine-grained reactivity"
-                    aria-pressed={slide == 2}
-                    onClick={() => { playing = false; slide = 2; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show built-in async"
-                    aria-pressed={slide == 3}
-                    onClick={() => { playing = false; slide = 3; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show resumability"
-                    aria-pressed={slide == 4}
-                    onClick={() => { playing = false; slide = 4; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show streaming HTML"
-                    aria-pressed={slide == 5}
-                    onClick={() => { playing = false; slide = 5; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    class="hero-feature-dot"
-                    aria-label="Show agent-first authoring"
-                    aria-pressed={slide == 6}
-                    onClick={() => { playing = false; slide = 6; }}
-                >
-                    <span aria-hidden="true"></span>
-                </button>
-                <button
-                    type="button"
-                    aria-label="Next feature"
-                    onClick={
-                        () => {
-                            playing = false;
-                            slide = slide == 6 ? 0: slide + 1;
-                        }
-                    }
-                >→</button>
-                <button
-                    type="button"
-                    class="hero-feature-play"
-                    onClick={() => playing = !playing}
-                >{playing ? "Pause": "Play"}
-                </button>
-                <span class="hero-feature-count">{slide + 1} / 7</span>
-            </div>
-            <p class="hero-motion-note">Reduced motion: use the arrows to explore.</p>
-            <button
-                type="button"
-                class="gandr-document-clock"
-                value={8500}
-                disabled={!playing}
-                data-clock-motion="respect"
-                aria-hidden="true"
-                tabindex="-1"
-                onClick={() => slide = slide == 6 ? 0: slide + 1}
-            >Advance feature slideshow</button>
         </section>
     );
 }
@@ -307,7 +235,16 @@ fn Hero() {
                         alt="Gandr mascot"
                     />
                 </div>
-                <HeroFeatures />
+                <div class="hero-summary">
+                    <p class="eyebrow">NATIVE SERVER. WASM BROWSER.</p>
+                    <h1 class="word-reveal">Think in signals.
+                        <span class="hero-feature-detail">Ship in binaries.</span>
+                    </h1>
+                    <p class="hero-feature-description">A reactive language built on Goose. Clear code, checked memory, and direct compiler feedback for people and LLM coding agents.</p>
+                    <a class="button button-primary" href="/learn">Meet Gandr
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
             </div>
         </section>
     );
@@ -317,10 +254,7 @@ fn LiveExample() {
     return (
         <section class="hero-workbench container" id="live-example">
             <div class="hero-copy">
-                <h1>Think in signals.<span class="headline-second">Ship in
-                        <em>binaries.</em>
-                    </span>
-                </h1>
+                <h2>From source to screen.</h2>
                 <p class="hero-description">Built for agents and the people that love them.</p>
                 <p class="section-intro">A full-stack reactive framework built on
                     <a href="https://aardappel.github.io/goose/">Goose</a>.

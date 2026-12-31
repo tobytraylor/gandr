@@ -144,6 +144,7 @@ c_flags_cc = ["-Wall", "-Wextra"];
 **`streaming/native-main.goose`**
 
 ```goose
+import http_policy from "../../packages/server/native";
 // Focused standalone host for the same adapter imported by the main reactor.
 import std;
 import os;
@@ -153,7 +154,6 @@ import region_server from "../../packages/runtime/output";
 import region_server.regions;
 import region_server.renderer;
 extern fn r_start(port: i32, capacity: i32, deadline: i64, workers: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_status() -> i32;
@@ -171,7 +171,7 @@ fn main() {
     assert(r_start(port as i32, 128, 2500, 2) == 0);
     var bytes: u8[>..] = [];
     loop {
-        let kind = r_next(); if kind == 0 { break; }
+        let kind = http_policy::next(); if kind == 0 { break; }
         let id = r_id(); let slot = id % 128; bytes.clear(); r_data(bytes);
         if kind == 1 {
             if compiled_stream_server::handle(id, port as i32, bytes) { continue; }

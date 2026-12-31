@@ -3,7 +3,9 @@
 namespace compress;
 
 import std;
-import math;
+// Local adaptation: keep the libm binding in the package namespace so an
+// application package named math cannot shadow the standard-library import.
+extern fn fse_log2(x: f64) -> f64 = "gs_log2";
 import .deflate;
 
 // The most symbols a table codes, match lengths' 53, and the largest table,
@@ -130,7 +132,7 @@ let FSE_COST = fse_cost_tab();
 
 fn fse_cost_tab() -> i64[FSE_STATES + 1] {
     var t: i64[FSE_STATES + 1] = [0; FSE_STATES + 1];
-    for x in 1..FSE_STATES + 1 { t[x] = (::log2(x as f64) * 256.0 + 0.5) as! i64; }
+    for x in 1..FSE_STATES + 1 { t[x] = (fse_log2(x) * 256.0 + 0.5) as! i64; }
     return t;
 }
 

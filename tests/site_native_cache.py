@@ -26,6 +26,8 @@ with tempfile.TemporaryDirectory(prefix="gandr-site-native-cache-", dir=ROOT / "
     out = project / "build/gandr"
     assert (out / "native").is_file()
     assert (out / "framework/native/compression.h").is_file()
+    assert (out / "framework/native/http_policy.goose").is_file()
+    assert 'import http_policy from "./framework/native";' in (out / "site_application.goose").read_text()
     assert '"framework/transport.c"' in (out / "site_application.build").read_text()
     first_report = json.loads((out / "build-report.json").read_text())
     assert first_report["native"] == "native", first_report

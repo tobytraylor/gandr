@@ -3,6 +3,7 @@
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let runtime, generation = 0, hero, background, heroHost, backgroundHost;
 let heroObserver, heroVisible = false, stopped = false;
+let memory, memoryHost, memoryObserver, memoryRuntime;
 const heroOptions = Object.freeze({
   appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
   speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
@@ -12,13 +13,40 @@ const heroOptions = Object.freeze({
 function activity() {
   if (hero) motion.matches || !heroVisible ? hero.pause() : hero.resume();
   if (background) motion.matches || heroVisible ? background.pause() : background.resume();
+  if (memory) motion.matches || document.hidden ? memory.pause() : memory.resume();
+}
+function releaseMemory() {
+  memoryObserver?.disconnect(); memoryObserver = undefined;
+  memory?.destroy(); memory = undefined; memoryHost = undefined;
+}
+function reconcileMemory() {
+  const host = document.getElementById('feature-memory-visual');
+  if (host === memoryHost) return;
+  releaseMemory(); memoryHost = host;
+  if (!host) return;
+  memoryObserver = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    memoryObserver?.disconnect();
+    try {
+      const module = await (memoryRuntime ||= import('/graphics/effects/request-arenas.js'));
+      if (stopped || memoryHost !== host || !host.isConnected) return;
+      memory = module.createRequestArenas(host, {
+        drawing: 'segments', palette: 'ember', fps: 30, grid: 'auto', peakRate: 6, burst: 0.5,
+      });
+      host.dataset.graphicsState = 'ready';
+      activity();
+    } catch (_) {
+      if (memoryHost === host) host.dataset.graphicsState = 'unavailable';
+    }
+  }, {rootMargin: '160px'});
+  memoryObserver.observe(host);
 }
 function releaseHero() {
   heroObserver?.disconnect(); heroObserver = undefined;
   hero?.destroy(); hero = undefined; heroHost = undefined; heroVisible = false;
 }
 function destroy() {
-  generation++; releaseHero(); background?.destroy(); background = undefined;
+  generation++; releaseHero(); releaseMemory(); background?.destroy(); background = undefined;
   backgroundHost = undefined;
 }
 function create(module, host, options) {
@@ -33,6 +61,7 @@ function create(module, host, options) {
 }
 async function reconcile() {
   if (stopped || window !== window.top || !document.querySelector('.site-header')) return;
+  reconcileMemory();
   const next = ++generation;
   const nextHero = document.getElementById('hero-reactions');
   const nextBackground = document.getElementById('site-reactions');

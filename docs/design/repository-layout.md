@@ -43,6 +43,15 @@ and ABI-coupled runtime do not become independently versioned products merely
 because they have distinct folders. Package-local examples/conformance programs
 remain with their owners; root `tests/` covers integration between packages.
 
+`packages/cli/ftlc/gandr/` owns the optional Gandr adapter to FTLC-Goose:
+the embedding-entry transform, framework/native source-bundle recipe and
+Gandr-specific build/check orchestration. It derives the compiler entry from
+`packages/compiler/gsxc.goose`; it does not maintain another compiler tree.
+The separate FTLC-Goose project owns the reusable Goose/C/FTLC pipeline and
+embedding API. Generated adapter C, resources, objects and executables belong
+under `build/ftlc/`. This experimental backend does not replace the default
+Gandr toolchain.
+
 `build/packages/<name>` remains a generated output convention, including for
 extensions whose authored source now lives in `extensions/<name>`. Generated
 outputs are never authoring sources. `results/` preserves archived byte hashes

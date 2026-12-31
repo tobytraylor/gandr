@@ -76,6 +76,10 @@ export async function checkExampleExplorer(browser,name,check,root,origin,catalo
         await page.locator('#example-preview').click();
         assert.equal(await page.locator('#example-preview').getAttribute('aria-pressed'),'true');
         assert(!(await page.locator('#example-code-panel').isVisible()));
+        assert.equal(await page.locator('#example-preview-panel > .example-preview-context').count(),1);
+        assert.equal(await page.locator('#example-preview-panel > .example-preview-host-label').count(),1);
+        assert.equal(await page.locator('#example-preview-panel > .example-preview-host > iframe').count(),1);
+        assert.equal(await page.locator('#example-preview-panel > .example-preview-host').evaluate(node=>node.childElementCount),1);
         const iframe=page.locator('#example-preview-panel iframe');
         await iframe.scrollIntoViewIfNeeded();
         assert.equal(await iframe.getAttribute('loading'),'eager');

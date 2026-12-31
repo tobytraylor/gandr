@@ -76,7 +76,7 @@ fn load() {
     add("Async behavior", "Error boundaries", "Handle typed failures at the nearest supported boundary and retry within the owning scope.", "/reference/errored");
     add("Async behavior", "Reveal ordering", "Start sibling work eagerly and reveal results naturally, sequentially or together.", "/reference/reveal");
     add("Async behavior", "Stream utilities", "Use owned native/Wasm helpers for intervals, debounce, leading-edge throttle, sampling and bounded stream joins.", "/learn/examples/streams");
-    add("Routing and content", "Per-route prerendering", "Select static URLs in Goose build configuration, keep other routes server rendered, and export a mixed-host routing manifest.", "/learn/building/rendering#choose-static-routes", "External filesystem sites");
+    add("Routing and content", "Per-route prerendering", "Select static URLs in Goose build configuration, reuse validated HTML/gzip with representation ETags, keep other routes server rendered, and export a mixed-host routing manifest.", "/learn/building/rendering#choose-static-routes", "External filesystem sites");
     add("Routing and content", "Filesystem routes", "Discover static pages from named files, nested folders and pathless groups.", "/learn/routing");
     add("Routing and content", "Nested GSX layouts", "Apply reactive matching file/folder layouts to pages with ordinary Children slots and page-specific state.", "/learn/building/layouts", "Filesystem routes");
     add("Routing and content", "Markdown with GSX layouts", "Use shared templates, required string/bool/integer frontmatter and source-backed examples for content pages.", "/learn/examples/markdown", "Filesystem routes");
@@ -87,6 +87,7 @@ fn load() {
     add("Server and browser", "Flat-record server arguments", "Pass shared flat records through generated request encoding, validated owned-field decoding and typed server execution.", "/learn/examples/server-record-parameters", "Typed server calls");
     add("Server and browser", "Explicit server actions", "Submit writes from events, track pending state and publish confirmed results.", "/reference/actions");
     add("Server and browser", "Native SSR and resumption", "Render ready HTML on the server and resume completed state in browser Wasm without refetching it.", "/learn/building/rendering");
+    add("Server and browser", "Native HTTP delivery", "Reuse sequential complete HTTP/1.1 connections with fresh request authority and bounded idle lifetimes. Streaming and HTTP/1.0 responses remain close-only.", "/learn/building/rendering#native-html", "Native host only");
     add("Server and browser", "Progressive initial HTML", "Compile a supported static GSX tree into native HTTP shell/slot/patch streaming, then activate its completed state without refetching.", "/learn/building/streaming", "Native SSR and resumption");
     add("Server and browser", "Streamed loading and reveal", "Keep static fallbacks in place, then stream ready content in natural, sequential or together order.", "/learn/examples/streaming-loading", "Native SSR and resumption");
     add("Server and browser", "Request-owned context", "Keep trusted request identity private on the server, including across async reads and wrapped calls.", "/reference/request-context");

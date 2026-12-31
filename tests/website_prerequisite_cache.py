@@ -31,6 +31,9 @@ cmd=[sys.executable,'-c',code,str(root)]
 key=sys.argv[5] if len(sys.argv)>5 else 'fixture'
 outputs=['build/private','build/public/page.wasm']+(['build/packages/db'] if key=='database-reads' else [])
 reused=s.run(key,cmd,outputs,persistent=True,output_dirs=[p for p in outputs if p in ['build/private','build/packages/db']])
+if mode=='same-session-edit':
+    (root/'src/input').write_text('same-process source edit')
+    reused=s.run(key,cmd,outputs,persistent=True,output_dirs=[p for p in outputs if p in ['build/private','build/packages/db']])
 print(json.dumps({'reused':reused,'result':s.last_result}))
 ''')
     env={**os.environ};env.pop('GANDR_WEBSITE_BUILD_SESSION',None)
@@ -72,6 +75,7 @@ print(json.dumps({'reused':reused,'result':s.last_result}))
     # Native artifacts retain executable bits as part of directory identity.
     artifact.chmod(0o755);assert run('output executable-mode edit rebuilds')['reused'] is False
     assert run('final reuse')['reused'] is True
+    assert run('same-session fingerprint detects source edits',mode='same-session-edit')['reused'] is False
     # Forced verification executes once within an outer/inner build session.
     env['GANDR_WEBSITE_BUILD_SESSION']=str(root/'build/fresh-session.json')
     count_before=int(counter.read_text())
@@ -133,8 +137,14 @@ print(BuildSession(Path(sys.argv[2])).producer('streams-demo'))
     (root/'tests/unrelated.py').write_text('changed test')
     (root/'scripts/unrelated.py').write_text('changed recipe')
     (root/'website/host/unrelated.goose').write_text('changed host')
+    (root/'website/host/reactor.goose').write_text('website-only host')
+    catalog=root/'website/examples/catalog.goose';catalog.parent.mkdir();catalog.write_text('website-only catalog')
     assert producer_run() and (root/'build/count').read_text()=='1'
     helper.write_text("prefix='two:'\n");assert not producer_run()
+    helper.write_text("from pathlib import Path\nprefix=(Path(__file__).resolve().parents[1]/'website/examples/catalog.goose').read_text()\n")
+    assert not producer_run()
+    catalog.write_text('now a declared producer input');assert not producer_run()
+    (root/'website/host/reactor.goose').write_text('another website-only edit');assert producer_run()
     (root/'build/public/streams.wasm').write_text('corrupt');assert not producer_run()
     (root/'packages/runtime/streams/extra.goose').write_text('new import');assert not producer_run()
     assert producer_run()

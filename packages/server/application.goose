@@ -1,3 +1,4 @@
+import http_policy from "./native";
 // Canonical native host for a generated Gandr application.
 //
 // The application model and this host are staged together in the generated
@@ -12,9 +13,12 @@ import os;
 import base64;
 import app_model;
 import ports;
+import gzip_response from "./native/gzip_response";
+import compress from "./third_party/goose_compress";
+
+const APPLICATION_WORKERS: i32 = 1;
 
 extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_data(out: u8[>..]&);
 extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
@@ -43,6 +47,9 @@ var dev_css_js:           u8[>..] = [];
 var dev_state:            u8[>..] = [];
 var dev_reload:           u8[>..] = [];
 var dev_revision:         u8[>..] = [];
+// Sequential handlers share this program-owned buffer. Native replies consume
+// writable bytes or own a copied suffix; no borrowed Goose slice is retained.
+var response_workspace: u8[>..] = [];
 
 fn css_revision(bytes: const u8[:], out: u8[>..]&) {
     var value: i64 = 17;
@@ -81,23 +88,24 @@ fn load_assets() {
     assert(read_file("vendor/math.js", math));
 }
 
-fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
-    if !r_reply_type(id, status, mime, body) {
+fn reply(output: gzip_response::Workspace&, id: i64, status: i32, mime: i32, body: const u8[:]) {
+    let accepted = if APPLICATION_WORKERS > 1 { gzip_response::reply(output, id, status, mime, body, true) }
+        else { r_reply_type(id, status, mime, body) };
+    if !accepted {
         r_reply_type(id, 500, 0, "response exceeds server capacity");
     }
 }
 
-fn document(out: u8[>..]&, image: const app_model::State&) {
+fn document(out: u8[>..]&, image: const app_model::State[1]&) {
     out.append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><title>Gandr application</title>");
     if has_css { out.append("<link rel=\"stylesheet\" href=\"/app.css"); if dev_mode { out.append("?rev="); out.append(dev_css_revision); } out.append("\" data-gandr-dev-css=\"true\">"); }
     application_dev::head(out);
     out.append("<main><div id=\"solid-view\">");
-    app_model::html(out, image);
+    app_model::html(out, image[0]);
     out.append("</div>");
     if app_model::CLIENT_SUPPORTED {
         out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/app.wasm\" data-gs-replay-clicks=\"1\">");
-        let snapshot: app_model::State[1] = [image];
-        base64::encode(out, snapshot.to_bytes());
+        base64::encode(out, image.to_bytes());
         out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>");
         if dev_mode { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
         if dev_revision.len > 0 { out.append("<script id=\"solid-dev-state\" type=\"application/json\">"); out.append(dev_state); out.append("</script><script type=\"module\" src=\"/dev-reload.js\" data-gandr-dev-revision=\""); out.append(dev_revision); out.append("\"></script>"); }
@@ -105,35 +113,35 @@ fn document(out: u8[>..]&, image: const app_model::State&) {
     out.append("</main></html>");
 }
 
-fn request(id: i64, path: const u8[:]) -> bool {
+fn request(output: gzip_response::Workspace&, id: i64, path: const u8[:]) -> bool {
     // The transport supplies the raw request target.  Queries are ignored
     // only after the path is separated; no request target reaches the disk.
     let query = find(path, "?");
     let clean = if query >= 0 { path[..query] } else { path };
     var development: u8[>..] = []; let development_mime = application_dev::asset(clean, development);
-    if development_mime >= 0 { reply(id, 200, development_mime, development); return true; }
-    if clean == "/health" { reply(id, 200, 0, "ok"); return true; }
-    if clean == "/app.wasm" { reply(id, 200, 3, wasm); return true; }
-    if clean == "/bindings.js" { var asset: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, asset) { reply(id, 200, 2, asset); return true; } }
-    if clean == "/browser-host.js" { var asset: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, asset) { reply(id, 200, 2, asset); return true; } }
-    if clean == "/application-bridge.js" { reply(id, 200, 2, bridge); return true; }
-    if dev_mode && clean == "/dev-css.js" { reply(id, 200, 2, dev_css_js); return true; }
-    if dev_revision.len > 0 && clean == "/dev-reload.js" { reply(id, 200, 2, dev_reload); return true; }
-    if dev_revision.len > 0 && clean == "/dev-state.json" { reply(id, 200, 0, dev_state); return true; }
-    if dev_revision.len > 0 && clean == "/__gandr_dev/app-revision" { reply(id, 200, 0, dev_revision); return true; }
-    if clean == "/app.css" && has_css { reply(id, 200, 4, css); return true; }
-    if dev_mode && clean == "/__gandr_dev/revision" { if refresh_dev_css() { reply(id, 200, 0, dev_css_revision); } else { reply(id, 404, 0, "dev css unavailable"); } return true; }
-    if dev_mode && clean == "/__gandr_dev/css" { if refresh_dev_css() { reply(id, 200, 4, css); } else { reply(id, 404, 0, "dev css unavailable"); } return true; }
-    if clean == "/vendor/runtime.js" { reply(id, 200, 2, runtime); return true; }
-    if clean == "/vendor/memory.js" { reply(id, 200, 2, memory); return true; }
-    if clean == "/vendor/float.js" { reply(id, 200, 2, floats); return true; }
-    if clean == "/vendor/math.js" { reply(id, 200, 2, math); return true; }
-    if clean != "/" { reply(id, 404, 0, "not found"); return true; }
-    let prepared = app_model::try_initial(); if !prepared.ok { reply(id, 500, 0, "resource initialization failed"); return true; }
+    if development_mime >= 0 { reply(output, id, 200, development_mime, development); return true; }
+    if clean == "/health" { reply(output, id, 200, 0, "ok"); return true; }
+    if clean == "/app.wasm" { reply(output, id, 200, 3, wasm); return true; }
+    if clean == "/bindings.js" { var asset: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, asset) { reply(output, id, 200, 2, asset); return true; } }
+    if clean == "/browser-host.js" { var asset: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, asset) { reply(output, id, 200, 2, asset); return true; } }
+    if clean == "/application-bridge.js" { reply(output, id, 200, 2, bridge); return true; }
+    if dev_mode && clean == "/dev-css.js" { reply(output, id, 200, 2, dev_css_js); return true; }
+    if dev_revision.len > 0 && clean == "/dev-reload.js" { reply(output, id, 200, 2, dev_reload); return true; }
+    if dev_revision.len > 0 && clean == "/dev-state.json" { reply(output, id, 200, 0, dev_state); return true; }
+    if dev_revision.len > 0 && clean == "/__gandr_dev/app-revision" { reply(output, id, 200, 0, dev_revision); return true; }
+    if clean == "/app.css" && has_css { reply(output, id, 200, 4, css); return true; }
+    if dev_mode && clean == "/__gandr_dev/revision" { if refresh_dev_css() { reply(output, id, 200, 0, dev_css_revision); } else { reply(output, id, 404, 0, "dev css unavailable"); } return true; }
+    if dev_mode && clean == "/__gandr_dev/css" { if refresh_dev_css() { reply(output, id, 200, 4, css); } else { reply(output, id, 404, 0, "dev css unavailable"); } return true; }
+    if clean == "/vendor/runtime.js" { reply(output, id, 200, 2, runtime); return true; }
+    if clean == "/vendor/memory.js" { reply(output, id, 200, 2, memory); return true; }
+    if clean == "/vendor/float.js" { reply(output, id, 200, 2, floats); return true; }
+    if clean == "/vendor/math.js" { reply(output, id, 200, 2, math); return true; }
+    if clean != "/" { reply(output, id, 404, 0, "not found"); return true; }
+    let prepared = app_model::try_initial(); if !prepared.ok { reply(output, id, 500, 0, "resource initialization failed"); return true; }
     let image: app_model::State[1] = [prepared.state];
-    var out: u8[>..] = [];
-    document(out, image[0]);
-    reply(id, 200, 1, out);
+    response_workspace.clear();
+    document(response_workspace, image);
+    reply(output, id, 200, 1, response_workspace);
     return true;
 }
 
@@ -148,14 +156,15 @@ fn main() {
     let started = r_start(port as i32, capacity as i32, 1500, 16);
     if started != 0 { abort(str("Cannot start Gandr application on 127.0.0.1:", port, " (libuv error ", started, ")")); }
     print("Gandr application on http://127.0.0.1:", port);
+    var output = gzip_response::Workspace {};
     var data: u8[>..] = [];
     loop {
-        let event = r_next();
+        let event = http_policy::next();
         if event == 0 { break; }
         let id = r_id();
         data.clear();
         r_data(data);
-        if event == 1 { request(id, data); }
+        if event == 1 { request(output, id, data); }
     }
     assert(r_finish() == 0);
 }

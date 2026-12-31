@@ -17,7 +17,7 @@ The default bounded profile accepts an optional static empty state:
 The fallback is one intrinsic element with literal content and attributes. It
 has no component state or event handlers, and its root `hidden` attribute belongs
 to the compiler. It becomes visible when the committed list is empty, including
-after clearing the list; adding rows hides it. This differs from `Loading`, which
+after clearing the list; adding rows hides it. This differs from [`Loading`](loading.md), which
 handles the absence of an async value. Stateful fallbacks remain unsupported. Bounded two-level nesting is described
 below. Integer key functions may read nested owned record fields; see
 [computed keyed keys](https://github.com/tobytraylor/gandr/blob/main/docs/design/computed-keyed-keys.md) for the bounded expression
@@ -139,7 +139,7 @@ For; see [async collection rows](https://github.com/tobytraylor/gandr/blob/main/
 
 ## Bounded nested lists
 
-A keyed row may own a list seeded with `untrack([...])` and render another `For`,
+A keyed row may own a list seeded with [`untrack([...])`](untrack.md) and render another `For`,
 including through a readonly component prop. Each inner key belongs to its parent
 lifetime. Reorder retains inner DOM and local state. Removing a parent revokes
 its children; reinserting the same keys creates fresh child generations.

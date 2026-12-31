@@ -20,6 +20,10 @@ from typing import Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from gandr_build_cache import run_cached_stage
+try:
+    from .fingerprints import FileDigests
+except ImportError:
+    from fingerprints import FileDigests
 
 
 # One audited declaration per shared prerequisite; both callers use its key.
@@ -59,12 +63,11 @@ SHARED_STAGES = {
 # Stage-specific example roots; shared tooling is deliberately conservative.
 # Unlike the former repository-wide fingerprint, edits to a lesson, page, or
 # unrelated example do not invalidate these proofs. Directory inventories catch
-# added/deleted imports as well as edits to existing files.
+# added/deleted imports as well as edits to existing files. Website catalogs,
+# hosts and publication helpers follow each recipe; they are not universal
+# compiler inputs.
 COMMON_INPUTS = ("packages", "bindings", "third_party", "config",
                  "scripts/compiler_bootstrap.py", "scripts/gsxc", "scripts/goose",
-                 "scripts/gsexamples", "scripts/example_profile.py", "tools/examples.goose",
-                 "tools/verification", "website/examples/catalog.goose", "website/documentation",
-                 "website/host/reactor.goose", "website/host/reactor.build",
                  "docs/contributing/api-links.md", "package.json", "package-lock.json")
 STAGE_INPUTS = {
     "async-diagnostics": ("examples/tooling/async-diagnostics", "examples/async_constants"),
@@ -180,10 +183,13 @@ PLAN_PROFILES = {
 
 def profile_inputs(root: Path, key: str) -> tuple[str, ...]:
     found = set()
-    for profile in PLAN_PROFILES.get(key, ()):
-        result = subprocess.run([str(root/"scripts/gsexamples"), "--verification-plan", profile],
-                                cwd=root, check=True, capture_output=True, text=True)
-        plan = json.loads(result.stdout)
+    profiles = PLAN_PROFILES.get(key, ())
+    if not profiles:return ()
+    result = subprocess.run([str(root/"scripts/gsexamples"), "--verification-plan", *profiles],
+                            cwd=root, check=True, capture_output=True, text=True)
+    plans = [json.loads(line) for line in result.stdout.splitlines()]
+    if len(plans)!=len(profiles):raise ValueError("website producer input plan count changed")
+    for profile, plan in zip(profiles, plans):
         if plan.get("id") != profile or plan.get("coverage") != "declared-source-inputs":
             raise ValueError("unexpected website producer input plan: " + profile)
         for row in plan["sourceInputs"]:
@@ -221,16 +227,24 @@ def recipe_inputs(root: Path, script: str) -> tuple[str, ...]:
             continue
         found.add(name)
         path = root / name
-        if not path.is_file() or path.suffix not in (".py", ".mjs", ".js"):
+        if not path.is_file():
+            continue
+        if path.suffix not in (".py", ".mjs", ".js", ".sh", ""):
             continue
         text = path.read_text()
         references = []
+        if text.startswith(("#!/usr/bin/env bash", "#!/bin/bash")):
+            # Bootstrap launchers declare their tools/inputs in the script.
+            # Follow literal repository paths without running or interpreting
+            # shell code; framework/package directories are covered by callers.
+            references.extend(re.findall(
+                r'\$(?:project_dir|\{project_dir\})/((?:scripts|tools|website)/[A-Za-z0-9_./-]+)', text))
         if path.suffix == ".py":
             tree = ast.parse(text, filename=name)
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
                     value = node.value
-                    if (value.startswith(("scripts/", "tests/", "website/", "extensions/"))
+                    if (value.startswith(("scripts/", "tools/", "tests/", "website/", "extensions/"))
                             and not value.endswith("/") and not any(c.isspace() for c in value)
                             and not any(c in value for c in "*{}")):
                         references.append(value)
@@ -282,16 +296,16 @@ def _digest_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _digest_path(path: Path) -> str:
+def _digest_path(path: Path, digest_file=_digest_file) -> str:
     if not path.exists() or path.is_symlink():
         return "missing:" + str(path)
     if path.is_file():
-        return "file:" + _digest_file(path)
+        return "file:" + digest_file(path)
     h = hashlib.sha256()
     for child in sorted(path.rglob("*")):
         if child.is_file() and not child.is_symlink():
             h.update(str(child.relative_to(path)).encode())
-            h.update(_digest_file(child).encode())
+            h.update(digest_file(child).encode())
     return "directory:" + h.hexdigest()
 
 
@@ -327,7 +341,7 @@ def _source_files(root: Path, prefixes: Iterable[str] | None = None) -> list[Pat
     return sorted(result)
 
 
-def _source_digest(root: Path, prefixes: Iterable[str] | None = None) -> str:
+def _source_digest(root: Path, prefixes: Iterable[str] | None = None, *, digest_file=_digest_file) -> str:
     h = hashlib.sha256()
     if prefixes is not None:
         for prefix in sorted(prefixes):
@@ -335,7 +349,7 @@ def _source_digest(root: Path, prefixes: Iterable[str] | None = None) -> str:
             h.update((prefix + (":present" if path.exists() else ":missing")).encode())
     for path in _source_files(root, prefixes):
         h.update(str(path.relative_to(root)).encode())
-        h.update(_digest_file(path).encode())
+        h.update(digest_file(path).encode())
         h.update(str(path.stat().st_mode & 0o111).encode())
     return h.hexdigest()
 
@@ -364,11 +378,10 @@ def _environment_digest(environment: dict[str, str] | None = None) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def _toolchain_paths(root: Path, environment: dict[str, str] | None = None) -> list[Path]:
+def _toolchain_paths(root: Path, environment: dict[str, str] | None = None, *, orchestration=True) -> list[Path]:
     values = os.environ if environment is None else environment
     search_path = os.pathsep.join(os.get_exec_path(values))
     paths = [
-        Path(__file__).resolve(), Path(run_cached_stage.__code__.co_filename).resolve(),
         Path(sys.executable), root / "scripts/gsxc", root / "scripts/goose", root / "build/gsxc",
         root / ".tools/goose-v2026.6-linux-x64/goose",
         root / ".tools/goose-v2026.6-linux-x64/stdlib",
@@ -376,6 +389,8 @@ def _toolchain_paths(root: Path, environment: dict[str, str] | None = None) -> l
         root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/stdlib-web",
         root / ".tools/goose-to-wasm-v2026.6-10-linux-x64/host/web",
     ]
+    if orchestration:
+        paths += [Path(__file__).resolve(), Path(run_cached_stage.__code__.co_filename).resolve()]
     for key in ("GANDR_GSXC", "GANDR_GOOSE", "GANDR_WASM", "GANDR_DOC_TOOL", "GOOSE_STDLIB"):
         if values.get(key):
             paths.append(Path(values[key]))
@@ -391,11 +406,11 @@ def _toolchain_paths(root: Path, environment: dict[str, str] | None = None) -> l
     return sorted({p.resolve() for p in paths})
 
 
-def _toolchain_digest(root: Path, environment: dict[str, str] | None = None) -> str:
+def _toolchain_digest(root: Path, environment: dict[str, str] | None = None, *, digest_file=_digest_file) -> str:
     h = hashlib.sha256()
     for path in _toolchain_paths(root, environment):
         h.update(str(path).encode())
-        h.update(_digest_path(path).encode())
+        h.update(_digest_path(path, digest_file).encode())
     return h.hexdigest()
 
 
@@ -431,6 +446,10 @@ class BuildSession:
         self.root = root.resolve()
         self.force = force
         self.last_result = None
+        # Keep freshly closed fingerprints for the next stage in this process.
+        # Every stage still closes with fresh reads; nothing is trusted across
+        # invocations from stat metadata alone.
+        self._digests = FileDigests()
         raw = os.environ.get("GANDR_WEBSITE_BUILD_SESSION")
         self.path = Path(raw).resolve() if raw else None
         self.data: dict[str, dict] = {}
@@ -489,23 +508,26 @@ class BuildSession:
             subprocess.run(command, cwd=cwd or self.root, env=env, stdout=stdout, check=True)
             return False
         source_prefixes = tuple(source_prefixes) if source_prefixes is not None else None
-        current_source = _source_digest(self.root, source_prefixes)
+        digests = self._digests
+        current_source = _source_digest(self.root, source_prefixes, digest_file=digests.digest)
         canonical = [os.fspath(item) for item in command]
         prefixes = tuple(output_prefixes)
         directories = tuple(output_dirs)
         environment_digest = _environment_digest(env)
-        run_toolchain = _toolchain_digest(self.root, env)
+        run_toolchain = _toolchain_digest(self.root, env, digest_file=digests.digest)
         cwd_identity = str((cwd or self.root).resolve())
         before_source = current_source
 
-        def verify_inputs():
-            if (_source_digest(self.root, source_prefixes) != before_source
-                    or _toolchain_digest(self.root, env) != run_toolchain):
+        def verify_inputs(*, fresh=False):
+            def digest(path):
+                return digests.digest(path, fresh=fresh)
+            if (_source_digest(self.root, source_prefixes, digest_file=digest) != before_source
+                    or _toolchain_digest(self.root, env, digest_file=digest) != run_toolchain):
                 self.data = {}
                 raise RuntimeError("coordinated command changed source or toolchain inputs: " + key)
 
         expected = self.data.get(key)
-        current_outputs = _outputs(self.root, prefixes)
+        current_outputs = _outputs(self.root, prefixes) if expected else None
         if (expected and expected.get("source") == before_source
                 and expected.get("command") == canonical
                 and expected.get("environment") == environment_digest
@@ -513,7 +535,7 @@ class BuildSession:
                 and expected.get("toolchain") == run_toolchain
                 and expected.get("outputDirectories", []) == list(directories)
                 and expected.get("outputs") == current_outputs):
-            verify_inputs()
+            verify_inputs(fresh=True)
             self.data[key]["elapsedSeconds"] = time.perf_counter() - started
             self.data[key]["reused"] = True
             self._write()
@@ -556,13 +578,15 @@ class BuildSession:
                              "command":canonical, "cwd":cwd_identity,
                              "environment":environment_digest, "toolchain":run_toolchain,
                              "outputRoots":prefixes},
-                    run=execute, root=self.root, cache_dir=cache, force=self.force)
-                verify_inputs()
+                    run=execute, root=self.root, cache_dir=cache, force=self.force,
+                    input_digest=digests.digest)
+                verify_inputs(fresh=True)
                 reused = result.status == "reused"
                 self.last_result = result.report()
                 print(("Reused" if reused else "Built") + " persistent website prerequisite:", key, "("+result.reason+")")
         else:
             execute()
+            verify_inputs(fresh=True)
         record = {"elapsedSeconds": time.perf_counter() - started, "reused": reused,
                   "source": before_source, "command": canonical, "environment": environment_digest,
                   "cwd": cwd_identity, "toolchain": run_toolchain,

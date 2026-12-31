@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "purpose": "source-bound static response codecs for the embedded Gandr server",
+  "compiler": "FTLC 0.5.3 (pinned host compiler)",
+  "generation": "GOOSE_HOME=<private> goose build --debug --shared --header gzip.h --stdlib <pinned-stdlib> -o gzip.so packages/server/gzip_module.goose; retain generated C and apply gzip_module.static.c preamble",
+  "defines": ["GANDR_STATIC_BROTLI", "GANDR_STATIC_GZIP"],
+  "include_dirs": [
+    "extensions/gandr/native/compression/brotli/include",
+    "extensions/gandr/native/compression/brotli/c/common",
+    "extensions/gandr/native/compression/brotli/c/enc",
+    "packages/server/native",
+    "packages/server/third_party/goose_compress/shim"
+  ],
+  "sources": {
+    "brotli": {
+      "root": "extensions/gandr/native/compression/brotli/c",
+      "files": "common/*.c + enc/*.c"
+    },
+    "gzip": [
+      "extensions/gandr/native/compression/gzip/gzip_module.static.c",
+      "packages/server/third_party/goose_compress/shim/crc32.c",
+      "packages/server/third_party/goose_compress/shim/deflate.c"
+    ],
+    "host_headers": [
+      "packages/server/native/compression.h",
+      "packages/server/native/gzip.h"
+    ]
+  },
+  "flags": ["-std=c11", "-O0", "-w"],
+  "runtime": "gzip_module.generated.c is generated from packages/server/gzip_module.goose with Goose --shared --header; the static wrapper prefixes goose_init/goose_exit per module"
+}

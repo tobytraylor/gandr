@@ -10,37 +10,40 @@ import fcntl
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from session import _source_files, _source_digest, _toolchain_paths, _environment_digest
+from session import _source_files, _source_digest, _toolchain_paths, _environment_digest, recipe_inputs
 from gandr_build_cache import run_cached_stage
 
 # Inputs shipped by package-tool-dist and inputs to its command bootstraps.
 # Website pages, ordinary Learn prose, tests and unrelated examples are absent.
-BUNDLE_INPUTS = ("packages", "scripts", "tools", "bindings", "third_party", "config",
+BUNDLE_INPUTS = ("packages", "bindings", "third_party", "config",
                  "docs/guide", "docs/diagnostics", "docs/sdk", "templates",
                  "extensions/prompts", "build/config/ports.goose", "LICENSE", "NOTICE", "SECURITY.md")
 
 
 def ensure_bundle(*, force=False):
     bundle = ROOT / 'build/tool-dist'
+    # Follow the packager and its command launchers, rather than treating every
+    # unrelated contributor script/website generator as an SDK input.
+    sources = (*BUNDLE_INPUTS, *recipe_inputs(ROOT, 'scripts/package-tool-dist.py'))
     # The packager refreshes build/gsxc itself. Its authored inputs are above;
     # tracking that generated binary as an input would reject a cold bootstrap.
-    tools = [p for p in _toolchain_paths(ROOT) if p.exists() and p != ROOT/'build/gsxc']
+    tools = [p for p in _toolchain_paths(ROOT, orchestration=False) if p.exists() and p != ROOT/'build/gsxc']
     tools += [ROOT/'.tools/goose-v2026.6-linux-x64/tcclib',
               ROOT/'.tools/goose-v2026.6-linux-x64/LICENSE',
               ROOT/'.tools/goose-v2026.6-linux-x64/licenses/tinycc/COPYING',
               ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64/LICENSE']
-    before = _source_digest(ROOT, BUNDLE_INPUTS)
+    before = _source_digest(ROOT, sources)
     def package_bundle():
         subprocess.run([sys.executable, str(ROOT/'scripts/package-tool-dist.py')], cwd=ROOT, check=True)
-        if _source_digest(ROOT, BUNDLE_INPUTS) != before:
+        if _source_digest(ROOT, sources) != before:
             raise RuntimeError('SDK source inventory changed during packaging')
     result = run_cached_stage(
-        'sdk-bundle', inputs=[*_source_files(ROOT, BUNDLE_INPUTS), *tools],
+        'sdk-bundle', inputs=[*_source_files(ROOT, sources), *tools],
         outputs=[], output_dirs=[bundle], root=ROOT, cache_dir=ROOT/'build/cache/website-sdk',
         context={'recipe': 'website-sdk-v1', 'sources': before,
                  'environment': _environment_digest()}, force=force,
         run=package_bundle)
-    if _source_digest(ROOT, BUNDLE_INPUTS) != before:
+    if _source_digest(ROOT, sources) != before:
         raise RuntimeError('SDK source inventory changed during cache validation')
     print('SDK bundle:', result.status, '(' + result.reason + ')')
     return bundle

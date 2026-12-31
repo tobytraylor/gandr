@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 MAIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAIN / 'website'))
@@ -151,6 +153,19 @@ def main() -> None:
         request.write_text(json.dumps({'version':1,'routes':[]})+'\n')
         projection = root/'build/site-plan/include-projection.json'
         projection.write_text(json.dumps(include_projection(root))+'\n')
+        catalog_path=root/'build/site-examples/modules.json'
+        expected_projection=include_projection(root)
+        stamp=catalog_path.stat();os.utime(catalog_path,ns=(1,stamp.st_mtime_ns))
+        assert include_projection(root)==expected_projection, 'cold-read atime is not a content mutation'
+        original_read=Path.read_text
+        def mutate_after_read(path,*args,**kwargs):
+            value=original_read(path,*args,**kwargs)
+            if path==catalog_path:path.write_text(value+' ')
+            return value
+        with patch.object(Path,'read_text',mutate_after_read):
+            try:include_projection(root)
+            except ValueError as error:assert 'metadata changed' in str(error)
+            else:raise AssertionError('concurrent metadata writes must still fail')
         selection = root/'build/site-plan/includes.json'; selection.write_text('old\n')
         graph=WatchTasks();graph.begin([]);include_calls=[]
         def select_action():

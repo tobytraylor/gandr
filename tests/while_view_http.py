@@ -46,7 +46,8 @@ with (OUT / "build.log").open("w") as log:
     adapter = adapter.replace('from "../../packages/runtime/tasks"',
                               'from "' + str(SOURCE / "packages/runtime/tasks") + '"')
     (HOST / "async_signal_server.goose").write_text(adapter)
-    runner = '''import std;
+    runner = '''import http_policy from "__HTTP_POLICY__";
+import std;
 import os;
 import async_signal_server;
 import async_view_yield_model;
@@ -54,7 +55,6 @@ import async_view_yield_model_owner;
 import async_tasks from "__TASKS__";
 namespace app=async_signal_server; namespace q=async_tasks;
 extern fn r_start(port:i32,capacity:i32,deadline:i64,workers:i32)->i32;
-extern fn r_next()->i32;
 extern fn r_id()->i64;
 extern fn r_token()->i32;
 extern fn r_status()->i32;
@@ -73,7 +73,7 @@ fn main() {
     assert(ok && port>=5575 && port<=5599); assert(r_start(port as i32,64,15000,1)==0);
     var data:u8[>..]=[];
     loop {
-        let kind=r_next(); if kind==0 {break;} let id=r_id(); data.clear(); r_data(data);
+        let kind=http_policy::next(); if kind==0 {break;} let id=r_id(); data.clear(); r_data(data);
         if kind==1 {
             if data=="/health" {r_reply(id,200,"ok");continue;}
             if data=="/probe" {assert(r_timer(id,30001,1));continue;}
@@ -102,7 +102,7 @@ fn main() {
     }
     assert(r_finish()==0);
 }
-'''.replace("__TASKS__", str(SOURCE / "packages/runtime/tasks"))
+'''.replace("__TASKS__", str(SOURCE / "packages/runtime/tasks")).replace('__HTTP_POLICY__', str(SOURCE / 'packages/server/native'))
     (HOST / "runner.goose").write_text(runner)
     transport = (SOURCE / "packages/server/transport.c").read_text()
     timer_head = "bool r_timer(int64_t id, int32_t token, int64_t delay_ms) {"

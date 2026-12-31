@@ -1,3 +1,4 @@
+import http_policy from "../../native";
 // Isolated B333 host: two fixed routes, explicit local candidate reload.
 // This is not yet the installed builder/watch path or a production server.
 import std;
@@ -13,7 +14,6 @@ extern fn gm_close(slot: i32, id: i64) -> bool;
 extern fn gm_loaded() -> i32;
 extern fn gm_shutdown();
 extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -> i32;
-extern fn r_next() -> i32;
 extern fn r_id() -> i64;
 extern fn r_token() -> i32;
 extern fn r_status() -> i32;
@@ -139,7 +139,7 @@ fn main() {
     print("B333 isolated module host on http://127.0.0.1:5590");
     var data: u8[>..] = [];
     loop {
-        let event = r_next(); if event == 0 { break; }
+        let event = http_policy::next(); if event == 0 { break; }
         let id = r_id();
         if event == 1 { data.clear(); r_data(data); request(id, data); continue; }
         for index in 32 {

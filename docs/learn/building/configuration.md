@@ -34,6 +34,7 @@ the application root and must resolve to supported existing inputs.
 | `routes` | Route directory for `filesystem-site`. |
 | `shared` | Shared GSX definitions for `filesystem-site`. |
 | `entry` | GSX input for the `resumable` profile. |
+| `workers` | Native `resumable` workers,1–16; default1. Multi-worker builds exclude DB/auth and watch mode. |
 | `prerender` | A discovered URL to generate during the build; may be repeated. `*` selects all routes. |
 | `css` | Optional stylesheet path used by the development workflow. |
 | `host` | Optional Goose source entry for an application-supplied native host. |
@@ -75,6 +76,33 @@ static directory and hosting manifest. See [rendering modes](rendering.md) for
 output paths, mixed static/server hosting, and host requirements.
 Development watch builds use request-time rendering rather than rerunning
 production prerender work on every edit.
+
+## Select native application workers
+
+The single-root `resumable` host can run independent Goose workers on one
+loopback listener. Add `workers=2` to the selection written by `build.goose`:
+
+```goose
+import std;
+import os;
+
+fn main() {
+    assert(write_file_atomic("build/gandr/build-selection",
+        "profile=resumable\nentry=src/App.gsx\nworkers=2\n"));
+}
+```
+
+Run `gandr build` from the project root. The resulting native executable uses
+that worker count. New connections are assigned round robin among available
+workers; keep-alive requests remain on the same worker. Program globals and
+response/codec workspaces are private to each worker. They are not a shared
+application database. Omit `workers` to keep the default single-worker host.
+
+The first multi-worker profile rejects first-party DB/auth integrations,
+filesystem-site builds and watch mode. Shared-service integration and general
+async/streaming application hosts remain pending. Per-owner memory budgets and
+asset copies multiply with worker count; count selection is explicit rather
+than automatically tuned. No throughput scaling claim is implied.
 
 ## Serve assets
 

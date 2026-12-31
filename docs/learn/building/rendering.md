@@ -11,6 +11,12 @@ Render native HTML, then activate the matching Wasm state.
 ## Native HTML
 Pages are compiled to ordinary Goose renderers. Interactive pages include a bounded validated state image and a page-specific Wasm module. Noninteractive documentation pages need neither an application Wasm module nor a signal runtime in the browser.
 
+The native host reuses connections for sequential complete HTTP/1.1 responses,
+with a fresh request identity and cleanup between requests. An idle reused
+connection expires after10s. HTTP/1.0, explicit close, rejected requests and
+streaming responses close their connection; concurrent pipelined handlers are
+not supported. Cloud/static hosting controls its own connection lifecycle.
+
 ## Resumption
 The browser validates the schema and state layout before copying the completed image into linear memory. Working examples resume without an initial refetch or DOM rewrite. This transfers owned pointer-free state, not live native pointers or pending I/O continuations.
 
@@ -71,6 +77,14 @@ build and publishes their HTML under `build/gandr/prerender/`. The native host
 serves those bytes without running their component renderers on requests. Other
 routes continue rendering on each request. The counter still activates its
 matching Wasm and works interactively in the browser.
+
+The build also writes a gzip sidecar for each prerendered HTML document. The
+native host validates and loads both representations, then serves cached bytes
+without rendering or recompressing on each request. It negotiates identity/gzip,
+sets `Vary: Accept-Encoding` and a separate ETag for each representation, and
+supports conditional GETs. Editing the page requires rebuilding and replacing
+the running host; development mode continues rendering the current page.
+Component-level memoization and compressed streaming fragments remain planned.
 
 [`gandr export`](../../reference/compiler.md#build-and-check) places the selected static routes and assets under
 `build/gandr/static/`. Its `hosting.json` records the native renderer identity and lists every route as `static` (with a

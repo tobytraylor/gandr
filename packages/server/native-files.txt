@@ -1,5 +1,9 @@
 # Native server source closure; data-only input for staging and cache keys.
 packages/server/gzip_module.goose
+packages/server/native/http_policy.goose
+packages/server/native/owner_loop.goose
+packages/server/native/gzip_response/gzip_response.goose
+packages/server/native/transport_context.h
 packages/server/native/compression.h
 packages/server/native/encoding.h
 packages/server/native/gzip.h
@@ -24,3 +28,6 @@ packages/server/third_party/goose_compress/zstd_literals.goose
 packages/server/third_party/picohttpparser/LICENSE
 packages/server/third_party/picohttpparser/picohttpparser.c
 packages/server/third_party/picohttpparser/picohttpparser.h
+packages/server/application_workers.goose
+packages/server/native/worker_group.h
+packages/server/native/worker_group.c

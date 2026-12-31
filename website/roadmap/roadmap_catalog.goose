@@ -143,7 +143,7 @@ fn load() {
     add("one", "Security", "B083", "Complete application security and authorization integration.");
     add("proposals", "Caching and Wasm delivery", "B034", "Revisit shared request and rendered-output caching.", true);
     add("proposals", "Caching and Wasm delivery", "B035", "Evaluate shared Wasm libraries and island splitting.", true);
-    add("proposals", "Caching and Wasm delivery", "B114", "Investigate caching precompressed component output.", true);
+    add("proposals", "Caching and Wasm delivery", "B114", "Validated prerendered identity/gzip responses now reuse stored bytes with representation ETags. Component caching, Brotli variants and compressed-fragment composition remain planned.", true);
     add("proposals", "Developer and server tools", "B094", "Evaluate an editable browser/server compiler playground.");
     add("proposals", "Developer and server tools", "B115", "Evaluate extracting the native server into a reusable package.");
     add("proposals", "Language and authoring", "B036", "Reconsider Svelte-style templates.");

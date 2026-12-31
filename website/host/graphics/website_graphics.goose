@@ -10,6 +10,8 @@ var a3:      u8[>..] = [];
 var a4:      u8[>..] = [];
 var a5:      u8[>..] = [];
 var a6:      u8[>..] = [];
+var a7:      u8[>..] = [];
+var a8:      u8[>..] = [];
 fn load_assets() {
     assert(read_file("website/public/site-graphics.js", adapter));
     assert(read_file("website/public/graphics/effects/reactivity.js", a0));
@@ -19,6 +21,8 @@ fn load_assets() {
     assert(read_file("website/public/graphics/shared/vendor/three.module.js", a4));
     assert(read_file("website/public/graphics/shared/vendor/three.core.js", a5));
     assert(read_file("website/public/graphics/shared/vendor/THREE-LICENSE", a6));
+    assert(read_file("website/public/graphics/effects/request-arenas.js", a7));
+    assert(read_file("website/public/graphics/effects/request-arenas-model.js", a8));
 }
 fn send(id: i64, mime: i32, path: const u8[:], captured: const u8[:]) {
     var watch: u8[>..] = []; var fresh: u8[>..] = [];
@@ -37,5 +41,7 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     if path == "/graphics/shared/vendor/three.module.js" { send(id, 2, "website/public/graphics/shared/vendor/three.module.js", a4); return true; }
     if path == "/graphics/shared/vendor/three.core.js" { send(id, 2, "website/public/graphics/shared/vendor/three.core.js", a5); return true; }
     if path == "/graphics/shared/vendor/THREE-LICENSE" { send(id, 0, "website/public/graphics/shared/vendor/THREE-LICENSE", a6); return true; }
+    if path == "/graphics/effects/request-arenas.js" { send(id, 2, "website/public/graphics/effects/request-arenas.js", a7); return true; }
+    if path == "/graphics/effects/request-arenas-model.js" { send(id, 2, "website/public/graphics/effects/request-arenas-model.js", a8); return true; }
     return false;
 }
