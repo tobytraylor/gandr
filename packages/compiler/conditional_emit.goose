@@ -77,7 +77,7 @@ fn model_helpers(out: u8[>..]&) {
     for branch, i in gs::conditional_branches { format(out, "    if branch==", i, " && (s.branches & ", (1 as u64) << i, ")!=0 {\n", gs::view(branch.html), "    }\n"); }
     out.append("}\n");
 }
-fn owner_helpers(out: u8[>..]&) {
+fn owner_helpers(out: u8[>..]&, synchronous: bool = false) {
     if gs::conditional_branches.len == 0 { return; }
     out.append("""
 const STRUCTURE:u64=0x8000000000000000;
@@ -110,13 +110,18 @@ const STRUCTURE:u64=0x8000000000000000;
         else { out.append("        let renew=false;\n"); }
         var error_retire: u8[>..] = [];
         if gs::error_boundaries.len > 0 { format(error_retire, " retire_error_branch(m,", fields, ");"); }
-        format(out, "        if wanted!=active || renew {\n            changed|=", fields | branch.condition.deps, ";\n            if !wanted || renew {\n                close_failures(m,", fields, ");", error_retire, " life::retire(m.children,child(m,", branch.first, ")); retire_mask(m,", fields, ");\n                model::clear_branch(m.current,", b, "); m.current.branches &= ~(", bit, " as u64);\n                m.writes.mask &= ~(", fields, " as u64); m.writes.refresh_mask &= ~(", fields, " as u64); m.failed &= ~(", fields, " as u64); m.forced &= ~(", fields, " as u64);\n                for i in 63 { m.lanes[i] &= ~(", fields, " as u64); }\n            }\n            if wanted {\n                var possible=true;\n");
+        var cleanup: u8[>..] = [];
+        if synchronous { format(cleanup, " life::retire(m.children,child(m,", branch.first, "));"); }
+        else { format(cleanup, " close_failures(m,", fields, ");", error_retire, " life::retire(m.children,child(m,", branch.first, ")); retire_mask(m,", fields, ");"); }
+        var clear_async: u8[>..] = [];
+        if !synchronous { format(clear_async, " m.failed &= ~(", fields, " as u64); m.forced &= ~(", fields, " as u64); for i in 63 { m.lanes[i] &= ~(", fields, " as u64); }"); }
+        format(out, "        if wanted!=active || renew {\n            changed|=", fields | branch.condition.deps, ";\n            if !wanted || renew {\n                ", cleanup, "\n                model::clear_branch(m.current,", b, "); m.current.branches &= ~(", bit, " as u64);\n                m.writes.mask &= ~(", fields, " as u64); m.writes.refresh_mask &= ~(", fields, " as u64);", clear_async, "\n            }\n            if wanted {\n                var possible=true;\n");
         for inst, j in gs::instances { if inst.branch == b { format(out, "                if m.children.nodes[", j, "].active || m.children.nodes[", j, "].generation>=q::MAX { possible=false; }\n"); } }
         out.append("                if possible {\n");
         for inst, j in gs::instances { if inst.branch == b { format(out, "                    assert(life::remount(m.children,", j, "));\n"); } }
         format(out, "                    model::clear_branch(m.current,", b, "); m.current.branches|=", bit, ";\n                    m.current.branch_generation[", b, "]=m.children.nodes[", branch.first, "].generation; model::seed_branch(m.current,", b, ");\n");
         if branch.keyed { format(out, "                    m.current.branch_key[", b, "]=wanted_key;\n"); }
-        format(out, "                } else { m.mount_error|=", branch.condition.deps, "; m.error=q::Error{kind:q::CAPACITY}; m.failure_status=q::FAILED; }\n            }\n        }\n    }\n");
+        format(out, "                } else { m.mount_error|=", branch.condition.deps, "; m.error=q::Error{kind:q::CAPACITY};", if synchronous { "" } else { " m.failure_status=q::FAILED;" }, " }\n            }\n        }\n    }\n");
     }
     out.append("    m.current.enabled=live_fields(m); m.writes.enabled=m.current.enabled; return changed;\n}\n");
 }

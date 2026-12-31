@@ -72,6 +72,17 @@ unchanged, and temporary check output is cleaned. The focused existing
 project-json-diagnostics test passes. Evidence:
 build/imported-goose-diagnostics-integrated.log.
 
+December31 **B007 job-free synchronous conditional owners implemented:** the
+private async-view entry without functions/support emits state, writes and
+component scopes without task Programs or task-host APIs. The existing two-view
+source supplies native queued-write/owner isolation checks and the unchanged
+Chromium trace verifies one resumed Wasm instance, root callbacks, remount reset,
+stale rejection and disposal. Both sync and existing async profiles pass.
+Broader lifecycle/ref/composition and normal app-profile selection remain open;
+explicit handler flush scopes are still rejected. Evidence:
+build/sync-owned-views-browser.log and
+build/shared-app-state-regression-browser.log. B007 stays partial.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

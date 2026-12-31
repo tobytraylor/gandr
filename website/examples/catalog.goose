@@ -571,7 +571,7 @@ fn load() {
     add("shared-app-state", "ExampleSharedAppState", "Shared state across owned views", "Async",
         "examples/async_app_state/App.gsx", "",
         "Keep a root signal while switching two child views; typed callback props update the same owner from either view.",
-        "Code-only private async-view project. Native and optimized-Wasm Chromium checks cover SSR resume without refetch, one Wasm instance, fresh view-local state on remount, stale-event rejection and independent SSR request owners. The initial async read remains part of this profile. URL/history routing, grouped filesystem builds and a synchronous-only owner are separate work.", "B007, B018, B099", "", "examples/async_app_state", "tests/shared_app_state.py");
+        "Code-only private async-view project. Native and optimized-Wasm Chromium checks cover SSR resume without refetch, one Wasm instance, fresh view-local state on remount, stale-event rejection and independent SSR request owners. The displayed project includes its initial async read. The same test also checks the job-free synchronous owner with that read omitted. URL/history routing and grouped filesystem builds remain separate work.", "B007, B018, B099", "", "examples/async_app_state", "tests/shared_app_state.py");
     entries[entries.len - 1].file_count = 6;
     entries[entries.len - 1].files[0] = gs::store("App.gsx");
     entries[entries.len - 1].files[1] = gs::store("RouteA.gsx");

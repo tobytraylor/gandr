@@ -155,7 +155,8 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         let marker = "const TEXT_BYTES"; let start = find(runtime, marker); if start < 0 { fail("invalid owned text runtime"); } out.append(runtime[start..]);
     }
     if error_boundaries.len > 0 { out.append("import async_tasks.failure_scopes; namespace failures=failure_scopes;\n"); }
-    if async_view_mode { format(out, "import async_tasks.async_values;\nnamespace av=async_values;\nimport ", view(async_program_namespace), ";\nnamespace gsx_async_functions=", view(async_program_namespace), ";\nconst READY:u64=", ((1 as u64) << fields.len) - 1, ";\n"); }
+    if async_view_mode && !sync_owned_view_mode { format(out, "import async_tasks.async_values;\nnamespace av=async_values;\nimport ", view(async_program_namespace), ";\nnamespace gsx_async_functions=", view(async_program_namespace), ";\n"); }
+    if async_view_mode { format(out, "const READY:u64=", ((1 as u64) << fields.len) - 1, ";\n"); }
     if async_view_mode { out.append(if instances.len > 1 { "fn static_event_generation() -> i64 { return 1; }\n" } else { "fn static_event_generation() -> i64 { return 0; }\n" }); }
     out.append(if resource_acquisitions.len > 0 { "const CLIENT_SUPPORTED: bool = false;\n" } else { "const CLIENT_SUPPORTED: bool = true;\n" });
     format(out, "const SCHEMA: u64 = 0x", view(schema), ";\n");

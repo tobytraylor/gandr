@@ -279,6 +279,9 @@ var route_layout_count: i64  = 0;
 const CHILDREN_TYPE: i32 = 4;
 var async_mode:      bool = false;
 var async_view_mode: bool = false;
+// Private B007 job-free conditional owner; it retains async-view lowering
+// rules for Show/component lifetimes without importing task machinery.
+var sync_owned_view_mode: bool = false;
 // Server-function imports are appended after shared imports. Browser model
 // emission sets async_browser_emit so private imports never enter its source.
 var async_server_module_start:   i64  = -1;

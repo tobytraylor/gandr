@@ -23,3 +23,11 @@ This compiles the actual imported sources, writes a completed native SSR frame,
 and resumes that frame in Chromium. Outputs live in `build/shared-app-state`.
 The `loaded` signal is a real initial async read, completed by the controlled
 test adapter before SSR; it is not an HTTP navigation or shared query cache.
+
+The same test runs a job-free synchronous variant with only the `loaded`
+declaration and its display removed. It retains the actual imported views,
+callbacks and root state, and resumes through the same browser bridge. The
+private compiler entry is `--async-view` without functions/support; automatic
+flush is supported, while effects, lifecycle hooks, UI boundaries beyond
+unkeyed Show, refs and explicit handler flush scopes are excluded. This does
+not select a new general-purpose app or navigation profile.

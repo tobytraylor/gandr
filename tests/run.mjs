@@ -40,6 +40,7 @@ function uniqueChecks(checks){
 }
 if(args.length>1){console.error('Select one focused test group per invocation; no tests were run.');process.exit(2);}
 const releaseCoreChecks={
+  '--shared-app-state-only':[['python3',['tests/shared_app_state.py']],['python3',['tests/shared_app_state.py','--sync']]],
   '--compiler-guides-only':[['scripts/gsxc',['--help']],['python3',['tests/compiler_guides.py']],['python3',['tests/compiler_guide_generation.py']]],
   '--server-function-flush-only':[['python3',['tests/server_function_flush.py']]],
   '--lifecycle-callbacks-only':[['python3',['tests/lifecycle_flush_callbacks.py']],['python3',['tests/lifecycle_profile_controls.py']]],
@@ -98,7 +99,6 @@ const releaseCoreChecks={
 };
 const addedChecks={
   '--build-hash-only':[['python3',['tests/build_hash.py']],['python3',['tests/site_dependency_cache.py']]],
-  '--shared-app-state-only':[['python3',['tests/shared_app_state.py']]],
   '--test-runner-only':[['node',['tests/test_runner_selectors.mjs']]],
   '--learn-examples-only':[['python3',['tests/learn_curriculum.py']],['python3',['scripts/refresh-learn-example-inventory.py','--check']],['python3',['tests/learn_example_projects.py']],['python3',['tests/learn_example_downloads.py']]],
   '--sdk-project-root-only':[['python3',['scripts/package-tool-dist.py']],['python3',['tests/sdk_project_root.py']]],

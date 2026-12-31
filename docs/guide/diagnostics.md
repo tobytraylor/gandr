@@ -15,9 +15,12 @@ human scan. A failed check must not replace or partially rewrite existing
 generated output.
 
 Project-root JSON checking supports resumable starters and filesystem sites. Success is
-quiet. Generated Goose failures retain their native details with a null source
-location; CLI usage/path errors can still use stderr. Site checks preserve
-published output and forward authored page/shared-source diagnostics unchanged.
+quiet. Recognized native Goose errors in project-local helper files retain the
+authored file, line and excerpt. These use a line-start caret and a hint that
+the native compiler does not supply a token column. Generated or toolchain
+failures without trusted authored provenance remain unlocated; CLI usage/path
+errors can still use stderr. Site checks preserve published output and forward
+authored page/shared-source diagnostics unchanged.
 
 For specialized sources, keep the profile inputs explicit: standalone async
 uses `--async SOURCE.gsx --support CAPABILITIES.goose --out build/out`, while
