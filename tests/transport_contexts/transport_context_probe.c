@@ -148,6 +148,14 @@ int32_t transport_context_probe(void) {
     assert(r_context_bind(b) == 0 && r_start(5588, 8, 1500, 1) == 0);
     assert(r_context_stop(b) == 0);
     while (r_next()) { }
+    assert(r_finish() == 0);
+    /* The same explicit owner may restart with a smaller table. Foreign/old
+       request slots outside that table must reject before indexing it. */
+    assert(r_start(5588, 1, 1500, 1) == 0);
+    static const uint8_t stale[] = "stale";
+    assert(!r_reply(atomic_load(&workers[0].first_id), 200, (Bytes){stale, sizeof stale - 1}));
+    assert(r_context_stop(b) == 0);
+    while (r_next()) { }
     assert(r_finish() == 0 && r_context_destroy(b) == 0);
     return 0;
 }

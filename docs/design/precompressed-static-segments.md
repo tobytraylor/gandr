@@ -8,7 +8,7 @@ dependency migration is authorized by this research.
 December30 continuation: native on-demand goose-compress gzip/zlib and C Brotli
 are now adopted separately; the earlier encoder-candidate language below is
 historical. B366's Goose-owned complete-response gzip seam is implemented, and
-B114 now qualifies cached complete prerendered identity/gzip responses with
+B114 now qualifies cached complete prerendered identity/gzip/Brotli responses with
 representation-specific ETags. The fragment-composition research below remains
 unimplemented.
 Toby's compiler-aware component HTML/encoded cache and partial-shell proposal is

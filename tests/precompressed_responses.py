@@ -2,6 +2,7 @@
 """One real filesystem-site build and socket trace for cached representations."""
 from pathlib import Path
 import gzip
+import ctypes
 import hashlib
 import http.client
 import json
@@ -28,7 +29,8 @@ fn main() {
 prose = 'Résumé — immutable prerendered output reused across requests. ' * 128
 source = PROJECT / 'routes/index.gsx'
 source.write_text(f'fn Page() {{ return <article>{prose}</article>; }}\n')
-(PROJECT / 'routes/live.gsx').write_text('fn Page() { return <p>Live route</p>; }\n')
+(PROJECT / 'routes/live.gsx').write_text('fn Page() { return <p>Live route ' + ('long ' * 256) + '</p>; }\n')
+(PROJECT / 'routes/short.gsx').write_text('fn Page() { return <p>Short route</p>; }\n')
 env = {**os.environ, 'GANDR_TEST_RESULTS_DIR': 'build', 'GANDR_COMPILER_MODE': 'process'}
 
 
@@ -52,12 +54,12 @@ def request(path='/', encoding='identity', tag=None):
         peer.close()
 
 
-def serve(label, check):
+def serve(label, check, extra_env=None):
     with socket.socket() as probe:
         assert probe.connect_ex(('127.0.0.1', PORT)) != 0, f'port {PORT} already in use'
     with (OUT / f'{label}.log').open('w') as log:
         server = subprocess.Popen([str(build / 'native'), str(PORT), '16'], cwd=build,
-                                  env=env, stdout=log, stderr=subprocess.STDOUT)
+                                  env={**env, **(extra_env or {})}, stdout=log, stderr=subprocess.STDOUT)
         try:
             for _ in range(100):
                 assert server.poll() is None, (OUT / f'{label}.log').read_text()
@@ -78,7 +80,7 @@ def serve(label, check):
 run('build', ROOT / 'scripts/gandr', 'build', PROJECT)
 build = PROJECT / 'build/gandr'
 manifest = json.loads((build / 'prerender/hosting.json').read_text())
-assert manifest['precompressed'] == 1
+assert manifest['precompressed'] == 2
 entry = next(row for row in manifest['routes'] if row['path'] == '/')
 raw_path = build / 'prerender' / entry['file']
 gzip_path = build / 'prerender' / entry['gzip']['file']
@@ -90,8 +92,24 @@ assert len(encoded) == entry['gzip']['bytes'] < len(raw)
 raw_tag, gzip_tag = f'"{entry["sha256"]}"', f'"{entry["gzip"]["sha256"]}"'
 assert raw_tag != gzip_tag
 
+br_path = build / 'prerender' / entry['br']['file']
+br = br_path.read_bytes()
+br_tag = '"' + entry['br']['sha256'] + '"'
+assert hashlib.sha256(br).hexdigest() == entry['br']['sha256']
+assert len(br) == entry['br']['bytes'] < len(raw)
+library = ctypes.CDLL('libbrotlidec.so.1')
+decode_br = library.BrotliDecoderDecompress
+decode_br.argtypes = [ctypes.c_size_t, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p]
+decode_br.restype = ctypes.c_int
+buffer = ctypes.create_string_buffer(len(raw)); size = ctypes.c_size_t(len(raw))
+assert decode_br(len(br), br, ctypes.byref(size), buffer) == 1 and buffer.raw[:size.value] == raw
+run('encoder-blocker-build', shutil.which('cc'), '-shared', '-fPIC',
+    '-o', OUT / 'disable-brotli.so', ROOT / 'tests/transport_contexts/disable_brotli.c', '-ldl')
+
 
 def cached_trace():
+    # A live route cannot use Brotli in this process, while cached bytes can.
+    assert request('/live', encoding='br, identity;q=0')[0] == 406
     for _ in range(2):
         status, headers, body = request(encoding='gzip, identity;q=0')
         assert status == 200 and body == encoded
@@ -109,7 +127,21 @@ def cached_trace():
     assert request(tag='*')[0] == 304
     assert request(encoding='gzip;q=0, identity;q=0')[0] == 406
     assert request(encoding='deflate, identity;q=0')[0] == 406
-    assert b'Live route' in request('/live')[2]
+    for accept in ['br, identity;q=0', 'gzip, br', '*;q=1, identity;q=0']:
+        status, headers, body = request(encoding=accept)
+        assert status == 200 and headers['Content-Encoding'] == 'br' and body == br
+        assert headers['ETag'] == br_tag and int(headers['Content-Length']) == len(br)
+    assert request(encoding='br;q=0.1, gzip;q=1, identity;q=0')[2] == encoded
+    assert request(encoding='br, identity;q=0', tag=br_tag)[0] == 304
+    assert request(encoding='br, identity;q=0', tag=gzip_tag)[0] == 200
+    live_long = request('/live')[2]
+    short = request('/short')[2]
+    assert b'Live route long' in live_long and b'Short route' in short and live_long != short
+    # Alternate different unprerendered documents so a reused workspace cannot
+    # leave a suffix from the previous, longer render in the next response.
+    assert request('/live')[2] == live_long
+    assert request('/short')[2] == short
+    assert request('/live')[2] == live_long
     # Cached200/304 and encoded responses also share one persistent connection.
     peer = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
     try:
@@ -128,8 +160,9 @@ def cached_trace():
     finally:
         peer.close()
     # Loaded immutable bytes survive sidecar removal; requests do not read or encode it.
-    gzip_path.unlink()
+    gzip_path.unlink(); br_path.unlink()
     assert request(encoding='gzip, identity;q=0')[2] == encoded
+    assert request(encoding='br, identity;q=0')[2] == br
 
 
 # Stored representations remain usable without the legacy encoder provider.
@@ -137,40 +170,53 @@ provider = build / 'gandr-gzip.so'
 disabled = build / 'unused-gzip.so'
 provider.rename(disabled)
 try:
-    serve('cached-server', cached_trace)
+    serve('cached-server', cached_trace, {'LD_PRELOAD': str(OUT / 'disable-brotli.so')})
 finally:
     disabled.rename(provider)
-    gzip_path.write_bytes(encoded)
+    gzip_path.write_bytes(encoded); br_path.write_bytes(br)
 
 gzip_path.write_bytes(encoded[:-1] + bytes([encoded[-1] ^ 1]))
 run('corrupt-sidecar', build / 'native', PORT, '16', cwd=build, success=False)
 assert 'prerender gzip changed' in (OUT / 'corrupt-sidecar.log').read_text()
 gzip_path.write_bytes(encoded)
+# The optional encoder may be absent during export: keep identity/gzip only.
+without_br = OUT / 'export-without-brotli'
+shutil.rmtree(without_br, ignore_errors=True)
+with (OUT / 'optional-encoder.log').open('w') as log:
+    subprocess.run([str(build / 'native'), '--export', str(without_br)], cwd=build,
+                   env={**env, 'LD_PRELOAD': str(OUT / 'disable-brotli.so')},
+                   stdout=log, stderr=subprocess.STDOUT, check=True)
+assert all('br' not in row for row in json.loads((without_br / 'hosting.json').read_text())['routes'])
+br_path.write_bytes(br[:-1] + bytes([br[-1] ^ 1]))
+run('corrupt-brotli', build / 'native', PORT, '16', cwd=build, success=False)
+assert 'prerender Brotli changed' in (OUT / 'corrupt-brotli.log').read_text()
+br_path.write_bytes(br)
 
 # A source edit must regenerate the representation and invalidate the prior ETag.
 source.write_text(source.read_text().replace('immutable', 'revised'))
 run('rebuild', ROOT / 'scripts/gandr', 'build', PROJECT)
 updated = json.loads((build / 'prerender/hosting.json').read_text())
 new_entry = next(row for row in updated['routes'] if row['path'] == '/')
-assert new_entry['sha256'] != entry['sha256'] and new_entry['gzip']['sha256'] != entry['gzip']['sha256']
+assert new_entry['sha256'] != entry['sha256'] and new_entry['gzip']['sha256'] != entry['gzip']['sha256'] and new_entry['br']['sha256'] != entry['br']['sha256']
 
 
 def revised_trace():
     status, headers, body = request(encoding='gzip, identity;q=0', tag=gzip_tag)
     assert status == 200 and b'revised' in gzip.decompress(body)
     assert headers['ETag'] == f'"{new_entry["gzip"]["sha256"]}"'
+    assert request(encoding='br, identity;q=0', tag=br_tag)[1]['ETag'] == '"' + new_entry['br']['sha256'] + '"'
 
 
 serve('revised-server', revised_trace)
 (OUT / 'checks.json').write_text(json.dumps({
     'passed': True, 'buildTimeGzip': True, 'exactStoredBytes': True,
-    'noLiveGzipProviderRequired': True, 'representationETags': True,
+    'buildTimeBrotli': True, 'noLiveBrotliEncoderRequired': True, 'noLiveGzipProviderRequired': True, 'representationETags': True,
     'conditionalGet': True, 'corruptionRejected': True, 'sourceEditInvalidates': True,
     'liveRoutesPreserved': True,
     'sourceSha256': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in [
         'packages/server/site_application.goose', 'packages/server/transport.c',
         'packages/cli/gandr.goose', 'tests/precompressed_responses.py']},
-    'limits': ['Selected complete prerendered HTML; identity/gzip only',
+    'limits': ['Selected complete prerendered HTML; identity/gzip/br only',
                'No component memoization, fragment stitching or throughput claim']
 }, indent=2) + '\n')
 print('PASS precompressed prerender delivery, variant ETags/304, invalidation and provider independence')

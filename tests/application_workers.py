@@ -159,6 +159,8 @@ try:
     left.request('GET', '/_held'); left.close()  # Cancel the owner's timer.
     time.sleep(.1)
     stats = json.loads(get(right, '/_stats')[2]); assert stats['active_ops'] == 0
+    assert stats['slot_capacity'] == 4 and stats['slot_bytes'] == 4 * ctypes.sizeof(ctypes.c_void_p)
+    assert stats['input_live'] + stats['input_pool_count'] <= stats['slot_capacity']
     # Port conflict must fail cleanly without disturbing the running group.
     text = run([OUTPUT / 'native', str(PORT)], 'port-conflict.log', cwd=OUTPUT, success=False)
     assert 'Cannot start Gandr worker group' in text

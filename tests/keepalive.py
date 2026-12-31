@@ -24,8 +24,13 @@ class Peer:
         self.socket = socket.create_connection(('127.0.0.1', PORT), timeout=3)
         self.wire = self.socket.makefile('rb')
 
-    def get(self, path, extra='', version='1.1'):
-        self.socket.sendall(f'GET {path} HTTP/{version}\r\nHost: localhost\r\n{extra}\r\n'.encode())
+    def get(self, path, extra='', version='1.1', fragmented=False):
+        request = f'GET {path} HTTP/{version}\r\nHost: localhost\r\n{extra}\r\n'.encode()
+        if fragmented:
+            self.socket.sendall(request[:8]); time.sleep(.02)
+            self.socket.sendall(request[8:])
+        else:
+            self.socket.sendall(request)
         status = self.wire.readline()
         headers = {}
         while True:
@@ -57,7 +62,7 @@ with (OUT / 'integrated-server.log').open('w') as log:
                 time.sleep(.02)
         else:
             raise AssertionError('server did not start')
-        status, headers, body = first.get('/first')
+        status, headers, body = first.get('/first', fragmented=True)
         assert status == 200 and headers['connection'] == 'keep-alive'
         ids = [int(body)]
         sibling = Peer(); peers.append(sibling)

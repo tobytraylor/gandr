@@ -8,6 +8,9 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 ## Short-term server queue
 
+Short-term community follow-up:
+- [ ] **B372 — Submit FTLC-Goose and Gandr to Goose directories.** Prepare factual submissions to Awesome Goose and Goose Index for both public projects, with tested scope, licenses, source pins and author affiliation. Distinguish FTLC-Goose's bundled native compiler from upstream `--cc ftlc`, and Gandr's Goose/Wasm reactive client from JavaScript-generating frameworks. Follow each directory's contribution format; do not claim release readiness or unmeasured superiority. Submission is queued for later, not part of the current development batch. [Requirements](../roadmap/B372.md).
+
 December30: Toby wants these kept visible for deliberate pickup, rather than
 lost among longer-term optimizations. **B366 Goose-owned complete-response gzip
 is implemented.** Toby subsequently selected B114's prerendered response cache
@@ -20,15 +23,23 @@ for the immediate gathered-write/copy-suffix increment, which now passes. Toby t
 | --- | --- | --- |
 | 1 | [B369 — HTTP keep-alive](../roadmap/B369.md) — implemented | Sequential complete HTTP/1.1 reuse, fresh request identities, cleanup and idle limits pass focused integration checks. |
 | 2 | [B362 — Reduce output copying](../roadmap/B362.md) — first increment implemented | Immediate gathered writes and an owned unsent suffix pass; compiler fragment arrays and performance measurement remain pending. |
-| 3 | [B370 — Reuse and right-size workspaces](../roadmap/B370.md) — first increment implemented | Single-root SSR response-buffer reuse passes; broader layout/capacity and aggregate budgeting remain pending. |
+| 3 | [B370 — Reuse and right-size workspaces](../roadmap/B370.md) — first increment implemented | Single-root/site SSR scratch reuse, borrowed state images, quota-sized slots and bounded native request-input reuse; broader frame layout and measurements remain pending. |
 | 4 | [B371 — Enable full application workers](../roadmap/B371.md) | Single-root native worker launcher passes; shared DB/auth services, filesystem-site and general async-host integration remain pending. |
 
 Existing B362 remains the canonical output-copy item; no duplicate ID is added.
 This is a near-term review queue, not a requirement to ship all four before0.1.
 
 - [x] **B369 — Bounded sequential HTTP/1.1 keep-alive — implemented.** Actual Slipstream worker proposal captured against an exact frozen transport base, reviewed and integrated. Final write completion retires old request authority/output, preserves per-connection slot identity, resets state and rearms bounded idle/request deadlines. Same-socket/interleaved connections, stale authority, close/error/idle behavior, existing compression/streaming and cached gzip/304 checks pass. HTTP/1.0, rejected requests and streaming remain close-only; concurrent pipelined handlers and throughput claims are excluded. [Scope and evidence](../roadmap/B369.md).
-- [ ] **B370 — Reuse and right-size server workspaces — partial; first buffer-reuse increment complete.** Toby selected a bounded parallel pass alongside B114. The single-root application now clears/reuses one program-owned SSR response buffer after the transport has copied it; the integrated root/404/root socket proof passes. See build/b370-workspaces/checks.json. A second increment borrows the existing State[1] image instead of constructing another; old/new native HTML byte parity passes. Further layout/capacity/aggregate-budget work remains pending. This is deliberate code tuning, not a runtime adaptive optimizer. Broader layout/aggregate-budget work remains partial. [Scope](../roadmap/B370.md).
+- [ ] **B370 — Reuse and right-size server workspaces — partial; response/image reuse and capacity-sized slots implemented.** Toby selected a bounded parallel pass alongside B114. The single-root application now clears/reuses one program-owned SSR response buffer after the transport has copied it; the integrated root/404/root socket proof passes. See build/b370-workspaces/checks.json. A second increment borrows the existing State[1] image instead of constructing another; old/new native HTML byte parity passes. The third increment sizes native connection tables from owner quotas, with bounds-checked request lookup and restart/worker checks. Further layout/capacity/aggregate-budget work remains pending. This is deliberate code tuning, not a runtime adaptive optimizer. Broader layout/aggregate-budget work remains partial. [Scope](../roadmap/B370.md).
 - [ ] **B371 — Enable full application workers — partial; single-root worker launcher implemented December31.** Explicit workers=2..16 uses bounded same-port round robin, independent Goose programs and sticky connections; default1 remains supported. DB/auth packages/providers and watch/site profiles are rejected. Focused normal-app and instrumented native proof passes routing, held sibling progress/cancellation, codecs, shutdown and single-worker HTML parity; see build/b371-workers/checks.json. Shared services/general hosts and scaling measurements remain pending. [Scope](../roadmap/B371.md).
+
+December31 next batch: **B370 capacity-sized native connection slots implemented**
+(focused owner/restart checks pass). **B114 stored Brotli increment implemented**
+for complete prerendered pages: encoder-independent hits, optional-encoder
+export and variant validation pass. Component-level dependency-keyed caching
+remains B034's separate proposed scope. Further parallel B370 increments now
+reuse bounded native request-input buffers and filesystem-site render scratch;
+combined native checks cover exact live/cache responses and owner lifetimes.
 
 ## Current 0.1 ownership, collections and composition status
 
@@ -6209,6 +6220,12 @@ the13 core-demo profiles instead of13 launcher/bootstrap invocations. Canonical
 bytes and159 source inputs match, failures emit no partial plan, and the focused
 warm observation improves0.991s→0.209s. Reuses the existing Goose plan emitter;
 no new cache or application build. Evidence: build/website-efficiency/.
+
+December31 priority decision: finish B100/B027 SSG/export and deployment
+configuration before additional B034/B114 component caches, cached shells/late
+slots, compressed-fragment composition or KV/R2 cache backends. Preserve current
+complete-page identity/gzip/Brotli caching and the deferred research. This records
+sequencing, not authorization to start another implementation task.
 
 December30 B034/B114 component-aware server proposal: cache compiler-proven static
 runs and eligible input/dependency-keyed render artifacts with encoded variants;

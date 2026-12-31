@@ -31,6 +31,8 @@
 #define RPC_BODY_LIMIT 384
 #define RPC_LEGACY_BODY_LIMIT 256
 #define AUTH_BODY_LIMIT 1024
+#define REQUEST_INPUT_CAPACITY (HEADER_LIMIT + AUTH_BODY_LIMIT + 1)
+#define REQUEST_INPUT_POOL_LIMIT 8
 #define BODY_LIMIT 262144
 #define WASM_ASSET_LIMIT (1024 * 1024)
 // Highlighted Source pages can exceed1MiB. Keep a finite document bound while
@@ -66,7 +68,7 @@ struct Conn {
     int http11, keep_alive, streaming, stream_busy, stream_ending;
     int64_t id;
     size_t used, output_len;
-    char input[HEADER_LIMIT + AUTH_BODY_LIMIT + 1];
+    char *input;
     int rpc, auth, no_store;
     char method[8];
     size_t body_start, body_len, path_start, path_len;
@@ -102,7 +104,7 @@ struct GandrTransport {
     uv_loop_t loop;
     uv_tcp_t listener;
     uv_signal_t term, intr;
-    Conn *slots[SLOTS];
+    Conn **slots; /* Sized once from the configured owner quota. */
     Event *head, *tail, *current;
     Conn *write_head, *write_tail;
     int capacity, stopping, active, peak, ops, work, work_peak, work_limit;
@@ -111,6 +113,9 @@ struct GandrTransport {
     int events_since_poll;
     int64_t deadline_ms, accepted, completed, rejected, timed_out, idle_timed_out, cancelled, dropped;
     size_t event_bytes, output_bytes;
+    char *input_pool[REQUEST_INPUT_POOL_LIMIT];
+    size_t input_pool_count, input_pool_bytes, input_live;
+    uint64_t input_allocations, input_reuses;
     uint64_t try_write_bytes, copied_write_bytes, try_write_full, try_write_partial, try_write_blocked;
 };
 /* Only the compatibility binding is thread-local. Callback ownership always
@@ -118,6 +123,22 @@ struct GandrTransport {
 static _Thread_local GandrTransport *current_transport;
 static _Atomic(GandrTransport *) shared_provider_owner;
 static _Atomic uint64_t next_request_id;
+static void free_input_pool(GandrTransport *ctx) {
+    for (size_t i = 0; i < ctx->input_pool_count; i++) free(ctx->input_pool[i]);
+    ctx->input_pool_count = 0;
+    ctx->input_pool_bytes = 0;
+}
+static void return_conn_input(Conn *c) {
+    GandrTransport *ctx = c->context;
+    if (!c->input) return;
+    ctx->input_live--;
+    if (ctx->input_pool_count < REQUEST_INPUT_POOL_LIMIT &&
+        ctx->input_pool_count < (size_t)ctx->capacity) {
+        ctx->input_pool[ctx->input_pool_count++] = c->input;
+        ctx->input_pool_bytes += REQUEST_INPUT_CAPACITY;
+    } else free(c->input);
+    c->input = NULL;
+}
 static int on_context_thread(const GandrTransport *ctx) {
     uv_thread_t thread = uv_thread_self();
     return ctx && uv_thread_equal(&ctx->owner_thread, &thread);
@@ -143,10 +164,10 @@ int32_t r_context_is_current(void *context) {
 int32_t r_context_destroy(GandrTransport *ctx) {
     if (!on_context_thread(ctx)) return UV_EPERM;
     if (ctx->started || ctx->loop_ready || ctx->write_head || ctx->auth_attached || ctx->db_attached ||
-        ctx->ops || ctx->active) return UV_EBUSY;
+        ctx->ops || ctx->active || ctx->input_live) return UV_EBUSY;
     if (!gandr_codec_owner_release(&ctx->brotli)) return UV_EBUSY;
     if (current_transport == ctx) current_transport = NULL;
-    free(ctx); return 0;
+    free_input_pool(ctx); free(ctx->slots); free(ctx); return 0;
 }
 
 static int compressible(int mime) {
@@ -258,7 +279,7 @@ static void close_conn(Conn *c);
 static void close_op(Op *op);
 static int respond(Conn *c, int status, const char *body, size_t len);
 static Conn *lookup(GandrTransport *ctx, int64_t id) {
-    if (!ctx || id <= 0) return NULL;
+    if (!ctx || !ctx->slots || id <= 0 || (uint64_t)id % SLOTS >= (uint32_t)ctx->capacity) return NULL;
     Conn *c = ctx->slots[(uint64_t)id % SLOTS];
     return c && c->id == id && !c->closing ? c : NULL;
 }
@@ -331,7 +352,9 @@ static void release_conn(Conn *c) {
     if (--c->refs == 0) {
         ctx->output_bytes -= c->output_len;
         if (c->group_reserved) (void)gandr_worker_group_release(ctx->group, ctx->group_index);
-        free(c->output); free(c);
+        free(c->output);
+        return_conn_input(c);
+        free(c);
     }
 }
 static void conn_freed(uv_handle_t *h) { release_conn(h->data); }
@@ -359,6 +382,7 @@ static void close_conn(Conn *c) {
 }
 static void client_read(uv_stream_t *stream, ssize_t nread, const uv_buf_t *buf);
 static void alloc_read(uv_handle_t *h, size_t suggested, uv_buf_t *buf);
+static void alloc_conn_read(uv_handle_t *h, size_t suggested, uv_buf_t *buf);
 static void idle_deadline(uv_timer_t *t);
 static int64_t fresh_connection_id(uint32_t slot) {
     uint64_t previous = atomic_load(&next_request_id), id;
@@ -384,6 +408,7 @@ static int rearm_connection(Conn *c) {
         free(c->output); c->output = NULL; c->output_len = 0;
     }
     response_codec_close(c->codec); c->codec = NULL;
+    return_conn_input(c);
     int64_t id = fresh_connection_id(slot);
     if (!id) return 0;
     c->id = id; ctx->slots[slot] = c;
@@ -394,7 +419,7 @@ static int rearm_connection(Conn *c) {
     c->method[0] = 0; gandr_encoding_init(&c->encodings);
     uv_timer_stop(&c->deadline);
     if (uv_timer_start(&c->deadline, idle_deadline, IDLE_CONNECTION_MS, 0)) return 0;
-    return uv_read_start((uv_stream_t *)&c->tcp, alloc_read, client_read) == 0;
+    return uv_read_start((uv_stream_t *)&c->tcp, alloc_conn_read, client_read) == 0;
 }
 static void drain_deadline(uv_timer_t *t) { close_conn(t->data); }
 static void shut_down(uv_shutdown_t *shutdown, int status) {
@@ -417,7 +442,7 @@ static void written(uv_write_t *w, int status) {
     }
     // Send FIN, then drain unread input briefly. Closing a rejected request with
     // unread bytes immediately can reset TCP and hide the HTTP error response.
-    if (uv_read_start((uv_stream_t *)&c->tcp, alloc_read, client_read)) { close_conn(c); return; }
+    if (uv_read_start((uv_stream_t *)&c->tcp, alloc_conn_read, client_read)) { close_conn(c); return; }
     c->shutdown.data = c;
     if (uv_shutdown(&c->shutdown, (uv_stream_t *)&c->tcp, shut_down)) close_conn(c);
 }
@@ -706,6 +731,25 @@ bool r_reply_encoded(int64_t id, int32_t status, int32_t mime, int32_t encoding,
                            mime, encoding, (size_t)raw_len) != 0;
 }
 
+/* Build-time complete-response Brotli. No loop, connection or global codec
+ * owner is retained. Append only after successful bounded encoding/cleanup.
+ * 0: optional encoder absent; 1: appended; -1: invalid input/encoding failure. */
+int32_t r_precompress_brotli(Bytes raw, gs_rref out) {
+    if (raw.len < 0 || (raw.len && !raw.data) || raw.len > HTML_DOCUMENT_LIMIT) return -1;
+    GandrCodecOwner owner; gandr_codec_owner_init(&owner);
+    if (!gandr_codec_available(&owner, GANDR_BROTLI)) {
+        (void)gandr_codec_owner_release(&owner); return 0;
+    }
+    GandrCodec *codec = gandr_codec_open(&owner, GANDR_BROTLI);
+    size_t capacity = (size_t)raw.len + (size_t)raw.len / 8 + 65536, used = 0;
+    unsigned char *encoded = codec ? malloc(capacity) : NULL;
+    int success = encoded && gandr_codec_write(codec, raw.data, (size_t)raw.len, 1, encoded, capacity, &used);
+    gandr_codec_close(codec);
+    success = gandr_codec_owner_release(&owner) && success;
+    if (success) gs_bld_append(out, encoded, used);
+    free(encoded); return success ? 1 : -1;
+}
+
 /* Immutable, validated prerender artifacts. Availability comes from stored
  * bytes, never a live codec/provider. Only borrowed inputs during this call. */
 static int cache_hash(Bytes hash) {
@@ -737,17 +781,26 @@ static int cache_matches(const char *value, size_t size, Bytes hash) {
     }
     return 0;
 }
-bool r_reply_cached_html(int64_t id, Bytes raw, Bytes gzip, Bytes raw_hash, Bytes gzip_hash) {
+bool r_reply_cached_html(int64_t id, Bytes raw, Bytes gzip, Bytes brotli, Bytes raw_hash, Bytes gzip_hash, Bytes brotli_hash) {
     GandrTransport *ctx = bound_transport(); Conn *c = lookup(ctx, id);
     if (!c || !c->dispatched || c->replying || c->streaming || c->auth || c->rpc || c->no_store ||
         raw.len < 0 || (raw.len && !raw.data) || raw.len > HTML_DOCUMENT_LIMIT || !cache_hash(raw_hash) ||
         gzip.len < 0 || (gzip.len && (!gzip.data || !cache_hash(gzip_hash))) ||
-        gzip.len > raw.len + raw.len / 8 + 65536) return false;
-    int encoding = r_response_encoding(id, 200, 1, raw.len, gzip.len ? 1 : 0);
-    if (encoding == GANDR_GZIP && gzip.len >= raw.len && c->encodings.q[0] > 0) encoding = GANDR_IDENTITY;
-    if (encoding < -1 || encoding > GANDR_GZIP) return false;
-    Bytes selected = encoding == GANDR_GZIP ? gzip : raw;
-    Bytes hash = encoding == GANDR_GZIP ? gzip_hash : raw_hash;
+        gzip.len > raw.len + raw.len / 8 + 65536 ||
+        brotli.len < 0 || (brotli.len && (!brotli.data || !cache_hash(brotli_hash))) ||
+        brotli.len > raw.len + raw.len / 8 + 65536) return false;
+    /* Stored availability only: never probe a request-time encoder. Gzip's
+     * availability does not imply a stored HTTP-deflate representation. */
+    int best = c->encodings.q[0], encoding = best > 0 ? GANDR_IDENTITY : -1;
+    if (c->encodings.present && !(raw.len < 256 && best > 0)) {
+        if (gzip.len && c->encodings.q[1] > 0 && c->encodings.q[1] >= best) {
+            best = c->encodings.q[1]; encoding = GANDR_GZIP;
+        }
+        if (brotli.len && c->encodings.q[2] > 0 && c->encodings.q[2] >= best) encoding = GANDR_BROTLI;
+    }
+    Bytes selected = encoding == GANDR_BROTLI ? brotli : encoding == GANDR_GZIP ? gzip : raw;
+    if (encoding > 0 && selected.len >= raw.len && c->encodings.q[0] > 0) { encoding = GANDR_IDENTITY; selected = raw; }
+    Bytes hash = encoding == GANDR_BROTLI ? brotli_hash : encoding == GANDR_GZIP ? gzip_hash : raw_hash;
     const char *conditional = NULL; size_t conditional_len = 0;
     int unchanged = encoding >= 0 && request_field(c->input, c->body_start,
         "If-None-Match", &conditional, &conditional_len) == 1 && cache_matches(conditional, conditional_len, hash);
@@ -790,6 +843,27 @@ static void deadline(uv_timer_t *t) {
 static void alloc_read(uv_handle_t *h, size_t suggested, uv_buf_t *buf) {
     (void)h; (void)suggested;
     buf->base = malloc(8192); buf->len = buf->base ? 8192 : 0;
+}
+static void alloc_conn_read(uv_handle_t *h, size_t suggested, uv_buf_t *buf) {
+    Conn *c = h->data;
+    GandrTransport *ctx = c->context;
+    (void)suggested;
+    if (!c->input) {
+        if (ctx->input_pool_count) {
+            c->input = ctx->input_pool[--ctx->input_pool_count];
+            ctx->input_pool[ctx->input_pool_count] = NULL;
+            ctx->input_pool_bytes -= REQUEST_INPUT_CAPACITY;
+            ctx->input_reuses++;
+        } else if (ctx->input_live + ctx->input_pool_count < (size_t)ctx->capacity) {
+            c->input = malloc(REQUEST_INPUT_CAPACITY);
+            if (c->input) ctx->input_allocations++;
+        }
+        if (c->input) ctx->input_live++;
+        else ctx->rejected++; /* Closing connections still consume this quota. */
+    }
+    size_t used = c->used < REQUEST_INPUT_CAPACITY ? c->used : REQUEST_INPUT_CAPACITY;
+    buf->base = c->input ? c->input + used : NULL;
+    buf->len = c->input ? REQUEST_INPUT_CAPACITY - used : 0;
 }
 // A strict subset: no transfer encodings, no folded fields, one decimal Content-Length.
 // Returns header length, 0 incomplete, -1 malformed, -2 too large.
@@ -899,19 +973,18 @@ static void request_body_progress(Conn *c) {
 static void client_read(uv_stream_t *stream, ssize_t nread, const uv_buf_t *buf) {
     GandrTransport *ctx = ((Conn *)stream->data)->context;
     Conn *c = stream->data;
-    if (nread < 0) { free(buf->base); close_conn(c); return; }
-    if (nread == 0) { free(buf->base); return; }
-    if (c->replying) { free(buf->base); return; }
-    if (c->dispatched) { free(buf->base); close_conn(c); return; }
+    if (nread < 0) { close_conn(c); return; }
+    if (nread == 0) { return; }
+    if (c->replying) { return; }
+    if (c->dispatched) { close_conn(c); return; }
     if (c->used == 0 && uv_timer_start(&c->deadline, deadline, (uint64_t)ctx->deadline_ms, 0)) {
-        free(buf->base); close_conn(c); return;
+        close_conn(c); return;
     }
-    if (c->used + (size_t)nread > sizeof c->input - 1) {
-        free(buf->base); respond(c, 431, "request buffer full", 19); return;
+    if (!c->input || buf->base != c->input + c->used ||
+        c->used + (size_t)nread >= REQUEST_INPUT_CAPACITY) {
+        respond(c, 431, "request buffer full", 19); return;
     }
-    memcpy(c->input + c->used, buf->base, (size_t)nread);
     c->used += (size_t)nread; c->input[c->used] = 0;
-    free(buf->base);
     if (c->body_start) { request_body_progress(c); return; }
     int64_t length;
     int head = headers(c->input, c->used, &length);
@@ -979,7 +1052,7 @@ static Conn *prepare_connection(GandrTransport *ctx) {
         uv_close((uv_handle_t *)&c->tcp, conn_freed); return NULL;
     }
     c->deadline.data = c; c->refs = 2;
-    do { ctx->next_slot = (ctx->next_slot + 1) % SLOTS; } while (ctx->slots[ctx->next_slot]);
+    do { ctx->next_slot = (ctx->next_slot + 1) % (uint32_t)ctx->capacity; } while (ctx->slots[ctx->next_slot]);
     c->id = fresh_connection_id(ctx->next_slot);
     if (!c->id) {
         uv_close((uv_handle_t *)&c->tcp, conn_freed);
@@ -998,7 +1071,7 @@ static void activate_connection(Conn *c) {
     if (ctx->active > ctx->peak) ctx->peak = ctx->active;
     if (uv_tcp_nodelay(&c->tcp, 1) ||
         uv_timer_start(&c->deadline, idle_deadline, IDLE_CONNECTION_MS, 0) ||
-        uv_read_start((uv_stream_t *)&c->tcp, alloc_read, client_read)) close_conn(c);
+        uv_read_start((uv_stream_t *)&c->tcp, alloc_conn_read, client_read)) close_conn(c);
 }
 static bool application_attach(void *context, int fd, uint32_t index) {
     GandrTransport *ctx = context;
@@ -1238,7 +1311,7 @@ int32_t r_context_stop(GandrTransport *ctx) {
         uv_signal_stop(&ctx->term); uv_signal_stop(&ctx->intr);
         uv_close((uv_handle_t *)&ctx->term, NULL); uv_close((uv_handle_t *)&ctx->intr, NULL);
     }
-    for (int i = 0; i < SLOTS; i++) if (ctx->slots[i]) close_conn(ctx->slots[i]);
+    for (int i = 0; i < ctx->capacity; i++) if (ctx->slots[i]) close_conn(ctx->slots[i]);
     return 0;
 }
 static void shutdown_cb(uv_signal_t *signal, int signum) {
@@ -1277,6 +1350,8 @@ int32_t r_start(int32_t port, int32_t capacity, int64_t deadline_ms, int32_t wor
     uv_once(&pipe_once, ignore_broken_pipe);
     if (pipe_error) { rc = pipe_error; goto failed; }
     ctx->capacity = capacity; ctx->deadline_ms = deadline_ms; ctx->work_limit = work_limit; ctx->port = port; ctx->stopping = 0;
+    ctx->slots = calloc((size_t)capacity, sizeof *ctx->slots);
+    if (!ctx->slots) { rc = UV_ENOMEM; goto failed; }
     rc = uv_loop_init(&ctx->loop); if (rc) goto failed;
     ctx->loop_ready = 1; ctx->loop.data = ctx;
     rc = uv_tcp_init(&ctx->loop, &ctx->listener); if (rc) goto failed;
@@ -1298,6 +1373,7 @@ failed:
         uv_run(&ctx->loop, UV_RUN_DEFAULT);
         uv_loop_close(&ctx->loop); ctx->loop_ready = 0;
     }
+    free(ctx->slots); ctx->slots = NULL;
     release_provider_lease(ctx);
     if (ctx->implicit) r_context_destroy(ctx);
     return start_error("context initialization", rc);
@@ -1345,6 +1421,8 @@ int32_t r_application_worker_start(int64_t group, int32_t index, int64_t deadlin
     ctx->implicit = 1; ctx->group = group; ctx->group_index = (uint32_t)index;
     ctx->port = port; ctx->capacity = capacity; ctx->deadline_ms = deadline_ms; ctx->work_limit = work_limit;
     current_transport = ctx;
+    ctx->slots = calloc((size_t)capacity, sizeof *ctx->slots);
+    if (!ctx->slots) { r_context_destroy(ctx); return UV_ENOMEM; }
     int rc = uv_loop_init(&ctx->loop);
     if (rc) { r_context_destroy(ctx); return rc; }
     ctx->loop_ready = 1; ctx->loop.data = ctx;
@@ -1498,14 +1576,17 @@ void r_stats(gs_rref out) {
     if (!ctx) { return; }
     char buf[2048];
     int n = snprintf(buf, sizeof buf,
-        "{\"loop_threads\":1,\"active_connections\":%d,\"peak_connections\":%d,"
+        "{\"loop_threads\":1,\"slot_capacity\":%d,\"slot_bytes\":%zu,\"active_connections\":%d,\"peak_connections\":%d,"
+        "\"input_live\":%zu,\"input_pool_count\":%zu,\"input_pool_bytes\":%zu,\"input_allocations\":%" PRIu64 ",\"input_reuses\":%" PRIu64 ","
         "\"active_ops\":%d,\"blocking_inflight\":%d,\"blocking_peak\":%d,\"blocking_limit\":%d,"
         "\"accepted\":%" PRId64 ",\"responses\":%" PRId64 ",\"rejected\":%" PRId64 ","
         "\"timeouts\":%" PRId64 ",\"idle_timeouts\":%" PRId64 ",\"cancelled_ops\":%" PRId64 ",\"dropped_events\":%" PRId64 ","
         "\"queued_events\":%d,\"event_peak\":%d,\"output_bytes\":%zu,\"brotli_live\":%u,\"brotli_bytes\":%zu,"
         "\"try_write_bytes\":%" PRIu64 ",\"copied_write_bytes\":%" PRIu64 ",\"try_write_full\":%" PRIu64 ","
         "\"try_write_partial\":%" PRIu64 ",\"try_write_blocked\":%" PRIu64 ",\"libuv\":\"%s\"}",
-        ctx->active, ctx->peak, ctx->ops, ctx->work, ctx->work_peak, ctx->work_limit, ctx->accepted, ctx->completed,
+        ctx->capacity, (size_t)ctx->capacity * sizeof *ctx->slots, ctx->active, ctx->peak,
+        ctx->input_live, ctx->input_pool_count, ctx->input_pool_bytes, ctx->input_allocations, ctx->input_reuses,
+        ctx->ops, ctx->work, ctx->work_peak, ctx->work_limit, ctx->accepted, ctx->completed,
         ctx->rejected, ctx->timed_out, ctx->idle_timed_out, ctx->cancelled, ctx->dropped, ctx->events, ctx->event_peak, ctx->output_bytes, ctx->brotli.live, ctx->brotli.used,
         ctx->try_write_bytes, ctx->copied_write_bytes, ctx->try_write_full, ctx->try_write_partial, ctx->try_write_blocked, uv_version_string());
     if (n > 0 && (size_t)n < sizeof buf) gs_bld_append(out, buf, (size_t)n);
@@ -1513,7 +1594,7 @@ void r_stats(gs_rref out) {
 int32_t r_finish(void) {
     GandrTransport *ctx = bound_transport();
     if (!ctx) return UV_EINVAL;
-    if (ctx->polling || ctx->write_head || uv_loop_alive(&ctx->loop)) return UV_EBUSY;
+    if (ctx->polling || ctx->write_head || ctx->input_live || uv_loop_alive(&ctx->loop)) return UV_EBUSY;
     if (ctx->auth_attached) {
         if (!auth_password_release_context || !auth_password_release_context(&ctx->loop, ctx)) return UV_EBUSY;
         ctx->auth_attached = 0;
@@ -1531,6 +1612,8 @@ int32_t r_finish(void) {
         ctx->group_joined = 0;
     }
     ctx->loop_ready = 0; ctx->started = 0;
+    free_input_pool(ctx);
+    free(ctx->slots); ctx->slots = NULL;
     free(ctx->current); ctx->current = NULL;
     while (ctx->head) { Event *next = ctx->head->next; free(ctx->head); ctx->head = next; }
     ctx->tail = NULL; ctx->events = 0; ctx->event_bytes = 0;

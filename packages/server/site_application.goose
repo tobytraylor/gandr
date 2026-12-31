@@ -18,7 +18,8 @@ extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -
 extern fn r_id() -> i64;
 extern fn r_data(out: u8[>..]&);
 extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
-extern fn r_reply_cached_html(id: i64, raw: const u8[:], gzip: const u8[:], raw_hash: const u8[:], gzip_hash: const u8[:]) -> bool;
+extern fn r_precompress_brotli(raw: const u8[:], out: u8[>..]&) -> i32;
+extern fn r_reply_cached_html(id: i64, raw: const u8[:], gzip: const u8[:], brotli: const u8[:], raw_hash: const u8[:], gzip_hash: const u8[:], brotli_hash: const u8[:]) -> bool;
 extern fn r_finish() -> i32;
 extern fn gandr_is_symlink(path: const u8[:], length: i64) -> i32;
 
@@ -38,10 +39,16 @@ var memory:               u8[>..] = [];
 var floats:               u8[>..] = [];
 var math:                 u8[>..] = [];
 var task_bridge:          u8[>..] = [];
-struct StaticPage { id: i64, start: i64, length: i64, gzip_start: i64, gzip_length: i64, hash: u8[64], gzip_hash: u8[64] }
-var static_pages: StaticPage[>..] = [];
-var static_bytes: u8[>..]         = [];
-var static_gzip:  u8[>..]         = [];
+struct StaticPage { id: i64, start: i64, length: i64, gzip_start: i64, gzip_length: i64, brotli_start: i64, brotli_length: i64, hash: u8[64], gzip_hash: u8[64], brotli_hash: u8[64] }
+var static_pages:  StaticPage[>..] = [];
+var static_bytes:  u8[>..]         = [];
+var static_gzip:   u8[>..]         = [];
+var static_brotli: u8[>..]         = [];
+// Normal filesystem-site renders are sequential.  Keep one program-owned
+// document buffer between them; reply() consumes bytes or copies any
+// unsent suffix before the next request clears it.  Cached representations
+// and export temporaries retain their separate storage/lifetimes.
+var response_workspace: u8[>..] = [];
 struct PublicItem { path_start: i64, path_length: i64, data_start: i64, data_length: i64, mime: i64 }
 var public_items: PublicItem[>..] = [];
 var public_paths: u8[>..]         = [];
@@ -53,7 +60,7 @@ fn cached_document(id: i64, out: u8[>..]&) -> bool {
 fn cached_response(route: i64, request: i64) -> bool {
     for page in static_pages {
         if page.id == route {
-            if !r_reply_cached_html(request, static_bytes[page.start..page.start + page.length], static_gzip[page.gzip_start..page.gzip_start + page.gzip_length], page.hash, page.gzip_hash) {
+            if !r_reply_cached_html(request, static_bytes[page.start..page.start + page.length], static_gzip[page.gzip_start..page.gzip_start + page.gzip_length], static_brotli[page.brotli_start..page.brotli_start + page.brotli_length], page.hash, page.gzip_hash, page.brotli_hash) {
                 reply(request, 500, 0, "response exceeds server capacity");
             }
             return true;
@@ -73,7 +80,7 @@ fn load_prerendered() {
     var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let manifest, error = json::parse(raw, nodes, scratch); assert(error.len == 0);
     let identity, valid = json::as_string(json::member(manifest, "policy")); if !valid || identity != route_rendering::identity() { abort("prerender policy changed; run gandr build"); }
     let renderer, renderer_ok = json::as_string(json::member(manifest, "renderer")); if !renderer_ok || renderer != renderer_identity() { abort("prerender renderer changed; run gandr build"); }
-    let precompressed, precompressed_ok = json::as_i64(json::member(manifest, "precompressed")); if !precompressed_ok || precompressed != 1 { abort("prerender representations changed; run gandr build"); }
+    let precompressed, precompressed_ok = json::as_i64(json::member(manifest, "precompressed")); if !precompressed_ok || precompressed != 2 { abort("prerender representations changed; run gandr build"); }
     let entries = json::member(manifest, "routes"); assert(entries); var route = entries.first;
     while route {
         let path, path_ok = json::as_string(json::member(route, "path")); assert(path_ok); let id = page_routes::find(path); assert(id >= 0);
@@ -91,10 +98,22 @@ fn load_prerendered() {
                 !read_file(str("prerender/", gzip_file), encoded) || encoded.len != gzip_size || sha256::hex(encoded) != gzip_hash {
                 abort("prerender gzip changed; run gandr build");
             }
-            assert(static_bytes.len + bytes.len <= 16777216 && static_gzip.len + encoded.len <= 16777216);
-            let start = static_bytes.len; let gzip_start = static_gzip.len;
-            static_bytes.append(bytes); static_gzip.append(encoded);
-            static_pages.push(StaticPage { id: id, start: start, length: bytes.len, gzip_start: gzip_start, gzip_length: encoded.len, hash: identity_hash, gzip_hash: sha256::hex(encoded) });
+            var brotli: u8[>..] = []; var brotli_hash: u8[64] = [0; 64];
+            let br = json::member(route, "br");
+            if br {
+                let br_file, br_file_ok = json::as_string(json::member(br, "file"));
+                let br_hash, br_hash_ok = json::as_string(json::member(br, "sha256"));
+                let br_size, br_size_ok = json::as_i64(json::member(br, "bytes"));
+                if !br_file_ok || br_file != str(expected, ".br") || !br_hash_ok || !br_size_ok || br_size < 1 || br_size > bytes.len + bytes.len / 8 + 65536 ||
+                    !read_file(str("prerender/", br_file), brotli) || brotli.len != br_size || sha256::hex(brotli) != br_hash {
+                    abort("prerender Brotli changed; run gandr build");
+                }
+                brotli_hash = sha256::hex(brotli);
+            }
+            assert(static_bytes.len + bytes.len <= 16777216 && static_gzip.len + static_brotli.len + encoded.len + brotli.len <= 16777216);
+            let start = static_bytes.len; let gzip_start = static_gzip.len; let brotli_start = static_brotli.len;
+            static_bytes.append(bytes); static_gzip.append(encoded); static_brotli.append(brotli);
+            static_pages.push(StaticPage { id: id, start: start, length: bytes.len, gzip_start: gzip_start, gzip_length: encoded.len, brotli_start: brotli_start, brotli_length: brotli.len, hash: identity_hash, gzip_hash: sha256::hex(encoded), brotli_hash: brotli_hash });
         }
         route .= route.next;
     }
@@ -150,6 +169,7 @@ fn load_assets(precomputed: bool = true) {
     if precomputed && !application_dev::enabled { load_prerendered(); }
 }
 fn document(id: i64, out: u8[>..]&) -> bool {
+    out.clear();
     var state: u8[>..] = [];
     out.append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
     page_routes::head(id, out);
@@ -181,7 +201,7 @@ fn request(id: i64, target: const u8[:]) {
     asset.clear(); if page_routes::asset(path, asset) { reply(id, 200, 3, asset); return; }
     let route = page_routes::find(path); if route < 0 { reply(id, 404, 0, "not found"); return; }
     if !application_dev::enabled && cached_response(route, id) { return; }
-    var html: u8[>..] = []; if !document(route, html) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, html);
+    if !document(route, response_workspace) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, response_workspace);
 }
 fn make_dirs(path: const u8[:]) {
     var i: i64 = 1; while i < path.len { if path[i] == '/' && !is_dir(path[..i]) { assert(make_dir(path[..i])); } i++; }
@@ -205,7 +225,7 @@ fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
 }
 fn export_static(destination: const u8[:], selected_only: bool) {
     var encoder = compress::encoder(compress::GZIP, 3);
-    var identity_total: i64 = 0; var encoded_total: i64 = 0;
+    var identity_total: i64 = 0; var encoded_total: i64 = 0; var brotli_total: i64 = 0;
     if destination.len == 0 || destination[0] != '/' || find(destination, "..") >= 0 { abort("export destination must be a canonical absolute path"); }
     // Standalone export never owns an existing directory.  The CLI may stage
     // and atomically promote its build/gandr/static destination separately.
@@ -214,7 +234,7 @@ fn export_static(destination: const u8[:], selected_only: bool) {
     make_dirs(destination);
     var raw: u8[>..] = []; assert(read_file("manifest.json", raw)); var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let root, error = json::parse(raw, nodes, scratch); assert(error.len == 0);
     let routes = json::member(root, "routes"); assert(routes && routes.first); var item = routes.first; var interactive: bool = false;
-    var hosting: u8[>..] = []; format(hosting, "{\"format\":", if public_items.len > 0 { 2 } else { 1 }, ",\"precompressed\":1,\"policy\":"); json::format_string(hosting, route_rendering::identity()); hosting.append(",\"renderer\":"); json::format_string(hosting, renderer_identity()); hosting.append(",\"routes\":["); var first = true; var server_required = false;
+    var hosting: u8[>..] = []; format(hosting, "{\"format\":", if public_items.len > 0 { 2 } else { 1 }, ",\"precompressed\":2,\"policy\":"); json::format_string(hosting, route_rendering::identity()); hosting.append(",\"renderer\":"); json::format_string(hosting, renderer_identity()); hosting.append(",\"routes\":["); var first = true; var server_required = false;
     while item {
         let path, ok = json::as_string(json::member(item, "path")); assert(ok && path.len > 0); let id = page_routes::find(path); assert(id >= 0);
         let selected = !selected_only || route_rendering::selected(path);
@@ -228,9 +248,16 @@ fn export_static(destination: const u8[:], selected_only: bool) {
             var at: i64 = 0;
             while at < html.len { let end = min(html.len, at + 16384); compress::write(encoder, html[at..end], encoded); at = end; }
             compress::finish(encoder, encoded);
-            if encoded.len > html.len + html.len / 8 + 65536 || (selected_only && encoded_total + encoded.len > 16777216) { abort("prerender gzip cache exceeds server capacity"); }
+            if encoded.len > html.len + html.len / 8 + 65536 || (selected_only && encoded_total + brotli_total + encoded.len > 16777216) { abort("prerender gzip cache exceeds server capacity"); }
             encoded_total += encoded.len; let gzip_file = str(file, ".gz"); assert(write_file_atomic(str(destination, "/", gzip_file), encoded));
             hosting.append(",\"gzip\":{\"file\":"); json::format_string(hosting, gzip_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(encoded)); format(hosting, ",\"bytes\":", encoded.len, "}");
+            var brotli: u8[>..] = []; let br_status = r_precompress_brotli(html, brotli);
+            if br_status < 0 { abort("prerender Brotli encoding failed"); }
+            if br_status == 1 {
+                if selected_only && encoded_total + brotli_total + brotli.len > 16777216 { abort("prerender encoded cache exceeds server capacity"); }
+                brotli_total += brotli.len; let br_file = str(file, ".br"); assert(write_file_atomic(str(destination, "/", br_file), brotli));
+                hosting.append(",\"br\":{\"file\":"); json::format_string(hosting, br_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(brotli)); format(hosting, ",\"bytes\":", brotli.len, "}");
+            }
         } else { server_required = true; hosting.append(",\"mode\":\"server\""); }
         hosting.push('}'); item .= item.next;
     }

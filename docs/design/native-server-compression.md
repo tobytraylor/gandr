@@ -69,12 +69,11 @@ notices. Native source changes invalidate the native stage, not GSX/Wasm;
 unchanged gzip source/toolchain reuses the shared-module artifact. Package
 installation stays data-only; module compilation happens on explicit build.
 
-The canonical filesystem-site host now writes/validates cached identity/gzip
+The canonical filesystem-site host now writes/validates cached identity/gzip/Brotli
 representations for explicitly prerendered complete HTML. Its cache delivery
 does not require a live encoder and supplies representation ETags/304 and Vary;
 see [B114](../roadmap/B114.md) for bounds and the focused socket proof. General
-component caching, Brotli variants and compressed-fragment composition remain
-pending. Zstandard (B356), llhttp
+component caching and compressed-fragment composition remain pending. Zstandard (B356), llhttp
 comparison (B357), simdutf (B358) and Ada port comparison (B359) are performance
 milestone work. JSON/number optimization remains low-priority B242.
 

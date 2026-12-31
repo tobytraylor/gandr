@@ -78,9 +78,10 @@ serves those bytes without running their component renderers on requests. Other
 routes continue rendering on each request. The counter still activates its
 matching Wasm and works interactively in the browser.
 
-The build also writes a gzip sidecar for each prerendered HTML document. The
-native host validates and loads both representations, then serves cached bytes
-without rendering or recompressing on each request. It negotiates identity/gzip,
+The build also writes gzip sidecars and optional Brotli sidecars when the native
+encoder is available. The native host validates all declared representations,
+then serves cached bytes
+without rendering or recompressing on each request. It negotiates identity/gzip/Brotli,
 sets `Vary: Accept-Encoding` and a separate ETag for each representation, and
 supports conditional GETs. Editing the page requires rebuilding and replacing
 the running host; development mode continues rendering the current page.
@@ -222,3 +223,13 @@ reserved framework paths are rejected. Known lowercase extensions select their
 Content-Type; other files use `application/octet-stream`. The normal shared
 `app.css` remains separate. Arbitrary runtime directory mounts, larger-asset
 configuration and automatic consumer deployment adapters remain unsupported.
+
+
+When the optional native Brotli encoder is available during prerender/export,
+Gandr also writes `.br` sidecars and records their size/hash in hosting.json
+(`precompressed:2`). A missing encoder leaves a valid identity/gzip export.
+The canonical native host validates every declared representation at startup
+and serves stored Brotli without a live encoder; static deployment hosts must
+configure their own sidecar negotiation. Cached gzip/Brotli variants share the
+existing16MiB encoded-payload budget. These are complete-page representations,
+not a component cache or permission to concatenate compressed fragments.

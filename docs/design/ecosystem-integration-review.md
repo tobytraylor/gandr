@@ -992,3 +992,57 @@ unrelated HTTP scheduler or introduce separate per-worker databases. The normal
 starter's math helper exposed a goose-compress stdlib-import shadowing issue;
 a package-scoped binding to the same gs_log2 symbol is recorded as a local
 adaptation with its hash. No codec algorithm or HTTP-library migration.
+
+
+### December31 — capacity storage and cached Brotli (B370/B114)
+
+Rechecked Awesome Goose and Goose Index before the next server batch. Reuse the
+existing native owner/connection map and pinned Brotli adapter instead of a new
+HTTP/cache library: native handle lifetime and Gandr request IDs remain in the
+existing I/O bridge. The Brotli API already provides a bounded streaming encoder
+and owner allocator; the new build-time helper reuses those APIs with a local
+owner. Goose-compress remains the gzip encoder. This adds neither a dependency
+nor a fragment format; component cache keys and streamed composition stay B034/
+B114 work, separate from stored complete-page representations.
+
+### December31 — FTLC-Goose directory overlap check
+
+Read the live Awesome Goose README, choice notes and source inventory, plus all
+431 generated Goose Index entries and its compiler/runtime category. Neither
+catalog contained FTLC-Goose or a described equivalent integrated Goose/FTLC
+native executable. Searches of both repositories' issues/PRs for `ftlc` and
+`bundled compiler` returned no matches; this is a bounded discovery result,
+not proof that no unlisted project exists.
+
+Important overlap: upstream Goose commit
+[1584d400](https://github.com/aardappel/goose/commit/1584d400ff2f77544757ea5d575376915ac51501)
+adds explicit `--cc ftlc` discovery of a separate installed executable. Its
+toolchain source and command-line documentation do not describe an embedded
+FTLC backend or in-memory Goose-to-FTLC handoff. The listed
+[Go backend](https://github.com/robtandy/goose.go) emits Go and requires a Go
+toolchain; the [faster-build fork](https://github.com/danielborgmann/goose)
+splits generated C for incremental external compilation. These are useful
+alternatives, not the same packaging/pipeline. Recommend a factual FTLC-Goose
+submission distinguishing embedded native compilation from upstream FTLC driver
+support, with Linux x86-64/prototype/native-package limits. No submission,
+toolchain upgrade or new implementation performed.
+
+### December31 — full-stack reactive framework discovery
+
+Rechecked Awesome Goose and Goose Index for reactive/full-stack/browser-Wasm
+frameworks, then read the closest projects' current READMEs and gweb's actual
+`cli/component.goose` JavaScript emitter. The closest listed full-stack project
+is [josephheinz/gweb](https://github.com/josephheinz/gweb): native Goose server,
+file routes, server rendering/fragments, reactive component state/computed values,
+child props and shared stores. Its `.gshtml` Goose subset generates browser
+JavaScript modules; it is not a Goose-to-Wasm client pipeline. This likely matches
+the previously discussed JavaScript-targeting framework.
+
+[aurthurm/goose-web](https://github.com/aurthurm/goose-web) supplies native server
+routes/templates/streaming; [Plod](https://github.com/kaitk/plod) and
+[Sagada](https://github.com/grepjava/sagada) are server/API frameworks. None of
+these inspected candidates documents Gandr's combined native-server and
+Goose-compiled browser-Wasm reactive component model. Targeted public discovery
+found no equivalent, which is not an exhaustive absence claim. Keep these as
+architecture references; no replacement or migration recommended from this
+review, and no performance/feature-completeness claims independently tested.

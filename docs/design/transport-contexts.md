@@ -302,3 +302,27 @@ See [B371](../roadmap/B371.md) for supported profiles, remaining limits and
 The B370 state-image increment also borrows the existing State[1] image during
 document serialization instead of constructing a second image; byte parity
 passes without claiming zero-copy serialization or measured throughput gains.
+
+
+December31 B370 capacity increment: connection-pointer tables are allocated from
+the configured owner quota and released after drain. The fixed8192 numeric slot
+namespace remains in request IDs, but lookup rejects indices outside the actual
+owner table before access. Keep-alive retains its slot. Worker quotas therefore
+bound aggregate pointer-table entries to the configured total instead of8192
+per worker. Diagnostic slot_capacity/slot_bytes reflect this table only, not RSS.
+
+B114 complete prerender caches now optionally include Brotli. Build-time encoding
+uses a local bounded native Brotli owner with no running transport requirement;
+cache delivery uses stored availability, never codec probing. Identity payloads
+retain a16MiB budget and all encoded variants share another16MiB budget.
+
+
+B370's following request-buffer increment removes the inline request buffer from
+Conn, lazily reads into native-owned storage and reuses it through an owner pool
+of at most min(capacity,8). Live/closing plus pooled inputs obey the owner quota;
+a still-closing connection continues to consume this input budget. Keep-alive
+returns storage only after its final response write; final close returns it
+once. Auxiliary Op reads are unchanged. Diagnostics expose input_live,
+input_pool_count/input_pool_bytes, input_allocations and input_reuses. This
+preserves Goose/C lifetime boundaries and removes an inbound temporary copy,
+without claiming zero-copy I/O or measured throughput gains.

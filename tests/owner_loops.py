@@ -73,7 +73,14 @@ with (OUT / 'native.log').open('w') as log:
                               stdout=log, stderr=subprocess.STDOUT,
                               env={**os.environ, 'UV_THREADPOOL_SIZE': '2'})
     try:
-        state(LEFT); state(RIGHT)
+        for port in (LEFT, RIGHT):
+            transport = state(port)['transport']
+            assert transport['slot_capacity'] == 8
+            assert transport['slot_bytes'] == 8 * ctypes.sizeof(ctypes.c_void_p)
+            assert transport['input_live'] >= 1
+            assert transport['input_pool_count'] <= 8
+            assert transport['input_live'] + transport['input_pool_count'] <= transport['slot_capacity']
+            assert transport['input_pool_bytes'] == transport['input_pool_count'] * (8192 + 1024 + 1)
         def compressed_stream(port):
             peer = http.client.HTTPConnection('127.0.0.1', port, timeout=4)
             peer.request('GET', '/brotli-stream', headers={'Accept-Encoding': 'br, identity;q=0'})
@@ -116,6 +123,8 @@ with (OUT / 'native.log').open('w') as log:
             snapshot = state(port, lambda s: s['transport']['active_ops'] == 0)
             assert snapshot['transport']['blocking_peak'] == 1
             assert snapshot['transport']['blocking_limit'] == 1
+            assert snapshot['transport']['input_pool_count'] <= 8
+            assert snapshot['transport']['input_reuses'] > 0
         assert state(LEFT)['completed'] == 2
         assert state(RIGHT)['completed'] == 1, 'Goose request state stays local'
 

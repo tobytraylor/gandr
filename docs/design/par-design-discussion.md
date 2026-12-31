@@ -1,5 +1,15 @@
 # Par design discussions
 
+## December31 priority decision — SSG before additional render caches
+
+Toby selects finishing the SSG/export and deployment-configuration story
+(B100/B027) before pursuing cached shells/late slots, component-output caches,
+compressed-fragment composition or new KV/R2 cache backends (B034/B114).
+These proposals are intentionally deferred; preserve their research and existing
+complete-page identity/gzip/Brotli support. First make static versus server route
+selection, exported artifacts and adapter routing/capability validation clear.
+This priority decision does not itself start a new implementation task.
+
 ## December30 pre-beta review: function coloring and transparent async
 
 Latest cache discussion: the Goose-owned complete-response gzip increment now
@@ -857,3 +867,69 @@ resource contracts as the declaration boundary, preserving ordinary values and
 shared signals. This does not relax the accepted alias/transfer consumption
 checks or scope-owned cleanup. Compile-time misuse diagnostics and actual adapter
 cleanup are required; runtime counters alone do not implement the decision.
+
+
+## December31 — cached SSG shells and later component output
+
+Toby asks how SSG/static cached files could participate in out-of-order HTTP
+rendering. This is discussion of the next B034/B114/B020 scope, not approval to
+implement a new partial-prerender mode during the active server-storage batch.
+
+Proposed first slice: build immutable static shell HTML plus a symbolic slot/
+resumption plan. At request time create fresh owners, identities/generations,
+state and dynamic work; send the shell promptly and append validated slot HTML/
+state patches as components complete. TCP/HTTP bytes remain ordered; component
+completion/placement is out of order. A route with server-produced late output
+still needs a native/edge handler even though its shell was built in advance.
+Pure static hosting can only perform later work through separate client fetches.
+
+Start with cached uncompressed shell chunks fed into one ordinary per-response
+gzip/Brotli encoder. That reuses rendering but still performs compression on
+requests. Prepared compressed fragments are a later independently qualified
+framing/decoder step; complete cached page variants do not establish it. Do
+not reuse live owners/tasks or another request's serialized state, suppress
+required lifecycle work, change deployment routes to fully-static by accident,
+or add a new authoring spelling before a concrete contract is agreed.
+
+Current working implementation remains complete-page SSG/cache delivery plus
+existing streaming/output ownership machinery; generated cached-shell planning
+and request-local slot materialization are still pending.
+
+### Artifact production and storage — proposal for review
+
+Prefer a cached shell with request-local slots as the next mixed-page proof;
+keep complete-page SSG for entirely static routes. Cache expensive, pure,
+repeated component output when reuse justifies lookup/storage costs. This is a
+priority recommendation, not measured evidence that shells always win.
+Precompressed fragment stitching remains a separate codec/framing experiment.
+
+Separate artifact production from delivery: build-published immutable artifacts
+can live in the deployment's static directory/Cloudflare Static Assets, while
+runtime-generated entries need a writable cache or object store. Both can use
+the same versioned render-artifact contract. Prefer a route bundle lookup and a
+bounded hot cache over remote reads for every small component. Gandr owns
+eligibility, dependency/context keys, schema/deployment versions and privacy;
+environment adapters own storage operations and expose consistency/lifetime
+capabilities. Never cache live request owners, task authority or personalized
+state under a public shared key. Storage eviction must permit safe recomputation;
+stale serving requires an explicit freshness policy.
+
+Cloudflare options: Static Assets binding for build-published files; optional R2
+for persistent generated blobs; optional Cache API for data-center-local hot
+entries. KV is eventually consistent (cross-location visibility can take 60s or
+more), so it is not the default for immediate post-mutation freshness. R2 direct
+reads are strongly consistent, but a public CDN cache can remain stale. Strong
+consistency does not establish local residency or lower latency. Workers cannot
+persist runtime-generated entries by rewriting deployed Static Assets.
+
+The existing `extensions/adapters/cloudflare` provides request/stream hosting;
+external storage bindings remain B027 work. Awesome Goose and Goose Index were
+consulted; targeted discovery did not identify a ready KV/R2 render-cache adapter.
+Extend the existing provider boundary if this proposal is accepted, rather than
+putting provider imports in components. No KV/R2 integration or shell API is
+authorized or implemented by this discussion.
+
+References: [Static Assets binding](https://developers.cloudflare.com/workers/static-assets/binding/),
+[KV consistency](https://developers.cloudflare.com/kv/concepts/how-kv-works/),
+[R2 consistency](https://developers.cloudflare.com/r2/reference/consistency/),
+[Cache API locality](https://developers.cloudflare.com/workers/runtime-apis/cache/).
