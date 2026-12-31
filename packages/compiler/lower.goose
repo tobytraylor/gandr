@@ -1385,11 +1385,15 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             if edges[cursor].next >= 0 { fail("a server-action submit handler may contain only one final action assignment"); }
             let call = nodes[action.a]; let function = async_compiler::find(call.text);
             if function < 0 || !async_compiler::functions[function].mutation { fail("event calls must name a declared server action fn"); }
-            if call.list.count != async_compiler::functions[function].public_arity { fail("server action argument count does not match its declaration"); }
+            if call.list.count != async_compiler::functions[function].public_arity {
+                error_node(async_compiler::arity_diagnostic_message(function, call.list.count), call);
+            }
             if !async_compiler::functions[function].server_only { fail("server action declarations must be server-only"); }
             let result_type = async_compiler::functions[function].result_type;
             if result_type != INT_TYPE && result_type != BOOL_TYPE { fail("the first server-action slice supports only i64 or bool results"); }
-            if entry.value.typ != result_type { fail("server action result type must match its signal target"); }
+            if entry.value.typ != result_type {
+                expected_type_error("server action result type must match its signal target", action.text, entry.value.typ, result_type, call);
+            }
             let target_slot = ensure_action_target(entry.field, entry.value.typ);
             var prefix_raw = nodes[handler].list.head;
             while prefix_raw >= 0 && prefix_raw != cursor {
@@ -1411,8 +1415,11 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             let call_index = action_calls.len; var call_meta = ActionCall { target: target_slot, function: function, argument_base: action_arguments.len, arity: call.list.count as i32, event: -1, source: action.a };
             var p = call.list.head; var ai: i64 = 0;
             while p >= 0 {
-                let arg = lower_expression(edges[p].value, event_env); let expected = async_compiler::parameter_type(async_compiler::functions[function], async_compiler::parameter_index(async_compiler::functions[function], ai));
-                if arg.typ != expected && !(text_value(arg) && expected == STRING_TYPE) { fail("server action argument type does not match its declaration"); }
+                let arg_node = edges[p].value;
+                let arg = lower_expression(arg_node, event_env); let expected = async_compiler::parameter_type(async_compiler::functions[function], async_compiler::parameter_index(async_compiler::functions[function], ai));
+                if arg.typ != expected && !(text_value(arg) && expected == STRING_TYPE) {
+                    expected_type_error("server action argument type does not match its declaration", cat(async_compiler::functions[function].name, store(" argument "), number(ai + 1)), expected, arg.typ, nodes[arg_node]);
+                }
                 action_arguments.push(arg); ai++; p = edges[p].next;
             }
             action_calls.push(call_meta);

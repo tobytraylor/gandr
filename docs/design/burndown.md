@@ -147,6 +147,12 @@ dynamic factory or new runtime representation is added. Evidence:
 build/sync-owned-children-prepare-attempt2.log and
 build/sync-owned-children-browser.log.
 
+December31 **B084 action signature feedback:** argument, result-target and
+arity errors now identify the authored argument/call and expected/received
+contract. Existing type cases were strengthened in place; one missing arity
+case brings the compiler table to eight passing checks, without another
+runtime/browser campaign. Evidence: build/action-contract-feedback.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

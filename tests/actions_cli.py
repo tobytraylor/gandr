@@ -32,7 +32,7 @@ fn App() {
 '''
 
 
-def compile_case(name, source, server="examples/actions/Server.gsx"):
+def compile_case(name, source, server="examples/actions/Server.gsx", diagnostics=False):
     entry = OUT / (name + ".gsx")
     target = OUT / name
     entry.write_text(source)
@@ -41,19 +41,30 @@ def compile_case(name, source, server="examples/actions/Server.gsx"):
                "--server-functions", str(ROOT / server),
                "--support", str(CAPABILITY), "--namespace", "action_cli_model",
                "--out", str(target)]
+    if diagnostics:
+        command.extend(["--diagnostics", "json"])
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (OUT / (name + ".log")).write_text(result.stdout + result.stderr)
     return result, target
 
 
-def reject(name, source, diagnostic, server="examples/actions/Server.gsx"):
+def reject(name, source, diagnostic, server="examples/actions/Server.gsx", token=None):
     target = OUT / name
     target.mkdir(parents=True, exist_ok=True)
     sentinel = target / "sentinel"
     sentinel.write_text("preserve this output")
-    result, _ = compile_case(name, source, server)
+    result, _ = compile_case(name, source, server, diagnostics=token is not None)
     assert result.returncode != 0, (name, result.stdout, result.stderr)
-    assert diagnostic in result.stderr, (name, result.stderr)
+    if token is None:
+        assert diagnostic in result.stderr, (name, result.stderr)
+    else:
+        assert not result.stderr, (name, result.stderr)
+        record = json.loads(result.stdout)
+        assert record["message"] == diagnostic, (name, record)
+        line = source.splitlines()[6]
+        assert record["location"]["file"] == str(OUT / (name + ".gsx")), record
+        assert record["location"]["line"] == 7 and record["location"]["column"] == line.index(token) + 1, record
+        assert record["excerpt"]["text"] == line, record
     assert sentinel.read_text() == "preserve this output", name
     return name
 
@@ -74,11 +85,18 @@ def main():
     checks.append(reject(
         "mismatched-argument",
         BASE.replace("savePreferences(name, plan, contact)", "savePreferences(1, plan, contact)"),
-        "argument type does not match"))
+        "server action argument type does not match its declaration: savePreferences argument 1 expects string, received i64",
+        token="1"))
     checks.append(reject(
         "mismatched-result",
         BASE.replace("signal response = 0;", "signal response = false;"),
-        "result type must match"))
+        "server action result type must match its signal target: response expects bool, received i64",
+        token="savePreferences"))
+    checks.append(reject(
+        "mismatched-arity",
+        BASE.replace("savePreferences(name, plan, contact)", "savePreferences(name, plan)"),
+        "function argument count does not match its declaration: savePreferences expects 3, received 2",
+        token="savePreferences"))
     checks.append(reject(
         "orphan-pending",
         BASE.replace("<form onSubmit={() => response = savePreferences(name, plan, contact)}>", "<form>")
