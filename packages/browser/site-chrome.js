@@ -174,7 +174,7 @@ function setCopyIcon(button, name, label) {
 // Clipboard is a host capability. Exact authored code stays in the existing
 // <code> node; controls live outside <pre> and never change source text.
 function installCopyControls() {
-  for (const pre of document.querySelectorAll('.docs-content pre, .example-code-panel pre, .showcase pre, .source-input pre')) {
+  for (const pre of document.querySelectorAll('.docs-content pre, .example-code-panel pre, .showcase pre, .source-input pre, .hero-feature-code')) {
     const code = pre.querySelector('code');
     if (!code || pre.previousElementSibling?.classList.contains('code-tools')) continue;
     const tools = document.createElement('div'); tools.className = 'code-tools';
@@ -184,7 +184,7 @@ function installCopyControls() {
     let resetTimer;
     button.addEventListener('click', async () => {
       clearTimeout(resetTimer);
-      const text = code.textContent; button.disabled = true;
+      const text = code.dataset.copySource ?? code.textContent; button.disabled = true;
       try {
         if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
         else {

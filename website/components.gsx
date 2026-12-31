@@ -101,7 +101,15 @@ fn HeroFeatures() {
                     <p class="eyebrow">FIRST-CLASS SIGNALS</p>
                     <h2 class="hero-feature-title word-reveal">Signals built into the language.</h2>
                     <p class="hero-feature-description">Read values by name. Let the compiler connect their dependencies.</p>
-                    <pre class="hero-feature-code">
+                    <div class="hero-code-morph-labels" aria-hidden="true">
+                        <span>SolidJS 2</span>
+                        <span>Gandr / GSX</span>
+                    </div>
+                    <pre
+                        class="hero-feature-code hero-signal-code"
+                        data-code-morph="signals"
+                        aria-label="Gandr signal example"
+                    >
                         <DocDerivedSource />
                     </pre>
                     <p class="hero-feature-note">price and quantity hold values. total is a memo. The effect runs when total changes.</p>
@@ -114,15 +122,24 @@ fn HeroFeatures() {
                     <h2 class="hero-feature-title word-reveal">Fine-grained reactivity.</h2>
                     <p class="hero-feature-description">Signal changes flow through dependent values to the DOM bindings that use them.</p>
                     <div
-                        class="hero-feature-flow"
-                        aria-label="Signal to derived value to DOM binding"
+                        class="hero-dependency-example"
+                        role="img"
+                        aria-label="Changing count from zero to one updates doubled and its text; the independent theme branch stays unchanged"
                     >
-                        <strong>Signal</strong>
-                        <span aria-hidden="true">→</span>
-                        <strong>Derived value</strong>
-                        <span aria-hidden="true">→</span>
-                        <strong class="hero-flow-ready">DOM binding</strong>
+                        <div class="hero-feature-flow hero-flow-affected">
+                            <strong>count: 0 → 1</strong>
+                            <span aria-hidden="true">→</span>
+                            <strong>doubled: 0 → 2</strong>
+                            <span aria-hidden="true">→</span>
+                            <strong class="hero-flow-ready">text: 0 → 2</strong>
+                        </div>
+                        <div class="hero-feature-flow hero-flow-unrelated">
+                            <strong>theme: dark</strong>
+                            <span aria-hidden="true">→</span>
+                            <strong>theme binding unchanged</strong>
+                        </div>
                     </div>
+                    <p class="hero-feature-note">Changing count recalculates doubled and updates its text. The independent theme branch stays untouched; the component does not rerender as a whole.</p>
                     <p class="hero-feature-note">Fine-grained reactivity inspired by
                         <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>.
                     </p>
@@ -130,11 +147,44 @@ fn HeroFeatures() {
                 <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">ASYNC BUILT IN</p>
                     <h2 class="hero-feature-title word-reveal">Async belongs in the graph.</h2>
-                    <p class="hero-feature-description">Independent requests start early. Dependent work continues when its inputs are ready.</p>
-                    <pre class="hero-feature-code">
-                        <DocAsyncMemoEffectSource />
-                    </pre>
-                    <p class="hero-feature-note">first and second are async results. total is a memo; the effect receives its ready value.</p>
+                    <p class="hero-feature-description">Async reads are dependencies: independent requests can start together, while derived work waits for ready inputs.</p>
+                    <div class="hero-async-graph" data-async-graph>
+                        <div class="hero-async-graph-head">
+                            <span class="eyebrow">ILLUSTRATED REQUEST TIMING</span>
+                            <button
+                                class="hero-async-replay"
+                                type="button"
+                                data-async-replay
+                            >Replay</button>
+                        </div>
+                        <pre
+                            class="hero-async-code"
+                            aria-label="Illustrated async dependency order"
+                        >
+                            <span class="hero-async-code-line">let user =
+                                <code data-async-call="user">fetchNumber(1)</code>;</span>
+                            <span class="hero-async-code-line">let summary =
+                                <code data-async-call="summary">loadSummary(<span data-async-call="flags">fetchNumber(2)</span>)</code>;</span>
+                            <span class="hero-async-code-line">return
+                                <code data-async-call="join">join(user, summary)</code>;</span>
+                        </pre>
+                        <p class="hero-feature-visual-caption">Example responses: 21 and 4. Nested work starts when its argument is ready.</p>
+                    </div>
+                    <details class="hero-async-details">
+                        <summary>Loading, errors and the remote request</summary>
+                        <pre class="hero-feature-code">
+                            <DocAsyncBoundarySource />
+                        </pre>
+                        <pre class="hero-feature-code">
+                            <DocAsyncRequestAdapterSource />
+                        </pre>
+                        <p class="hero-feature-note"><code>loadValue</code> connects the request to a signal; doubled waits for its value.
+                            <code>Loading</code> and <code>Errored</code> supply pending and failure UI. The capability maps each input to its HTTP GET URL.</p>
+                    </details>
+                    <p class="hero-feature-note">See the supported
+                        <a href="/learn/concepts/loading">Loading</a> and
+                        <a href="/learn/concepts/errored">Errored</a> examples.
+                    </p>
                     <p class="hero-feature-note">Built-in async inspired by
                         <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>.
                     </p>
@@ -145,10 +195,9 @@ fn HeroFeatures() {
                 >
                     <div class="hero-feature-memory-copy">
                         <p class="eyebrow">STACK-OWNED MEMORY</p>
-                        <h2 class="hero-feature-heading word-reveal">Memory that can leave with the request.</h2>
-                        <p class="hero-feature-description">Goose stores growing buffers contiguously. When their owning scope ends, it can reclaim that storage by restoring the stack tops instead of walking every object.</p>
+                        <h2 class="hero-feature-heading word-reveal">Goose has no heap, only stacks</h2>
+                        <p class="hero-feature-description">Goose's built-in arena-style memory model is a natural fit for request processing. Request data grows in contiguous, scope-owned stacks; when its owning scope ends, reclaiming that storage means restoring stack tops instead of walking every object.</p>
                         <p class="hero-feature-note">Contiguous buffers support efficient borrowing and bulk writes. This illustration shows a buffered handoff: the transport keeps its own output alive while the network write completes.</p>
-                        <p class="hero-feature-legend">Top: call stack. Middle: data stack. Bottom: response buffer. A simplified lifetime, not a runtime trace.</p>
                     </div>
                     <div
                         id="feature-memory-visual"
@@ -205,14 +254,38 @@ fn HeroFeatures() {
                         <a href="https://leptos.dev/">Leptos</a>.
                     </p>
                 </article>
-                <article class="hero-feature-block" data-feature-reveal="true">
-                    <p class="eyebrow">AGENT-FIRST AUTHORING</p>
-                    <h2 class="hero-feature-title word-reveal">Designed for LLM coding agents.</h2>
-                    <p class="hero-feature-description">Offline compiler-bundled guide cards, source-located errors, and actionable repair guidance help agents move from edit to verified fix.</p>
-                    <p class="hero-feature-note">Inspired by
-                        <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
-                        <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>.
-                    </p>
+                <article
+                    class="hero-feature-block hero-feature-agents"
+                    data-feature-reveal="true"
+                >
+                    <div class="hero-feature-agent-copy">
+                        <p class="eyebrow">AGENT-FIRST AUTHORING</p>
+                        <h2 class="hero-feature-heading word-reveal">Care for the agents.</h2>
+                        <p class="hero-feature-description">Concise code, native execution, and checked memory. No lifetime annotations to author and maintain. No garbage collector.</p>
+                        <ul class="hero-agent-benefits">
+                            <li><strong>Help travels with the compiler.</strong> Offline guide cards explain supported syntax and repairs through
+                                <code>gandr guide</code>.</li>
+                            <li><strong>Feedback an agent can act on.</strong> Source locations, expected and received types, and supported repair guidance help make the next edit useful.</li>
+                            <li><strong>Structured checks for tools.</strong>
+                                <code>gandr check --diagnostics json</code> supplies machine-readable feedback.</li>
+                            <li><strong>Shorter edit loops.</strong> Incremental builds reuse unchanged work; development pages compile when requested.</li>
+                        </ul>
+                        <p class="hero-feature-note">Inspired by
+                            <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
+                            <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>.
+                        </p>
+                    </div>
+                    <div
+                        id="feature-agent-visual"
+                        class="hero-feature-agent-visual"
+                        aria-hidden="true"
+                    >
+                        <img
+                            class="hero-agent-fallback"
+                            src="/logo.png"
+                            alt=""
+                        />
+                    </div>
                 </article>
             </div>
         </section>
@@ -237,10 +310,11 @@ fn Hero() {
                 </div>
                 <div class="hero-summary">
                     <p class="eyebrow">NATIVE SERVER. WASM BROWSER.</p>
-                    <h1 class="word-reveal">Think in signals.
-                        <span class="hero-feature-detail">Ship in binaries.</span>
+                    <h1 class="word-reveal">Full-stack reactivity.
+                        <span class="hero-feature-detail">Built for agents.</span>
                     </h1>
-                    <p class="hero-feature-description">A reactive language built on Goose. Clear code, checked memory, and direct compiler feedback for people and LLM coding agents.</p>
+                    <p class="hero-feature-description">A fine-grained reactive framework for agents and the people who love them. Built on Goose, with first-class signals and async work in the dependency graph. Native on the backend. WebAssembly in the browser.</p>
+                    <p class="hero-feature-note">No lifetime annotations or garbage collector. Designed for Rust-class speed and faster builds.</p>
                     <a class="button button-primary" href="/learn">Meet Gandr
                         <span aria-hidden="true">→</span>
                     </a>
@@ -254,12 +328,9 @@ fn LiveExample() {
     return (
         <section class="hero-workbench container" id="live-example">
             <div class="hero-copy">
-                <h2>From source to screen.</h2>
-                <p class="hero-description">Built for agents and the people that love them.</p>
-                <p class="section-intro">A full-stack reactive framework built on
-                    <a href="https://aardappel.github.io/goose/">Goose</a>.
-                    Designed for simpler code and faster builds than Rust-based frameworks,
-                    and built to compete with the fastest JavaScript frameworks in the browser.</p>
+                <h2>Signals and async, built into the language.</h2>
+                <p class="hero-description">Write the state and its relationships. The compiler connects the graph.</p>
+                <p class="section-intro">Goose supplies checked, scope-owned memory without manual allocation or a garbage collector. Gandr adds a reactive application model that compiles to native server code and browser Wasm.</p>
                 <ul
                     class="project-goals"
                     aria-label="Project goals and capabilities"

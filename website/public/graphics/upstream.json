@@ -40,6 +40,14 @@
     "effects/request-arenas-model.js": {
       "bytes": 9517,
       "sha256": "af90647c7df30f9f79476a8f6a5d57be57cf3ca71deb58cf96a73c2dc7fc1099"
+    },
+    "effects/agent-care.js": {
+      "bytes": 7053,
+      "sha256": "2079465ab38f4d84be7451a26c8aa5679c033b4b7ccbd4c98d3e51e30c121166"
+    },
+    "assets/agent-care.png": {
+      "bytes": 64529,
+      "sha256": "99da160fcaeb5a293bf793ffb7857c03e4eb09c3cba8bbeb4df2e577fecaa96a"
     }
   }
 }

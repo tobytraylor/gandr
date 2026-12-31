@@ -4,6 +4,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let runtime, generation = 0, hero, background, heroHost, backgroundHost;
 let heroObserver, heroVisible = false, stopped = false;
 let memory, memoryHost, memoryObserver, memoryRuntime;
+let care, careHost, careObserver, careRuntime;
 const heroOptions = Object.freeze({
   appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
   speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
@@ -18,6 +19,29 @@ function activity() {
 function releaseMemory() {
   memoryObserver?.disconnect(); memoryObserver = undefined;
   memory?.destroy(); memory = undefined; memoryHost = undefined;
+}
+function releaseCare() {
+  careObserver?.disconnect(); careObserver = undefined;
+  care?.destroy(); care = undefined; careHost = undefined;
+}
+function reconcileCare() {
+  const host = document.getElementById('feature-agent-visual');
+  if (host === careHost) return;
+  releaseCare(); careHost = host;
+  if (!host) return;
+  careObserver = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    careObserver?.disconnect();
+    try {
+      const module = await (careRuntime ||= import('/graphics/effects/agent-care.js'));
+      if (stopped || careHost !== host || !host.isConnected) return;
+      care = module.mount(host, {speed: 1, fps: 30});
+      host.dataset.graphicsState = 'ready';
+    } catch (_) {
+      if (careHost === host) host.dataset.graphicsState = 'unavailable';
+    }
+  }, {rootMargin: '160px'});
+  careObserver.observe(host);
 }
 function reconcileMemory() {
   const host = document.getElementById('feature-memory-visual');
@@ -46,7 +70,7 @@ function releaseHero() {
   hero?.destroy(); hero = undefined; heroHost = undefined; heroVisible = false;
 }
 function destroy() {
-  generation++; releaseHero(); releaseMemory(); background?.destroy(); background = undefined;
+  generation++; releaseHero(); releaseMemory(); releaseCare(); background?.destroy(); background = undefined;
   backgroundHost = undefined;
 }
 function create(module, host, options) {
@@ -62,6 +86,7 @@ function create(module, host, options) {
 async function reconcile() {
   if (stopped || window !== window.top || !document.querySelector('.site-header')) return;
   reconcileMemory();
+  reconcileCare();
   const next = ++generation;
   const nextHero = document.getElementById('hero-reactions');
   const nextBackground = document.getElementById('site-reactions');

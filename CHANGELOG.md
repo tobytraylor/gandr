@@ -26,21 +26,23 @@ not a fresh full-suite or release-publication pass.
 
 - Ordinary function calls and async/component parameter lists accept an optional trailing comma without changing argument counts or evaluation.
 
-- Integer `*=` works with queued signal targets, synchronous owner drafts and mutable async scalar/record leaves, retaining existing await and snapshot rules.
+- Integer `*=`, `/=` and `%=` work with queued signal targets, synchronous owner drafts and mutable async scalar/record leaves. Async division/remainder guard invalid operands; await, snapshot and integer-only rules remain.
 
 - Standard `else if` chains work in async functions and pure helpers. Optional annotations check existing async local types without implicit awaits or conversions; branch cancellation and bounds remain unchanged.
 
 - Async signatures use bounded signature-sized argument storage, with nominal enums, owned UTF-8 and supported flat/nested record values in their documented profiles. Imported helper calls retain checked type identity and server-private code boundaries.
-- Mutable async locals support same-type scalar, text, enum and record replacement across waits. Integer locals and declared integer record leaves support `+=` and `-=`; copy-on-write replacement preserves immutable snapshots and rolls back failed allocation.
+- Mutable async locals support same-type scalar, text, enum and record replacement across waits. Integer locals and declared integer record leaves support `+=`, `-=`, `*=`, `/=` and `%=`; copy-on-write replacement preserves immutable snapshots and rolls back failed allocation.
 - Saved count/range and while loops support bounded suspension, nesting, break/continue and cancellation. Count/range bounds resolve once, including when the original mutable limit changes later.
 - Cooperative continuation turns now have matched standalone, async-view, action and server-owner adapters. Stale/wrong continuation wakes, deadlines and cancellation retain owner authority; this is not general CPU preemption or a fairness guarantee.
 - Full signed `i64` literal boundaries work in the qualified GSX, async and static-fallback paths, including the minimum negative value. Oversized positive and negative literal errors retain authored locations.
 
 ### Reactivity, values and composition
 
+- Private job-free synchronous Show owners retain shared root state and typed callbacks across two imported views without task Programs. Inline event flush publishes before continuing and rechecks child authority after retirement/disposal; URL routing and general profile selection remain separate.
+
 - Existing string/enum signals and immutable component lets accept explicit type annotations, including already-admitted imported nominal records. Typed lets retain snapshot and read-only rules; tracked lets still require `signal`.
 - Pure Loading fallback Children and literal text/attribute props can forward through caller-resolved static components, preserving lexical shadowing without runtime slots or captures.
-- Static logical refs add one checked standalone `blur()` operation, with the existing deferred focusout, failure and disposal behavior. Mixed blur/write handlers remain excluded.
+- Static logical refs support checked `focus()`/`blur()`, including one leading ref operation followed by scalar writes in the admitted static handler profile. Deferred focus events and failure/disposal guards remain.
 
 - Event writes remain queued while ordinary reads use committed values; microtask publication, explicit flush and ready/retained async latest projections preserve coherent views. Scalar RPC flush has real native HTTP and Chromium/Firefox evidence.
 - Selected conditional dependency masks survive unary/eager operators and lazy logical RHS evaluation. Untracked selectors, live prop/context reads and opaque helper paths retain safe conservative dependencies; general dynamic graphs remain open.
@@ -63,11 +65,15 @@ not a fresh full-suite or release-publication pass.
 
 ### Project workflow
 
+- Filesystem plans distinguish native-build rendering from static export. Export runs configuration once and inventories the actual HTML, encoded variants, Wasm and public assets. A static-only Cloudflare example and artifact validator check the delivery boundary without deployment.
+
 - Interactive builds use goose-terminal for stage progress, activity redraw and styled completion. Plain logs, NO_COLOR, JSON checks and deterministic plans retain their separate output behavior; failed commands retain a build log.
 
 - Build configuration is optional for the resumable starter: `gandr build`, `check`, `plan` and `dev` default to `src/App.gsx` and `build/gandr/`. Existing build/legacy configuration remains authoritative. The development guide now explains build configuration and profiles.
 
 ### Compiler, diagnostics and editor
+
+- Project JSON checks preserve authored Goose helper file/line/excerpt from recognized native failures. Callback-parameter placement and action literal-zero arithmetic errors retain source guidance; generated/toolchain failures without trusted provenance remain unlocated.
 
 - Editor diagnostics can collect independent scalar-literal prop-type mistakes
   in one pass, including included components. The CLI remains fail-fast.

@@ -32,6 +32,14 @@ modification times; generated compiler outputs are excluded from producer
 ownership. A generated input plan is an internal build artifact, not a second
 user-authored configuration format. Project configuration remains Goose.
 
+The website host can start before the home route is compiled. Shared Source
+navigation loads component text lazily from the captured route snapshot and
+refreshes it when the development revision changes. Missing capture metadata
+produces a retryable Source response instead of aborting host startup; live
+working-tree bytes are not substituted for captured source. The December31
+landing update exercises cold startup, requested compilation and exact shared
+Source bytes in `build/landing-source-assets-checks.json`.
+
 Initial preparation checks the executable examples and builds specialized async
 and other demo libraries. `website/build.py --prepare-only` stops before website
 route compilation. `website/build.py` prepares these inputs, exports the source

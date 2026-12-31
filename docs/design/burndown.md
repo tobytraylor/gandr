@@ -41,6 +41,17 @@ remains B034's separate proposed scope. Further parallel B370 increments now
 reuse bounded native request-input buffers and filesystem-site render scratch;
 combined native checks cover exact live/cache responses and owner lifetimes.
 
+December31 **B335 on-demand website startup repair:** the website shell no
+longer requires home-page Source metadata during initialization. Shared
+component source loads lazily from captured route data and is invalidated by
+the development revision; unavailable Source views return a retryable response.
+The local server starts before requesting home, then the requested page and
+exact shared-source/graphic assets pass checks. The updated landing cards pass
+the existing Chromium/Firefox desktop, mobile, reduced-motion, code-copy and
+Counter checks. The normal source producer and native watcher are restored on
+5575; no cloud deployment. Evidence: build/landing-source-assets-checks.json,
+build/landing-scroll/browser-proof.json, build/landing-local-publication.json.
+
 ## Current 0.1 ownership, collections and composition status
 
 December31 active batch after checkpoint ffbb172:

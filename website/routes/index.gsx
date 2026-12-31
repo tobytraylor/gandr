@@ -1,10 +1,10 @@
 fn Page() {
     return (
         <div class="site">
-            <Title>Gandr — Think in signals. Ship in binaries.</Title>
+            <Title>Gandr — Full-stack reactivity, built for agents.</Title>
             <Meta
                 name="description"
-                content="A full-stack fine-grained reactive framework built on Goose, with first-class signals and concise code for people and LLMs."
+                content="A full-stack fine-grained reactive framework for agents and the people who love them. First-class signals and async work on Goose, native servers and browser Wasm."
             />
             <SiteNav />
             <main id="content">

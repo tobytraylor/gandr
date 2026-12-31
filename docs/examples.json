@@ -3,6 +3,8 @@
   "files": [
     "docs/executable-examples.md",
     "examples/documentation/Samples.goose",
+    "website/snippets/RemoteAsync.gsx",
+    "examples/async/capabilities.goose",
     "website/components.gsx",
     "docs/learn/first-component.md",
     "docs/contributing/documentation.md",
@@ -48,6 +50,27 @@
       "prefix": "fn App() {\n    signal first = 70;\n    signal second = 110;\n",
       "suffix": "\n    return <p>{total}</p>;\n}\n",
       "component": "DocAsyncMemoEffectSource"
+    },
+    {
+      "id": "doc-hero-async-boundaries",
+      "file": "website/snippets/RemoteAsync.gsx",
+      "mode": "skip",
+      "reason": "Compact source display for a supported specialized async-view Loading and Errored boundary; it is compiled separately with the async-view function and capability arguments.",
+      "component": "DocAsyncBoundarySource"
+    },
+    {
+      "id": "doc-hero-async-request-adapter",
+      "file": "examples/async/capabilities.goose",
+      "mode": "skip",
+      "reason": "Source display for the native request capability used by the supported specialized async-view examples.",
+      "component": "DocAsyncRequestAdapterSource"
+    },
+    {
+      "id": "doc-hero-concurrent-async",
+      "file": "website/snippets/ConcurrentAsync.gsx",
+      "mode": "skip",
+      "reason": "Source-backed async dependency shape for the illustrative landing timing card; compiled separately with the specialized async-view profile.",
+      "component": "DocConcurrentAsyncSource"
     },
     {
       "id": "doc-store-update",

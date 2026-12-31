@@ -24,6 +24,9 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   const browser = await type.launch({headless: true, executablePath: executable(name, type)});
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: text => { window.__gandrCopied = text; return Promise.resolve(); }}});
+    });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/');
@@ -40,8 +43,35 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     }
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('script[src="/document-clock.js"]').count(), 0);
-    assert.equal(await hero.locator('#doc-derived-example').textContent(), readFileSync('website/snippets/Derived.gsx', 'utf8'));
-    assert.equal(await hero.locator('#doc-async-memo-effect').textContent(), readFileSync('website/snippets/AsyncMemoEffect.gsx', 'utf8'));
+    const derivedSource = readFileSync('website/snippets/Derived.gsx', 'utf8');
+    const derived = hero.locator('#doc-derived-example');
+    assert.equal(await derived.count(), 1);
+    await page.waitForFunction(source => {
+      const code = document.querySelector('#doc-derived-example');
+      return code && !code.querySelector('.code-morph-char') && code.textContent === source;
+    }, derivedSource);
+    assert.equal(await derived.textContent(), derivedSource);
+    assert.equal(await hero.locator('#doc-hero-async-boundaries').textContent(), readFileSync('website/snippets/RemoteAsync.gsx', 'utf8'));
+    assert.equal(await hero.locator('#doc-hero-async-request-adapter').textContent(), readFileSync('examples/async/capabilities.goose', 'utf8'));
+    assert.equal(await hero.locator('h2').filter({hasText: 'Goose has no heap, only stacks'}).count(), 1);
+    assert.equal(await hero.locator('.hero-feature-legend').count(), 0);
+    const copy = hero.locator('.hero-signal-code').locator('xpath=preceding-sibling::div[contains(@class,"code-tools")]//button');
+    assert.equal(await copy.count(), 1);
+    await copy.click();
+    await page.waitForFunction(source => window.__gandrCopied === source, derivedSource);
+    const timing = hero.locator('[data-async-graph]');
+    await timing.scrollIntoViewIfNeeded();
+    await timing.locator('[data-async-replay]').click();
+    await page.waitForFunction(() => {
+      const call = name => document.querySelector(`[data-async-call="${name}"]`);
+      return call('user')?.dataset.asyncState === 'active' && call('flags')?.dataset.asyncState === 'active' && call('summary')?.dataset.asyncState === 'waiting';
+    });
+    await page.waitForFunction(() => document.querySelector('[data-async-call="flags"]')?.textContent === '4' && document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active');
+    await page.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
+    const care = hero.locator('#feature-agent-visual');
+    await care.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('#feature-agent-visual')?.dataset.graphicsState === 'ready');
+    assert.equal(await care.locator('svg').count(), 1);
     const memory = hero.locator('#feature-memory-visual');
     await memory.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#feature-memory-visual').dataset.graphicsState === 'ready');
@@ -49,7 +79,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     assert((await memory.boundingBox()).height >= 420);
     if (name === 'chromium') await page.screenshot({path: out + '/memory-desktop.png'});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    assert.match(await hero.textContent(), /Designed for LLM coding agents/);
+    assert.match(await hero.textContent(), /Care for the agents/);
     const counter = page.locator('.showcase .live-preview');
     await counter.getByRole('button', {name: '+1', exact: true}).click();
     await counter.getByRole('button', {name: '+1', exact: true}).click();
@@ -61,6 +91,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       await quiet.goto(origin + '/');
       await quiet.waitForFunction(() => globalThis.gooseSolid?.accepted);
       assert.equal(await quiet.locator('.hero-feature-block').first().evaluate(node => getComputedStyle(node).opacity), '1');
+      assert.equal(await quiet.locator('#doc-derived-example').textContent(), derivedSource);
+      assert.equal(await quiet.locator('#doc-derived-example .code-morph-char').count(), 0);
       assert(await quiet.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await quiet.locator('#feature-memory-visual').scrollIntoViewIfNeeded();
       await quiet.waitForFunction(() => document.querySelector('#feature-memory-visual').dataset.graphicsState === 'ready');
@@ -68,6 +100,13 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       const still = await scene.innerHTML();
       await quiet.waitForTimeout(100);
       assert.equal(await scene.innerHTML(), still, 'reduced-motion memory scene remains static');
+      await quiet.locator('#feature-agent-visual').scrollIntoViewIfNeeded();
+      await quiet.waitForFunction(() => document.querySelector('#feature-agent-visual')?.dataset.graphicsState === 'ready');
+      const careStill = await quiet.locator('#feature-agent-visual svg').innerHTML();
+      await quiet.waitForTimeout(100);
+      assert.equal(await quiet.locator('#feature-agent-visual svg').innerHTML(), careStill);
+      await quiet.locator('[data-async-graph]').scrollIntoViewIfNeeded();
+      await quiet.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
       if (name === 'chromium') await quiet.screenshot({path: out + '/memory-mobile.png'});
     } finally { await reduced.close(); }
     const staticContext = await browser.newContext({javaScriptEnabled: false});

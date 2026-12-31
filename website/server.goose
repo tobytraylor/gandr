@@ -17,8 +17,10 @@ import example_sources from "../build/site-examples/source-map";
 import todo_server from "../examples/apps/todo";
 import config;
 extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
-var css:                    u8[>..] = []; var logo: u8[>..] = []; var chrome: u8[>..] = [];
-var components:             u8[>..] = [];
+var css:                 u8[>..] = []; var logo: u8[>..] = []; var chrome: u8[>..] = [];
+var components:          u8[>..] = [];
+var components_revision: u8[>..] = [];
+var components_loaded = false;
 var server_source:          u8[>..] = []; var readme: u8[>..] = [];
 var readme_html:            u8[>..] = [];
 var documentation_examples: u8[>..] = [];
@@ -33,6 +35,7 @@ var discord_mark:           u8[>..] = [];
 var sitemap:                u8[>..] = []; var robots: u8[>..] = [];
 var docs_sidebar_js:        u8[>..] = [];
 var word_reveal_js:         u8[>..] = [];
+var async_graph_js:         u8[>..] = [];
 var source_css:             u8[>..] = [];
 var source_css_current = false;
 var execution_css:       u8[>..] = [];
@@ -55,6 +58,28 @@ fn presentation_asset(id: i64, mime: i32, source: const u8[:], captured: const u
     }
     reply(id, 200, mime, captured);
 }
+fn capture_components(source_id: i64) -> bool {
+    if source_id < 0 { return false; }
+    for index in page_routes::source_count(source_id) {
+        if page_routes::source_file(source_id, index) == "website/components.gsx" {
+            let bytes = page_routes::source_bytes(source_id, index);
+            if bytes.len == 0 { return false; }
+            components.clear(); components.append(bytes); return true;
+        }
+    }
+    return false;
+}
+fn refresh_components(preferred: i64 = -1) -> bool {
+    let revision = page_routes::development_revision();
+    if components_revision != revision {
+        components.clear(); components_revision.clear(); components_revision.append(revision); components_loaded = false;
+    }
+    if components_loaded { return true; }
+    if capture_components(preferred) || capture_components(page_routes::find("/")) {
+        components_loaded = true; return true;
+    }
+    return false;
+}
 fn load_assets() {
     website_graphics::load_assets();
     page_routes::load_assets();
@@ -67,6 +92,7 @@ fn load_assets() {
     assert(read_file("build/public/robots.txt", robots));
     assert(read_file("website/public/docs-sidebar.js", docs_sidebar_js));
     assert(read_file("website/public/word-reveal.js", word_reveal_js));
+    assert(read_file("website/public/async-graph.js", async_graph_js));
     assert(read_file("packages/browser/site-chrome.js", chrome));
     assert(read_file("packages/browser/route-preload.js", preload_bridge));
     assert(read_file("build/site-nav/navbar.html", nav_fragment));
@@ -86,12 +112,6 @@ fn load_assets() {
     assert(read_file("build/public/async-keyboard.wasm", async_keyboard_wasm));
     assert(read_file("build/public/async-submit.html", async_submit_demo));
     assert(read_file("build/public/async-submit.wasm", async_submit_wasm));
-    // Shared component navigation uses the same frozen input as page Source.
-    let home = page_routes::find("/"); var shared_found = false;
-    for index in page_routes::source_count(home) {
-        if page_routes::source_file(home, index) == "website/components.gsx" { components.append(page_routes::source_bytes(home, index)); shared_found = true; break; }
-    }
-    assert(shared_found);
     assert(read_file("website/server.goose", server_source));
     assert(read_file("README.md", readme));
     project_readme::render(readme_html, readme);
@@ -105,6 +125,7 @@ fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const 
     out.append("<script src=\"/landing-brand.js\" defer></script>");
     out.append("<script src=\"/docs-sidebar.js\" defer></script>");
     out.append("<script src=\"/word-reveal.js\" defer></script>");
+    out.append("<script src=\"/async-graph.js\" defer></script>");
     out.append("<script type=\"module\" src=\"/site-graphics.js\"></script>");
     if dev_pages::enabled() { out.append("<script src=\"/__gandr/dev/client.js\" defer></script>"); }
     if site_config::PRELOAD_ENABLED { format(out, "<script type=\"module\" src=\"/route-preload.js\" data-intent-delay=\"", site_config::PRELOAD_INTENT_DELAY_MS, "\"></script>"); }
@@ -232,6 +253,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if target == "/source" || starts_with(target, "/source/") { source_css_current = application_dev::asset("/__gandr_dev/css", source_css) == 4; }
     var path: u8[>..] = [];
     if !page_routes::normalize(path, target) { return false; }
+    refresh_components();
     documentation_alias(path);
     extension_alias(path);
     if path == "/samples" { path.clear(); path.append("/samples/todo"); }
@@ -288,6 +310,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/github.svg" { reply(id, 200, 9, github_mark); return true; }
     if path == "/docs-sidebar.js" { presentation_asset(id, 2, "website/public/docs-sidebar.js", docs_sidebar_js); return true; }
     if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
+    if path == "/async-graph.js" { presentation_asset(id, 2, "website/public/async-graph.js", async_graph_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
     // This website uses the normal compiler's per-route browser bindings.
     // The fixed generated names are served lazily so watch can add refs.
@@ -308,6 +331,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
         if dev_source(out, source_path) { reply(id, 200, 1, out); return true; }
         let source_id = page_routes::find(source_path);
         if source_id < 0 { return false; }
+        if !refresh_components(source_id) { reply(id, 503, 0, "Shared source is not available yet; open / and retry /source/page."); return true; }
         page_source(out, source_id, source_target); reply(id, 200, 1, out); return true;
     }
     if benchmark_history_routes::handle(path, out) { reply(id, 200, 1, out); return true; }
@@ -323,6 +347,7 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if dev_document(out, path) { reply(id, 200, 1, out); return true; }
     let page = page_routes::find(path);
     if page >= 0 {
+        refresh_components(page);
         head(out, page_routes::title(page), page);
         let wasm = page_routes::wasm(page);
         if wasm.len > 0 { out.append("<div id=\"solid-view\">"); }
@@ -347,12 +372,19 @@ fn handle(id: i64, target: const u8[:]) -> bool {
             if clean.len > 1 && clean[clean.len - 1] == '/' { clean.resize(clean.len - 1); }
             updated.append(clean); updated.push('"'); updated.append(out[at + marker.len..]); out.clear(); out.append(updated);
         }
-    } else if path == "/source" || path == "/source/site" { page_source(out, page_routes::find("/"), "/"); }
+    } else if path == "/source" || path == "/source/site" {
+        let home = page_routes::find("/");
+        if !refresh_components(home) { reply(id, 503, 0, "Shared source is not available yet; open / and retry /source."); return true; }
+        page_source(out, home, "/");
+    }
     else if starts_with(path, "/source/example/") {
         let prefix = "/source/example/"; let name = path[prefix.len..]; var m: u8[>..] = []; generated_map(m);
         if name.len == 0 || !generated_example_source(out, name, m) { return false; }
     }
-    else if path == "/source/components" { source_page(out, "website/components.gsx", components, syntax::GSX); }
+    else if path == "/source/components" {
+        if !refresh_components(page_routes::find("/")) { reply(id, 503, 0, "Shared source is not available yet; open / and retry /source/components."); return true; }
+        source_page(out, "website/components.gsx", components, syntax::GSX);
+    }
     else if path == "/source/docs" { page_source(out, page_routes::find("/learn"), "/learn"); }
     else if path == "/source/styles" { source_page(out, "website/site.css", css, 0); }
     else if path == "/source/server" { source_page(out, "website/server.goose", server_source, syntax::GOOSE); }

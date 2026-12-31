@@ -98,6 +98,14 @@ generated under `build/doc-examples/previews`. Full sample projects remain under
 
 The supplied website/public/logo.png is served unchanged from /logo.png and used in navigation, the hero and favicon. Design/spec Markdown moved to docs/design; executable examples remain under docs/.
 
+Landing feature cards use source-backed code, a Solid2-to-GSX character morph,
+and an illustrative async dependency sequence. The latter performs no network
+work; the separately displayed boundary/capability examples show the supported
+request path. The memory and agent-care drawings load lazily and honor reduced
+motion. Selected Graphics Experiments assets retain the separate rights in
+`public/graphics/NOTICE`. The focused `tests/hero_slideshow.mjs` checks the cards,
+source copying, responsive/reduced-motion behavior and the unchanged live Counter.
+
 The landing logo overlaps the navbar at its initial large size; on scroll the sticky navbar reveals its compact logo. Ordinary CSS owns the transition, using a generic browser scroll measurement from site-chrome.js. Other pages use the compact navbar logo immediately.
 
 The documentation uses native Learn/Reference navigation and grouped GSX sidebars, with Markdown pages through the shared docs template. The native Goose document helper builds the right-side outline from the rendered headings (including safe unique IDs); the generic site presentation host measures scrolling to update aria-current. No Solid scroll-tracking code is used. Missing-feature docs are discussion backlog work, not published speculative guides; see docs/design/documentation-coverage.md.
