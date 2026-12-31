@@ -132,7 +132,7 @@ const STRUCTURE:u64=0x8000000000000000;
         for inst, j in gs::instances { if inst.branch == b { format(out, "                    assert(life::remount(m.children,", j, "));\n"); } }
         format(out, "                    model::clear_branch(m.current,", b, "); m.current.branches|=", bit, ";\n                    m.current.branch_generation[", b, "]=m.children.nodes[", branch.first, "].generation; model::seed_branch(m.current,", b, ");\n");
         if branch.keyed { format(out, "                    m.current.branch_key[", b, "]=wanted_key;\n"); }
-        format(out, "                } else { m.mount_error|=", branch.condition.deps, "; m.error=q::Error{kind:q::CAPACITY};", if synchronous { "" } else { " m.failure_status=q::FAILED;" }, " }\n            }\n        }\n    }\n");
+        format(out, "                } else { m.mount_error|=", branch.condition.deps, if synchronous { "|STRUCTURE" } else { "" }, "; m.error=q::Error{kind:q::CAPACITY};", if synchronous { "" } else { " m.failure_status=q::FAILED;" }, " }\n            }\n        }\n    }\n");
     }
     out.append("    m.current.enabled=live_fields(m); m.writes.enabled=m.current.enabled; return changed;\n}\n");
 }

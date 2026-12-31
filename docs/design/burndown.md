@@ -176,6 +176,14 @@ the O2 Chromium trace pass without changing owner code; local state remains
 independent until its lifetime ends. Evidence:
 build/sync-owned-prop-seeds-attempt2.log.
 
+December31 **B007 terminal remount failure repair:** job-free owners now
+reject further events after generation-exhausted remounts and keep the last
+coherent published frame. Browser disposal releases effects and removes the
+view for ordinary and inline flush failure, including zero-dependency
+selectors. Existing native/O2/Chromium checks pass; no task-owner or wire API
+changes. Evidence: build/sync-owned-terminal.log and
+build/sync-owned-terminal-browser-final.log.
+
 December31 **B084 checkbox member feedback:** unsupported checkbox event
 access now points at the authored member token. The existing compiler table
 checks exact JSON message/location/excerpt and retained output; stale

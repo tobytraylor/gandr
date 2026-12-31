@@ -12,6 +12,7 @@ const plan = JSON.parse(readFileSync(path.join(out, 'plan.json'), 'utf8'));
 const syncOwned = plan.profile === 'sync-owned-view';
 const wasm = readFileSync(path.join(out, 'app.wasm'));
 const frame = readFileSync(path.join(out, 'state.frame'));
+let activeFrame = frame;
 const html = readFileSync(path.join(out, 'state.html'), 'utf8');
 const byComponent = name => plan.instances.find(item => item.component === name).id;
 const event = (instance, callback) => plan.events.find(item => item.instance === instance &&
@@ -63,7 +64,7 @@ try {
       window.app = await createSolid('/app.wasm', image, options); window.app.bind(); window.ready = true;
     </script>` });
     if (url.pathname === '/app.wasm') { wasmFetches++; return route.fulfill({ contentType: 'application/wasm', body: wasm }); }
-    if (url.pathname === '/state.frame') return route.fulfill({ contentType: 'application/octet-stream', body: frame });
+    if (url.pathname === '/state.frame') return route.fulfill({ contentType: 'application/octet-stream', body: activeFrame });
     if (url.pathname.startsWith('/packages/browser/')) return route.fulfill({ contentType: 'text/javascript', path: path.join(root, url.pathname) });
     if (url.pathname.startsWith('/compiled-async/')) { asyncRequests++; return route.fulfill({ status: 500, body: 'unexpected resume fetch' }); }
     if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204, body: '' });
@@ -153,7 +154,37 @@ try {
       afterDispose.filter(item => item.kind === 'ACQUIRE').map(({handle,view,value}) => [handle,view,value]));
     await page.evaluate(() => window.app.dispose());
     assert.deepEqual(await trace(), afterDispose, 'dispose must be idempotent and suppress late cleanup');
+    activeFrame = readFileSync(path.join(out, 'failure.frame'));
+    for (const inline of [false, true]) {
+      await page.goto('http://127.0.0.1:5589/');
+      await page.waitForFunction(() => window.ready === true);
+      assert.equal(await page.locator('section#view-a').count(), 1);
+      assert.equal(await page.locator('section#view-b').count(), 0);
+      await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0));
+      const failureBefore = await traceCount();
+      if (inline) {
+        const generation = await page.locator('section#view-a').getAttribute('data-gs-component-generation');
+        const results = await page.evaluate(({switchId, sharedId, generation}) => [
+          Number(window.app.exports.event(switchId)),
+          Number(window.app.exports.event_component(sharedId, BigInt(generation))),
+        ], {switchId: switchEvent, sharedId: sharedA, generation});
+        assert.notEqual(results[0], 0, 'switch must stage before the inline callback flush');
+        assert.equal(results[1], 0, 'failed inline publication must abort the child event');
+      } else {
+        await page.locator(`[data-gs-click="${switchEvent}"]`).click();
+      }
+      await page.waitForFunction(() => document.querySelector('#solid-view') === null);
+      const failureTrace = await trace();
+      assert.equal(failureTrace.filter(item => item.kind === 'RELEASE' && item.view === 1 && item.value === 0).length, 1);
+      assert.equal(failureTrace.filter(item => item.kind === 'ACQUIRE' && item.view === 2).length, 0);
+      assert.equal(await page.evaluate(id => Number(window.app.exports.event(id)), switchEvent), 0);
+      assert.equal(await traceCount(), failureBefore + 1, 'failed mount must not leave follow-up work');
+      await page.evaluate(() => window.app.dispose());
+      assert.deepEqual(await trace(), failureTrace, 'failed mount dispose must be idempotent');
+    }
   }
+  assert.deepEqual(errors, []);
+  assert.equal(asyncRequests, 0);
   console.log('PASS shared app state Chromium SSR resume, callbacks, remount reset, stale rejection and one Wasm instance');
 } finally {
   await browser.close();

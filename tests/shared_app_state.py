@@ -56,6 +56,7 @@ def write_probe(manifest: dict, sync: bool = False) -> Path:
     root = instances['App']
     route_a = instances['RouteA']
     route_b = instances['RouteB']
+    branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')
     shared = field(manifest, 'shared', root)
     active = field(manifest, 'active', root)
     local_a = field(manifest, 'local', route_a)
@@ -89,6 +90,7 @@ namespace model={model}; namespace owner={owner}; namespace q=async_tasks; names
 fn main() {{
     var m=owner::begin(); assert(m.published.{shared}==0 && m.published.{active}==0);
 {write_initial}
+    var failure=model::initial(); failure.branch_generation[{branch_b}]=q::MAX; assert(model::valid(failure)); let failure_image:model::State[1]=[failure]; assert(write_file("{out}/failure.frame",to_bytes(failure_image)));
     var old=owner::child(m,{route_a}); old.generation=owner::event_generation(m,{route_a});
     assert(owner::stage_scoped(m,{local_a_event},old)!=0); assert(owner::stage_scoped(m,{local_a_event},old)!=0);
     assert(m.published.{local_a}==0 && m.published.{seeded_a}==0 && m.writes.p{local_a[1:]}==2);
@@ -100,6 +102,11 @@ fn main() {{
     let second_handle=owner::child(second,{route_a});
     let stopped=owner::stage_scoped_with_publish(second,{shared_a},second_handle,[],false,-1) {{ dirty => owner::dispose(second); 0 }};
     assert(stopped==0 && second.closed && second.writes.mask==0);
+    var failed=owner::restore(failure); let failed_image:model::State[1]=[failed.published]; let failure_bytes=to_bytes(failure_image); let failed_bytes=to_bytes(failed_image); assert(failure_bytes.len==failed_bytes.len); for i in failure_bytes.len {{ assert(failure_bytes[i]==failed_bytes[i]); }} let failed_handle=owner::child(failed,{route_a}); failed_handle.generation=owner::event_generation(failed,{route_a});
+    assert(owner::stage(failed,{switch})!=0); assert(owner::flush(failed)==0 && owner::status(failed)==q::FAILED && owner::error(failed)==q::CAPACITY);
+    let unchanged_image:model::State[1]=[failed.published]; let unchanged_bytes=to_bytes(unchanged_image); assert(unchanged_bytes.len==failure_bytes.len); for i in failure_bytes.len {{ assert(unchanged_bytes[i]==failure_bytes[i]); }}
+    assert(owner::stage(failed,{switch})==0 && owner::stage_scoped(failed,{shared_a},failed_handle)==0 && failed.writes.mask==0);
+    owner::dispose(failed);
     owner::dispose(m); print("PASS shared app synchronous owner callbacks, route reset and stale rejection");
 }}
 '''
@@ -142,6 +149,8 @@ def main() -> None:
         assert app.count('        <p>{loaded}</p>\n') == 1
         app = app.replace('    signal loaded = loadValue(1);\n', '').replace('        <p>{loaded}</p>\n', '')
         app = app.replace('    signal shared = 0;\n', '    signal shared = 0;\n    effect(shared) { value => print("ROOT ", value); }\n')
+        assert app.count('<Show when={active}>') == 1
+        app = app.replace('<Show when={active}>', '<Show when={untrack(active)}>')
         (source / 'App.gsx').write_text(app)
         for route, view in (('RouteA.gsx', 1), ('RouteB.gsx', 2)):
             route_path = source / route
@@ -211,6 +220,8 @@ def main() -> None:
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
     if SYNC:
         assert manifest['childrenSlots'] == 1, manifest
+        branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')
+        assert next(item['dependencies'] for item in manifest['branches'] if item['id'] == branch_b) == 0, manifest
         assert sum('children' in item.get('props', {}) for item in manifest['instances']) == 2, manifest
         assert all('increment' not in item.get('props', {}) for item in manifest['instances']), manifest
     plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,
