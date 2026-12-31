@@ -149,6 +149,25 @@ def main() -> None:
                       f'        cleanup(handle) {{ token => release(token, {view}, value); }}\n'
                       '    }\n')
             route_path.write_text(route_text.replace(marker, marker + effect))
+        for route, view in (('RouteA.gsx', 'a'), ('RouteB.gsx', 'b')):
+            route_path = source / route
+            route_text = route_path.read_text()
+            declaration = f'fn Route{view.upper()}<increment: fn()>(value: i64) {{'
+            button = f'        <button onClick={{() => increment()}}>Increment shared from {view.upper()}</button>\n'
+            assert route_text.count(declaration) == 1
+            assert route_text.count(button) == 1
+            route_text = route_text.replace(
+                declaration,
+                f'fn Route{view.upper()}(value: i64, children: Children) {{')
+            route_text = route_text.replace(button, '        {children}\n')
+            route_path.write_text(route_text)
+        app = (source / 'App.gsx').read_text()
+        for view in ('A', 'B'):
+            old = f'<Route{view} value={{shared}} increment={{increment}} />'
+            new = f'<Route{view} value={{shared}}><button onClick={{() => increment()}}>Increment shared from {view}</button></Route{view}>'
+            assert app.count(old) == 1
+            app = app.replace(old, new)
+        (source / 'App.gsx').write_text(app)
         command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--support', str(support), '--support-namespace', 'shared_app_state_model_support', '--root', 'App', '--namespace', namespace, '--out', str(GENERATED)]
     else:
         command = [str(GSXC), str(source / 'App.gsx'), '--async-view', '--functions', str(source / 'Functions.gsx'),
@@ -182,6 +201,10 @@ def main() -> None:
                           for path in GENERATED.rglob('*') if path.is_file()}
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
+    if SYNC:
+        assert manifest['childrenSlots'] == 1, manifest
+        assert sum('children' in item.get('props', {}) for item in manifest['instances']) == 2, manifest
+        assert all('increment' not in item.get('props', {}) for item in manifest['instances']), manifest
     plan = {'manifest': str(GENERATED / 'manifest.json'), 'namespace': namespace,
             'profile': 'sync-owned-view' if SYNC else 'async-owner',
             'instances': manifest['instances'], 'fields': manifest['fields'], 'events': manifest['events']}

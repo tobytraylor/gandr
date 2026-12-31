@@ -513,8 +513,8 @@ fn compile<T>(argv: T[:]) {
             if sync_owned && support_path.len == 0 { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
         }
         let async_props = gs::Env {}; gs::lower_component(root, async_props); lifecycle_compiler::validate();
-        if sync_owned && (gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::child_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions()) {
-            gs::fail("job-free conditional views currently support scalar Show ownership and bounded effects only; lifecycle hooks, refs, Children, Loading/Errored/Reveal and keyed Show remain unsupported");
+        if sync_owned && (gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions()) {
+            gs::fail("job-free conditional views currently support scalar Show ownership, static Children and bounded effects only; lifecycle hooks, refs, Loading/Errored/Reveal and keyed Show remain unsupported");
         }
         if sync_owned {
             for field in gs::fields {

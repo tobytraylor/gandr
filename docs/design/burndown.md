@@ -137,6 +137,16 @@ build/sync-owned-effects-browser-final.log and
 build/async-owned-effects-regression-browser.log. General lifecycle/async
 cleanup and normal profile integration remain open.
 
+December31 **B007/B011 static Children composition integrated:** job-free
+conditional owners reuse compile-time Children expansion with caller lexical
+reads/callbacks and receiving-child event authority. The existing shared-owner
+fixture moves its shared increment buttons into caller-authored slots while
+keeping the same instances/events. Native ownership, O2 build and Chromium
+checks pass root updates, remount reset, stale events and effect cleanup. No
+dynamic factory or new runtime representation is added. Evidence:
+build/sync-owned-children-prepare-attempt2.log and
+build/sync-owned-children-browser.log.
+
 B007, B010, B011 and B013 remain **partial**. Their current completed scope and
 remaining work are summarized in the individual [B007](../roadmap/B007.md),
 [B010](../roadmap/B010.md), [B011](../roadmap/B011.md) and

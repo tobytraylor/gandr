@@ -40,6 +40,7 @@ not a fresh full-suite or release-publication pass.
 
 - Private job-free synchronous Show owners retain shared root state and typed callbacks across two imported views without task Programs. Inline event flush publishes before continuing and rechecks child authority after retirement/disposal; URL routing and general profile selection remain separate.
 - Those private synchronous owners also support scalar effects with selected Goose helpers and copied scalar cleanup. Cleanup precedes branch DOM removal, replacement effects run after publication, and native SSR remains inert.
+- Static Children compose with those conditional owners: content retains caller bindings while its events expire with the receiving child.
 
 - Existing string/enum signals and immutable component lets accept explicit type annotations, including already-admitted imported nominal records. Typed lets retain snapshot and read-only rules; tracked lets still require `signal`.
 - Pure Loading fallback Children and literal text/attribute props can forward through caller-resolved static components, preserving lexical shadowing without runtime slots or captures.

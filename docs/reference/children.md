@@ -6,6 +6,13 @@ eyebrow: "COMPOSITION REFERENCE"
 
 # Children
 
+Static Children also compose with the private job-free conditional owner
+(`--async-view` without `--functions`). Scalar reads and callbacks retain the
+caller's lexical bindings, while events belong to the receiving component's
+lifetime. Removing or remounting that receiver rejects its old event generation.
+This is compile-time markup expansion, not an escaping render function or
+dynamic component factory. See [compiler profiles](compiler.md).
+
 Children is a typed composition parameter for caller-supplied GSX. The parameter
 named `children` receives nested markup; other Children parameters receive
 markup-valued props.
