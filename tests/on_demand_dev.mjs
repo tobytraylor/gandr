@@ -11,14 +11,28 @@ const launcher=process.env.GANDR_DEMAND_TEST_LAUNCHER||path.join(repo,'scripts/g
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 try{await fetch(origin+'/health');throw Error('5590 is occupied');}catch(e){if(!String(e).includes('fetch failed'))throw e;}
 rmSync(out,{recursive:true,force:true});mkdirSync(path.join(project,'routes'),{recursive:true});
-write(path.join(project,'build.goose'),'import std;import os;fn main(){assert(write_file_atomic("build/gandr/build-selection","profile=filesystem-site\\nroutes=routes\\nshared=website/components.gsx\\n"));}\n');
+write(path.join(project,'build.goose'),'import std;import os;fn main(){assert(write_file_atomic("build/gandr/build-selection","profile=filesystem-site\\nroutes=routes\\nshared=website/components.gsx\\ninputs=compiler-inputs.json\\n"));}\n');
 mkdirSync(path.join(project,'website'),{recursive:true});
 write(path.join(project,'website/components.gsx'),'fn Shared(){return <span>Shared text</span>;}\n');
 write(path.join(project,'app.css'),'body { color: rgb(10,20,30); }\n');
 const home=title=>`fn Page(){signal count=0;return <main><h1>${title}</h1><Shared/><strong>{count}</strong><button onClick={()=>count++}>Increment</button></main>;}\n`;
 const source=path.join(project,'routes/index.gsx'),other=path.join(project,'routes/other.gsx'),spare=path.join(project,'routes/spare.gsx');
-write(source,home('Home ready'));write(other,'fn Page(){return <main><h1>Other ready</h1><Shared/></main>;}\n');write(spare,'fn Page(){return <h1>{notDefined}</h1>;}\n');
-let log='',browser,passed=false;const child=spawn(launcher,['dev','--watch',project],{cwd:repo,env:{...process.env,GANDR_DEV_PORT:'5590'},detached:true,stdio:['ignore','pipe','pipe']});
+write(source,home('First export'));write(other,'fn Page(){return <main><h1>Other ready</h1><Shared/></main>;}\n');write(spare,'fn Page(){return <h1>{notDefined}</h1>;}\n');
+const generationFile=path.join(project,'source-generation'), compilerInputs=path.join(project,'compiler-inputs.json');
+const writePlan=generation=>write(compilerInputs,JSON.stringify({format:1,generation,generationFile:'source-generation'}));
+writePlan('first');write(generationFile,'first\n');
+const ccDir=path.join(out,'cc');
+mkdirSync(ccDir);
+const cc=path.join(ccDir,'gcc');
+write(cc,`#!/bin/sh
+if [ "$GANDR_COORDINATED" = 1 ] && [ ! -e "$GANDR_TEST_DISCOVERY_GATE/entered" ]; then
+  touch "$GANDR_TEST_DISCOVERY_GATE/entered"
+  while [ ! -e "$GANDR_TEST_DISCOVERY_GATE/release" ]; do sleep 0.02; done
+fi
+exec "$GANDR_TEST_DISCOVERY_CC" "$@"
+`,{mode:0o755});
+const nativeCC=process.env.GOOSE_CC||execFileSync('sh',['-c','command -v gcc || command -v cc'],{encoding:'utf8'}).trim();
+let log='',browser,passed=false;const child=spawn(launcher,['dev','--watch',project],{cwd:repo,env:{...process.env,GANDR_DEV_PORT:'5590',GOOSE_CC:'',PATH:ccDir+path.delimiter+process.env.PATH,GANDR_TEST_DISCOVERY_GATE:out,GANDR_TEST_DISCOVERY_CC:nativeCC},detached:true,stdio:['ignore','pipe','pipe']});
 for(const stream of [child.stdout,child.stderr])stream.on('data',b=>{log+=b;write(path.join(out,'watch.log'),log);});
 async function until(fn,label){for(let i=0;i<1500;i++){if(await fn())return;if(child.exitCode!==null)break;await pause(100);}throw Error(label+'\n'+log);}
 const generated=path.join(project,'build/gandr'),json=p=>JSON.parse(read(p,'utf8'));
@@ -27,7 +41,13 @@ const receipt=route=>json(path.join(generated,'development/status',moduleFor(rou
 const native=route=>json(path.join(generated,moduleFor(route),'native-module.json')),inputs=()=>json(path.join(generated,'development/inputs.json'));
 const checks=[];
 try{
+ await until(()=>existsSync(path.join(out,'entered')),'first discovery reached native compilation');
+ write(generationFile,'pending\n');write(source,home('Home ready'));writePlan('second');
+ write(path.join(out,'release'),'');
+ await until(()=>log.includes('source export changed during startup; retrying discovery'),'discovery notices replacement export');
+ write(generationFile,'second\n');
  await until(async()=>{try{return(await fetch(origin+'/health')).ok;}catch{return false;}},'host readiness');
+ checks.push('cold discovery waits for the replacement export and starts without publishing the superseded plan');
  const revision=read(path.join(generated,'development/current'),'utf8');assert.equal(json(path.join(generated,'development/snapshots',revision+'.json')).format,3);
  assert.equal(plan().routes.length,3);assert(plan().routes.every(r=>!existsSync(path.join(generated,r.module,'manifest.json'))));checks.push('cold startup compiles no routes, including invalid unopened page');
  let executablePath=chromium.executablePath();if(!existsSync(executablePath))executablePath=readdirSync(path.join(os.homedir(),'.cache/ms-playwright')).filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse().map(n=>path.join(os.homedir(),'.cache/ms-playwright',n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync);

@@ -766,15 +766,40 @@ fn demand_guard(root: const u8[:], out: u8[>..]&) {
     }
     watch_sources(root, out);
 }
+fn initial_demand_build(root: const u8[:], tool: const u8[:], log: const u8[:]) -> u8[64] {
+    loop {
+        var before: u8[>..] = [];
+        if site_inputs.len > 0 {
+            let deadline = gandr_clock_us() + 10000000;
+            while !demand_batch_ready(root) {
+                if gandr_clock_us() >= deadline { fail("generated source plan did not finish publishing during development startup"); }
+                notifications::wait(25);
+            }
+            demand_guard(root, before);
+        }
+        let built = demand_build(root, tool, "", log);
+        var key: u8[64] = [0; 64]; if built { key = dev_source_key(root); }
+        if site_inputs.len > 0 {
+            var after: u8[>..] = []; demand_guard(root, after);
+            if before != after || !demand_batch_ready(root) {
+                print("Gandr watch: source export changed during startup; retrying discovery");
+                continue;
+            }
+        }
+        if !built { write_stderr(demand_log(log)); fail("development discovery failed"); }
+        accept_watch_observation();
+        return key;
+    }
+}
 fn dev_demand_coordinator(root: const u8[:], tool: const u8[:]) {
     let folder = str(root, "/build/gandr/development"); let inputs = str(folder, "/inputs.json");
     ensure_dir(str(folder, "/requests")); ensure_dir(str(folder, "/status"));
     let discovery_log = str(folder, "/discovery.log");
     if gandr_compiler_capture(str(folder, "/compiler.log")) != 1 { fail("cannot capture resident compiler diagnostics"); }
     ensure_resident_compiler();
-    if !demand_build(root, tool, "", discovery_log) { write_stderr(demand_log(discovery_log)); fail("development discovery failed"); }
+    var last = initial_demand_build(root, tool, discovery_log);
     publish_development_modules(root);
-    let session = str(gandr_clock_us()); var changes: i64 = 0; var last = dev_source_key(root); var attempted = last; var version = build_hash::hex(str(session, last, changes)); accept_watch_observation();
+    let session = str(gandr_clock_us()); var changes: i64 = 0; var attempted = last; var version = build_hash::hex(str(session, last, changes));
     demand_record(inputs, version, "ready", "", "");
     var server_command = dev_server_command(root); var server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("cannot start development server"); }
     notifications::begin(); dev_source_key(root); notifications::transient_directory(str(folder, "/requests")); notifications::finish();

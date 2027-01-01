@@ -82,7 +82,10 @@ and Reveal checks pass. Broader static runs and serving measurements remain open
 
 January 1 **B335 website startup sequencing:** the supervisor waits for the
 producer's first export before starting native discovery. This prevents an
-initial generated-source update from invalidating the native host link.
+initial generated-source update from invalidating the native host link. If a
+later export supersedes startup discovery, the coordinator retries against
+the completed generation. The controlled native-link and Chromium demand
+trace passes. Broader fingerprint work remains open.
 
 January 1 **B084 job-free profile feedback:** unsupported lifecycle hooks,
 keyed Show, and async boundary tags now carry authored locations through the
