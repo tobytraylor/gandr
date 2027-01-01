@@ -76,7 +76,7 @@ fn load() {
     add("Async behavior", "Error boundaries", "Handle typed failures at the nearest supported boundary and retry within the owning scope.", "/reference/errored");
     add("Async behavior", "Reveal ordering", "Start sibling work eagerly and reveal results naturally, sequentially or together.", "/reference/reveal");
     add("Async behavior", "Stream utilities", "Use owned native/Wasm helpers for intervals, debounce, leading-edge throttle, sampling and bounded stream joins.", "/learn/examples/streams");
-    add("Routing and content", "Per-route prerendering", "Select static URLs in Goose build configuration, reuse validated HTML/gzip/Brotli with representation ETags, keep other routes server rendered, and export a mixed-host routing manifest.", "/learn/building/rendering#choose-static-routes", "External filesystem sites");
+    add("Routing and content", "Per-route prerendering", "Select static URLs in Goose build configuration. Produce HTML, gzip and optional Brotli from the same render, serve them with representation ETags, and keep other routes server rendered.", "/learn/building/rendering#choose-static-routes", "External filesystem sites");
     add("Routing and content", "Filesystem routes", "Discover static pages from named files, nested folders and pathless groups.", "/learn/routing");
     add("Routing and content", "Nested GSX layouts", "Apply reactive matching file/folder layouts to pages with ordinary Children slots and page-specific state.", "/learn/building/layouts", "Filesystem routes");
     add("Routing and content", "Markdown with GSX layouts", "Use shared templates, required string/bool/integer frontmatter and source-backed examples for content pages.", "/learn/examples/markdown", "Filesystem routes");

@@ -100,8 +100,9 @@ serves those bytes without running their component renderers on requests. Other
 routes continue rendering on each request. The counter still activates its
 matching Wasm and works interactively in the browser.
 
-The build also writes gzip sidecars and optional Brotli sidecars when the native
-encoder is available. The native host validates all declared representations,
+The build uses the rendered HTML bytes to write the page and its gzip sidecar,
+plus a Brotli sidecar when the native encoder is available. The native host
+validates all declared representations,
 then serves cached bytes
 without rendering or recompressing on each request. It negotiates identity/gzip/Brotli,
 sets `Vary: Accept-Encoding` and a separate ETag for each representation, and

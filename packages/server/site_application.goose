@@ -87,12 +87,14 @@ fn valid_export_path(path: const u8[:]) -> bool {
     }
     return true;
 }
-fn export_inventory_add(path: const u8[:], bytes: const u8[:]) {
+fn export_inventory_add(path: const u8[:], bytes: const u8[:]) -> u8[64] {
     var relative = path; if relative.len > 0 && relative[0] == '/' { relative = relative[1..]; }
     assert(valid_export_path(relative));
     if !export_inventory_first { export_inventory.push(','); } export_inventory_first = false;
     export_inventory.push('{'); export_inventory.append("\"path\":"); json::format_string(export_inventory, relative);
-    format(export_inventory, ",\"bytes\":", bytes.len, ",\"sha256\":"); json::format_string(export_inventory, sha256::hex(bytes)); export_inventory.push('}');
+    let hash = sha256::hex(bytes);
+    format(export_inventory, ",\"bytes\":", bytes.len, ",\"sha256\":"); json::format_string(export_inventory, hash); export_inventory.push('}');
+    return hash;
 }
 fn renderer_identity() -> u8[64] {
     let argv = args(); var executable: u8[>..] = [];
@@ -262,7 +264,7 @@ fn reject_symlink_segments(path: const u8[:]) {
     if path.len == 0 || path[0] != '/' { abort("export destination must be an absolute path"); }
     var i: i64 = 1; while i <= path.len { if i == path.len || path[i] == '/' { if gandr_is_symlink(path[..i], i) != 0 { abort("export destination contains a symlink segment"); } } i++; }
 }
-fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
+fn export_file(destination: const u8[:], route: const u8[:], id: i64) -> u8[>..], u8[64] {
     var folder:    u8[>..] = []; format(folder, destination, if route == "/" { "" } else { route }); make_dirs(folder);
     var html_path: u8[>..] = []; format(html_path, folder, "/index.html");
     var html:      u8[>..] = [];
@@ -270,12 +272,13 @@ fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
         var state: u8[>..] = [];
         if !document(id, html, state) { abort("resource initialization failed during static export"); }
     }
-    assert(write_file_atomic(html_path, html)); export_inventory_add(str("/", static_file(route)), html);
+    assert(write_file_atomic(html_path, html)); let hash = export_inventory_add(str("/", static_file(route)), html);
     let wasm = page_routes::wasm(id); if wasm.len > 0 {
         var asset_path:    u8[>..] = []; format(asset_path, destination, wasm);
         var asset_scratch: u8[>..] = []; let asset = page_routes::asset_bytes(wasm, asset_scratch); assert(asset.len > 0);
         var asset_dir:     u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset)); export_inventory_add(wasm, asset);
     }
+    return html, hash;
 }
 fn export_static(destination: const u8[:], selected_only: bool) {
     export_inventory.clear(); export_inventory_first = true;
@@ -295,23 +298,24 @@ fn export_static(destination: const u8[:], selected_only: bool) {
         let selected = !selected_only || route_rendering::selected(path);
         if !first { hosting.push(','); } first = false; hosting.append("{\"path\":"); json::format_string(hosting, path);
         if selected {
-            if page_routes::wasm(id).len > 0 { interactive = true; } export_file(destination, path, id);
+            if page_routes::wasm(id).len > 0 { interactive = true; }
+            let html, html_hash = export_file(destination, path, id);
             hosting.append(",\"mode\":\"static\",\"file\":"); let file = static_file(path); json::format_string(hosting, file);
-            var html: u8[>..] = []; assert(read_file(str(destination, "/", file), html)); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(html));
+            hosting.append(",\"sha256\":"); json::format_string(hosting, html_hash);
             if html.len > 4194304 || (selected_only && identity_total + html.len > 16777216) { abort("prerender identity cache exceeds server capacity"); }
             identity_total += html.len; var encoded: u8[>..] = []; compress::reset(encoder, compress::GZIP, 3);
             var at: i64 = 0;
             while at < html.len { let end = min(html.len, at + 16384); compress::write(encoder, html[at..end], encoded); at = end; }
             compress::finish(encoder, encoded);
             if encoded.len > html.len + html.len / 8 + 65536 || (selected_only && encoded_total + brotli_total + encoded.len > 16777216) { abort("prerender gzip cache exceeds server capacity"); }
-            encoded_total += encoded.len; let gzip_file = str(file, ".gz"); assert(write_file_atomic(str(destination, "/", gzip_file), encoded)); export_inventory_add(str("/", gzip_file), encoded);
-            hosting.append(",\"gzip\":{\"file\":"); json::format_string(hosting, gzip_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(encoded)); format(hosting, ",\"bytes\":", encoded.len, "}");
+            encoded_total += encoded.len; let gzip_file = str(file, ".gz"); assert(write_file_atomic(str(destination, "/", gzip_file), encoded)); let gzip_hash = export_inventory_add(str("/", gzip_file), encoded);
+            hosting.append(",\"gzip\":{\"file\":"); json::format_string(hosting, gzip_file); hosting.append(",\"sha256\":"); json::format_string(hosting, gzip_hash); format(hosting, ",\"bytes\":", encoded.len, "}");
             var brotli: u8[>..] = []; let br_status = r_precompress_brotli(html, brotli);
             if br_status < 0 { abort("prerender Brotli encoding failed"); }
             if br_status == 1 {
                 if selected_only && encoded_total + brotli_total + brotli.len > 16777216 { abort("prerender encoded cache exceeds server capacity"); }
-                brotli_total += brotli.len; let br_file = str(file, ".br"); assert(write_file_atomic(str(destination, "/", br_file), brotli)); export_inventory_add(str("/", br_file), brotli);
-                hosting.append(",\"br\":{\"file\":"); json::format_string(hosting, br_file); hosting.append(",\"sha256\":"); json::format_string(hosting, sha256::hex(brotli)); format(hosting, ",\"bytes\":", brotli.len, "}");
+                brotli_total += brotli.len; let br_file = str(file, ".br"); assert(write_file_atomic(str(destination, "/", br_file), brotli)); let br_hash = export_inventory_add(str("/", br_file), brotli);
+                hosting.append(",\"br\":{\"file\":"); json::format_string(hosting, br_file); hosting.append(",\"sha256\":"); json::format_string(hosting, br_hash); format(hosting, ",\"bytes\":", brotli.len, "}");
             }
         } else { server_required = true; hosting.append(",\"mode\":\"server\""); }
         hosting.push('}'); item .= item.next;

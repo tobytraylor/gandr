@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mixed route build/export and actual native cached-versus-live rendering."""
 from pathlib import Path
-import gzip,subprocess,json,shutil,os,time,urllib.request,re,sys,zlib
+import gzip,hashlib,subprocess,json,shutil,os,time,urllib.request,re,sys,zlib
 WORKERS = '--workers' in sys.argv[1:]
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/ssg-lsp'/('ssg-workers' if WORKERS else 'ssg');OUT.mkdir(parents=True,exist_ok=True);project=OUT/'project'
 if project.exists():shutil.rmtree(project)
@@ -23,6 +23,13 @@ def run(label,*args,ok=True,cwd=ROOT):
 checks=[];run('build',ROOT/'scripts/gandr','build',project);build=project/'build/gandr';manifest=json.loads((build/'prerender/hosting.json').read_text());static={r['path'] for r in manifest['routes'] if r['mode']=='static'};assert static=={'/about','/counter','/fixed'};assert (build/'prerender/counter/index.html').is_file() and not (build/'prerender/live/index.html').exists();checks.append('Goose configuration selects static URLs while other routes remain server rendered')
 assert (project/'config-runs').read_bytes()==b'x';(project/'config-runs').write_bytes(b'')
 run('export',ROOT/'scripts/gandr','export',project);exported=build/'static';mixed=OUT/'mixed-static';shutil.rmtree(mixed,ignore_errors=True);shutil.copytree(exported,mixed);assert (exported/'fixed/index.html').is_file() and not (exported/'live/index.html').exists();assert list((exported/'_pages').glob('*.wasm'));checks.append('mixed export emits selected HTML, hosting manifest and interactive browser assets')
+issued=json.loads((exported/'hosting.json').read_text());inventory={row['path']:row for row in issued['files']}
+for row in [r for r in issued['routes'] if r['mode']=='static']:
+ plain=(exported/row['file']).read_bytes();encoded=(exported/row['gzip']['file']).read_bytes()
+ assert gzip.decompress(encoded)==plain
+ for entry,content in [(row,plain),(row['gzip'],encoded)]:
+  assert hashlib.sha256(content).hexdigest()==entry['sha256']==inventory[entry['file']]['sha256']
+checks.append('each static page has matching identity and gzip bytes and inventory receipts')
 assert (project/'config-runs').read_bytes()==b'x';checks.append('export executes build configuration once before rendering selected artifacts')
 validator=ROOT/'extensions/adapters/cloudflare/validate_static_export.py'
 rejected=run('mixed-static-deployment','python3',validator,exported,ok=False);assert 'server fallback' in rejected.stderr;checks.append('static-only deployment rejects a mixed export instead of dropping server routes')
