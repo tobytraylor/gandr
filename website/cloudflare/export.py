@@ -42,7 +42,7 @@ class Links(HTMLParser):
             attributes = dict(attrs)
             self.in_script = not attributes.get('src') and attributes.get('type', 'module') in {'module', 'text/javascript'}
         for name, value in attrs:
-            if value and name in {'src', 'href', 'data-wasm', 'data-fragment-url'}:
+            if value and name in {'src', 'href', 'data-wasm', 'data-fragment-url', 'data-illustration-source'}:
                 self.links.append(value)
 
     def handle_data(self, data):
