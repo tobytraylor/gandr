@@ -116,7 +116,7 @@ fn load() {
     add("performance", "Browser benchmarks", "B254", "Prepare the upstream browser benchmark adapter and fresh run.");
     add("performance", "Compiler build optimizations", "B326", "Compile independent pages in bounded parallel processes.");
     add("performance", "Compiler build optimizations", "B327", "Build the compiler executable with optimization while preserving its checks.");
-    add("performance", "Build speed", "B335", "Contributor checks skip unrelated setup. Native discovery waits for the first website export and retries when startup overlaps a newer export. Broader fingerprint reuse and narrower build dependencies remain open.");
+    add("performance", "Build speed", "B335", "Contributor checks skip unrelated setup. Native discovery retries when startup overlaps a newer export, and HTML navigation resolves demand once. Broader fingerprint reuse and narrower build dependencies remain open.");
     add("performance", "Build speed", "B336", "Track the exact native-host dependency closure to avoid unrelated relinks.");
     add("performance", "Build speed", "B337", "Feature and roadmap catalogs travel with their checked route Source snapshots. Continue separating the remaining Source data from stable native host code.");
     add("performance", "Build speed", "B338", "Reduce cold development page-library compilation cost.");

@@ -55,6 +55,8 @@ before starting the ordinary native Gandr watcher. If another export arrives
 during native discovery, the watcher retries against the completed export
 before starting the server. It allows up to ten seconds for a pending export
 to complete. The watcher compiles requested pages from the generated project.
+Navigation resolves its route once. The browser's status endpoint uses the
+same readiness logic and serializes the result for polling.
 Features and Roadmap catalog source is captured with each page and shown in
 its Source panel. The native watch host can stay running across catalog edits.
 Route-only replacements keep the serving process running; changes to the host

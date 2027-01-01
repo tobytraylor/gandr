@@ -87,6 +87,10 @@ later export supersedes startup discovery, the coordinator retries against
 the completed generation. The controlled native-link and Chromium demand
 trace passes. Broader fingerprint work remains open.
 
+January 1 **B335 development demand reads:** HTML navigation resolves the
+route once and uses a direct readiness result. Polling retains its JSON
+receipt. The request-driven Chromium trace passes.
+
 January 1 **B084 job-free profile feedback:** unsupported lifecycle hooks,
 keyed Show, and async boundary tags now carry authored locations through the
 shared CLI/editor profile gate. See [scope and checks](../roadmap/B084.md#january-1-job-free-conditional-profile-feedback).

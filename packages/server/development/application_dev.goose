@@ -80,39 +80,64 @@ fn demand_route(path: const u8[:], module: u8[>..]&) -> bool {
     }
     return false;
 }
-fn demand_status(path: const u8[:], identity: const u8[:], out: u8[>..]&) {
-    var module: u8[>..] = []; if !demand_route(path, module) { demand_json(out, "removed", "", "Route not found"); return; }
+fn demand_ready(path: const u8[:], module: const u8[:], identity: const u8[:], report: bool, out: u8[>..]&) -> bool {
     let folder = str(asset_root, "/development"); var raw: u8[>..] = [];
-    if read_file(str(folder, "/inputs.json"), 0, 65537, raw) < 0 || raw.len > 65536 { demand_json(out, "building", "", "Preparing development inputs"); return; }
+    if read_file(str(folder, "/inputs.json"), 0, 65537, raw) < 0 || raw.len > 65536 {
+        if report { demand_json(out, "building", "", "Preparing development inputs"); }
+        return false;
+    }
     var nodes: json::Node[>..] = []; var strings: u8[>..] = []; let inputs, error = json::parse(raw, nodes, strings);
-    if error.len > 0 { demand_json(out, "building", "", "Preparing development inputs"); return; }
+    if error.len > 0 {
+        if report { demand_json(out, "building", "", "Preparing development inputs"); }
+        return false;
+    }
     let version = demand_text(inputs, "version"); let state = demand_text(inputs, "state");
-    if state != "ready" { demand_json(out, if state == "error" { "error" } else { "building" }, "", demand_text(inputs, "message")); return; }
+    if state != "ready" {
+        if report { demand_json(out, if state == "error" { "error" } else { "building" }, "", demand_text(inputs, "message")); }
+        return false;
+    }
     var status: u8[>..] = []; var found = false;
     if read_file(str(folder, "/status/", module, ".json"), 0, 65537, status) >= 0 && status.len <= 65536 {
         var sn: json::Node[>..] = []; var ss: u8[>..] = []; let receipt, invalid = json::parse(status, sn, ss);
         if invalid.len == 0 && demand_text(receipt, "version") == version {
             found = true; let phase = demand_text(receipt, "state"); let ready = demand_text(receipt, "revision");
-            if phase == "ready" && ready == identity && ready.len == 64 { demand_json(out, "ready", ready, ""); return; }
-            if phase == "error" { demand_json(out, "error", "", demand_text(receipt, "message")); return; }
+            if phase == "ready" && ready == identity && ready.len == 64 {
+                if report { demand_json(out, "ready", ready, ""); }
+                return true;
+            }
+            if phase == "error" {
+                if report { demand_json(out, "error", "", demand_text(receipt, "message")); }
+                return false;
+            }
         }
     }
     if !found {
         var request: u8[>..] = []; request.append(version); request.push('\n'); request.append(path);
         let file = str(folder, "/requests/", module, ".txt"); var previous: u8[>..] = [];
-        if !read_file(file, previous) || previous != request { if !write_file_atomic(file, request) { demand_json(out, "error", "", "Cannot queue development build"); return; } }
+        if !read_file(file, previous) || previous != request {
+            if !write_file_atomic(file, request) {
+                if report { demand_json(out, "error", "", "Cannot queue development build"); }
+                return false;
+            }
+        }
     }
-    demand_json(out, "building", "", "Building this page");
+    if report { demand_json(out, "building", "", "Building this page"); }
+    return false;
 }
 fn demand_asset(target: const u8[:], identity: const u8[:], out: u8[>..]&) -> i32 {
     let prefix = "/__gandr_dev/route";
-    if target == prefix { demand_status("/", identity, out); return 0; }
-    if starts_with(target, prefix) && target.len > prefix.len && target[prefix.len] == '/' { demand_status(target[prefix.len..], identity, out); return 0; }
-    var module: u8[>..] = []; if !demand_route(target, module) { return -1; }
-    demand_target.clear(); demand_target.append(target);
-    var status: u8[>..]         = []; demand_status(target, identity, status);
-    var nodes:  json::Node[>..] = []; var strings: u8[>..] = []; let response, error = json::parse(status, nodes, strings);
-    if error.len == 0 && demand_text(response, "state") == "ready" { demand_revision.clear(); demand_revision.append(identity); return -1; }
+    let scoped = starts_with(target, prefix) && target.len > prefix.len && target[prefix.len] == '/';
+    let report = target == prefix || scoped;
+    let path = if scoped { target[prefix.len..] } else if report { "/" } else { target };
+    var module: u8[>..] = [];
+    if !demand_route(path, module) {
+        if !report { return -1; }
+        demand_json(out, "removed", "", "Route not found"); return 0;
+    }
+    let ready = demand_ready(path, module, identity, report, out);
+    if report { return 0; }
+    demand_target.clear(); demand_target.append(path);
+    if ready { demand_revision.clear(); demand_revision.append(identity); return -1; }
     out.append("<!doctype html><meta charset=\"utf-8\"><title>Building · Gandr</title><main><h1>Gandr development</h1><pre id=\"gandr-dev-status\">Building this page…</pre></main><script src=\"/dev-watch.js\" defer data-gandr-watch-demand=\"1\" data-gandr-watch-revision=\"\" data-gandr-watch-route=\""); demand_attribute(out, target); out.append("\"></script>");
     return 1;
 }
