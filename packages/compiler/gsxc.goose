@@ -162,8 +162,21 @@ fn validate_sync_owned_view(support_available: bool) {
     var helper_effect_source = gs::Node {};
     for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
     if gs::effects_mode && !support_available { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
-    if gs::lifecycle_hooks.len > 0 || gs::ref_slots.len > 0 || gs::loading_boundaries.len > 0 || gs::error_boundaries.len > 0 || gs::reveal_groups.len > 0 || gs::keyed_conditions() {
-        gs::fail("job-free conditional views currently support scalar Show ownership, static Children and bounded effects only; lifecycle hooks, refs, Loading/Errored/Reveal and keyed Show remain unsupported");
+    if gs::lifecycle_hooks.len > 0 {
+        gs::error_node(gs::store("job-free conditional views do not support lifecycle hooks"), gs::lifecycle_hooks[0].origin);
+    }
+    if gs::ref_slots.len > 0 { gs::fail("job-free conditional views do not support refs"); }
+    if gs::reveal_groups.len > 0 {
+        gs::error_node(gs::store("job-free conditional views do not support Reveal"), gs::reveal_groups[0].origin);
+    }
+    if gs::loading_boundaries.len > 0 {
+        gs::error_node(gs::store("job-free conditional views do not support Loading"), gs::loading_boundaries[0].origin);
+    }
+    if gs::error_boundaries.len > 0 {
+        gs::error_node(gs::store("job-free conditional views do not support Errored"), gs::error_boundaries[0].origin);
+    }
+    for branch in gs::conditional_branches {
+        if branch.keyed { gs::error_node(gs::store("job-free conditional views require unkeyed Show"), gs::nodes[branch.keyed_origin]); }
     }
     for field in gs::fields {
         if field.value.typ != gs::INT_TYPE && field.value.typ != gs::BOOL_TYPE {

@@ -78,6 +78,13 @@ def check_sync_owned_profile(extra_args, check_unsupported=False):
             send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didChange', 'params': {'textDocument': {'uri': uri, 'version': 2}, 'contentChanges': [{'text': invalid}]}})
             diagnostics = wait_diagnostics(process, uri)['diagnostics']
             assert any('unsupported type string' in item['message'] for item in diagnostics), diagnostics
+            keyed = source.replace('<Show when={count == 0}>', '<Show when={count == 0} keyed={true}>')
+            send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didChange', 'params': {'textDocument': {'uri': uri, 'version': 3}, 'contentChanges': [{'text': keyed}]}})
+            diagnostics = wait_diagnostics(process, uri)['diagnostics']
+            assert len(diagnostics) == 1, diagnostics
+            diagnostic = diagnostics[0]
+            assert diagnostic['message'].startswith('job-free conditional views require unkeyed Show'), diagnostic
+            assert diagnostic['range']['start'] == {'line': 1, 'character': keyed.splitlines()[1].index('keyed')}, diagnostic
         send(process.stdin, {'jsonrpc': '2.0', 'id': 'sync-shutdown', 'method': 'shutdown'})
         assert receive(process)['result'] is None
         send(process.stdin, {'jsonrpc': '2.0', 'method': 'exit', 'params': {}})

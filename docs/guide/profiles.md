@@ -29,6 +29,11 @@ effects; provide the explicit support module for the bounded
 synchronous effect/cleanup slice. Use the functions/support form whenever the
 component actually reads an async function.
 
+The job-free profile reports unsupported lifecycle hooks, keyed `Show`, and
+`Loading`/`Errored`/`Reveal` at the authored hook, attribute, or tag. Keep
+conditional views unkeyed in this profile. Use the applicable async profile
+when you need a supported async boundary.
+
 Private async-view entries can import project-local components with
 `import .RouteA;`. The shared application-state example keeps root state while
 `Show` remounts two child views; readonly props and typed callback props cross

@@ -205,28 +205,47 @@ def main() -> None:
         env={'GANDR_PROJECT_ROOT': str(ROOT)})
     if SYNC:
         declaration = '    signal shared = 0;\n'
-        assert app.count(declaration) == 1
-        bad_source = app.replace(declaration, declaration + '    signal note = "unsupported";\n')
-        bad_file = source / 'UnsupportedField.gsx'
-        bad_file.write_text(bad_source)
+        selector = '<Show when={untrack(active)}>'
+        assert app.count(declaration) == app.count(selector) == 1
+        loading = app.replace(selector, '<Loading fallback={<p>Waiting</p>}>\n        ' + selector, 1)
+        loading = loading.replace('</Show>', '</Show>\n        </Loading>', 1)
+        reveal = loading.replace('<Loading fallback=', '<Reveal order="natural"><Loading fallback=', 1)
+        reveal = reveal.replace('</Loading>', '</Loading></Reveal>', 1)
+        errored = app.replace(selector, '<Errored fallback={Failure}>\n        ' + selector, 1)
+        errored = errored.replace('</Show>', '</Show>\n        </Errored>', 1)
+        errored += '\nfn Failure(error: FailureInfo, reset: fn()) { return <button onClick={() => reset()}>{error.message}</button>; }\n'
+        cases = (
+            ('UnsupportedField', app.replace(declaration, declaration + '    signal note = "unsupported";\n'),
+             '"unsupported"', 'job-free conditional view field note has unsupported type string; '
+             'only i64/bool signals, props and memos are supported'),
+            ('UnsupportedLifecycle', 'fn App() { signal shared = 0; onSettled() { shared++; } return <p>{shared}</p>; }\n',
+             'onSettled', 'job-free conditional views do not support lifecycle hooks'),
+            ('UnsupportedKeyedShow', app.replace(selector, '<Show when={untrack(active)} keyed={true}>'),
+             'keyed', 'job-free conditional views require unkeyed Show'),
+            ('UnsupportedLoading', loading, 'Loading', 'job-free conditional views do not support Loading'),
+            ('UnsupportedReveal', reveal, 'Reveal', 'job-free conditional views do not support Reveal'),
+            ('UnsupportedErrored', errored, 'Errored', 'job-free conditional views do not support Errored'),
+        )
         before = {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
                   for path in GENERATED.rglob('*') if path.is_file()}
-        bad_command = command.copy()
-        bad_command[1] = str(bad_file)
-        rejected = subprocess.run([*bad_command, '--diagnostics', 'json'], cwd=ROOT,
-                                  env={**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT)},
-                                  capture_output=True, text=True)
-        assert rejected.returncode == 1 and not rejected.stderr, rejected.stdout + rejected.stderr
-        diagnostic = json.loads(rejected.stdout)
-        assert diagnostic['message'] == ('job-free conditional view field note has unsupported type string; '
-                                         'only i64/bool signals, props and memos are supported'), diagnostic
-        line = next(i for i, text in enumerate(bad_source.splitlines(), 1) if 'signal note =' in text)
-        column = bad_source.splitlines()[line - 1].index('"unsupported"') + 1
-        assert diagnostic['location'] == {'file': str(bad_file.resolve()), 'line': line,
-                                          'column': column, 'columnUnit': 'unicode-codepoint'}, diagnostic
-        assert diagnostic['excerpt']['text'] == bad_source.splitlines()[line - 1], diagnostic
-        assert before == {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
-                          for path in GENERATED.rglob('*') if path.is_file()}
+        for name, bad_source, token, message in cases:
+            bad_file = source / f'{name}.gsx'
+            bad_file.write_text(bad_source)
+            bad_command = command.copy()
+            bad_command[1] = str(bad_file)
+            rejected = subprocess.run([*bad_command, '--diagnostics', 'json'], cwd=ROOT,
+                                      env={**os.environ, 'GANDR_PROJECT_ROOT': str(ROOT)},
+                                      capture_output=True, text=True)
+            assert rejected.returncode == 1 and not rejected.stderr, rejected.stdout + rejected.stderr
+            diagnostic = json.loads(rejected.stdout)
+            assert diagnostic['message'] == message, diagnostic
+            line, text = next((i, text) for i, text in enumerate(bad_source.splitlines(), 1) if token in text)
+            column = text.index(token) + 1
+            assert diagnostic['location'] == {'file': str(bad_file.resolve()), 'line': line,
+                                              'column': column, 'columnUnit': 'unicode-codepoint'}, diagnostic
+            assert diagnostic['excerpt']['text'] == text, diagnostic
+            assert before == {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in GENERATED.rglob('*') if path.is_file()}
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
     assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
     branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')

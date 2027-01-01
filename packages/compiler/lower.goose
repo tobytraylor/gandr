@@ -179,7 +179,7 @@ fn forms_profile() -> bool { return form_controls; }
 var current_owner:     i64 = -1;
 var current_component: i64 = -1;
 var current_instance:  i64 = -1;
-struct ConditionalBranch { condition: Value, keyed: bool = false, key: Value = Value {}, parent: i64 = -1, first: i64 = -1, end: i64 = -1, html: Text = Text {} }
+struct ConditionalBranch { condition: Value, keyed: bool = false, key: Value = Value {}, parent: i64 = -1, first: i64 = -1, end: i64 = -1, html: Text = Text {}, keyed_origin: i64 = -1 }
 fn keyed_conditions() -> bool { for b in conditional_branches { if b.keyed { return true; } } return false; }
 fn nested_keyed() -> bool { for group in keyed_groups { if group.parent_owner >= 0 { return true; } } return false; }
 var conditional_branches: ConditionalBranch[>..] = [];
@@ -191,16 +191,16 @@ fn resource_contract_index(name: Text, operation: i32) -> i32 {
     }
     return -1;
 }
-struct LoadingBoundary { first: i64, end: i64 = -1, branch: i64 = -1, parent: i64 = -1, html: Text = Text {}, fallback: Text = Text {}, errored: i64 = -1 }
+struct LoadingBoundary { first: i64, end: i64 = -1, branch: i64 = -1, parent: i64 = -1, html: Text = Text {}, fallback: Text = Text {}, errored: i64 = -1, origin: Node = Node {} }
 var loading_boundaries: LoadingBoundary[>..] = [];
 var current_loading:    i64                  = -1;
 // Reveal coordinates direct Loading slots; it never schedules their work.
 const REVEAL_SEQUENTIAL: i32 = 1; const REVEAL_TOGETHER: i32 = 2; const REVEAL_NATURAL: i32 = 3;
-struct RevealGroup { parent: i64 = -1, order: i32 = REVEAL_SEQUENTIAL, collapsed: bool = false, members: i64[8] = [-1; 8], count: i64 = 0 }
+struct RevealGroup { parent: i64 = -1, order: i32 = REVEAL_SEQUENTIAL, collapsed: bool = false, members: i64[8] = [-1; 8], count: i64 = 0, origin: Node = Node {} }
 var reveal_groups: RevealGroup[>..] = []; var current_reveal: i64 = -1;
 fn nested_reveal() -> bool { for group in reveal_groups { if group.parent >= 0 { return true; } } return false; }
 fn reveal_member(boundary: i64) -> bool { for group in reveal_groups { for i in group.count { if group.members[i] == boundary { return true; } } } return false; }
-struct ErrorBoundary { parent: i64 = -1, first: i64, end: i64 = -1, branch: i64 = -1, html: Text = Text {}, fallback: Text = Text {}, fallback_first: i64 = -1, fallback_end: i64 = -1, loading: i64 = -1 }
+struct ErrorBoundary { parent: i64 = -1, first: i64, end: i64 = -1, branch: i64 = -1, html: Text = Text {}, fallback: Text = Text {}, fallback_first: i64 = -1, fallback_end: i64 = -1, loading: i64 = -1, origin: Node = Node {} }
 var error_boundaries: ErrorBoundary[>..] = [];
 var current_error:    i64                = -1; var current_error_fallback: bool = false;
 fn multi_errors() -> bool { return error_boundaries.len > 1; }
@@ -2355,11 +2355,11 @@ recursive fn lower_show(n: Node, env: const Env&, instance: i64, component_depth
     if current_owner >= 0 { fail("Show inside keyed rows is not supported in this conditional slice"); }
     if conditional_branches.len >= 8 { fail("conditional async-view supports at most eight Show branches"); }
     if n.list.count != 1 || n.attrs.count < 1 || n.attrs.count > 2 { fail("Show requires when and exactly one component child; optional keyed must be literal true"); }
-    var when: i64 = -1; var keyed = false; var p = n.attrs.head;
+    var when: i64 = -1; var keyed = false; var keyed_origin: i64 = -1; var p = n.attrs.head;
     while p >= 0 {
         let attr = nodes[edges[p].value];
         if eq(attr.text, "when") { when = attr.a; }
-        else if eq(attr.text, "keyed") { if nodes[attr.a].kind != BOOL || nodes[attr.a].a != 1 { fail("Show keyed requires literal true; omit it for preserved children"); } keyed = true; }
+        else if eq(attr.text, "keyed") { if nodes[attr.a].kind != BOOL || nodes[attr.a].a != 1 { fail("Show keyed requires literal true; omit it for preserved children"); } keyed = true; keyed_origin = edges[p].value; }
         else { fail("Show requires when and exactly one component child; accepts only when and optional keyed"); }
         p = edges[p].next;
     }
@@ -2379,7 +2379,7 @@ recursive fn lower_show(n: Node, env: const Env&, instance: i64, component_depth
     let child = edges[n.list.head].value;
     if nodes[child].kind != ELEMENT || component_index(nodes[child].text) < 0 { fail("Show requires one component child, such as <Panel />"); }
     let branch = conditional_branches.len; let parent_branch = current_branch;
-    conditional_branches.push(ConditionalBranch { condition: condition, keyed: keyed, key: key, parent: parent_branch, first: instances.len });
+    conditional_branches.push(ConditionalBranch { condition: condition, keyed: keyed, key: key, parent: parent_branch, first: instances.len, keyed_origin: keyed_origin });
     html_text(cat(store("<!--gs-branch:"), number(branch), store(":start-->")));
     let start = html_mark(); current_branch = branch;
     lower_element(child, env, instance, component_depth, markup_depth + 1);
@@ -2606,7 +2606,7 @@ recursive fn lower_errored(n: Node, env: const Env&, instance: i64, component_de
     let fallback_def = components[fallback_component]; if fallback_def.props.count != 2 || fallback_def.declarations.count != 0 || fallback_def.callbacks.count != 0 { fail("Errored fallback must have exactly FailureInfo and fn() parameters with no declarations, callbacks or async work"); }
     let fp = fallback_def.props.head; let first_prop = nodes[edges[fp].value]; let second_edge = edges[fp].next; let second_prop = nodes[edges[second_edge].value]; if first_prop.a != FAILURE_INFO_TYPE || second_prop.a != RESET_TYPE || !eq(second_prop.text, "reset") { fail("Errored fallback parameters must be (error: FailureInfo, reset: fn())"); }
     let child = edges[n.list.head].value; if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { fail("Errored requires one normal component child or Show/Loading/Reveal/Errored"); }
-    let parent_error = current_error; let parent_fallback = current_error_fallback; let boundary = error_boundaries.len; error_boundaries.push(ErrorBoundary { parent: parent_error, first: instances.len, branch: current_branch, loading: current_loading });
+    let parent_error = current_error; let parent_fallback = current_error_fallback; let boundary = error_boundaries.len; error_boundaries.push(ErrorBoundary { parent: parent_error, first: instances.len, branch: current_branch, loading: current_loading, origin: n });
     let child_start = html_mark(); current_error = boundary; current_error_fallback = false;
     lower_element(child, env, instance, component_depth, markup_depth + 1);
     error_boundaries[boundary].end = instances.len; error_boundaries[boundary].html = html_capture(child_start);
@@ -2657,7 +2657,7 @@ recursive fn lower_reveal(n: Node, env: const Env&, instance: i64, component_dep
     if current_owner >= 0 || keyed_groups.len > 0 { fail("Reveal does not support keyed children in the first slice"); }
     if reveal_groups.len >= 8 { fail("async-view supports at most eight Reveal groups"); }
     if n.list.count < 1 || n.list.count > 8 { fail("Reveal requires one to eight direct Loading or Reveal children"); }
-    var group = RevealGroup { parent: current_reveal }; var p = n.attrs.head; var order_seen = false; var collapsed_seen = false;
+    var group = RevealGroup { parent: current_reveal, origin: n }; var p = n.attrs.head; var order_seen = false; var collapsed_seen = false;
     while p >= 0 {
         let attr = nodes[edges[p].value]; let value = nodes[attr.a];
         if eq(attr.text, "order") {
@@ -2739,7 +2739,7 @@ recursive fn lower_loading(n: Node, env: const Env&, instance: i64, component_de
     let fallback_start = html_mark(); lower_element(fallback_root, env, instance, component_depth, markup_depth + 1);
     let fallback = html_capture(fallback_start);
     let boundary = loading_boundaries.len;
-    loading_boundaries.push(LoadingBoundary { first: instances.len, branch: current_branch, parent: current_loading, fallback: fallback, errored: current_error });
+    loading_boundaries.push(LoadingBoundary { first: instances.len, branch: current_branch, parent: current_loading, fallback: fallback, errored: current_error, origin: n });
     let start = html_mark(); current_loading = boundary;
     let enclosing_reveal = current_reveal; current_reveal = -1;
     lower_element(child, env, instance, component_depth, markup_depth + 1);
