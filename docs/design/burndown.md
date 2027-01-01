@@ -83,6 +83,10 @@ build/landing-scroll/browser-proof.json, build/landing-local-publication.json.
 
 ## Current 0.1 ownership, collections and composition status
 
+January 1 **B022 Dashboard target charts:** Revenue, Orders, Visitors and
+Inventory compose the same GSX target bar. Native rendering and browser Wasm
+checks cover initial chart values, updates, error removal and recovery.
+
 January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
 their catalogs in checked route snapshots. A live Features edit and restore
 updated both the page and its exact Source bytes without relinking or replacing

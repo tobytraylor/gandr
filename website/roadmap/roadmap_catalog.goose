@@ -140,7 +140,7 @@ fn load() {
     add("one", "Language safety", "B349", "Review string-based contracts for generated types, validated values and compiler checks.");
     add("one", "Memory safety and conformance", "B030", "Audit memory safety and language conformance.");
     add("one", "Platform support", "B031", "Define and verify the supported browser/platform matrix.");
-    add("one", "Reference application", "B022", "Add a persistent backend to the ToDo sample.");
+    add("one", "Reference application", "B022", "The separate Dashboard sample shows reactive charts backed by server calls. Add a persistent backend to the ToDo sample.");
     add("one", "Reliability and hardening", "B028", "Complete production failure, load and reliability validation.");
     add("one", "Reliability and hardening", "B150", "Harden edge cases after the functional proof of concept.");
     add("one", "Security", "B083", "Complete application security and authorization integration.");

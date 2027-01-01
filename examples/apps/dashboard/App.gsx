@@ -1,3 +1,19 @@
+fn TargetBar(value: i64, target: i64, label: string) {
+    return (
+        <div class="target-bar">
+            <div class="target-caption">
+                <span>Demo target {target}</span>
+                <strong>{value >= target ? "Target reached": "Below target"}
+                </strong>
+            </div>
+            <progress
+                aria-label={label}
+                max={target}
+                value={value}
+            />
+        </div>
+    );
+}
 fn Failure(error: FailureInfo, reset: fn()) {
     return (
         <div class="error" role="alert">
@@ -14,6 +30,11 @@ fn Revenue(input: i64) {
         <article>
             <h2>Revenue</h2>
             <p class="metric">{result}</p>
+            <TargetBar
+                value={result}
+                target={100}
+                label="Revenue toward its demo target"
+            />
             <p>Local adjustments: {local}</p>
             <button onClick={() => local++}>Adjust locally</button>
             <button onClick={() => refresh(result)}>Refresh revenue</button>
@@ -26,6 +47,11 @@ fn Orders(input: i64) {
         <article>
             <h2>Orders</h2>
             <p class="metric">{result}</p>
+            <TargetBar
+                value={result}
+                target={150}
+                label="Orders toward their demo target"
+            />
             <button onClick={() => refresh(result)}>Refresh orders</button>
         </article>
     );
@@ -36,6 +62,11 @@ fn Visitors(input: i64) {
         <article>
             <h2>Visitors</h2>
             <p class="metric">{result}</p>
+            <TargetBar
+                value={result}
+                target={220}
+                label="Visitors toward their demo target"
+            />
             <button onClick={() => refresh(result)}>Refresh visitors</button>
         </article>
     );
@@ -46,6 +77,11 @@ fn Inventory(input: i64) {
         <article>
             <h2>Inventory</h2>
             <p class="metric">{result}</p>
+            <TargetBar
+                value={result}
+                target={240}
+                label="Inventory toward its demo target"
+            />
             <button onClick={() => refresh(result)}>Refresh inventory</button>
         </article>
     );
@@ -87,56 +123,46 @@ fn App() {
             </nav>
             <section class="panels" aria-label="Dashboard panels">
                 <Reveal order="natural">
-                    <Loading
-                        fallback={
-                            <article>
-                                <h2>Revenue</h2>
-                                <p role="status">Loading revenue…</p>
-                            </article>
-                        }
-                    >
+                    <Loading fallback={
+                        <article>
+                            <h2>Revenue</h2>
+                            <p role="status">Loading revenue…</p>
+                        </article>
+                    }>
                         <Errored fallback={Failure}>
                             <Revenue input={input} />
                         </Errored>
                     </Loading>
-                    <Loading
-                        fallback={
-                            <article>
-                                <h2>Orders</h2>
-                                <p role="status">Loading orders…</p>
-                            </article>
-                        }
-                    >
+                    <Loading fallback={
+                        <article>
+                            <h2>Orders</h2>
+                            <p role="status">Loading orders…</p>
+                        </article>
+                    }>
                         <Orders input={sibling} />
                     </Loading>
-                    <Loading
-                        fallback={
-                            <article>
-                                <h2>Visitors</h2>
-                                <p role="status">Loading visitors…</p>
-                            </article>
-                        }
-                    >
+                    <Loading fallback={
+                        <article>
+                            <h2>Visitors</h2>
+                            <p role="status">Loading visitors…</p>
+                        </article>
+                    }>
                         <Visitors input={sibling + 10} />
                     </Loading>
-                    <Loading
-                        fallback={
-                            <article>
-                                <h2>Inventory</h2>
-                                <p role="status">Loading inventory…</p>
-                            </article>
-                        }
-                    >
+                    <Loading fallback={
+                        <article>
+                            <h2>Inventory</h2>
+                            <p role="status">Loading inventory…</p>
+                        </article>
+                    }>
                         <Inventory input={sibling + 20} />
                     </Loading>
                 </Reveal>
             </section>
             <section aria-label="Metric lookup">
-                <Loading
-                    fallback={
-                        <p role="status">Loading metric lookup…</p>
-                    }
-                >
+                <Loading fallback={
+                    <p role="status">Loading metric lookup…</p>
+                }>
                     <MetricLookup />
                 </Loading>
             </section>

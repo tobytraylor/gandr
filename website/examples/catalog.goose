@@ -1574,7 +1574,7 @@ fn load() {
     entries[entries.len - 1].files[12] = gs::store("routes/learn/article/(article).md");
     add_sample("dashboard", "ExampleDashboard", "Operations dashboard", "Applications",
         "examples/apps/dashboard/App.gsx", "/apps/dashboard/",
-        "A complete native-SSR/browser-Wasm dashboard with concurrent server functions, retained refresh, safe error/retry and independent panels.",
+        "A complete native-SSR/browser-Wasm dashboard with concurrent server functions, reusable GSX target charts, retained refresh, safe error/retry and independent panels.",
         "An editable metric lookup uses owned UTF-8 arguments, cancellable server RPC and stale-response guards. All authored application files, configuration, standalone native host and CSS are shown. Build inside a Gandr checkout; the deterministic HTTP service is not a database or authenticated production API. No persistence, mutations, streaming or pending resumption.", "B136, B140, B022, B001, B104", "", "examples/apps/dashboard", "tests/server_boundaries_browser.mjs", "build/example-verification/dashboard.json", "dashboard", "wasm-browser");
     entries[entries.len - 1].download = gs::store("/downloads/samples/dashboard-source.zip");
     add_sample("todo", "ExampleTodo", "Gandr Todo application", "Applications",

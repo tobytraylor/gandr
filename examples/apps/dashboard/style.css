@@ -6,4 +6,8 @@ button:hover { background: #35486a; } button:focus-visible { outline: 3px solid 
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin: 2rem 0; }
 .panels article, .panels .error { background: #1b2436; border: 1px solid #364661; border-radius: .9rem; padding: 1.5rem; }
 .panels button { margin: .25rem .25rem .25rem 0; } .metric { font-size: 2.5rem; font-weight: 700; } .error { border-color: #d7908a !important; }
+.target-bar { margin: .5rem 0 1.25rem; }
+.target-caption { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .45rem; color: #b4c1d8; font-size: .78rem; }
+.target-caption strong { color: #a4dacf; font-weight: 600; }
+.target-bar progress { display: block; width: 100%; height: .55rem; accent-color: #6cd2bd; }
 #solid-task-status { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; color: #a9b5cf; }
