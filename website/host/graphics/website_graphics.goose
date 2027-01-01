@@ -30,8 +30,8 @@ fn load_assets() {
     assert(read_file("website/public/graphics/effects/request-arenas-model.js", a8));
     assert(read_file("website/public/graphics/effects/agent-care.js", a9));
     assert(read_file("website/public/graphics/assets/agent-care.png", a10));
-    assert(read_file("website/public/graphics/effects/async-rendering.js", a11));
-    assert(read_file("website/public/graphics/effects/async-rendering-model.js", a12));
+    assert(read_file("website/public/graphics/svg-illustration.js", a11));
+    assert(read_file("build/public/graphics/effects/async-rendering.wasm", a12));
     assert(read_file("website/public/graphics/assets/async-rendering.png", a13));
 }
 fn send(id: i64, mime: i32, path: const u8[:], captured: const u8[:]) {
@@ -55,8 +55,8 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     if path == "/graphics/effects/request-arenas-model.js" { send(id, 2, "website/public/graphics/effects/request-arenas-model.js", a8); return true; }
     if path == "/graphics/effects/agent-care.js" { send(id, 2, "website/public/graphics/effects/agent-care.js", a9); return true; }
     if path == "/graphics/assets/agent-care.png" { send(id, 7, "website/public/graphics/assets/agent-care.png", a10); return true; }
-    if path == "/graphics/effects/async-rendering.js" { send(id, 2, "website/public/graphics/effects/async-rendering.js", a11); return true; }
-    if path == "/graphics/effects/async-rendering-model.js" { send(id, 2, "website/public/graphics/effects/async-rendering-model.js", a12); return true; }
+    if path == "/graphics/svg-illustration.js" { send(id, 2, "website/public/graphics/svg-illustration.js", a11); return true; }
+    if path == "/graphics/effects/async-rendering.wasm" { send(id, 3, "build/public/graphics/effects/async-rendering.wasm", a12); return true; }
     if path == "/graphics/assets/async-rendering.png" { send(id, 7, "website/public/graphics/assets/async-rendering.png", a13); return true; }
     return false;
 }

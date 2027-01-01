@@ -6392,6 +6392,12 @@ Python/doit website orchestration and established dependency functionality.
 The rule is in AGENTS.md; improving language proportions is not justification
 for duplicating libraries or undertaking a wholesale rewrite.
 
+January 1 **B089 landing async illustration:** ported the scene and timing to
+Goose/Wasm and its interactive controls to GSX. The browser bridge handles SVG,
+frame callbacks and visibility. Chromium/Firefox and executed timing checks
+pass. Coherent publication, diagnostic repair and SSR resumption are proposed
+visual follow-ups.
+
 December30 B366 first increment complete: explicit C-owned transport contexts,
 owner-bearing connections/operations/callbacks, thread-checked compatibility
 binding, unique request identities and explicit shared-provider lease. DB/auth

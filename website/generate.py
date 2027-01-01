@@ -11,6 +11,7 @@ import time
 from buildtools.source_project import ROOT, DEFAULT, export, watch_inputs as inputs, write_changed, changed_outputs
 from buildtools.notifications import Changes
 from buildtools.generation_tasks import documentation, examples, capabilities, navigation, WatchTasks
+from buildtools.landing_graphics import prepare_landing_graphics
 
 
 def environment():
@@ -66,6 +67,7 @@ def refresh(changed, graph=None):
         'examples': lambda: examples(ROOT, lambda: run([ROOT/'scripts/gsexamples', '--bootstrap']),batch=generate_example_subset),
         'capabilities': lambda: capabilities(ROOT, lambda: run([ROOT/'scripts/gscapabilities'])),
         'navigation': lambda: navigation(ROOT, lambda: run([sys.executable, ROOT/'website/buildtools/site_nav.py'])),
+        'landing-graphics': lambda: prepare_landing_graphics(ROOT, graph),
     }
     return {name: graph.call(name, action) if graph else action() for name,action in actions.items()}
 
@@ -167,6 +169,8 @@ def main():
     if args.watch:
         graph.begin([])
         prepared = refresh([], graph)
+    else:
+        prepare_landing_graphics(ROOT)
     selected = discover()
     before = snapshot(cache, selected)
     publish()

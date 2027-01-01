@@ -10,8 +10,13 @@ preview are also private Graphics Experiments works used by authorization of
 the project owner for the Gandr landing page only. They retain separate
 copyright and are not covered by the repository's Apache-2.0 license.
 
-The same landing-page authorization applies to `effects/async-rendering.js`,
-`effects/async-rendering-model.js` and `assets/async-rendering.png`.
+The same landing-page authorization applies to `assets/async-rendering.png`
+and to the Goose adaptation in `website/graphics/async_rendering.goose`,
+including its compiled Wasm. The adaptation is based on Graphics Experiments
+`effects/async-rendering.js` (SHA-256
+`5c07806b4dbe8c4cc0da25ac833a0083b8d2bd787b0ad44b7e7441c683e05931`)
+and `effects/async-rendering-model.js` (SHA-256
+`b9465ac5c153daa3a10d6db4f52a1764789b3996bb0c73a26937c5e820fd2a14`).
 
 shared/vendor/three.module.js and three.core.js are Three.js 0.180.0, MIT.
 Preserve shared/vendor/THREE-LICENSE. No reference images or videos are included.

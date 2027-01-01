@@ -74,7 +74,7 @@ fn load() {
     add("Async behavior", "Nested task/output lifetimes", "The internal runtime pairs parent-scoped child identities, typed tasks and output handles. Removal revokes authority; bottom-up reclaim waits for cancellation and output readers. Code-only evidence; general dynamic GSX integration remains open.", "/learn/examples/keyed-membership", "Owned tasks");
     add("Async behavior", "Loading boundaries", "Show initial fallbacks and retain ready content during supported asynchronous refreshes.", "/reference/loading");
     add("Async behavior", "Error boundaries", "Handle typed failures at the nearest supported boundary and retry within the owning scope.", "/reference/errored");
-    add("Async behavior", "Reveal ordering", "Start sibling work eagerly and reveal results naturally, sequentially or together.", "/reference/reveal");
+    add("Async behavior", "Reveal ordering", "Start sibling work eagerly and reveal results naturally, sequentially or together. The landing page illustrates the difference with GSX controls and a Goose/Wasm scene.", "/reference/reveal");
     add("Async behavior", "Stream utilities", "Use owned native/Wasm helpers for intervals, debounce, leading-edge throttle, sampling and bounded stream joins.", "/learn/examples/streams");
     add("Routing and content", "Per-route prerendering", "Select static URLs in Goose build configuration. Produce HTML, gzip and optional Brotli from the same render, serve them with representation ETags, and keep other routes server rendered.", "/learn/building/rendering#choose-static-routes", "External filesystem sites");
     add("Routing and content", "Filesystem routes", "Discover static pages from named files, nested folders and pathless groups.", "/learn/routing");

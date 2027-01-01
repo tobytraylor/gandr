@@ -5,7 +5,7 @@ let runtime, generation = 0, hero, background, heroHost, backgroundHost;
 let heroObserver, heroVisible = false, stopped = false;
 let memory, memoryHost, memoryObserver, memoryRuntime;
 let care, careHost, careObserver, careRuntime;
-let rendering, renderingHost, renderingObserver, renderingRuntime, renderingControls;
+let rendering, renderingHost, renderingObserver, renderingRuntime;
 const heroOptions = Object.freeze({
   appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
   speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
@@ -46,12 +46,11 @@ function reconcileCare() {
 }
 function releaseRendering() {
   renderingObserver?.disconnect(); renderingObserver = undefined;
-  renderingControls?.abort(); renderingControls = undefined;
   rendering?.destroy(); rendering = undefined;
   if (renderingHost) {
     delete renderingHost.dataset.graphicsState;
     const controls = renderingHost.closest('[data-async-rendering]')?.querySelector('.hero-async-rendering-controls');
-    if (controls) controls.hidden = true;
+    if (controls) delete controls.dataset.illustrationReady;
   }
   renderingHost = undefined;
 }
@@ -64,25 +63,17 @@ function reconcileRendering() {
     if (!entry.isIntersecting) return;
     observer.disconnect();
     try {
-      const module = await (renderingRuntime ||= import('/graphics/effects/async-rendering.js'));
+      const module = await (renderingRuntime ||= import('/graphics/svg-illustration.js'));
       if (stopped || renderingObserver !== observer || !host.isConnected) return;
       const controls = host.closest('[data-async-rendering]').querySelector('.hero-async-rendering-controls');
-      const order = controls.querySelector('select');
-      const play = controls.querySelector('button');
-      const visual = rendering = module.mount(host, {order: order.value, fps: 30});
-      renderingControls = new AbortController();
-      const listener = {signal: renderingControls.signal};
-      const sync = () => { play.textContent = visual.snapshot().paused ? 'Play' : 'Pause'; };
-      play.addEventListener('click', () => {
-        if (visual.snapshot().paused) visual.resume();
-        else visual.pause();
-        sync();
-      }, listener);
-      order.addEventListener('change', () => visual.setOptions({order: order.value}), listener);
-      motion.addEventListener('change', sync, listener);
+      const visual = await module.mount(host, controls);
+      if (stopped || renderingObserver !== observer || !host.isConnected) {
+        visual.destroy();
+        return;
+      }
+      rendering = visual;
       host.dataset.graphicsState = 'ready';
-      controls.hidden = false;
-      sync();
+      controls.dataset.illustrationReady = 'true';
     } catch (_) {
       if (renderingHost === host) host.dataset.graphicsState = 'unavailable';
     }

@@ -24,6 +24,8 @@ source hashes and revisions are recorded in third_party/dependencies.json:
   under website/public/graphics/effects retain the separate copyright and
   website-hosting permission described in website/public/graphics/NOTICE;
   this Apache notice does not grant a general reuse license for those files.
+  The same notice covers the async rendering adaptation in
+  website/graphics/async_rendering.goose and the generated Wasm.
 * `website/public/logo.png` is a project asset supplied by Toby; the derived
   SVG studies and website variants are kept with their review notes under
   `docs/design/logo-svg.md` and `docs/design/logo-layers.md`.

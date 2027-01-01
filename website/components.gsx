@@ -74,6 +74,11 @@ fn Showcase() {
 }
 
 fn HeroFeatures() {
+    signal illustrationOrder = "natural";
+    signal illustrationPlayback = 0;
+    signal illustrationPolicy = illustrationOrder == "sequential" ? 1:(
+        illustrationOrder == "together" ? 2: 0
+    );
     return (
         <section
             class="hero-features container"
@@ -263,20 +268,31 @@ fn HeroFeatures() {
                         <h3>How async rendering streams</h3>
                         <div
                             class="hero-async-rendering-controls"
-                            hidden={true}
+                            data-illustration-order={illustrationPolicy}
+                            data-illustration-playback={illustrationPlayback}
                         >
                             <label>Reveal order
-                                <select value="natural">
+                                <select
+                                    value={illustrationOrder}
+                                    onChange={
+                                        (event) => illustrationOrder = event.currentTarget.value
+                                    }
+                                >
                                     <option value="natural">Natural</option>
                                     <option value="sequential">Sequential</option>
                                     <option value="together">Together</option>
                                 </select>
                             </label>
-                            <button class="hero-async-replay" type="button">Pause</button>
+                            <button
+                                class="hero-async-replay"
+                                type="button"
+                                onClick={() => illustrationPlayback++}
+                            >Pause</button>
                         </div>
                         <div
                             id="feature-async-rendering"
                             class="hero-async-rendering-stage"
+                            data-illustration-source="/graphics/effects/async-rendering.wasm"
                         >
                             <img
                                 src="/graphics/assets/async-rendering.png"

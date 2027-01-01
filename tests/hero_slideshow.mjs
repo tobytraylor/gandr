@@ -29,6 +29,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    const wasm = page.waitForResponse(response => new URL(response.url()).pathname === '/graphics/effects/async-rendering.wasm');
     await page.goto(origin + '/');
     await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
     const hero = page.locator('.hero-features');
@@ -73,11 +74,15 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await streamStage.scrollIntoViewIfNeeded();
     await streaming.getByRole('button', {name: 'Pause', exact: true}).click();
     await streaming.getByRole('button', {name: 'Play', exact: true}).waitFor();
+    const illustrationResponse = await wasm;
+    assert.equal(illustrationResponse.status(), 200);
+    assert.equal(illustrationResponse.headers()['content-type'], 'application/wasm');
     const streamSvg = streamStage.locator('svg');
     assert.equal(await streamSvg.getAttribute('viewBox'), '0 0 1160 590');
     assert.equal(await streamSvg.locator('[data-component]').count(), 20);
     await streaming.getByLabel('Reveal order').selectOption('together');
     assert.equal(await streaming.getByLabel('Reveal order').inputValue(), 'together');
+    await page.waitForFunction(() => document.querySelector('.hero-async-rendering-controls').dataset.illustrationOrder === '2');
     await streaming.getByRole('button', {name: 'Play', exact: true}).click();
     await streaming.getByRole('button', {name: 'Pause', exact: true}).waitFor();
     const care = hero.locator('#feature-agent-visual');

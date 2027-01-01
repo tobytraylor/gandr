@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session import BuildSession
 from page_jobs import PageJobs
 from fingerprints import FileDigests, WasmSDK, wasm_state
+from landing_graphics import prepare_landing_graphics
 
 root = Path(__file__).resolve().parents[2]
 
@@ -53,6 +54,7 @@ if args.dev_fast and (not project_site or not args.bootstrap_examples):
 if project_site and args.dev_fast:
     subprocess.run(['python3', str(root/'tests/api_links.py')], cwd=root, check=True)
 if project_site and not args.dev_fast:
+    prepare_landing_graphics(root)
     # Keep documented API/command links checked whenever the public site is
     # built. The checker reads repository Markdown only and does not alter the
     # generated site or consumer build path.
