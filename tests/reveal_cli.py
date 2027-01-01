@@ -33,8 +33,8 @@ reject('string-collapsed',BASE.replace('<Reveal>','<Reveal collapsed="true">'),'
 reject('duplicate-order',BASE.replace('<Reveal>','<Reveal order="natural" order="together">'),'duplicate attribute order')
 reject('legacy-tail',BASE.replace('<Reveal>','<Reveal tail="collapsed">'),'accepts only order and collapsed')
 reject('empty-group',BASE[:BASE.index('fn App')]+'''fn App() { signal input = 3; return (<Reveal />); }''','one to eight direct Loading or Reveal children')
-reject('arbitrary-child',BASE.replace('<Reveal>','<Reveal><p>Direct text</p>'),'requires direct Loading or Reveal children')
-reject('component-slot',BASE.replace('<Reveal>','<Reveal><Panel input={input} />'),'requires direct Loading or Reveal children')
+reject('arbitrary-child',BASE.replace('<Reveal>','<Reveal><p>Direct text</p>'),'requires direct Loading, Show or Reveal children')
+reject('component-slot',BASE.replace('<Reveal>','<Reveal><Panel input={input} />'),'requires direct Loading, Show or Reveal children')
 reject('empty-nested-group',BASE.replace('<Reveal>','<Reveal><Reveal />'),'one to eight direct Loading or Reveal children')
 wrapper='fn Nested(input: i64) { return (<Reveal><Loading fallback={<p>Nested</p>}><Panel input={input} /></Loading></Reveal>); }\n'
 r=compile('loading-severs-membership',wrapper+BASE.replace('<Panel input={input} />','<Nested input={input} />'));assert r.returncode==0,r.stderr

@@ -30,4 +30,45 @@ r=subprocess.run([str(ROOT/'scripts/gsxc'),str(p),'--out',str(OUT/'default-profi
 manifest=json.loads((ROOT/'build/conditional_children/manifest.json').read_text());assert manifest['format']==6 and manifest['componentOwnership']==2 and len(manifest['branches'])==1
 assert manifest['instances'][1]['branch']==0 and manifest['branches'][0]['firstInstance']==1;checks.append('matched-manifest-ownership-ABI')
 nested=json.loads((OUT/'nested-show/manifest.json').read_text());assert len(nested['branches'])==2 and nested['branches'][1]['parent']==0;assert nested['instances'][2]['branch']==1;checks.append('nested-show-parent-ancestry')
+
+included = OUT/'IncludedShow.gsx'
+caller = OUT/'included-show-app.gsx'
+generated = OUT/'included-show'
+caller.write_text('import .IncludedShow;\nfn App() { return (<Outer input={3}/>); }\n')
+body = child + '''fn Outer(input:i64) {
+    return (<Show when={true}><Panel input={input}/></Show>);
+}
+'''
+command = [
+    str(ROOT/'scripts/gsxc'), str(caller),
+    '--async-view', '--functions', 'examples/async/Parallel.gsx',
+    '--support', 'build/conditional_children/capabilities.input.goose',
+    '--support-namespace', 'conditional_support', '--out', str(generated),
+    '--diagnostics', 'json',
+]
+included.write_text(body)
+result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+assert result.returncode == 0, (result.stdout, result.stderr)
+def output_bytes():
+    return {p.relative_to(generated): p.read_bytes() for p in generated.rglob('*') if p.is_file()}
+
+before = output_bytes()
+for selector, token, message in [
+    ('when={input}', 'input}', 'Show when requires a synchronous boolean expression, or an integer with keyed'),
+    ('keyed={false} when={true}', 'false', 'Show keyed requires literal true; omit it for preserved children'),
+]:
+    invalid = body.replace('when={true}', selector, 1)
+    included.write_text(invalid)
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 1 and not result.stderr, (result.stdout, result.stderr)
+    record = json.loads(result.stdout)
+    source_line = invalid.splitlines()[2]
+    column = source_line.index(token) + 1
+    assert record['message'] == message, record
+    assert record['location'] == {'file': str(included), 'line': 3, 'column': column,
+                                  'columnUnit': 'unicode-codepoint'}, record
+    assert record['excerpt'] == {'text': source_line, 'caretColumn': column,
+                                 'columnUnit': 'unicode-codepoint'}, record
+    assert output_bytes() == before
+checks += ['included-selector-provenance', 'included-keyed-value-provenance']
 (OUT/'checks.json').write_text(json.dumps({'checks':checks,'fullSuiteRun':False},indent=2)+'\n');print(len(checks),'conditional compiler checks passed')

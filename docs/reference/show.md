@@ -29,6 +29,10 @@ component child. The base profile allows up to eight non-nested `Show` branches;
 the separate bounded nested-ownership slice also accepts a statically known
 `Show` inside that child.
 
+When a selector or `keyed` value is invalid, the compiler points to the
+authored expression, including inside a component loaded through a dotted
+import.
+
 The profile does not accept `fallback`, render-function
 children, or arbitrary dynamic component types. It also does
 not provide Loading, Errored, Reveal, or streaming controls.

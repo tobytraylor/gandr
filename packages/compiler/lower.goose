@@ -2352,32 +2352,36 @@ recursive fn lower_show(n: Node, env: const Env&, instance: i64, component_depth
     // mounted branch, while conditional_compiler::sync_branches handles
     // cancellation/remount and generation invalidation.
     if !async_view_mode { error_node(store("Show currently requires the async-view profile"), n); }
-    if current_owner >= 0 { fail("Show inside keyed rows is not supported in this conditional slice"); }
-    if conditional_branches.len >= 8 { fail("conditional async-view supports at most eight Show branches"); }
-    if n.list.count != 1 || n.attrs.count < 1 || n.attrs.count > 2 { fail("Show requires when and exactly one component child; optional keyed must be literal true"); }
+    if current_owner >= 0 { error_node(store("Show inside keyed rows is not supported in this conditional slice"), n); }
+    if conditional_branches.len >= 8 { error_node(store("conditional async-view supports at most eight Show branches"), n); }
+    if n.list.count != 1 || n.attrs.count < 1 || n.attrs.count > 2 { error_node(store("Show requires when and exactly one component child; optional keyed must be literal true"), n); }
     var when: i64 = -1; var keyed = false; var keyed_origin: i64 = -1; var p = n.attrs.head;
     while p >= 0 {
         let attr = nodes[edges[p].value];
         if eq(attr.text, "when") { when = attr.a; }
-        else if eq(attr.text, "keyed") { if nodes[attr.a].kind != BOOL || nodes[attr.a].a != 1 { fail("Show keyed requires literal true; omit it for preserved children"); } keyed = true; keyed_origin = edges[p].value; }
-        else { fail("Show requires when and exactly one component child; accepts only when and optional keyed"); }
+        else if eq(attr.text, "keyed") {
+            let value = nodes[attr.a];
+            if value.kind != BOOL || value.a != 1 { error_node(store("Show keyed requires literal true; omit it for preserved children"), value); }
+            keyed = true; keyed_origin = edges[p].value;
+        }
+        else { error_node(store("Show requires when and exactly one component child; accepts only when and optional keyed"), attr); }
         p = edges[p].next;
     }
-    if when < 0 { fail("Show requires when"); }
+    if when < 0 { error_node(store("Show requires when"), n); }
     if current_branch >= 0 {
         var parent = current_branch;
-        if keyed { fail("nested Show currently requires unkeyed boolean branches", n.pos); }
+        if keyed { error_node(store("nested Show currently requires unkeyed boolean branches"), nodes[keyed_origin]); }
         while parent >= 0 {
-            if conditional_branches[parent].keyed { fail("nested Show currently requires unkeyed boolean ancestors", n.pos); }
+            if conditional_branches[parent].keyed { error_node(store("nested Show currently requires unkeyed boolean ancestors"), n); }
             parent = conditional_branches[parent].parent;
         }
     }
     var condition = lower_expression(when, env); let key = condition;
-    if (condition.deps & async_influence) != 0 || (condition.typ != BOOL_TYPE && !(keyed && condition.typ == INT_TYPE)) { fail("Show when requires a synchronous boolean expression, or an integer with keyed"); }
+    if (condition.deps & async_influence) != 0 || (condition.typ != BOOL_TYPE && !(keyed && condition.typ == INT_TYPE)) { error_node(store("Show when requires a synchronous boolean expression, or an integer with keyed"), nodes[when]); }
     if condition.typ == INT_TYPE { condition.code = cat(store("("), condition.code, store(" != 0)")); condition.typ = BOOL_TYPE; }
-    for f, i in fields { if (condition.deps & ((1 as u64) << i)) != 0 && instances[f.instance].branch >= 0 { fail("Show selectors cannot depend on conditional child state"); } }
+    for f, i in fields { if (condition.deps & ((1 as u64) << i)) != 0 && instances[f.instance].branch >= 0 { error_node(store("Show selectors cannot depend on conditional child state"), nodes[when]); } }
     let child = edges[n.list.head].value;
-    if nodes[child].kind != ELEMENT || component_index(nodes[child].text) < 0 { fail("Show requires one component child, such as <Panel />"); }
+    if nodes[child].kind != ELEMENT || component_index(nodes[child].text) < 0 { error_node(store("Show requires one component child, such as <Panel />"), nodes[child]); }
     let branch = conditional_branches.len; let parent_branch = current_branch;
     conditional_branches.push(ConditionalBranch { condition: condition, keyed: keyed, key: key, parent: parent_branch, first: instances.len, keyed_origin: keyed_origin });
     html_text(cat(store("<!--gs-branch:"), number(branch), store(":start-->")));

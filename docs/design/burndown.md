@@ -91,6 +91,11 @@ January 1 **B084 job-free profile feedback:** unsupported lifecycle hooks,
 keyed Show, and async boundary tags now carry authored locations through the
 shared CLI/editor profile gate. See [scope and checks](../roadmap/B084.md#january-1-job-free-conditional-profile-feedback).
 
+January 1 **B084 imported Show feedback:** invalid selectors, keyed values and
+other Show contract errors use their authored source. The conditional CLI
+fixture checks two exact JSON locations in a dotted import and preserves the
+previous generated tree.
+
 December31 active batch after checkpoint ffbb172:
 
 - **B100/B027 — bounded SSG/export and static deployment increment implemented.**
