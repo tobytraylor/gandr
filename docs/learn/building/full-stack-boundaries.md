@@ -13,7 +13,7 @@ One component model, direct native server calls and generated browser RPC.
 The [complete dashboard sample](../../../examples/apps/dashboard/README.md) contains every application
 file and its build configuration. Shared composition is ordinary async Goose:
 
-<!-- gandr:example {"ref":"ExampleDashboardFile1Source"} -->
+<!-- gandr:example {"ref":"ExampleDashboardFile2Source"} -->
 ```gsx
 // Shared async composition; each independent call becomes a browser RPC.
 async fn loadPair(id: i64) -> i64 {
@@ -30,7 +30,7 @@ async fn loadMetric(query: string) -> i64 {
 
 Its server implementation belongs in the server-only input:
 
-<!-- gandr:example {"ref":"ExampleDashboardFile2Source"} -->
+<!-- gandr:example {"ref":"ExampleDashboardFile3Source"} -->
 ```gsx
 // This entire input is native-only. Only the server declaration is public.
 extern async fn backendNumber(id: i64) -> i64;

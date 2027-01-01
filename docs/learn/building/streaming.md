@@ -102,10 +102,14 @@ import region_server.renderer;
 namespace stream = stream_model_stream;
 namespace q = async_tasks;
 
-fn collect(m: stream::Stream&, now: i64, out: u8[>..]&, patches: i32&) {
+fn collect(m: stream::Stream&, now: i64, out: u8[>..]&, patches: i32&, whole_heading: bool&) {
     loop {
         let packet, ok = stream::next(m, now); if !ok { break; }
-        if packet.kind == 1 { out.append(packet.bytes[..packet.size]); }
+        if packet.kind == 1 {
+            let bytes = packet.bytes[..packet.size];
+            if bytes == "<h1>Streaming output</h1>" { whole_heading = true; }
+            out.append(bytes);
+        }
         if packet.kind == 2 { patches++; }
     }
 }
@@ -113,17 +117,19 @@ fn main() {
     var m = stream::begin(0, 0); var work: q::Work[8] = [q::Work {}; 8]; var count: i32 = 0;
     loop { let item, ok = stream::take_work(m); if !ok { break; } work[count] = item; count++; }
     assert(count == 4);
-    var shell: u8[>..] = []; var patches: i32 = 0; collect(m, 0, shell, patches);
+    var shell: u8[>..] = []; var patches: i32 = 0; var whole_heading = false;
+    collect(m, 0, shell, patches, whole_heading);
+    assert(whole_heading);
     assert(find(shell, "data-region=") >= 0);
     // The second async signal resolves first. Its slot may patch while the
     // first signal and the coherent total are still pending.
     assert(stream::complete(m, work[2].ticket, 200, "22"));
     assert(stream::complete(m, work[3].ticket, 200, "23"));
-    collect(m, 1, shell, patches); assert(patches > 0 && find(shell, "90") >= 0);
+    collect(m, 1, shell, patches, whole_heading); assert(patches > 0 && find(shell, "90") >= 0);
     assert(m.owner.status == q::PENDING && !m.view.closed);
     assert(stream::complete(m, work[0].ticket, 200, "12"));
     assert(stream::complete(m, work[1].ticket, 200, "13"));
-    collect(m, 2, shell, patches);
+    collect(m, 2, shell, patches, whole_heading);
     assert(m.view.closed && m.owner.status == q::SUCCEEDED && find(shell, "140") >= 0);
     assert(m.runtime.items == 0);
     stream::dispose(m);
@@ -238,6 +244,15 @@ struct Frame {
 var frames:    Frame[4];
 var placement: u8[>..] = [];
 var wasm:      u8[>..] = [];
+fn frame_slot(id: i64) -> i64 {
+    if id <= 0 { return -1; }
+    for i in frames.len { if frames[i].id == id { return i; } }
+    return -1;
+}
+fn vacant_frame() -> i64 {
+    for i in frames.len { if frames[i].id == 0 { return i; } }
+    return -1;
+}
 fn load_assets() {
     assert(read_file("packages/browser/streaming.js", placement));
     assert(read_file("build/stream_output/client.wasm", wasm));
@@ -313,14 +328,14 @@ fn handle(id: i64, port: i32, path: const u8[:]) -> bool {
     if path == "/gandr-stream.js" { r_reply_type(id, 200, 2, placement); return true; }
     if path == "/compiler-streaming.wasm" { r_reply_type(id, 200, 3, wasm); return true; }
     if path != "/demos/compiler-streaming" { return false; }
-    let slot = id % 4;
-    if frames[slot].id != 0 { r_reply_type(id, 503, 0, "streaming admission full"); return true; }
+    let slot = vacant_frame();
+    if slot < 0 { r_reply_type(id, 503, 0, "streaming admission full"); return true; }
     if r_stream_begin(id, 200, 1) < 0 { r_reply_type(id, 400, 0, "streaming requires HTTP/1.1"); return true; }
     frames[slot] = Frame { id: id, port: port, state: generated::begin(r_now(), 0) };
     pump(frames[slot]); return true;
 }
 fn complete(id: i64, tag: i32, status: i32, bytes: const u8[:]) -> bool {
-    let slot = id % 4; if frames[slot].id != id { return false; }
+    let slot = frame_slot(id); if slot < 0 { return false; }
     generated::advance(frames[slot].state, r_now());
     if tag > 0 {
         let entry = frames[slot].bindings[tag % 128];
@@ -328,9 +343,9 @@ fn complete(id: i64, tag: i32, status: i32, bytes: const u8[:]) -> bool {
     }
     pump(frames[slot]); return true;
 }
-fn writable(id: i64) { let slot = id % 4; if frames[slot].id == id { pump(frames[slot]); } }
+fn writable(id: i64) { let slot = frame_slot(id); if slot >= 0 { pump(frames[slot]); } }
 fn closed(id: i64) {
-    let slot = id % 4; if frames[slot].id != id { return; }
+    let slot = frame_slot(id); if slot < 0 { return; }
     generated::dispose(frames[slot].state); drain(frames[slot]); frames[slot].id = 0;
 }
 ```

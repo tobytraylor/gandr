@@ -2,20 +2,26 @@
 """Build source-backed GSX-to-Goose teaching artifacts.
 
 The generated directories are review artifacts, not authoring sources. Every
-displayed source file is copied from the canonical example or emitted directly
-by gsxc, and the manifest records both hashes and provenance.
+displayed source file comes from the canonical example or gsxc output with
+portable runtime imports, and the manifest records both hashes and provenance.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+from os.path import relpath
 import shutil
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOSE_WASM = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
+TASKS = ROOT / "packages/runtime/tasks"
+
+
+def runtime_import(directory: Path) -> str:
+    return f'import async_tasks from "{relpath(TASKS, directory)}";'
 
 
 def digest(path: Path) -> str:
@@ -129,13 +135,23 @@ def run_async(out: Path) -> dict[str, object]:
         str(support), "--support-namespace", "async_parent_child_model_support",
         "--namespace", "async_parent_child_model", "--out", str(generated),
     ], cwd=ROOT, check=True)
+    # The compiler writes a checkout-specific path. Use relative imports in
+    # the teaching artifacts so their checked Markdown survives a fresh build.
+    absolute_import = f'import async_tasks from "{TASKS}";'
+    generated_import = runtime_import(generated)
+    for name in ("async_parent_child_model_owner.goose",
+                 "async_parent_child_model_tasks.goose", "client.goose"):
+        path = generated / name
+        text = path.read_text()
+        assert text.count(absolute_import) == 1, path
+        path.write_text(text.replace(absolute_import, generated_import))
     wasm = out / "async-parent-child.wasm"
     subprocess.run([
         str(GOOSE_WASM / "bin/goosew"), str(generated / "client.goose"),
         "--stdlib", str(GOOSE_WASM / "stdlib-web"), "-O2",
         "--wasm-max-pages", "256", "-o", str(wasm),
     ], cwd=ROOT, check=True)
-    # Goose packages require one source root per namespace. Keep the exact
+    # Goose packages require one source root per namespace. Keep the
     # compiler outputs in generated/ for the viewer, and make a private build
     # projection with only import paths adjusted for native fixture linking.
     compile_root = out / "compile"
@@ -147,10 +163,12 @@ def run_async(out: Path) -> dict[str, object]:
     shutil.copyfile(generated / "async_parent_child_model_support.goose", compile_root / "support/async_parent_child_model_support.goose")
     tasks_text = (generated / "async_parent_child_model_tasks.goose").read_text().replace(
         "import async_parent_child_model_support;", "import async_parent_child_model_support from \"../support\";")
+    tasks_text = tasks_text.replace(generated_import, runtime_import(compile_root / "tasks"))
     (compile_root / "tasks/async_parent_child_model_tasks.goose").write_text(tasks_text)
     owner_text = (generated / "async_parent_child_model_owner.goose").read_text()
     owner_text = owner_text.replace("import async_parent_child_model;", "import async_parent_child_model from \"../model\";")
     owner_text = owner_text.replace("import async_parent_child_model_tasks;", "import async_parent_child_model_tasks from \"../tasks\";")
+    owner_text = owner_text.replace(generated_import, runtime_import(compile_root / "owner"))
     (compile_root / "owner/async_parent_child_model_owner.goose").write_text(owner_text)
     fixture = out / "async_trace_fixture.goose"
     fixture.write_text('''import std;
@@ -159,7 +177,7 @@ import async_parent_child_model from "./compile/model";
 import async_parent_child_model_owner from "./compile/owner";
 import async_parent_child_model_tasks from "./compile/tasks";
 import async_parent_child_model_support from "./compile/support";
-import async_tasks from "RUNTIME_TASKS";
+RUNTIME_IMPORT
 namespace model = async_parent_child_model;
 namespace view = async_parent_child_model_owner;
 namespace q = async_tasks;
@@ -190,7 +208,7 @@ fn main() {
     assert(write_file("build/compilation/async-static/dispatch-trace.txt", trace));
     assert(write_file("build/compilation/async-static/execution.html", html)); assert(write_file("build/compilation/async-static/dispatch-trace.txt", trace));
 }
-'''.replace("RUNTIME_TASKS", str(ROOT / "packages/runtime/tasks")))
+'''.replace("RUNTIME_IMPORT", runtime_import(out)))
     executable = out / "async_trace_fixture"
     subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "--stdlib",
                     str(ROOT / ".tools/goose-v2026.6-linux-x64/stdlib"), "-o", str(executable), str(fixture)], cwd=ROOT, check=True)
