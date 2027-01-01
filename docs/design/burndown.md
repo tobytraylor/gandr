@@ -92,6 +92,11 @@ chart from `Charts.gsx`. Imported view files participate in the application
 schema and cannot introduce Goose package imports. Actions and streamed views
 remain outside this slice.
 
+January 1 **B089 landing examples:** the coherent-update block illustrates a
+held dashboard update alongside an independent activity update. Its exact GSX
+source was exercised in native and optimized Wasm. The separate signal morph
+now compares highlighted SolidJS 2 and Leptos fragments with the same GSX.
+
 January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
 their catalogs in checked route snapshots. A live Features edit and restore
 updated both the page and its exact Source bytes without relinking or replacing

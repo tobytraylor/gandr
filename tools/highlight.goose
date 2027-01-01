@@ -6,7 +6,7 @@ import syntax from "../packages/highlight";
 fn main() {
     let argv = args();
     if argv.len != 3 {
-        write_stderr("Usage: highlight LANGUAGE SOURCE_FILE\nLanguages: goose, gsx, markdown; unknown languages are escaped plain text.\n");
+        write_stderr("Usage: highlight LANGUAGE SOURCE_FILE\nLanguages: goose, gsx, markdown, css, tsx, rust.\n");
         exit(1);
     }
     var source: u8[>..] = []; var html: u8[>..] = [];

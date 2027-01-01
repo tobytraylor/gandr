@@ -18,5 +18,12 @@ including its compiled Wasm. The adaptation is based on Graphics Experiments
 and `effects/async-rendering-model.js` (SHA-256
 `b9465ac5c153daa3a10d6db4f52a1764789b3996bb0c73a26937c5e820fd2a14`).
 
+The same selected landing-page authorization applies to the Goose adaptation
+in `website/graphics/coherent_updates.goose` and its compiled Wasm. It is based
+on Graphics Experiments `effects/coherent-updates.js` (SHA-256
+`49bb9adef790b921f23fff8f9b97fcc4a6d16f01eaa83c126ccde333d5f18dc3`)
+and `effects/coherent-updates-model.js` (SHA-256
+`8edb012220c4f823a40d6f5c635d555d0ed487ff9aa6778481f9444464e2fbfa`).
+
 shared/vendor/three.module.js and three.core.js are Three.js 0.180.0, MIT.
 Preserve shared/vendor/THREE-LICENSE. No reference images or videos are included.

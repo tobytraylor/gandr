@@ -3,11 +3,14 @@ namespace syntax;
 import std;
 
 const GOOSE: i32 = 1; const GSX: i32 = 2; const MARKDOWN: i32 = 3; const CSS: i32 = 4;
+const TSX: i32 = 5; const RUST: i32 = 6;
 fn language(name: const u8[:]) -> i32 {
     if name == "goose" { return GOOSE; }
     if name == "gsx" || name == "g+" || name == "gandr" { return GSX; }
     if name == "md" || name == "markdown" { return MARKDOWN; }
     if name == "css" { return CSS; }
+    if name == "tsx" { return TSX; }
+    if name == "rust" { return RUST; }
     return 0;
 }
 fn language_class(names: const u8[:]) -> i32 {
@@ -44,7 +47,18 @@ fn token(out: u8[>..]&, text: const u8[:], kind: const u8[:], emit: bool = true)
 fn alpha(c: u8) -> bool { c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
 fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
 fn name_char(c: u8) -> bool { alpha(c) || digit(c) }
-fn name_kind(name: const u8[:]) -> const u8[:] {
+fn name_kind(name: const u8[:], lang: i32) -> const u8[:] {
+    if lang == TSX {
+        for word in ["import", "from", "export", "const", "let", "var", "function", "return", "if", "else", "for", "of", "await", "async", "new", "interface", "type", "as", "extends"] { if name == word { return "keyword"; } }
+        if name == "true" || name == "false" || name == "null" || name == "undefined" { return "literal"; }
+        return "";
+    }
+    if lang == RUST {
+        for word in ["use", "let", "mut", "move", "fn", "return", "pub", "impl", "trait", "struct", "enum", "match", "if", "else", "for", "in", "where", "async", "await", "mod", "const"] { if name == word { return "keyword"; } }
+        if name == "true" || name == "false" { return "literal"; }
+        if name.len > 0 && name[0] >= 'A' && name[0] <= 'Z' { return "type"; }
+        return "";
+    }
     for word in ["signal", "effect", "cleanup", "fn", "let", "var", "const", "return", "from", "if", "else", "for", "in", "while", "break", "continue", "struct", "enum", "namespace", "import", "extern", "recursive", "match", "case", "default", "as", "is", "typeof", "sizeof", "alignof", "defer", "await", "async", "server", "action", "yield"] {
         if name == word { return "keyword"; }
     }
@@ -63,7 +77,7 @@ fn definition_exists(definitions: const u8[:], name: const u8[:]) -> bool {
     return false;
 }
 fn declaration_names(out: u8[>..]&, text: const u8[:]) {
-    scan(out, text, 0, 0, true, false, [], "", 0, [], "", "", [], true);
+    scan(out, text, 0, 0, GSX, false, [], "", 0, [], "", "", [], true);
 }
 fn quoted_end(text: const u8[:], start: i64) -> i64 {
     let quote = text[start];
@@ -94,7 +108,7 @@ fn tag_start(text: const u8[:], pos: i64, mode: i32) -> bool {
 }
 // mode 0: code, 1: code inside braces, 2: GSX child text, 3: tag attributes.
 // Each recursive scan returns after its closing delimiter. Every byte is emitted once.
-recursive fn scan(out: u8[>..]&, text: const u8[:], start: i64, mode: i32, gsx: bool, links: bool = false, definitions: const u8[:] = [], target: const u8[:] = "/source/components", depth: i64 = 0, fallback: const u8[:] = [], fallback_target: const u8[:] = "/source/components", prefix: const u8[:] = "", source_map: const u8[:] = [], collect: bool = false) -> i64 {
+recursive fn scan(out: u8[>..]&, text: const u8[:], start: i64, mode: i32, lang: i32, links: bool = false, definitions: const u8[:] = [], target: const u8[:] = "/source/components", depth: i64 = 0, fallback: const u8[:] = [], fallback_target: const u8[:] = "/source/components", prefix: const u8[:] = "", source_map: const u8[:] = [], collect: bool = false) -> i64 {
     if depth > 128 { if !collect { escaped(out, text[start..]); } return text.len; }
     var i = start;
     while i < text.len {
@@ -125,12 +139,12 @@ recursive fn scan(out: u8[>..]&, text: const u8[:], start: i64, mode: i32, gsx: 
             i = quoted_end(text, i); token(out, text[begin..i], "string", !collect); continue;
         }
         if c == '{' {
-            token(out, text[i..i + 1], "punctuation", !collect); i = scan(out, text, i + 1, 1, gsx, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); continue;
+            token(out, text[i..i + 1], "punctuation", !collect); i = scan(out, text, i + 1, 1, lang, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); continue;
         }
         if c == '}' && mode == 1 { token(out, text[i..i + 1], "punctuation", !collect); return i + 1; }
-        if mode == 3 && c == '>' { token(out, text[i..i + 1], "punctuation", !collect); return scan(out, text, i + 1, 2, gsx, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); }
+        if mode == 3 && c == '>' { token(out, text[i..i + 1], "punctuation", !collect); return scan(out, text, i + 1, 2, lang, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); }
         if mode == 3 && c == '/' && i + 1 < text.len && text[i + 1] == '>' { token(out, text[i..i + 2], "punctuation", !collect); return i + 2; }
-        if gsx && mode != 3 && c == '<' && i + 1 < text.len && (alpha(text[i + 1]) || text[i + 1] == '/' || text[i + 1] == '>') && tag_start(text, i, mode) {
+        if (lang == GSX || lang == TSX) && mode != 3 && c == '<' && i + 1 < text.len && (alpha(text[i + 1]) || text[i + 1] == '/' || text[i + 1] == '>') && tag_start(text, i, mode) {
             let closing = text[i + 1] == '/';
             i += if closing { 2 } else { 1 };
             token(out, text[begin..i], "punctuation", !collect); let name = i;
@@ -147,17 +161,17 @@ recursive fn scan(out: u8[>..]&, text: const u8[:], start: i64, mode: i32, gsx: 
                 while i < text.len && text[i] != '>' { if !collect { escaped(out, text[i..i + 1]); } i++; }
                 if i < text.len { token(out, text[i..i + 1], "punctuation", !collect); i++; }
                 if mode == 2 { return i; }
-            } else { i = scan(out, text, i, 3, gsx, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); }
+            } else { i = scan(out, text, i, 3, lang, links, definitions, target, depth + 1, fallback, fallback_target, prefix, source_map, collect); }
             continue;
         }
         if mode == 2 { if !collect { escaped(out, text[i..i + 1]); } i++; continue; }
         if alpha(c) {
             i++; while i < text.len && (name_char(text[i]) || (mode == 3 && text[i] == '-')) { i++; }
-            let name = text[begin..i]; var kind = name_kind(name);
+            let name = text[begin..i]; var kind = name_kind(name, lang);
             if mode == 3 { kind = "attribute"; }
             else if kind.len == 0 {
                 var next = i; while next < text.len && text[next] <= 32 { next++; }
-                if next < text.len && text[next] == '(' { kind = "function"; }
+                if next < text.len && (text[next] == '(' || (lang == RUST && text[next] == '!')) { kind = "function"; }
             }
             token(out, name, kind, !collect); continue;
         }
@@ -221,7 +235,7 @@ fn css(out: u8[>..]&, text: const u8[:]) {
     }
 }
 recursive fn code(out: u8[>..]&, text: const u8[:], lang: i32) {
-    if lang == GOOSE || lang == GSX { scan(out, text, 0, 0, lang == GSX); }
+    if lang == GOOSE || lang == GSX || lang == TSX || lang == RUST { scan(out, text, 0, 0, lang); }
     else if lang == MARKDOWN { markdown(out, text); }
     else if lang == CSS { css(out, text); }
     else { escaped(out, text); }
@@ -230,14 +244,14 @@ recursive fn code(out: u8[>..]&, text: const u8[:], lang: i32) {
 // inserted anchors are outside the syntax token, so textContent remains the
 // exact authored bytes.
 fn code_links(out: u8[>..]&, text: const u8[:], lang: i32, definitions: const u8[:], target: const u8[:] = "/source/components") {
-    if lang == GSX { var names: u8[>..] = []; declaration_names(names, definitions); scan(out, text, 0, 0, true, true, names, target); }
+    if lang == GSX { var names: u8[>..] = []; declaration_names(names, definitions); scan(out, text, 0, 0, GSX, true, names, target); }
     else { code(out, text, lang); }
 }
 // Route Source variant: resolve definitions in the displayed file first, then
 // fall back to shared components. `prefix` makes anchors unique across the
 // page/layout source chain while preserving the shared component URL.
 fn code_links_with_fallback(out: u8[>..]&, text: const u8[:], lang: i32, definitions: const u8[:], target: const u8[:], fallback: const u8[:], fallback_target: const u8[:], prefix: const u8[:]) {
-    if lang == GSX { var names: u8[>..] = []; var shared: u8[>..] = []; declaration_names(names, definitions); declaration_names(shared, fallback); scan(out, text, 0, 0, true, true, names, target, 0, shared, fallback_target, prefix); }
+    if lang == GSX { var names: u8[>..] = []; var shared: u8[>..] = []; declaration_names(names, definitions); declaration_names(shared, fallback); scan(out, text, 0, 0, GSX, true, names, target, 0, shared, fallback_target, prefix); }
     else { code(out, text, lang); }
 }
 // Resolve a component against a route's exact captured imported-source map.
@@ -268,7 +282,7 @@ fn source_map_link(out: u8[>..]&, map: const u8[:], name: const u8[:]) -> bool {
     return false;
 }
 fn code_links_with_sources(out: u8[>..]&, text: const u8[:], lang: i32, definitions: const u8[:], target: const u8[:], fallback: const u8[:], fallback_target: const u8[:], prefix: const u8[:], source_map: const u8[:]) {
-    if lang == GSX { var names: u8[>..] = []; var shared: u8[>..] = []; declaration_names(names, definitions); declaration_names(shared, fallback); scan(out, text, 0, 0, true, true, names, target, 0, shared, fallback_target, prefix, source_map); }
+    if lang == GSX { var names: u8[>..] = []; var shared: u8[>..] = []; declaration_names(names, definitions); declaration_names(shared, fallback); scan(out, text, 0, 0, GSX, true, names, target, 0, shared, fallback_target, prefix, source_map); }
     else { code(out, text, lang); }
 }
 recursive fn markdown(out: u8[>..]&, text: const u8[:]) {

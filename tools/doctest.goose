@@ -284,7 +284,10 @@ fn registry(config: g::Text) -> g::Text[>..] {
         for b, i in g::view(c.component) { if !g::name_char(b) || (i == 0 && !g::name_start(b)) { bad("invalid generated snippet component name"); } }
         for old in cases { if g::same(old.component, c.component) { bad("duplicate snippet component name"); } }
         var bytes: u8[>..] = []; if !read_file(g::view(c.file), bytes) || bytes.len > 65536 || !fm::valid_utf8(bytes) { bad("missing, oversized or invalid UTF-8 snippet source"); }
-        c.hash = digest(bytes); c.body = g::store(bytes); c.language = g::store(if ends_with(g::view(c.file), ".gsx") { "gsx" } else { "goose" }); c.whole_file = true; add(c); snippet .= snippet.next;
+        let name = g::view(c.file);
+        let lang = if ends_with(name, ".gsx") { "gsx" } else if ends_with(name, ".tsx") { "tsx" } else if ends_with(name, ".rs") { "rust" } else { "goose" };
+        if (lang == "tsx" || lang == "rust") && !g::eq(c.mode, "skip") { bad("comparison snippets must use display-only skip mode"); }
+        c.hash = digest(bytes); c.body = g::store(bytes); c.language = g::store(lang); c.whole_file = true; add(c); snippet .= snippet.next;
     } }
     let files = json::member(root, "files"); guard files else { bad("missing files array"); return []; } array(files); var file = files.first; var paths: g::Text[>..] = [];
     while file { let name, ok = json::as_string(file); if !ok { bad("registry files must be paths"); } let handle = g::store(name); for old in paths { if g::same(old, handle) { bad("duplicate registry file"); } } paths.push(handle); file .= file.next; }

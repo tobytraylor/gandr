@@ -5,7 +5,8 @@ let runtime, generation = 0, hero, background, heroHost, backgroundHost;
 let heroObserver, heroVisible = false, stopped = false;
 let memory, memoryHost, memoryObserver, memoryRuntime;
 let care, careHost, careObserver, careRuntime;
-let rendering, renderingHost, renderingObserver, renderingRuntime;
+let svgRuntime;
+const illustrations = new Map();
 const heroOptions = Object.freeze({
   appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
   speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
@@ -44,42 +45,42 @@ function reconcileCare() {
   }, {rootMargin: '160px'});
   careObserver.observe(host);
 }
-function releaseRendering() {
-  renderingObserver?.disconnect(); renderingObserver = undefined;
-  rendering?.destroy(); rendering = undefined;
-  if (renderingHost) {
-    delete renderingHost.dataset.graphicsState;
-    const controls = renderingHost.closest('[data-async-rendering]')?.querySelector('.hero-async-rendering-controls');
-    if (controls) delete controls.dataset.illustrationReady;
-  }
-  renderingHost = undefined;
+function releaseIllustration(host, record) {
+  record.observer.disconnect();
+  record.visual?.destroy();
+  delete host.dataset.graphicsState;
+  if (record.playback) delete record.playback.dataset.illustrationReady;
+  illustrations.delete(host);
 }
-function reconcileRendering() {
-  const host = document.getElementById('feature-async-rendering');
-  if (host === renderingHost) return;
-  releaseRendering(); renderingHost = host;
-  if (!host || !('IntersectionObserver' in window)) return;
-  const observer = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    try {
-      const module = await (renderingRuntime ||= import('/graphics/svg-illustration.js'));
-      if (stopped || renderingObserver !== observer || !host.isConnected) return;
-      const controls = host.closest('[data-async-rendering]').querySelector('.hero-async-rendering-controls');
-      const visual = await module.mount(host, controls);
-      if (stopped || renderingObserver !== observer || !host.isConnected) {
-        visual.destroy();
-        return;
+function reconcileIllustrations() {
+  if (!('IntersectionObserver' in window)) return;
+  const hosts = new Set(document.querySelectorAll('[data-illustration-source]'));
+  for (const [host, record] of illustrations) if (!hosts.has(host)) releaseIllustration(host, record);
+  for (const host of hosts) {
+    if (illustrations.has(host)) continue;
+    const staged = host.closest('[data-coherent-stage]');
+    const playback = host.closest('[data-async-rendering]')?.querySelector('.hero-async-rendering-controls');
+    if (!staged && !playback) continue;
+    const current = () => !stopped && illustrations.get(host) === record && host.isConnected;
+    const observer = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      try {
+        const module = await (svgRuntime ||= import('/graphics/svg-illustration.js'));
+        if (!current()) return;
+        const visual = staged ? await module.mountStages(host, staged) : await module.mount(host, playback);
+        if (!current()) { visual.destroy(); return; }
+        record.visual = visual;
+        host.dataset.graphicsState = 'ready';
+        if (playback) playback.dataset.illustrationReady = 'true';
+      } catch (_) {
+        if (current()) host.dataset.graphicsState = 'unavailable';
       }
-      rendering = visual;
-      host.dataset.graphicsState = 'ready';
-      controls.dataset.illustrationReady = 'true';
-    } catch (_) {
-      if (renderingHost === host) host.dataset.graphicsState = 'unavailable';
-    }
-  }, {rootMargin: '160px'});
-  renderingObserver = observer;
-  observer.observe(host);
+    }, {rootMargin: '160px'});
+    const record = {observer, playback};
+    illustrations.set(host, record);
+    observer.observe(host);
+  }
 }
 function reconcileMemory() {
   const host = document.getElementById('feature-memory-visual');
@@ -108,7 +109,8 @@ function releaseHero() {
   hero?.destroy(); hero = undefined; heroHost = undefined; heroVisible = false;
 }
 function destroy() {
-  generation++; releaseHero(); releaseMemory(); releaseCare(); releaseRendering();
+  generation++; releaseHero(); releaseMemory(); releaseCare();
+  for (const [host, record] of illustrations) releaseIllustration(host, record);
   background?.destroy(); background = undefined;
   backgroundHost = undefined;
 }
@@ -126,7 +128,7 @@ async function reconcile() {
   if (stopped || window !== window.top || !document.querySelector('.site-header')) return;
   reconcileMemory();
   reconcileCare();
-  reconcileRendering();
+  reconcileIllustrations();
   const next = ++generation;
   const nextHero = document.getElementById('hero-reactions');
   const nextBackground = document.getElementById('site-reactions');

@@ -36,6 +36,27 @@
       "component": "DocDerivedSource"
     },
     {
+      "id": "doc-derived-solid",
+      "file": "website/snippets/DerivedSolid.tsx",
+      "mode": "skip",
+      "reason": "SolidJS 2 comparison fragment for display. Its imports and project setup are omitted.",
+      "component": "DocDerivedSolidSource"
+    },
+    {
+      "id": "doc-derived-leptos",
+      "file": "website/snippets/DerivedLeptos.rs",
+      "mode": "skip",
+      "reason": "Leptos comparison fragment for display. Its imports and project setup are omitted.",
+      "component": "DocDerivedLeptosSource"
+    },
+    {
+      "id": "doc-coherent-dashboard",
+      "file": "website/snippets/CoherentDashboard.gsx",
+      "mode": "skip",
+      "reason": "Compiled separately with --async-view, CoherentDashboardFunctions.gsx and the shared example capability adapter. The landing block illustrates staged test responses.",
+      "component": "DocCoherentDashboardSource"
+    },
+    {
       "id": "doc-effects",
       "file": "website/snippets/Effect.gsx",
       "mode": "compile",

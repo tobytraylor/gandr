@@ -82,17 +82,24 @@
     }, { rootMargin: '0px 0px -10% 0px', threshold: .08 });
     blocks.forEach(block => featureObserver.observe(block));
   }
-  const codeMorphStarts = {
-    signals: 'const [price, setPrice] = createSignal(10);\nconst [quantity, setQuantity] = createSignal(2);\nconst total = createMemo(() => price() * quantity());\ncreateEffect(total, value => console.log(value));',
-  };
   const codeMorphState = new WeakMap();
-  const normaliseCode = value => value.replace(/\r/gu, '').trim();
-  function codeChars(code, value) {
+  function codeTokens(source) {
+    const tokens = [];
+    const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const kind = [...node.parentElement.classList].find(name => name.startsWith('syntax-')) || '';
+      for (const character of node.data.replace(/\r/gu, '')) tokens.push({character, kind});
+    }
+    while (tokens.length && !tokens.at(-1).character.trim()) tokens.pop();
+    return tokens;
+  }
+  function codeChars(code, tokens) {
     code.replaceChildren();
-    for (const character of value) {
+    for (const {character, kind} of tokens) {
       if (character === '\n') { code.append(document.createElement('br')); continue; }
       const node = document.createElement('span');
-      node.className = 'code-morph-char'; node.textContent = character; code.append(node);
+      node.className = `code-morph-char ${kind}`; node.textContent = character; code.append(node);
     }
   }
   function commonPairs(before, after) {
@@ -106,12 +113,12 @@
     }
     return pairs;
   }
-  function morphCode(code, target, duration = 720) {
-    const state = codeMorphState.get(code) || {current: code.textContent}; const before = state.current;
-    if (before === target || state.busy) return;
-    state.busy = true;
+  const wait = time => new Promise(resolve => setTimeout(resolve, time));
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  async function morphCode(code, source, target, duration = 720) {
     const oldNodes = [...code.children]; const oldRects = oldNodes.map(node => node.getBoundingClientRect());
-    const pairs = commonPairs([...before], [...target]); const oldToNew = new Map(pairs); const newToOld = new Map(pairs.map(([a, b]) => [b, a]));
+    const pairs = commonPairs(source.map(token => token.character), target.map(token => token.character));
+    const oldToNew = new Map(pairs); const newToOld = new Map(pairs.map(([a, b]) => [b, a]));
     const removing = oldNodes.filter((_, index) => !oldToNew.has(index));
     oldNodes.forEach((node, index) => {
       if (oldToNew.has(index)) return;
@@ -120,48 +127,91 @@
       node.style.transform = 'translateY(0)';
       node.style.transition = `opacity ${duration / 3}ms ease, transform ${duration / 3}ms ease`;
     });
-    requestAnimationFrame(() => {
-      for (const node of removing) { node.style.opacity = '0'; node.style.transform = 'translateY(-8px)'; }
-      setTimeout(() => {
-        removing.forEach(node => node.remove());
-        const retainedRects = new Map(); pairs.forEach(([oldIndex]) => retainedRects.set(oldNodes[oldIndex], oldRects[oldIndex]));
-        const next = [];
-        [...target].forEach((character, index) => {
-          const oldIndex = newToOld.get(index); const node = oldIndex === undefined ? (character === '\n' ? document.createElement('br') : document.createElement('span')) : oldNodes[oldIndex];
-          if (node.tagName !== 'BR') {
-            node.className = 'code-morph-char' + (oldIndex === undefined ? ' is-entering' : '');
-            node.textContent = character;
-          }
-          next.push(node);
-        });
-        code.replaceChildren(...next);
-        const moves = []; const entering = next.filter(node => node.classList.contains('is-entering'));
-        pairs.forEach(([oldIndex, newIndex]) => { const node = next[newIndex]; const from = retainedRects.get(oldNodes[oldIndex]); const to = node.getBoundingClientRect();
-          const dx = from.left - to.left; const dy = from.top - to.top;
-          if (dx || dy) { node.style.transform = `translate(${dx}px,${dy}px)`; moves.push(node); }
-        });
-        requestAnimationFrame(() => {
-          for (const node of moves) { node.style.transition = `transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.transform = ''; }
-          for (const node of entering) { node.style.transition = `opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.opacity = '1'; node.style.transform = ''; }
-          setTimeout(() => {
-            code.replaceChildren(...state.original.map(node => node.cloneNode(true)));
-            state.current = target;
-            state.busy = false;
-          }, duration + 40);
-        });
-      }, Math.max(160, duration / 3));
+    await nextFrame();
+    for (const node of removing) { node.style.opacity = '0'; node.style.transform = 'translateY(-8px)'; }
+    await wait(Math.max(160, duration / 3));
+    const next = target.map(({character, kind}, index) => {
+      const oldIndex = newToOld.get(index);
+      const node = oldIndex === undefined ? document.createElement(character === '\n' ? 'br' : 'span') : oldNodes[oldIndex];
+      if (node.tagName !== 'BR') {
+        node.className = `code-morph-char ${kind}` + (oldIndex === undefined ? ' is-entering' : '');
+        node.textContent = character;
+      }
+      return node;
     });
-    codeMorphState.set(code, state);
+    code.replaceChildren(...next);
+    const moves = []; const entering = next.filter(node => node.classList.contains('is-entering'));
+    for (const [oldIndex, newIndex] of pairs) {
+      const node = next[newIndex]; const from = oldRects[oldIndex]; const to = node.getBoundingClientRect();
+      const dx = from.left - to.left; const dy = from.top - to.top;
+      if (dx || dy) { node.style.transform = `translate(${dx}px,${dy}px)`; moves.push(node); }
+    }
+    await nextFrame();
+    for (const node of moves) { node.style.transition = `transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.transform = ''; }
+    for (const node of entering) { node.style.transition = `opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.opacity = '1'; node.style.transform = ''; }
+    await wait(duration + 40);
+  }
+  async function playSignalCode(pre, code, original, sources, motion) {
+    const target = codeTokens(code);
+    const label = pre.parentElement.querySelector('[data-code-morph-language]');
+    for (const {tokens, name, stage} of sources) {
+      if (stopped || !pre.isConnected || motion.matches) break;
+      label.textContent = name;
+      codeChars(code, tokens);
+      pre.dataset.codeMorphStage = stage;
+      await wait(1600);
+      if (!stopped && pre.isConnected && !motion.matches) await morphCode(code, tokens, target);
+      code.replaceChildren(...original.map(node => node.cloneNode(true)));
+      pre.dataset.codeMorphStage = `${stage}-gsx`;
+      await wait(1300);
+    }
+    pre.dataset.codeMorphStage = 'complete';
+  }
+  function markCodeTokens() {
+    for (const pre of document.querySelectorAll('pre[data-highlight-tokens]')) {
+      if (pre.dataset.highlightReady) continue;
+      const code = pre.querySelector('code');
+      if (!code) continue;
+      const names = new Set(pre.dataset.highlightTokens.split(' '));
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const node of nodes) {
+        const parts = node.data.split(/\b(\w+)\b/gu);
+        if (!parts.some(part => names.has(part))) continue;
+        const fragment = document.createDocumentFragment();
+        for (const part of parts) {
+          if (!names.has(part)) { fragment.append(part); continue; }
+          const word = document.createElement('span');
+          word.textContent = part; word.dataset.codeToken = part; fragment.append(word);
+        }
+        node.replaceWith(fragment);
+      }
+      pre.dataset.highlightReady = 'true';
+    }
   }
   function setupSignalCode() {
     if (document.getElementById('solid-state') && !globalThis.gooseSolid?.accepted) return;
+    markCodeTokens();
     for (const pre of document.querySelectorAll('[data-code-morph="signals"]')) {
       const code = pre.querySelector('code'); if (!code || codeMorphState.has(code)) continue;
-      const source = code.textContent; const target = normaliseCode(source); code.dataset.copySource = source; pre.setAttribute('aria-label', target); const original = [...code.childNodes].map(node => node.cloneNode(true)); codeMorphState.set(code, {current: target, original});
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in globalThis)) continue;
-      codeChars(code, codeMorphStarts.signals);
-      codeMorphState.set(code, {current: codeMorphStarts.signals, original});
-      const reveal = new IntersectionObserver(entries => { if (!entries.some(entry => entry.isIntersecting)) return; reveal.disconnect(); setTimeout(() => morphCode(code, target), 1200); }, {rootMargin: '0px 0px -12% 0px', threshold: .1});
+      code.dataset.copySource = code.textContent;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.matches || !('IntersectionObserver' in globalThis)) continue;
+      const original = [...code.childNodes].map(node => node.cloneNode(true));
+      const solid = pre.parentElement.querySelector('#doc-derived-solid');
+      const leptos = pre.parentElement.querySelector('#doc-derived-leptos');
+      if (!solid || !leptos) continue;
+      const sources = [
+        {tokens: codeTokens(solid), name: 'SolidJS 2 / TSX', stage: 'solid'},
+        {tokens: codeTokens(leptos), name: 'Leptos / Rust', stage: 'leptos'},
+      ];
+      const reveal = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        reveal.disconnect();
+        void playSignalCode(pre, code, original, sources, motion);
+      }, {rootMargin: '0px 0px -12% 0px', threshold: .1});
+      codeMorphState.set(code, reveal);
       reveal.observe(pre);
     }
   }

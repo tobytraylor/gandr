@@ -17,13 +17,11 @@ function load(source) {
   return modules.get(source);
 }
 
-export async function mount(host, controls) {
+async function createScene(host) {
   const document = host.ownerDocument;
   const window = document.defaultView;
   const svg = document.createElementNS(svgNamespace, 'svg');
   const nodes = [svg];
-  const life = new AbortController();
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const state = {memory: null, memory64: false, reserve: null};
   const mem = createMemoryAccess(state);
   const api = new WebAssembly.Instance(await load(host.dataset.illustrationSource), {
@@ -47,12 +45,43 @@ export async function mount(host, controls) {
         const node = nodes[id];
         if (node.getAttribute(key.text) !== value) node.setAttribute(key.text, value);
       },
+      svg_text(id, ...args) {
+        const text = mem.readSliceUtf8(args).text;
+        if (nodes[id].textContent !== text) nodes[id].textContent = text;
+      },
       svg_clear() { svg.replaceChildren(); nodes.length = 1; },
     },
   }).exports;
   state.memory = api.memory;
   state.reserve = api['goose.reserve'];
   api._start();
+  return {api, svg, document, window};
+}
+
+export async function mountStages(host, controls) {
+  const {api, svg, window} = await createScene(host);
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const render = () => api.render(Number(controls.dataset.coherentStage), motion.matches ? 10 : Number(controls.dataset.coherentProgress));
+  const settings = new window.MutationObserver(render);
+  const resize = new window.ResizeObserver(() => api.resize(host.getBoundingClientRect().width));
+  api.resize(host.getBoundingClientRect().width);
+  render();
+  host.append(svg);
+  resize.observe(host);
+  settings.observe(controls, {attributes: true, attributeFilter: ['data-coherent-stage', 'data-coherent-progress']});
+  motion.addEventListener('change', render);
+  return {destroy() {
+    settings.disconnect();
+    resize.disconnect();
+    motion.removeEventListener('change', render);
+    svg.remove();
+  }};
+}
+
+export async function mount(host, controls) {
+  const {api, svg, document, window} = await createScene(host);
+  const life = new AbortController();
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let frame = 0;
   let visible = false;

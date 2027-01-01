@@ -10,6 +10,10 @@ In GSX, mark a **literal string** example with a language class:
 
 The compiler bakes the highlighted HTML into native rendering. No highlighting code is included in the browser Wasm. Runtime expressions retain ordinary escaped text bindings; they are not re-highlighted. The landing page switches between two static highlighted examples using normal signal-driven visibility.
 
+The landing comparison uses `language-tsx` and `language-rust` for the SolidJS
+and Leptos fragments. These styles distinguish declaration keywords, calls and
+literals in the displayed examples. Neither language is compiled by Gandr.
+
 Native Goose callers use `syntax::code(out, source, syntax::GSX)` (or `GOOSE` / `MARKDOWN`). Root Goose programs must declare `import syntax from "../packages/highlight";` (as in `tools/highlight.goose`) using the appropriate relative path. Reuse the `syntax-*` CSS rules in [site.css](../../website/site.css).
 
 Markdown mode preserves the raw Markdown source, colors headings/fence markers and highlights fenced `goose`, `gsx`, `g+` or `gandr` bodies. It recognizes backtick/tilde fences and keeps unknown languages escaped and uncolored. This is not a Markdown document renderer. Unknown language classes and ordinary code blocks are also left alone.

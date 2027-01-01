@@ -117,9 +117,13 @@ fn load_snippets(raw: gs::Text) {
     var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, err = json::parse(owned, nodes, scratch); if err.len > 0 { fail(err); }
     keys(doc, "|version|files|inline|snippets|"); let list = json::member(doc, "snippets"); if !list || !is_array(list) { fail("docs/examples.json snippets must be an array"); }
     var item = list.first; while item {
-        let id = string(item, "id"); let file = string(item, "file"); if !safe_relative(gs::view(file)) || !ends_with(gs::view(file), ".gsx") && !ends_with(gs::view(file), ".goose") { fail("example source path is unsafe"); }
+        let id = string(item, "id"); let file = string(item, "file"); let mode = string(item, "mode");
+        let name = gs::view(file);
+        if !safe_relative(name) { fail("example source path is unsafe"); }
+        if gs::eq(mode, "skip") && (ends_with(name, ".tsx") || ends_with(name, ".rs")) { item .= item.next; continue; }
+        if !ends_with(name, ".gsx") && !ends_with(name, ".goose") { fail("example source path is unsafe"); }
         for old in snippets { if gs::same(old.id, id) { fail("duplicate guide example id"); } }
-        snippets.push(Snippet { id: id, file: file, mode: string(item, "mode"), root: string(item, "root", false), component: string(item, "component", false), prefix: string(item, "prefix", false), suffix: string(item, "suffix", false) });
+        snippets.push(Snippet { id: id, file: file, mode: mode, root: string(item, "root", false), component: string(item, "component", false), prefix: string(item, "prefix", false), suffix: string(item, "suffix", false) });
         item .= item.next;
     }
 }

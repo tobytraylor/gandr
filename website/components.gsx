@@ -149,6 +149,94 @@ fn HeroAsyncTiming() {
     );
 }
 
+fn HeroCoherentUpdate() {
+    signal tick = 0;
+    signal stage = tick / 10;
+    signal published = stage >= 5;
+    return (
+        <article
+            class="hero-feature-block hero-feature-coherent"
+            data-feature-reveal="true"
+            data-coherent-stage={stage}
+            data-coherent-progress={tick % 10}
+            data-clock-viewport="true"
+        >
+            <p class="eyebrow">COHERENT ASYNC UPDATES</p>
+            <h2 class="hero-feature-title word-reveal">One update. One coherent screen.</h2>
+            <p class="hero-feature-description">Switch to February. Revenue can arrive first, but January’s label, revenue, expenses and profit stay together until the February view is ready. Activity can update independently.</p>
+            <div class="hero-coherent-actions">
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    onClick={() => tick = 0}
+                >Replay update</button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    disabled={published}
+                    onClick={() => tick =(stage + 1) * 10}
+                >Next step</button>
+                <button
+                    type="button"
+                    class="gandr-document-clock"
+                    value="140"
+                    data-clock-motion="respect"
+                    disabled={published}
+                    onClick={() => tick++}
+                >Advance coherent update</button>
+            </div>
+            <div class="hero-coherent-published" aria-label="Published screen">
+                <strong data-coherent-month="true">{
+                    published ? "February": "January"
+                }
+                </strong>
+                <span>Revenue
+                    <strong data-coherent-revenue="true">{published ? 160: 120}
+                    </strong>
+                </span>
+                <span>Expenses
+                    <strong data-coherent-expenses="true">{published ? 95: 80}
+                    </strong>
+                </span>
+                <span>Profit
+                    <strong data-coherent-profit="true">{published ? 65: 40}
+                    </strong>
+                </span>
+                <span>Activity
+                    <strong data-coherent-activity="true">{stage >= 4 ? 8: 7}
+                    </strong>
+                </span>
+            </div>
+            <div class="hero-coherent-scene">
+                <div
+                    id="feature-coherent-updates"
+                    data-illustration-source="/graphics/effects/coherent-updates.wasm"
+                ></div>
+            </div>
+            <p class="hero-feature-note hero-coherent-status">
+            {
+                stage == 0 ? "January is visible.":(
+                    stage == 1 ? "February’s revenue and expenses load together.":(
+                        stage == 2 ? "Revenue 160 is ready. The screen still shows January.":(
+                            stage == 3 ? "A separate activity refresh starts while expenses are pending.":(
+                                stage == 4 ? "Activity updates to 8. January still holds.": "Expenses 95 arrives. February’s label, revenue, expenses and profit appear together."
+                            )
+                        )
+                    )
+                )
+            }
+            </p>
+            <pre
+                class="hero-feature-code hero-coherent-code"
+                data-highlight-tokens="month revenue expenses profit updates"
+            >
+                <DocCoherentDashboardSource />
+            </pre>
+            <p class="hero-feature-visual-caption">Illustration of two separate updates. The code uses the same async-view dependencies with a request capability.</p>
+        </article>
+    );
+}
+
 fn HeroFeatures() {
     signal illustrationOrder = "natural";
     signal illustrationPlayback = 0;
@@ -183,7 +271,7 @@ fn HeroFeatures() {
                     <h2 class="hero-feature-title word-reveal">Signals built into the language.</h2>
                     <p class="hero-feature-description">Read values by name. Let the compiler connect their dependencies.</p>
                     <div class="hero-code-morph-labels" aria-hidden="true">
-                        <span>SolidJS 2</span>
+                        <span data-code-morph-language="true">SolidJS 2 / Leptos</span>
                         <span>Gandr / GSX</span>
                     </div>
                     <pre
@@ -193,6 +281,10 @@ fn HeroFeatures() {
                     >
                         <DocDerivedSource />
                     </pre>
+                    <div class="hero-code-morph-sources" hidden>
+                        <DocDerivedSolidSource />
+                        <DocDerivedLeptosSource />
+                    </div>
                     <p class="hero-feature-note">price and quantity hold values. total is a memo. The effect runs when total changes.</p>
                     <p class="hero-feature-note">Signals inspired by
                         <a href="https://docs.solidjs.com/tutorial/signals/">SolidJS</a>.
@@ -249,6 +341,7 @@ fn HeroFeatures() {
                         <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>.
                     </p>
                 </article>
+                <HeroCoherentUpdate />
                 <article
                     class="hero-feature-block hero-feature-memory"
                     data-feature-reveal="true"

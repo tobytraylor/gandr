@@ -2,21 +2,22 @@ namespace website_graphics;
 import std;
 import os;
 extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
-var adapter: u8[>..] = [];
-var a0:      u8[>..] = [];
-var a1:      u8[>..] = [];
-var a2:      u8[>..] = [];
-var a3:      u8[>..] = [];
-var a4:      u8[>..] = [];
-var a5:      u8[>..] = [];
-var a6:      u8[>..] = [];
-var a7:      u8[>..] = [];
-var a8:      u8[>..] = [];
-var a9:      u8[>..] = [];
-var a10:     u8[>..] = [];
-var a11:     u8[>..] = [];
-var a12:     u8[>..] = [];
-var a13:     u8[>..] = [];
+var adapter:  u8[>..] = [];
+var a0:       u8[>..] = [];
+var a1:       u8[>..] = [];
+var a2:       u8[>..] = [];
+var a3:       u8[>..] = [];
+var a4:       u8[>..] = [];
+var a5:       u8[>..] = [];
+var a6:       u8[>..] = [];
+var a7:       u8[>..] = [];
+var a8:       u8[>..] = [];
+var a9:       u8[>..] = [];
+var a10:      u8[>..] = [];
+var a11:      u8[>..] = [];
+var a12:      u8[>..] = [];
+var a13:      u8[>..] = [];
+var coherent: u8[>..] = [];
 fn load_assets() {
     assert(read_file("website/public/site-graphics.js", adapter));
     assert(read_file("website/public/graphics/effects/reactivity.js", a0));
@@ -33,6 +34,7 @@ fn load_assets() {
     assert(read_file("website/public/graphics/svg-illustration.js", a11));
     assert(read_file("build/public/graphics/effects/async-rendering.wasm", a12));
     assert(read_file("website/public/graphics/assets/async-rendering.png", a13));
+    assert(read_file("build/public/graphics/effects/coherent-updates.wasm", coherent));
 }
 fn send(id: i64, mime: i32, path: const u8[:], captured: const u8[:]) {
     var watch: u8[>..] = []; var fresh: u8[>..] = [];
@@ -58,5 +60,6 @@ fn handle(id: i64, path: const u8[:]) -> bool {
     if path == "/graphics/svg-illustration.js" { send(id, 2, "website/public/graphics/svg-illustration.js", a11); return true; }
     if path == "/graphics/effects/async-rendering.wasm" { send(id, 3, "build/public/graphics/effects/async-rendering.wasm", a12); return true; }
     if path == "/graphics/assets/async-rendering.png" { send(id, 7, "website/public/graphics/assets/async-rendering.png", a13); return true; }
+    if path == "/graphics/effects/coherent-updates.wasm" { send(id, 3, "build/public/graphics/effects/coherent-updates.wasm", coherent); return true; }
     return false;
 }
