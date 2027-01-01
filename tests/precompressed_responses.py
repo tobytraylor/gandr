@@ -29,8 +29,13 @@ fn main() {
 prose = 'Résumé — immutable prerendered output reused across requests. ' * 128
 source = PROJECT / 'routes/index.gsx'
 source.write_text(f'fn Page() {{ signal count = 0; return <article><p>{prose}</p><button onClick={{() => count++}}>{{count}}</button></article>; }}\n')
-(PROJECT / 'routes/live.gsx').write_text('fn Page() { return <p>Live route ' + ('long ' * 256) + '</p>; }\n')
+(PROJECT / 'routes/live.gsx').write_text('fn Page() { signal count = 1093; return <p>Live route ' + ('long ' * 256) + '<button onClick={() => count++}>{count}</button></p>; }\n')
 (PROJECT / 'routes/short.gsx').write_text('fn Page() { return <p>Short route</p>; }\n')
+(PROJECT / 'routes/stateful.gsx').write_text('fn Page() { signal count = 253; signal high = true; return <p>Another live route <button onClick={() => count++}>{count}</button> {high}</p>; }\n')
+(PROJECT / 'public').mkdir()
+public_text = b'Filesystem public asset.\n' * 8192
+(PROJECT / 'public/large.txt').write_bytes(public_text)
+(PROJECT / 'public/empty.txt').write_bytes(b'')
 env = {**os.environ, 'GANDR_TEST_RESULTS_DIR': 'build', 'GANDR_COMPILER_MODE': 'process'}
 
 
@@ -162,12 +167,20 @@ def cached_trace():
     assert request(encoding='br, identity;q=0', tag=gzip_tag)[0] == 200
     live_long = request('/live')[2]
     short = request('/short')[2]
+    stateful = request('/stateful')[2]
     assert b'Live route long' in live_long and b'Short route' in short and live_long != short
+    assert b'solid-state' in live_long and b'solid-state' in stateful and b'solid-state' not in short
+    assert b'1093' in live_long and b'253' in stateful
     # Alternate different unprerendered documents so a reused workspace cannot
     # leave a suffix from the previous, longer render in the next response.
     assert request('/live')[2] == live_long
+    assert request('/stateful')[2] == stateful
     assert request('/short')[2] == short
     assert request('/live')[2] == live_long
+    status, headers, body = request('/large.txt')
+    assert status == 200 and headers['Content-Type'].startswith('text/plain') and body == public_text
+    status, headers, body = request('/empty.txt')
+    assert status == 200 and headers['Content-Length'] == '0' and body == b''
     # Cached200/304 and encoded responses also share one persistent connection.
     peer = http.client.HTTPConnection('127.0.0.1', PORT, timeout=3)
     try:
@@ -231,6 +244,8 @@ def revised_trace():
     assert status == 200 and b'revised' in gzip.decompress(body)
     assert headers['ETag'] == f'"{new_entry["gzip"]["sha256"]}"'
     assert request(encoding='br, identity;q=0', tag=br_tag)[1]['ETag'] == '"' + new_entry['br']['sha256'] + '"'
+    status, headers, body = request('/large.txt?download=1', encoding='gzip, identity;q=0')
+    assert status == 200 and headers['Content-Encoding'] == 'gzip' and gzip.decompress(body) == public_text
 
 
 serve('revised-server', revised_trace)

@@ -48,11 +48,11 @@ var static_pages:  StaticPage[>..] = [];
 var static_bytes:  u8[>..]         = [];
 var static_gzip:   u8[>..]         = [];
 var static_brotli: u8[>..]         = [];
-// Normal filesystem-site renders are sequential.  Keep one program-owned
-// document buffer between them; reply() consumes bytes or copies any
-// unsent suffix before the next request clears it.  Cached representations
-// and export temporaries retain their separate storage/lifetimes.
+// Each program renders one document at a time. Reply consumes the bytes or
+// copies the unsent suffix before the next request clears the workspace.
+// Export and cached representations keep their own storage.
 var response_workspace: u8[>..] = [];
+var response_state:     u8[>..] = [];
 struct PublicItem { path_start: i64, path_length: i64, data_start: i64, data_length: i64, mime: i64 }
 var public_items: PublicItem[>..] = [];
 var public_paths: u8[>..]         = [];
@@ -173,9 +173,14 @@ fn load_public_assets() {
         let path_start = public_paths.len; public_paths.append(path); let path_length = path.len; let data_start = public_data.len; public_data.append(bytes); public_items.push(PublicItem { path_start: path_start, path_length: path_length, data_start: data_start, data_length: bytes.len, mime: public_assets::mime(index) });
     }
 }
-fn public_asset(path: const u8[:], out: u8[>..]&) -> i64 {
-    for item in public_items { if public_paths[item.path_start..item.path_start + item.path_length] == path { out.append(public_data[item.data_start..item.data_start + item.data_length]); return item.mime; } }
-    return -1;
+fn reply_public_asset(id: i64, path: const u8[:]) -> bool {
+    for item in public_items {
+        if public_paths[item.path_start..item.path_start + item.path_length] == path {
+            reply(id, 200, item.mime as i32, public_data[item.data_start..item.data_start + item.data_length]);
+            return true;
+        }
+    }
+    return false;
 }
 fn public_mime_name(mime: i64) -> const u8[:] {
     if mime == 0 { return "text/plain; charset=utf-8"; }
@@ -207,25 +212,26 @@ fn load_assets(precomputed: bool = true) {
     load_public_assets();
     if precomputed && !application_dev::enabled { load_prerendered(); }
 }
-fn document(id: i64, out: u8[>..]&) -> bool {
-    out.clear();
-    var state: u8[>..] = [];
+fn document(id: i64, out: u8[>..]&, state: u8[>..]&) -> bool {
+    out.clear(); state.clear();
     out.append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
     page_routes::head(id, out);
     if has_css { out.append("<link rel=\"stylesheet\" href=\"/app.css\" data-gandr-dev-css=\"true\">"); }
     application_dev::head(out);
     out.append("<main><div id=\"solid-view\">");
-    if !page_routes::html(id, out, state) { out.clear(); return false; }
+    if !page_routes::html(id, out, state) { out.clear(); state.clear(); return false; }
     out.append("</div>"); let wasm = page_routes::wasm(id);
     if wasm.len > 0 { out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\""); out.append(wasm); out.append("\" data-gs-replay-clicks=\"1\">"); base64::encode(out, state); out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>"); }
     out.append("</main></html>"); return true;
 }
 fn request(id: i64, target: const u8[:]) {
     let q = find(target, "?"); let path = if q >= 0 { target[..q] } else { target };
-    var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, path);
-    let development_target = if normalized { normalized_dev } else { path };
-    let development_mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
-    if development_mime >= 0 { reply(id, 200, development_mime, development); return; }
+    if application_dev::enabled {
+        var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, path);
+        let development_target = if normalized { normalized_dev } else { path };
+        let development_mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
+        if development_mime >= 0 { reply(id, 200, development_mime, development); return; }
+    }
     if path == "/health" { reply(id, 200, 0, "ok"); return; }
     if path == "/bindings.js" || path == "/_pages/bindings.js" { var bytes: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, bytes) { reply(id, 200, 2, bytes); return; } }
     if path == "/browser-host.js" || path == "/_pages/browser-host.js" { var bytes: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, bytes) { reply(id, 200, 2, bytes); return; } }
@@ -236,11 +242,11 @@ fn request(id: i64, target: const u8[:]) {
     if path == "/vendor/float.js" { reply(id, 200, 2, floats); return; }
     if path == "/vendor/math.js" { reply(id, 200, 2, math); return; }
     if path == "/vendor/task-bridge.js" && task_bridge.len > 0 { reply(id, 200, 2, task_bridge); return; }
-    var asset: u8[>..] = []; let public_mime = public_asset(path, asset); if public_mime >= 0 { reply(id, 200, public_mime as i32, asset); return; }
-    asset.clear(); if page_routes::asset(path, asset) { reply(id, 200, 3, asset); return; }
+    if reply_public_asset(id, path) { return; }
+    var asset: u8[>..] = []; if page_routes::asset(path, asset) { reply(id, 200, 3, asset); return; }
     let route = page_routes::find(path); if route < 0 { reply(id, 404, 0, "not found"); return; }
     if !application_dev::enabled && cached_response(route, id) { return; }
-    if !document(route, response_workspace) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, response_workspace);
+    if !document(route, response_workspace, response_state) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, response_workspace);
 }
 fn make_dirs(path: const u8[:]) {
     var i: i64 = 1; while i < path.len { if path[i] == '/' && !is_dir(path[..i]) { assert(make_dir(path[..i])); } i++; }
@@ -256,7 +262,12 @@ fn reject_symlink_segments(path: const u8[:]) {
 fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
     var folder:    u8[>..] = []; format(folder, destination, if route == "/" { "" } else { route }); make_dirs(folder);
     var html_path: u8[>..] = []; format(html_path, folder, "/index.html");
-    var html:      u8[>..] = []; if !cached_document(id, html) { if !document(id, html) { abort("resource initialization failed during static export"); } } assert(write_file_atomic(html_path, html)); export_inventory_add(str("/", static_file(route)), html);
+    var html: u8[>..] = [];
+    if !cached_document(id, html) {
+        var state: u8[>..] = [];
+        if !document(id, html, state) { abort("resource initialization failed during static export"); }
+    }
+    assert(write_file_atomic(html_path, html)); export_inventory_add(str("/", static_file(route)), html);
     let wasm = page_routes::wasm(id); if wasm.len > 0 {
         var asset_path: u8[>..] = []; format(asset_path, destination, wasm); var asset: u8[>..] = []; assert(page_routes::asset(wasm, asset));
         var asset_dir:  u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset)); export_inventory_add(wasm, asset);

@@ -28,7 +28,7 @@ validator=ROOT/'extensions/adapters/cloudflare/validate_static_export.py'
 rejected=run('mixed-static-deployment','python3',validator,exported,ok=False);assert 'server fallback' in rejected.stderr;checks.append('static-only deployment rejects a mixed export instead of dropping server routes')
 # Native serving must use built HTML for fixed routes, with live request-time execution elsewhere.
 # Test-only tracing in the actual generated host: no model or policy is replaced.
-host=(build/'site_application.goose').read_text();match=re.search(r'fn document\(id\s*:\s*i64\s*,\s*out\s*:\s*u8\[>\.\.\]&\)\s*->\s*bool\s*\{',host);assert match;anchor=match.group(0)
+host=(build/'site_application.goose').read_text();match=re.search(r'(?m)^fn document\([^\n]+\)\s*->\s*bool\s*\{',host);assert match;anchor=match.group(0)
 (build/'instrumented.goose').write_text(host.replace(anchor,anchor+'\n    write_stderr(str("RENDER:",id,"\\n"));'))
 (build/'instrumented.build').write_text((build/'site_application.build').read_text())
 run('instrument-native',ROOT/'scripts/goose','build','--debug','-o',build/'proof-native',build/'instrumented.goose')

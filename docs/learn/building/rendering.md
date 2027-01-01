@@ -24,6 +24,11 @@ The default is one worker. Filesystem sites serve both live and prerendered
 routes with workers. Static export keeps its existing behavior. Custom hosts,
 watch mode, and apps using Gandr's DB or auth providers require one worker.
 
+The built-in filesystem host reuses its document and serialized-state buffers
+for live requests. It serves public assets directly from bytes loaded at
+startup. The transport can still copy an unsent suffix when a socket cannot
+take the whole response immediately.
+
 ## Resumption
 The browser validates the schema and state layout before copying the completed image into linear memory. Working examples resume without an initial refetch or DOM rewrite. This transfers owned pointer-free state, not live native pointers or pending I/O continuations.
 

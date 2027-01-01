@@ -128,6 +128,8 @@ fn load() {
     add("performance", "Optimization", "B029", "Compare per-route, grouped and app-wide browser Wasm delivery.");
     add("performance", "Optimization", "B246", "Measure and optimize async frames, temporaries and copies.");
     add("performance", "Optimization", "B247", "Audit native backend performance on representative apps.");
+    add("performance", "Native server delivery", "B362", "Native gathered writes copy only an unsent suffix, and public assets in the built-in filesystem host skip a temporary response buffer. Compiler fragment arrays and measured gains remain open.");
+    add("performance", "Native server delivery", "B370", "Per-worker live renders reuse document and state buffers, and native request input buffers are pooled within owner quotas. Broader frame sizing and aggregate memory measurements remain open.");
     add("performance", "Native server libraries", "B356", "Evaluate Zstandard against existing HTTP compression.");
     add("performance", "Native server libraries", "B357", "Compare pico with Gandr/other Goose parsers, the original C parser and llhttp under matching policy.");
     add("performance", "Native server libraries", "B358", "Evaluate simdutf against Goose text and Base64 primitives.");
