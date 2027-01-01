@@ -92,7 +92,7 @@ fn main() {
 }
 ```
 
-Run `gandr build` from the project root. The resulting native executable uses
+Run [`gandr build`](../../reference/compiler.md#build-and-check) from the project root. The resulting native executable uses
 that worker count. New connections are assigned round robin among available
 workers; keep-alive requests remain on the same worker. Program globals and
 response/codec workspaces are private to each worker. They are not a shared

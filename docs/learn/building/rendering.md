@@ -125,7 +125,7 @@ static tree so removed selections do not leave old pages behind.
 You can inspect this choice before compiling pages with `gandr plan` from the
 project root:
 
-| `prerender` selection | `gandr build` delivery | `gandr export` output |
+| `prerender` selection | [`gandr build`](../../reference/compiler.md#build-and-check) delivery | [`gandr export`](../../reference/compiler.md#build-and-check) output |
 | --- | --- | --- |
 | None | Every route renders on requests | Every supported route exports as static HTML |
 | Selected URLs | Selected routes use built HTML; others render on requests | Selected HTML and assets, with remaining routes marked `server` |
