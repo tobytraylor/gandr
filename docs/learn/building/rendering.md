@@ -17,11 +17,12 @@ connection expires after10s. HTTP/1.0, explicit close, rejected requests and
 streaming responses close their connection; concurrent pipelined handlers are
 not supported. Cloud/static hosting controls its own connection lifecycle.
 
-For a native single-root app, write `workers=2` through `workers=16` to the
-build selection in `build.goose` to run independent workers on the same port.
-Each accepted connection stays with one worker. The default is one worker.
-Filesystem sites, watch mode, and apps using Gandr's DB or auth providers
-currently require one worker.
+For a native single-root app or filesystem site with the built-in native host,
+write `workers=2` through `workers=16` to the build selection in `build.goose`.
+The workers listen on the same port, and each connection stays with its worker.
+The default is one worker. Filesystem sites serve both live and prerendered
+routes with workers. Static export keeps its existing behavior. Custom hosts,
+watch mode, and apps using Gandr's DB or auth providers require one worker.
 
 ## Resumption
 The browser validates the schema and state layout before copying the completed image into linear memory. Working examples resume without an initial refetch or DOM rewrite. This transfers owned pointer-free state, not live native pointers or pending I/O continuations.

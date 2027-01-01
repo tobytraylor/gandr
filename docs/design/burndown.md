@@ -46,6 +46,12 @@ worker launcher. A freshly packaged CLI builds an external two-worker app,
 which passes exact gzip, keep-alive, and clean shutdown checks. Filesystem-site
 workers and shared providers remain open. See [B371](../roadmap/B371.md).
 
+January 1 **B371 built-in filesystem-site workers:** the built-in native host
+now reuses the same worker broker and launcher as single-root apps. Two-worker
+cached and live routes, mixed and whole-site export, and graceful shutdown pass.
+Custom hosts and watch reject a multi-worker selection. Shared DB/auth
+services and scaling measurements remain open. See [B371](../roadmap/B371.md).
+
 December31 **B335 on-demand website startup repair:** the website shell no
 longer requires home-page Source metadata during initialization. Shared
 component source loads lazily from captured route data and is invalidated by

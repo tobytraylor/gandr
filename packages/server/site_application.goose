@@ -14,6 +14,8 @@ import sha256;
 import public_assets;
 import compress from "./third_party/goose_compress";
 
+const APPLICATION_WORKERS: i32 = 1;
+
 extern fn r_start(port: i32, capacity: i32, deadline_ms: i64, work_limit: i32) -> i32;
 extern fn r_id() -> i64;
 extern fn r_data(out: u8[>..]&);
@@ -327,6 +329,10 @@ fn main() {
     if argv.len > 2 { let n, ok = parse_int(argv[2]); assert(ok); capacity = n; }
     assert(local_ports::valid(port) && capacity > 0 && capacity <= 8192); load_assets();
     assert(r_start(port as i32, capacity as i32, 1500, 16) == 0); print("Gandr site on http://127.0.0.1:", port);
+    application_worker_requests();
+    assert(r_finish() == 0);
+}
+fn application_worker_requests() {
     var data: u8[>..] = []; loop { let event = http_policy::next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(id, data); } }
-    page_routes::shutdown(); assert(r_finish() == 0);
+    page_routes::shutdown();
 }

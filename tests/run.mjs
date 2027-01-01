@@ -178,7 +178,7 @@ const addedChecks={
   '--http-policy-only':[['node',['-e',"require('node:fs').mkdirSync('build/http-policy',{recursive:true})"]],['scripts/goose',['build','--debug','-o','build/http-policy/policy-check','tests/http_policy.goose']],['build/http-policy/policy-check',[]],['python3',['tests/stream_transport.py']]],
   '--transport-contexts-only':[['node',['-e',"require('node:fs').mkdirSync('build/transport-contexts',{recursive:true})"]],['scripts/goose',['build','--debug','-o','build/transport-contexts/probe','tests/transport_contexts/main.goose']],['build/transport-contexts/probe',[]]],
   '--owner-loops-only':[['python3',['tests/owner_loops.py']]],
-  '--application-workers-only':[['python3',['tests/application_workers.py']]],
+  '--application-workers-only':[['python3',['tests/application_workers.py']],['python3',['tests/route_prerender.py','--workers']]],
   '--owner-gzip-only':[['python3',['tests/owner_gzip.py']]],
   '--precompressed-responses-only':[['python3',['tests/precompressed_responses.py']]],
   '--keepalive-only':[['python3',['tests/keepalive.py']]],

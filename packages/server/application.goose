@@ -156,15 +156,20 @@ fn main() {
     let started = r_start(port as i32, capacity as i32, 1500, 16);
     if started != 0 { abort(str("Cannot start Gandr application on 127.0.0.1:", port, " (libuv error ", started, ")")); }
     print("Gandr application on http://127.0.0.1:", port);
+    application_worker_requests();
+    assert(r_finish() == 0);
+}
+
+fn application_worker_requests() {
     var output = gzip_response::Workspace {};
     var data: u8[>..] = [];
     loop {
         let event = http_policy::next();
         if event == 0 { break; }
+        if event != 1 { continue; }
         let id = r_id();
         data.clear();
         r_data(data);
-        if event == 1 { request(output, id, data); }
+        request(output, id, data);
     }
-    assert(r_finish() == 0);
 }

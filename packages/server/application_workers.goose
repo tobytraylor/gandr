@@ -1,5 +1,5 @@
-// Appended to the canonical application host only for an explicit workers>1
-// build. It reuses the same request/document code and flat asset globals.
+// Appended to the selected native host only for an explicit workers>1 build.
+// The host supplies its own request loop and preloads its assets.
 extern fn r_application_group_create(port: i32, workers: i32, capacity: i32) -> i64;
 extern fn r_application_group_run(group: i64) -> i32;
 extern fn r_application_group_stop(group: i64) -> i32;
@@ -12,19 +12,16 @@ thread_fn application_worker(group: i64, index: i32) {
     let code = r_application_worker_start(group, index, 1500, max(1, 16 / APPLICATION_WORKERS));
     assert(qput(ApplicationWorkerReady { index: index, status: code }));
     if code != 0 { return; }
-    var output = gzip_response::Workspace {};
-    var data: u8[>..] = [];
-    loop {
-        let event = http_policy::next(); if event == 0 { break; }
-        if event != 1 { continue; }
-        let id = r_id(); data.clear(); r_data(data);
-        request(output, id, data);
-    }
+    application_worker_requests();
     assert(r_finish() == 0);
 }
 
 fn main() {
-    let argv = args(); var port: i64 = 5590; var capacity: i64 = 8192;
+    let argv = args();
+    if argv.len == 3 && (argv[1] == "--export" || argv[1] == "--prerender") {
+        single_worker_main(); return;
+    }
+    var port: i64 = 5590; var capacity: i64 = 8192;
     if argv.len > 1 { let n, ok = parse_int(argv[1]); assert(ok); port = n; }
     if argv.len > 2 { let n, ok = parse_int(argv[2]); assert(ok); capacity = n; }
     assert(local_ports::valid(port) && APPLICATION_WORKERS >= 2 && APPLICATION_WORKERS <= 16 && capacity >= APPLICATION_WORKERS && capacity <= 8192);

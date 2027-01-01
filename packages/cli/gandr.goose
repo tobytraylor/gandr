@@ -165,7 +165,13 @@ fn load_build_selection(root: const u8[:]) {
         application_workers = count as i32;
     }
     if profile == "filesystem-site" {
-        if application_workers != 1 { fail("application workers currently require the resumable single-root profile"); }
+        if application_workers > 1 {
+            if host.len > 0 { fail("filesystem-site workers require the built-in native host"); }
+            var mode: u8[>..] = [];
+            if env("GANDR_WATCH", mode) && mode == "1" { fail("application workers require a non-watch native build"); }
+            mode.clear();
+            if env("GANDR_DEV_MODE", mode) && mode == "1" { fail("application workers require a non-watch native build"); }
+        }
         if entry.len != 0 || !valid_entry(routes) || !valid_entry(shared) { fail("filesystem-site requires safe routes/shared paths and no entry"); }
         if !is_dir(str(root, "/", routes)) || !file_exists(str(root, "/", shared)) { fail("filesystem-site routes or shared source is missing"); }
         var at: i64 = 0;
@@ -450,6 +456,17 @@ fn check_worker_packages(manifest: const u8[:], repo: const u8[:]) {
         }
         item .= item.next;
     }
+}
+
+fn append_worker_launcher(repo: const u8[:], source: u8[>..]&) {
+    if application_workers <= 1 { return; }
+    let renamed = replace_all(source, "fn main() {", "fn single_worker_main() {");
+    if renamed == source { fail("canonical application entry is missing"); }
+    let configured = replace_all(renamed, "const APPLICATION_WORKERS: i32 = 1;", str("const APPLICATION_WORKERS: i32 = ", application_workers, ";"));
+    if configured == renamed { fail("canonical application worker configuration is missing"); }
+    var launcher: u8[>..] = [];
+    if !read_file(str(repo, "/packages/server/application_workers.goose"), launcher) { fail("application worker launcher source is missing"); }
+    source.clear(); source.append(configured); source.push('\n'); source.append(launcher);
 }
 
 fn application_host_key(key: const u8[:], repo: const u8[:], framework: const u8[:]) -> u8[64] {
@@ -1049,14 +1066,16 @@ fn build_gzip_module(source: const u8[:], output: const u8[:], goose: const u8[:
     if !rename_file(temporary, binary) { fail("cannot publish gzip module"); }
     publish_cache(marker, key, binary);
 }
-fn append_site_package_imports(output: const u8[:], imports: u8[>..]&) {
+fn append_site_package_imports(output: const u8[:], repo: const u8[:], imports: u8[>..]&) {
     var raw:   u8[>..]         = []; if !read_file(str(output, "/plan.json"), raw) { fail("missing filesystem route plan"); }
     var nodes: json::Node[>..] = []; var scratch: u8[>..] = []; let doc, error = json::parse(raw, nodes, scratch);
     if error.len > 0 { fail("invalid filesystem route plan"); } let routes = json::member(doc, "routes");
     if !routes || !routes.first { fail("filesystem route plan is empty"); } var route = routes.first;
     while route {
         let module, ok = json::as_string(json::member(route, "module")); if !ok || !starts_with(module, "page_") || module.len != 69 { fail("invalid generated route module"); }
-        var declarations: u8[>..] = []; package_declarations(str(output, "/", module, "/manifest.json"), declarations);
+        let manifest = str(output, "/", module, "/manifest.json");
+        check_worker_packages(manifest, repo);
+        var declarations: u8[>..] = []; package_declarations(manifest, declarations);
         var at:           i64     = 0; while at < declarations.len { let start = at; while at < declarations.len && declarations[at] != '\n' { at++; } let line = declarations[start..at]; at++; if line.len > 0 && find(imports, str(line, "\n")) < 0 { imports.append(line); imports.push('\n'); } }
         route .= route.next;
     }
@@ -1120,8 +1139,9 @@ fn build_site_consumer(root: const u8[:]) {
         build_output::finish(true); return;
     }
     build_output::advance("Pages"); build_output::stage("Native host");
-    var host:      u8[>..] = []; if !development_modules() { append_site_package_imports(out, host); } else { host.append("import module_loader from \"./development/modules\";\n"); } host.append("import public_assets;\n");
+    var host:      u8[>..] = []; if !development_modules() { append_site_package_imports(out, repo, host); } else { host.append("import module_loader from \"./development/modules\";\n"); } host.append("import public_assets;\n");
     var canonical: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.goose"), canonical) { fail("missing canonical filesystem host"); }
+    append_worker_launcher(repo, canonical);
     let local_policy = replace_all(canonical, "import http_policy from \"./native\";", "import http_policy from \"./framework/native\";");
     host.append(replace_all(local_policy, "import compress from \"./third_party/goose_compress\";", "import compress from \"./framework/third_party/goose_compress\";"));
     if !write_changed(str(out, "/site_application.goose"), host) { fail("cannot stage filesystem host"); }
@@ -1250,15 +1270,7 @@ fn build_consumer(root: const u8[:]) {
     var transport:   u8[>..] = []; format(transport, repo, "/packages/server/transport.c");
     var ports:       u8[>..] = []; format(ports, repo, "/build/config/ports.goose");
     var host_source: u8[>..] = []; if !read_file(source, host_source) { fail("cannot read native host source"); }
-    if application_workers > 1 {
-        let renamed = replace_all(host_source, "fn main() {", "fn single_worker_main() {");
-        if renamed == host_source { fail("canonical application entry is missing"); }
-        let configured = replace_all(renamed, "const APPLICATION_WORKERS: i32 = 1;", str("const APPLICATION_WORKERS: i32 = ", application_workers, ";"));
-        if configured == renamed { fail("canonical application worker configuration is missing"); }
-        var worker_source: u8[>..] = [];
-        if !read_file(str(repo, "/packages/server/application_workers.goose"), worker_source) { fail("application worker launcher source is missing"); }
-        host_source.clear(); host_source.append(configured); host_source.push('\n'); host_source.append(worker_source);
-    }
+    append_worker_launcher(repo, host_source);
     check_worker_packages(manifest, repo);
     var package_imports: u8[>..] = []; package_declarations(manifest, package_imports);
     var with_packages:   u8[>..] = []; with_packages.append(package_imports); with_packages.append(host_source); host_source.clear(); host_source.append(with_packages);
