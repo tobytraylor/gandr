@@ -10,6 +10,26 @@ The target remains full Solid 2.0 functionality/general API design in a signal-n
 
 Short-term community follow-up:
 - [ ] **B372 — Submit FTLC-Goose and Gandr to Goose directories.** Prepare factual submissions to Awesome Goose and Goose Index for both public projects, with tested scope, licenses, source pins and author affiliation. Distinguish FTLC-Goose's bundled native compiler from upstream `--cc ftlc`, and Gandr's Goose/Wasm reactive client from JavaScript-generating frameworks. Follow each directory's contribution format; do not claim release readiness or unmeasured superiority. Submission is queued for later, not part of the current development batch. [Requirements](../roadmap/B372.md).
+- [ ] **B373 — Organize public architecture documentation — queued for 0.2 Framework and Developer Workflow.** Review the design notes, identify useful current architecture contracts, and plan a small curated website section with a clear information hierarchy. Keep historical research, proposals, private implementation notes, and the raw design directory in the repository. [Scope](../roadmap/B373.md).
+
+January 1 **B332/B335/B059 developer feedback:** an uncached link keeps the
+current page and state visible behind a dim build overlay. Cold visits use
+a dark loading screen. The request-driven Chromium proof covers both paths.
+The formatter inlines short markup returns and passed all 36 formatter checks.
+
+January 1 **B017/B348 typed query records:** an ordinary Goose struct now
+selects URL keys, decoders and defaults for whole-record query reads and
+writes. Native and optimized Wasm checks cover required fields, malformed
+and duplicate values, Unicode, unrelated keys and rejected updates. Goose
+diagnoses unknown fields and wrong assignments at compile time. Route
+association, generated destinations and URL-backed signals remain open.
+
+January 1 **B104/B350 documentation comparison:** refreshed the
+[Learn and Reference coverage review](documentation-coverage.md) against
+Solid 2. Routing now leads with checked navigation source and separate live
+read and write examples. The edited Learn guides add concise entry points for
+reactivity, async behavior, resumption, testing and agent feedback. Keep future
+router capability gaps in their existing backlog items.
 
 December30: Toby wants these kept visible for deliberate pickup, rather than
 lost among longer-term optimizations. **B366 Goose-owned complete-response gzip
@@ -138,6 +158,11 @@ edits reuse Wasm/native and preserve live DOM and state. The formatter
 preserves the block and private LSP checks keep completion outside CSS.
 Public authoring and filesystem-site delivery remain open.
 See [B092](../roadmap/B092.md#colocation-prototype-boundary).
+
+January 1 **B092 CSS linting follow-ups queued:** evaluate optional Stylelint
+for standard CSS checks and a separate Gandr warning for likely class-name
+typos against the stylesheets available to a component or route.
+See [B092 linting follow-ups](../roadmap/B092.md#queued-css-linting-follow-ups).
 
 January 1 **B011 required ancestor in owned views:** `from` resolves
 reactive `i64` and `bool` props in job-free conditional and private
@@ -1772,6 +1797,11 @@ under `build/formatter-review`; historical results remain unchanged.
   model without comparison. Queued; finish B333/B328 first.
 
 - [x] **B091 — Gandr by Example introduction — current guided tour complete for0.1 December17.** docs/learn/by-example.md starts with attributed Goose foundations and direct upstream Why Goose/Features/tutorial links, then progresses through real GSX signals, props/composition, async dispatch, server functions and the complete browser-persisted ToDo sample. Source-linked fences display actual Goose/GSX files and expected native output; the Counter and async program use the shared Code/Preview player, without hand-maintained executable copies. The learning path, Reference overview and Learn sidebar link the tour.12 Chromium/Firefox checks verify actual source bytes, working Counter controls, page/outline links, Markdown Source and no-JavaScript readability. Six standalone-document checks and28 extractor/provenance checks pass. Broader tutorials, unsupported APIs and an editable playground remain separately tracked; this does not make the minimal consumer starter support all async profiles. Evidence: build/initial-closeout.
+
+  January 1 follow-up: the [Goose learning track](../learn/goose.md) puts a
+  runnable program before the storage model, separates the main language
+  concepts into short lessons, and links covered and omitted topics to the
+  relevant upstream sections.
 
 - [ ] **B092 — Styling strategy and accessible component primitives. Design queued December 10.** Evaluate a small Gandr/GSX component layer with tested behavior/accessibility (keyboard, focus, dismissal, semantics and lifecycle), separate from its visual theme, taking guidance from shadcn's use of headless primitives. The project prefers concise component markup over repeated utility-class lists. Chosen authoring direction: ordinary CSS, shared semantic classes/components and CSS-variable design tokens; component CSS isolation and override rules remain to specify. December 10 addition: evaluate **CSS colocated in the component source file**, preserving ordinary CSS rather than requiring repeated per-element utilities. Compare single-file style blocks and compiler-extracted/scoped CSS approaches, with Vue/Angular and Solid ecosystem approaches as references to investigate. Define selector isolation, explicit global/shared styles, theming/overrides, dynamic values, diagnostics/source locations and per-route CSS extraction/deduplication; avoid assuming same-file CSS requires runtime CSS-in-JS or inline style attributes. Exact syntax remains open. Treat concise agent authoring with ordinary CSS as the accepted working assumption; no CSS-versus-Tailwind comparison or agent trial is required to adopt it. Decision December 10: **Less, Sass and SCSS are excluded**, including optional first-party preprocessor integrations. Migrating projects should translate their styles to standard CSS rather than preserve those authoring languages. Ordinary CSS is the canonical styling language; same-file syntax/scoping is still to be designed. December 10 state/selector decision: keep stylesheet definitions static; reactive UI state primarily adds/removes semantic classes. Preserve ordinary descendant/child/sibling selectors, structural pseudo-classes, inheritance and the cascade rather than expanding styling into per-element utility lists. Scope transforms must preserve selector meaning within documented boundaries; cross-component reach and genuinely continuous runtime values remain design questions. This is an agent-authoring preference, not a claim that relational selectors or parent-class updates are inherently faster. See the latest selector decision in design-and-plan.md. A small theme/token vocabulary means documented standard CSS custom properties for shared colors, spacing and typography, not another DSL or an exhaustive utility system. Tailwind remains an unselected earlier idea, not a promised alternative authoring path. Neither a shadcn port nor a new styling DSL is selected. Keep normal correctness/browser validation and measured performance claims separate from that authoring decision. Required inherited styling/theme contracts versus ordinary CSS inheritance are the next B092/B011 discussion; no typed styling syntax is accepted yet. Coordinate B011 composition, B012 DOM/forms, B086 accessibility, B018 assets and B033 agent trials. [Discussion and tradeoffs](design-and-plan.md#agent-authoring-diagnostics-and-styling-december-10). This entry authorizes investigation when picked up, not implementing a component suite now.
 

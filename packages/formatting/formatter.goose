@@ -313,6 +313,18 @@ recursive fn code(w: Writer&, list: gs::List, depth: i64, wrapped: bool = false)
     var previous: i64 = -1; var p = list.head;
     while p >= 0 {
         let id = gs::edges[p].value; let n = nodes[id]; p = gs::edges[p].next;
+        if n.kind == ELEMENT && previous >= 0 && nodes[previous].kind == TOKEN && gs::eq(nodes[previous].text, "return") && p >= 0 {
+            let terminator = gs::edges[p].value;
+            let end = nodes[terminator];
+            if end.kind == TOKEN && gs::eq(end.text, ";") && column(w) + flat_width(id, w.width) + 2 <= w.print_width {
+                let start = w.bytes.len; let line = w.line; let protected = w.protected;
+                raw(w, " "); markup(w, id, depth);
+                if w.line == line {
+                    raw(w, ";"); previous = terminator; p = gs::edges[p].next; continue;
+                }
+                w.bytes.resize(start); w.line = line; w.protected = protected;
+            }
+        }
         let lines = breaks(n.gap);
         var continuation = false;
         if n.kind == TOKEN && !n.flag {

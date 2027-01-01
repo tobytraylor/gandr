@@ -2534,7 +2534,7 @@
         {
           "path": "examples/apps/dashboard/App.gsx",
           "role": "primary",
-          "sha256": "971a47dea669cb8a66451549cb798f45f8058aad69da2059a711b331e3815815"
+          "sha256": "c2758da18657d43edeb46fd50e3512d6ddaf048a4208dc83ec7d317f2c9e0c9e"
         }
       ],
       "projectKind": "browser-project",
@@ -2544,7 +2544,7 @@
         {
           "path": "examples/apps/dashboard/App.gsx",
           "role": "primary",
-          "sha256": "971a47dea669cb8a66451549cb798f45f8058aad69da2059a711b331e3815815"
+          "sha256": "c2758da18657d43edeb46fd50e3512d6ddaf048a4208dc83ec7d317f2c9e0c9e"
         }
       ],
       "title": "Operations dashboard",
@@ -6492,7 +6492,7 @@
         {
           "path": "examples/server_functions/RecordParametersComponent.gsx",
           "role": "primary",
-          "sha256": "b42c2d163fe652af0e4c0be695cafd1f55530ddac5ecd21abb4ad9aafb7d367c"
+          "sha256": "4f15bcdedbb969d068a795c65022bb7a8ccd53e95e2f18ae2cb0db849259c385"
         }
       ],
       "projectKind": "native-goose-project",
@@ -6502,7 +6502,7 @@
         {
           "path": "examples/server_functions/RecordParametersComponent.gsx",
           "role": "primary",
-          "sha256": "b42c2d163fe652af0e4c0be695cafd1f55530ddac5ecd21abb4ad9aafb7d367c"
+          "sha256": "4f15bcdedbb969d068a795c65022bb7a8ccd53e95e2f18ae2cb0db849259c385"
         }
       ],
       "title": "Typed record server arguments",
@@ -7733,7 +7733,7 @@
         "verification": {
           "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
           "mode": "compile",
-          "nativeSha256": "2966f75e917aff8d50118ee287ee68495b40815008b4e188a049dee767be17eb",
+          "nativeSha256": "89aa75a008547893f2368223034ebc1f79767f7cbd02a5dc085965d5ca767429",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7764,7 +7764,7 @@
       "verification": {
         "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
         "mode": "compile",
-        "nativeSha256": "2966f75e917aff8d50118ee287ee68495b40815008b4e188a049dee767be17eb",
+        "nativeSha256": "89aa75a008547893f2368223034ebc1f79767f7cbd02a5dc085965d5ca767429",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7793,7 +7793,7 @@
         "verification": {
           "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
           "mode": "compile",
-          "nativeSha256": "cf41209cd3f96a9a307728e218865e6164c5ecd2e6e48d0c80d1b24e5c39caed",
+          "nativeSha256": "3c403c8d66ce673efdf8bba51d836e5dfc2b4232183630dfff3ac937d1939386",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7824,7 +7824,7 @@
       "verification": {
         "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
         "mode": "compile",
-        "nativeSha256": "cf41209cd3f96a9a307728e218865e6164c5ecd2e6e48d0c80d1b24e5c39caed",
+        "nativeSha256": "3c403c8d66ce673efdf8bba51d836e5dfc2b4232183630dfff3ac937d1939386",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7913,7 +7913,7 @@
         "verification": {
           "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
           "mode": "run",
-          "nativeSha256": "6949ac5047dcc6fab497f0ba93df21e890f15d39498ef572b447ff02b9d9ac53",
+          "nativeSha256": "6166c8efa2ed9faa67907bdff66c47f2de4ba262cb08a88b96b59529fe1b17b2",
           "preview": false,
           "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
           "status": "passed",
@@ -7944,7 +7944,7 @@
       "verification": {
         "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
         "mode": "run",
-        "nativeSha256": "6949ac5047dcc6fab497f0ba93df21e890f15d39498ef572b447ff02b9d9ac53",
+        "nativeSha256": "6166c8efa2ed9faa67907bdff66c47f2de4ba262cb08a88b96b59529fe1b17b2",
         "preview": false,
         "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
         "status": "passed",
@@ -7973,7 +7973,7 @@
         "verification": {
           "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
           "mode": "compile",
-          "nativeSha256": "7308117d7ddd805a273cb526d4e478d7da626ce715a08c830a3bed5a5013148f",
+          "nativeSha256": "42d6de8d4a04257c25e8d6acaaa771353477f9e53a44d7f0399a1f12b56db381",
           "preview": true,
           "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
           "status": "passed",
@@ -8004,7 +8004,7 @@
       "verification": {
         "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
         "mode": "compile",
-        "nativeSha256": "7308117d7ddd805a273cb526d4e478d7da626ce715a08c830a3bed5a5013148f",
+        "nativeSha256": "42d6de8d4a04257c25e8d6acaaa771353477f9e53a44d7f0399a1f12b56db381",
         "preview": true,
         "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
         "status": "passed",
@@ -8044,6 +8044,42 @@
       ],
       "verification": {
         "mode": "compile"
+      }
+    },
+    "snippet:doc-goose-arrays": {
+      "contract": {
+        "expectedStdout": "3 of 4; sum=20\n",
+        "kind": "docs-snippet",
+        "profile": "run",
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "website/snippets/GooseArrays.goose",
+            "sha256": "6fc503457ec6cda7b91421ed43b26ea0df825dd9dc34595d358c53dc16c1eb15"
+          }
+        ]
+      },
+      "execution": "native-only",
+      "id": "snippet:doc-goose-arrays",
+      "kind": "snippet",
+      "profile": "run",
+      "projectKind": "docs-snippet",
+      "root": "",
+      "siteExecution": "documentation-run",
+      "sourceContext": {
+        "prefix": "",
+        "root": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "website/snippets/GooseArrays.goose",
+          "sha256": "6fc503457ec6cda7b91421ed43b26ea0df825dd9dc34595d358c53dc16c1eb15"
+        }
+      ],
+      "verification": {
+        "mode": "run",
+        "stdout": "3 of 4; sum=20\n"
       }
     },
     "snippet:doc-goose-basics": {
@@ -8116,6 +8152,78 @@
       "verification": {
         "mode": "run",
         "stdout": "2\n"
+      }
+    },
+    "snippet:doc-goose-enum-match": {
+      "contract": {
+        "expectedStdout": "in transit\nnext-day delivery\n",
+        "kind": "docs-snippet",
+        "profile": "run",
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "website/snippets/GooseEnumMatch.goose",
+            "sha256": "9491cd2a0a62e83ad3e5daee0909cc7808acabfa7bfba034410fcfe0b62f1612"
+          }
+        ]
+      },
+      "execution": "native-only",
+      "id": "snippet:doc-goose-enum-match",
+      "kind": "snippet",
+      "profile": "run",
+      "projectKind": "docs-snippet",
+      "root": "",
+      "siteExecution": "documentation-run",
+      "sourceContext": {
+        "prefix": "",
+        "root": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "website/snippets/GooseEnumMatch.goose",
+          "sha256": "9491cd2a0a62e83ad3e5daee0909cc7808acabfa7bfba034410fcfe0b62f1612"
+        }
+      ],
+      "verification": {
+        "mode": "run",
+        "stdout": "in transit\nnext-day delivery\n"
+      }
+    },
+    "snippet:doc-goose-generics": {
+      "contract": {
+        "expectedStdout": "21 / 21\ngoose / goose\n",
+        "kind": "docs-snippet",
+        "profile": "run",
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "website/snippets/GooseGenerics.goose",
+            "sha256": "f91859fa2c2827303eb6010100f7e4966fd777a864a9ba9b07d26a0939c566bd"
+          }
+        ]
+      },
+      "execution": "native-only",
+      "id": "snippet:doc-goose-generics",
+      "kind": "snippet",
+      "profile": "run",
+      "projectKind": "docs-snippet",
+      "root": "",
+      "siteExecution": "documentation-run",
+      "sourceContext": {
+        "prefix": "",
+        "root": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "website/snippets/GooseGenerics.goose",
+          "sha256": "f91859fa2c2827303eb6010100f7e4966fd777a864a9ba9b07d26a0939c566bd"
+        }
+      ],
+      "verification": {
+        "mode": "run",
+        "stdout": "21 / 21\ngoose / goose\n"
       }
     },
     "snippet:doc-goose-inline": {
@@ -8227,6 +8335,42 @@
         "stdout": "11\n"
       }
     },
+    "snippet:doc-goose-relative-links": {
+      "contract": {
+        "expectedStdout": "10 -> 20\n",
+        "kind": "docs-snippet",
+        "profile": "run",
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "website/snippets/GooseRelativeLinks.goose",
+            "sha256": "b1cb6cb51d5524c4c291f45d5ca78615196833907d235a798fc07eece7201e59"
+          }
+        ]
+      },
+      "execution": "native-only",
+      "id": "snippet:doc-goose-relative-links",
+      "kind": "snippet",
+      "profile": "run",
+      "projectKind": "docs-snippet",
+      "root": "",
+      "siteExecution": "documentation-run",
+      "sourceContext": {
+        "prefix": "",
+        "root": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "website/snippets/GooseRelativeLinks.goose",
+          "sha256": "b1cb6cb51d5524c4c291f45d5ca78615196833907d235a798fc07eece7201e59"
+        }
+      ],
+      "verification": {
+        "mode": "run",
+        "stdout": "10 -> 20\n"
+      }
+    },
     "snippet:doc-goose-results": {
       "contract": {
         "expectedStdout": "Hello, Ada!\n",
@@ -8261,6 +8405,42 @@
       "verification": {
         "mode": "run",
         "stdout": "Hello, Ada!\n"
+      }
+    },
+    "snippet:doc-goose-return-from": {
+      "contract": {
+        "expectedStdout": "24 true\n0 false\n",
+        "kind": "docs-snippet",
+        "profile": "run",
+        "root": "",
+        "sourceFiles": [
+          {
+            "path": "website/snippets/GooseReturnFrom.goose",
+            "sha256": "856b23fa8ac01b4c231f6d337edda84d0ed7fa660e6a9dda13f5c82eefe53cc4"
+          }
+        ]
+      },
+      "execution": "native-only",
+      "id": "snippet:doc-goose-return-from",
+      "kind": "snippet",
+      "profile": "run",
+      "projectKind": "docs-snippet",
+      "root": "",
+      "siteExecution": "documentation-run",
+      "sourceContext": {
+        "prefix": "",
+        "root": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "website/snippets/GooseReturnFrom.goose",
+          "sha256": "856b23fa8ac01b4c231f6d337edda84d0ed7fa660e6a9dda13f5c82eefe53cc4"
+        }
+      ],
+      "verification": {
+        "mode": "run",
+        "stdout": "24 true\n0 false\n"
       }
     },
     "snippet:doc-i18n-variants": {
@@ -8503,7 +8683,7 @@
       "sourceFiles": [
         {
           "path": "examples/routing/query/Basic.goose",
-          "sha256": "6c3dd3bb0cec1851c0b348c53fb54f2dff4c7e3e0185cdb90e85fe516d366844"
+          "sha256": "5fb61cb1386578b3bc62375cb7af42494b0a821f39c3cd9fc9511ec06c956f0b"
         }
       ],
       "verification": {
@@ -8870,7 +9050,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "9f2da7c29d454439ae6ec9956205ec882865984658b85201a48716f22067d3e9"
+          "sha256": "759e8ec6536304ccf5096e7c90c6315920063b43665407b896f59badfd4af57e"
         }
       ],
       "sourceReference": "examples/catalog.goose"
@@ -9023,7 +9203,7 @@
       "sourceFiles": [
         {
           "path": "packages/compiler/gsxc.goose",
-          "sha256": "713f3e7369fcbb2c9a61f97c77391a18add88b7d39246c28b39d8c50b70ef992"
+          "sha256": "8b5921752f8d2a23a8d94f7fd19816ee0db3de3b417a8f995e7d61bf52fd368e"
         }
       ]
     }
@@ -10461,35 +10641,104 @@
           "id": "snippet:doc-goose-basics",
           "order": 1,
           "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-goose-inline",
-          "order": 2,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-goose-references",
-          "order": 3,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-goose-records",
-          "order": 4,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-goose-blocks",
-          "order": 5,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-goose-results",
-          "order": 6,
-          "relation": "embedded-player"
         }
       ],
       "sourceDoc": "docs/learn/goose.md",
       "title": "Getting started with Goose",
+      "unresolved": []
+    },
+    "/learn/goose/control-flow-and-errors": {
+      "classification": "demonstration",
+      "examples": [
+        {
+          "id": "snippet:doc-goose-return-from",
+          "order": 1,
+          "relation": "embedded-player"
+        }
+      ],
+      "sourceDoc": "docs/learn/goose/control-flow-and-errors.md",
+      "title": "Control flow and errors",
+      "unresolved": []
+    },
+    "/learn/goose/features": {
+      "classification": "reading-only",
+      "examples": [],
+      "sourceDoc": "docs/learn/goose/features.md",
+      "title": "Goose features",
+      "unresolved": [
+        {
+          "kind": "examples",
+          "reason": "no source-backed references"
+        }
+      ]
+    },
+    "/learn/goose/generics-and-interop": {
+      "classification": "demonstration",
+      "examples": [
+        {
+          "id": "snippet:doc-goose-generics",
+          "order": 1,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-blocks",
+          "order": 2,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-relative-links",
+          "order": 3,
+          "relation": "embedded-player"
+        }
+      ],
+      "sourceDoc": "docs/learn/goose/generics-and-interop.md",
+      "title": "Generics and interoperability",
+      "unresolved": []
+    },
+    "/learn/goose/memory-and-arrays": {
+      "classification": "demonstration",
+      "examples": [
+        {
+          "id": "snippet:doc-goose-arrays",
+          "order": 1,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-references",
+          "order": 2,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-results",
+          "order": 3,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-inline",
+          "order": 4,
+          "relation": "embedded-player"
+        }
+      ],
+      "sourceDoc": "docs/learn/goose/memory-and-arrays.md",
+      "title": "Memory and arrays",
+      "unresolved": []
+    },
+    "/learn/goose/values-and-types": {
+      "classification": "demonstration",
+      "examples": [
+        {
+          "id": "snippet:doc-goose-records",
+          "order": 1,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "snippet:doc-goose-enum-match",
+          "order": 2,
+          "relation": "embedded-player"
+        }
+      ],
+      "sourceDoc": "docs/learn/goose/values-and-types.md",
+      "title": "Values and types",
       "unresolved": []
     },
     "/learn/installation": {

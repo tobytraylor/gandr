@@ -38,6 +38,16 @@ fn Counter() {
 ```
 <!-- /gandr:example -->
 
+## Choose what to store
+
+| You need to | Use |
+| --- | --- |
+| Keep an editable value such as a count | A writable [`signal`](../../reference/signal.md) |
+| Calculate a value from tracked inputs | A derived [`signal`](../../reference/signal.md), such as `doubled` above |
+| Read a value once to seed local state | [`untrack`](../../reference/untrack.md) |
+| Keep related fields or keyed rows together | The supported [record and collection forms](stores.md) |
+| Do work outside the reactive model after publication | An [`effect`](../../reference/effect.md) |
+
 ## Reads and staged writes
 Ordinary reads observe committed state. Event writes stage in a queue, and a browser microtask publishes sources and derived values before updating the DOM and running effects. Compound writes accumulate queued values; explicit names on the right-hand side remain committed reads.
 

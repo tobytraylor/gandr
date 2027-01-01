@@ -12,6 +12,15 @@ subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(nativ
 native_run = subprocess.run([str(native)], cwd=ROOT, check=True, capture_output=True, text=True)
 expected = "page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&enabled=true&other=%2B&minimum=-9223372036854775808\n"
 assert native_run.stdout == expected, repr(native_run.stdout)
+record_source = source.read_text().replace('"../../../packages/', f'"{ROOT}/packages/')
+for name, replacement, diagnostic in [
+    ("unknown-field", "search.paeg = 3;", "paeg"),
+    ("wrong-field-type", 'search.page = "three";', "i64"),
+]:
+    invalid = OUT / f"{name}.goose"
+    invalid.write_text(record_source.replace("search.page = 3;", replacement, 1))
+    checked = subprocess.run([str(ROOT / "scripts/goose"), "check", "--debug", str(invalid)], cwd=ROOT, capture_output=True, text=True)
+    assert checked.returncode != 0 and diagnostic in checked.stderr and replacement in checked.stderr, checked.stderr
 tool = ROOT / ".tools/goose-to-wasm-v2026.6-10-linux-x64"
 subprocess.run([str(tool / "bin/goosew"), str(source), "--stdlib", str(tool / "stdlib-web"), "-O2", "--wasm-max-pages", "256", "-o", str(wasm)], cwd=ROOT, check=True)
 subprocess.run(["node", str(ROOT / "tests/router_query_wasm.mjs")], cwd=ROOT, check=True)

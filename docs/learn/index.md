@@ -19,7 +19,7 @@ server to native code and browser interactions to WebAssembly.
 2. [Write your first component](first-component.md).
 3. [Follow the learning path](learning-path.md) through state, async work and routing.
 
-New to Goose? Start with [typed functions, scope and references](goose.md).
+New to Goose? [Run your first Goose program](goose.md), then learn how it stores arrays and borrows slices.
 Use the [glossary](glossary.md) to look up terms.
 
 <a id="state"></a>
@@ -62,7 +62,8 @@ and updates the affected text when `count` changes. See the
 ## About Gandr
 
 Read [Why Gandr](why-gandr.md) for the framework's design and
-[Why Goose](why-goose.md) for its language and memory model. See [Features](/features)
-for the current preview and [Roadmap](/roadmap) for planned work.
+[Why Goose](why-goose.md) for the choice of language.
+See [Features](/features) for the current preview and [Roadmap](/roadmap)
+for planned work.
 
 To work on Gandr itself, see [Building Gandr and the website](../contributing/development.md).

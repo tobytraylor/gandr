@@ -4,9 +4,15 @@ description: "Use bounded record drafts and the experimental client collection p
 eyebrow: "THE GANDR NOTEBOOK / STORES"
 ---
 
-# Structured state with explicit ownership.
+# Update structured state
 
-Gandr keeps ordinary reads committed and makes structured writes explicit through a scoped draft.
+Keep related fields in a record when they change together. In the first
+example, **Update profile** increments the age and marks the profile active
+in one update. Other readers see the new record after publication.
+
+Use a scalar [`signal`](../../reference/signal.md) for a single editable value,
+a record signal for related fields, and a supported
+[keyed collection](collections.md) when rows need their own identity.
 
 ## A draft is a short update scope
 

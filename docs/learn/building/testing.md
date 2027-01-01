@@ -6,7 +6,21 @@ eyebrow: "BUILDING APPS"
 
 # Testing and examples
 
-Keep displayed source tied to the code that actually builds and runs.
+Check the source, then exercise the behavior that matters in the browser.
+
+## Check an application change
+
+Run [`gandr check`](../../reference/compiler.md#build-and-check) from the
+project root first. Then open the affected page in the development server and
+exercise the change. For a route edit, load its URL directly and follow an
+incoming link. For an interactive change, check the initial HTML, then use the
+control and verify the result after browser activation. For an async change,
+also cover a failed request and a response arriving after the input changes.
+
+[Router setup](../routing/setup.md#check-the-route-in-the-browser) walks
+through the route case. For an automated browser test, start with the user
+action and assert its visible result. Native and Wasm parity checks answer a
+different question about the computation on each target.
 
 ## One authored source
 Website examples are read from their real source files. The catalog selects the source view and an applicable live preview. New capabilities should update the example, public catalog and meaningful verification together.

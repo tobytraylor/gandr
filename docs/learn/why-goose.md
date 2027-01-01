@@ -19,8 +19,14 @@ requiring explicit lifetime annotations.
 - **Native compilation.** Goose emits C and supports calls to C. Gandr uses
   that native path on the server and the Goose Wasm toolchain in the browser.
 
-Try the [Goose foundation lesson](goose.md) for working examples of scope and
-array growth. These design choices come from the Goose authors. Their
+Try the [Goose foundation lesson](goose.md) to run a first program and learn
+how Goose stores array data. These design choices come from the Goose authors. Their
 [language overview](https://aardappel.github.io/goose/index.html#why-goose)
 and [reference](https://aardappel.github.io/goose/docs/reference.html) cover
 the rest of the language, including storage and ownership constraints.
+
+For a source-first walkthrough of the language features, continue with the
+[Goose feature guide](goose/features.md) and its lessons on
+[memory and arrays](goose/memory-and-arrays.md),
+[control flow and errors](goose/control-flow-and-errors.md), and
+[generics and interoperability](goose/generics-and-interop.md).

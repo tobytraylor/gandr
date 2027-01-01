@@ -6,7 +6,9 @@ eyebrow: "BUILDING APPS"
 
 # Typed URL query values
 
-Decode route query values once, update the keys your route owns, and preserve the rest.
+Declare the query fields your route owns in a Goose struct. Field names are
+URL keys, field types select the decoder, and a declared default applies when
+the key is missing. A field without a default is required.
 
 Gandr's typed query codec is a host-independent foundation for route state. It
 compiles as ordinary Goose for the native server and browser Wasm targets.
@@ -26,14 +28,19 @@ import query from "../../../packages/routing/query";
 import url from "../../../packages/routing/query/third_party/goose-url";
 import text from "../../../packages/runtime/tasks/third_party/goose_text";
 
+struct ProductSearch {
+    page: i64 = 1,
+    filter: u8[..query::MAX_VALUE_BYTES] = ""
+}
+
 fn main() {
-    let params = query::parse("page=2&filter=東京+duck&view=grid");
-    let page = query::i64_value(params, "page");
-    let filter = query::text_value(params, "filter");
-    assert(page.state == query::ReadState.Valid);
-    assert(filter.state == query::ReadState.Valid);
-    assert(query::set_i64(params, "page", page.value + 1));
-    assert(query::set_text(params, "filter", "東京+duck"));
+    var params = query::parse("page=2&filter=東京+duck&view=grid");
+    var search = default<ProductSearch>();
+    let read = query::read_record(params, search);
+    assert(read.state == query::ReadState.Valid);
+    search.page++;
+    search.filter = "東京+duck";
+    assert(query::write_record(params, search));
     print(query::serialize(params));
 }
 ```
@@ -49,11 +56,12 @@ page=3&filter=%E6%9D%B1%E4%BA%AC%2Bduck&view=grid
 ```
 <!-- /gandr:example -->
 
-`ReadState` makes the input contract explicit: `Missing`, `Valid`, `Invalid`,
-or `Duplicate`. Duplicate keys retain their first decoded value while being
-reported, so a route can reject ambiguous input. Typed setters replace all
-occurrences of the owned key and preserve unrelated pairs in their existing
-order.
+`read_record` accepts `i64`, `bool`, and `u8[..query::MAX_VALUE_BYTES]` fields.
+On failure it reports `Missing`, `Invalid`, or `Duplicate` and the relevant
+field name, leaving the output struct untouched. A structurally invalid query
+reports `Invalid` with an empty field name. `write_record` replaces the
+record's keys together and leaves unrelated pairs in their existing order.
+The compiler checks field spelling and assignments such as `search.page++`.
 
 Spaces use form encoding (`+`), other bytes use uppercase percent escapes,
 and typed text is bounded and validated as UTF-8. Integer parsing uses Goose's
@@ -100,7 +108,9 @@ policies, not defaults imposed by the codec.
 
 ## Updating, clearing and validating keys
 
-The setters return success or failure; check that result before serializing.
+The record writer and the individual setters return success or failure. Check
+that result before serializing. The low-level reads retain the first value of
+a duplicate pair and report `Duplicate` so callers can decide what to do.
 `set_i64`, `set_bool` and `set_text` replace the owned key's occurrences and
 retain unrelated parameters. `set_text(params, "filter", "")` stores an empty
 value; it does not remove the key. There is no public delete-key helper in this

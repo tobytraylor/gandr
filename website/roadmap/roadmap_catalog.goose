@@ -77,12 +77,13 @@ fn load() {
     add("framework", "Documentation and examples", "B096", "Extend Source navigation across referenced modules and layouts.");
     add("framework", "Documentation and examples", "B325", "Link API and command mentions to reference pages with compact styled links.");
     add("framework", "Documentation and examples", "B104", "Document new capabilities alongside their implementation.");
+    add("framework", "Documentation and examples", "B373", "Review and organize current architecture explanations for a curated website section.");
     add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting. One async-view module now retains shared state across two imported views; filesystem grouping and URL navigation remain open.", true);
     add("framework", "Rendering and activation", "B019", "Support variable-sized resumable state.");
     add("framework", "Rendering and activation", "B020", "Bounded streaming SSR supports Loading slots, static Reveal groups and single-packet static leaves. General streaming composition and async client handoff remain open.");
     add("framework", "Rendering and activation", "B021", "Broaden event handling before activation.");
     add("framework", "Routing and navigation", "B351", "Configure typed routes in code through the same canonical model as filesystem discovery.");
-    add("framework", "Routing and navigation", "B348", "Generate typed route destinations and reject invalid internal links during builds and watch updates.");
+    add("framework", "Routing and navigation", "B348", "Typed query records are implemented. Generate route destinations, check internal links, and connect route fields to navigation.");
     add("framework", "Routing and navigation", "B017", "Complete routing, navigation and typed route integration.");
     add("framework", "Server functions and codecs", "B016", "Flat-record RPC requests/results and two independent server Errored scopes are qualified bounded slices; typed errors, authorization adapters, nested error trees and production transport remain.");
     add("framework", "Server runtime and I/O", "B023", "Complete production HTTP framing, connections and limits.");
@@ -116,7 +117,7 @@ fn load() {
     add("performance", "Browser benchmarks", "B254", "Prepare the upstream browser benchmark adapter and fresh run.");
     add("performance", "Compiler build optimizations", "B326", "Compile independent pages in bounded parallel processes.");
     add("performance", "Compiler build optimizations", "B327", "Build the compiler executable with optimization while preserving its checks.");
-    add("performance", "Build speed", "B335", "Contributor checks skip unrelated setup. Native discovery retries when startup overlaps a newer export, and HTML navigation resolves demand once. Broader fingerprint reuse and narrower build dependencies remain open.");
+    add("performance", "Build speed", "B335", "Contributor checks skip unrelated setup. Native discovery retries when startup overlaps a newer export. On-demand navigation keeps the current page visible under a dim spinner. Broader fingerprint reuse and narrower build dependencies remain open.");
     add("performance", "Build speed", "B336", "Track the exact native-host dependency closure to avoid unrelated relinks.");
     add("performance", "Build speed", "B337", "Feature and roadmap catalogs travel with their checked route Source snapshots. Continue separating the remaining Source data from stable native host code.");
     add("performance", "Build speed", "B338", "Reduce cold development page-library compilation cost.");

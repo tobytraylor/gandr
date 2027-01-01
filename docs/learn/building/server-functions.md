@@ -22,7 +22,19 @@ for the call paths and the synchronous `extern fn` capability form.
 During native SSR the implementation is called in process. Browser Wasm calls a generated typed POST reference. Arguments and results use generated strict codecs; zero-argument functions require an empty body. Function identities and build schemas protect against incompatible signatures.
 
 ## Supported values
-Calls accept zero to four integer, boolean, bounded UTF-8 string or shared flat-record arguments. Results may be an integer, boolean, bounded UTF-8 string or flat shared record. Nested values, collection arguments/results and rich typed errors remain unsupported. Strings and record fields are retained in owned request storage before a call can suspend; they are not borrowed browser strings.
+Defined calls accept integer, boolean, bounded UTF-8 string, or supported
+flat-record arguments. The declaration determines the argument count, and
+generated requests have bounded storage. Results may be an integer, boolean,
+bounded UTF-8 string, or flat shared record. See the
+[server boundary reference](../../reference/server-boundaries.md) for the
+admitted shapes and host limits.
+
+## Validate and authorize on the server
+
+- Validate application rules after decoding, even when the argument type matches.
+- Authorize access using the server's [request context](../../reference/request-context.md)
+  where the host supports it. Treat any account ID passed by the browser as input.
+- Keep credentials and private helpers in the server input or native support module.
 
 ## Pass a typed record
 
@@ -34,9 +46,7 @@ Calls accept zero to four integer, boolean, bounded UTF-8 string or shared flat-
 fn App() {
     signal id = 17;
     signal result = loadProfile(id);
-    return
-    <p>{result}</p>
-    ;
+    return <p>{result}</p>;
 }
 ```
 

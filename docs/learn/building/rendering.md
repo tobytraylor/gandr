@@ -8,6 +8,14 @@ eyebrow: "BUILDING APPS"
 
 Render native HTML, then activate the matching Wasm state.
 
+1. The native renderer sends the initial HTML. An interactive page also receives its serialized state and a matching Wasm module.
+2. The browser validates the state image and resumes the page from it. The DOM can stay in place.
+3. Once active, the browser handles events and publishes reactive updates through Wasm.
+
+For a concrete trace, follow the
+[compiler output example](compiler-output.md) from GSX through the native
+renderer and browser module.
+
 ## Native HTML
 Pages are compiled to ordinary Goose renderers. Interactive pages include a bounded validated state image and a page-specific Wasm module. Noninteractive documentation pages need neither an application Wasm module nor a signal runtime in the browser.
 

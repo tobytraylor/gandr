@@ -37,6 +37,7 @@ fn colocated_head(out: u8[>..]&) {
     }
 }
 fn head(out: u8[>..]&) {
+    if demand { demand_style(out); }
     if enabled { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
     if enabled && !preserve { out.append("<script src=\"/dev-watch.js\" defer data-gandr-watch-revision=\""); if demand && demand_revision.len == 64 { out.append(demand_revision); out.append("\" data-gandr-watch-demand=\"1\" data-gandr-watch-route=\""); demand_attribute(out, demand_target); } else { build_revision(out); } out.append("\"></script>"); }
 }
@@ -80,6 +81,22 @@ fn css_revision(bytes: const u8[:], out: u8[>..]&) {
 var demand = false;
 var demand_revision: u8[>..] = [];
 var demand_target:   u8[>..] = [];
+fn demand_style(out: u8[>..]&) {
+    out.append("""
+        <style>
+        html.gandr-dev-cold { color-scheme: dark; background: #121318; }
+        #gandr-dev-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: rgb(0 0 0 / .58); pointer-events: none; color: #f1f1f4; color-scheme: dark; font: 14px system-ui, sans-serif; }
+        html.gandr-dev-cold #gandr-dev-overlay { background: transparent; }
+        #gandr-dev-overlay .gandr-dev-panel { display: flex; align-items: center; gap: .85rem; max-inline-size: min(75ch, calc(100vw - 2rem)); padding: .9rem 1.2rem; border: 1px solid #50515c; border-radius: .65rem; background: #202129; box-shadow: 0 .5rem 2rem #0007; }
+        #gandr-dev-status { margin: 0; max-block-size: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+        #gandr-dev-overlay[data-state="error"] #gandr-dev-status { pointer-events: auto; user-select: text; }
+        .gandr-dev-spinner { flex: none; inline-size: 1.15rem; block-size: 1.15rem; border: 2px solid #6d7080; border-top-color: #f1f1f4; border-radius: 50%; animation: gandr-dev-spin .8s linear infinite; }
+        #gandr-dev-overlay[data-state="error"] .gandr-dev-spinner { display: none; }
+        @keyframes gandr-dev-spin { to { transform: rotate(1turn); } }
+        @media (prefers-reduced-motion: reduce) { .gandr-dev-spinner { animation: none; } }
+        </style>
+        """);
+}
 fn demand_attribute(out: u8[>..]&, value: const u8[:]) {
     for c in value { if c == '&' { out.append("&amp;"); } else if c == '"' { out.append("&quot;"); } else if c == '<' { out.append("&lt;"); } else if c == '>' { out.append("&gt;"); } else { out.push(c); } }
 }
@@ -162,6 +179,9 @@ fn demand_asset(target: const u8[:], identity: const u8[:], out: u8[>..]&) -> i3
     if report { return 0; }
     demand_target.clear(); demand_target.append(path);
     if ready { demand_revision.clear(); demand_revision.append(identity); return -1; }
-    out.append("<!doctype html><meta charset=\"utf-8\"><title>Building · Gandr</title><main><h1>Gandr development</h1><pre id=\"gandr-dev-status\">Building this page…</pre></main><script src=\"/dev-watch.js\" defer data-gandr-watch-demand=\"1\" data-gandr-watch-revision=\"\" data-gandr-watch-route=\""); demand_attribute(out, target); out.append("\"></script>");
+    out.append("<!doctype html><html lang=\"en\" class=\"gandr-dev-cold\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Building · Gandr</title>");
+    demand_style(out);
+    out.append("</head><body><main id=\"gandr-dev-overlay\" data-state=\"building\"><div class=\"gandr-dev-panel\" role=\"status\"><span class=\"gandr-dev-spinner\" aria-hidden=\"true\"></span><pre id=\"gandr-dev-status\">Building this page…</pre></div></main><script src=\"/dev-watch.js\" defer data-gandr-watch-demand=\"1\" data-gandr-watch-revision=\"\" data-gandr-watch-route=\"");
+    demand_attribute(out, target); out.append("\"></script></body></html>");
     return 1;
 }

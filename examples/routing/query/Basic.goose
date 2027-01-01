@@ -4,13 +4,18 @@ import query from "../../../packages/routing/query";
 import url from "../../../packages/routing/query/third_party/goose-url";
 import text from "../../../packages/runtime/tasks/third_party/goose_text";
 
+struct ProductSearch {
+    page: i64 = 1,
+    filter: u8[..query::MAX_VALUE_BYTES] = ""
+}
+
 fn main() {
-    let params = query::parse("page=2&filter=東京+duck&view=grid");
-    let page = query::i64_value(params, "page");
-    let filter = query::text_value(params, "filter");
-    assert(page.state == query::ReadState.Valid);
-    assert(filter.state == query::ReadState.Valid);
-    assert(query::set_i64(params, "page", page.value + 1));
-    assert(query::set_text(params, "filter", "東京+duck"));
+    var params = query::parse("page=2&filter=東京+duck&view=grid");
+    var search = default<ProductSearch>();
+    let read = query::read_record(params, search);
+    assert(read.state == query::ReadState.Valid);
+    search.page++;
+    search.filter = "東京+duck";
+    assert(query::write_record(params, search));
     print(query::serialize(params));
 }

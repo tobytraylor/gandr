@@ -271,6 +271,10 @@ installCopyControls();
     const generation=++sequence;request?.abort();const controller=new AbortController();request=controller;loading=true;
     let prepared=null;
     try{
+      if(globalThis.gandrDevNavigation && !await globalThis.gandrDevNavigation.waitForRoute(url,controller.signal)){
+        if(generation===sequence)loading=false;
+        return;
+      }
       const response=await fetch(url.pathname+url.search,{signal:controller.signal,credentials:'same-origin',headers:{Accept:'text/html'}});
       if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error('Document unavailable');
       const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
@@ -304,6 +308,12 @@ installCopyControls();
       if(prepared){prepared.bind();globalThis.gooseSolid=prepared;}else delete globalThis.gooseSolid;
       delete globalThis.gooseSolidError;
       document.title=parsed.title;
+      const watch=document.head.querySelector('script[data-gandr-watch-demand]');
+      const nextWatch=parsed.head.querySelector('script[data-gandr-watch-demand]');
+      if(watch&&nextWatch){
+        watch.dataset.gandrWatchRoute=nextWatch.dataset.gandrWatchRoute;
+        watch.dataset.gandrWatchRevision=nextWatch.dataset.gandrWatchRevision;
+      }
       for(const node of document.head.querySelectorAll('meta[name]:not([name="viewport"]),meta[property]'))node.remove();
       for(const node of parsed.head.querySelectorAll('meta[name]:not([name="viewport"]),meta[property]'))document.head.append(document.importNode(node,true));
       const nextSection=section();

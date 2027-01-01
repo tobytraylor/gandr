@@ -151,6 +151,41 @@
       "stdout": "Hello, Ada!\n"
     },
     {
+      "id": "doc-goose-generics",
+      "file": "website/snippets/GooseGenerics.goose",
+      "mode": "run",
+      "component": "DocGooseGenerics",
+      "stdout": "21 / 21\ngoose / goose\n"
+    },
+    {
+      "id": "doc-goose-relative-links",
+      "file": "website/snippets/GooseRelativeLinks.goose",
+      "mode": "run",
+      "component": "DocGooseRelativeLinks",
+      "stdout": "10 -> 20\n"
+    },
+    {
+      "id": "doc-goose-return-from",
+      "file": "website/snippets/GooseReturnFrom.goose",
+      "mode": "run",
+      "component": "DocGooseReturnFrom",
+      "stdout": "24 true\n0 false\n"
+    },
+    {
+      "id": "doc-goose-enum-match",
+      "file": "website/snippets/GooseEnumMatch.goose",
+      "mode": "run",
+      "component": "DocGooseEnumMatch",
+      "stdout": "in transit\nnext-day delivery\n"
+    },
+    {
+      "id": "doc-goose-arrays",
+      "file": "website/snippets/GooseArrays.goose",
+      "mode": "run",
+      "component": "DocGooseArrays",
+      "stdout": "3 of 4; sum=20\n"
+    },
+    {
       "id": "doc-prompts-basic",
       "file": "extensions/prompts/examples/Basic.goose",
       "mode": "run",
@@ -239,6 +274,41 @@
       "mode": "run",
       "component": "DocDatabaseTasks",
       "stdout": "Loaded: Ada\nActive: true\n"
+    },
+    {
+      "id": "doc-route-read-component",
+      "file": "examples/server_functions/RecordParametersComponent.gsx",
+      "mode": "skip",
+      "reason": "Source display for the server-function profile. tests/server_record_parameters.py compiles the full component, shared functions, and server input and checks native/Wasm request parity.",
+      "component": "DocRouteReadComponent"
+    },
+    {
+      "id": "doc-route-read-shared",
+      "file": "examples/server_functions/RecordParameters.gsx",
+      "mode": "skip",
+      "reason": "Shared source in the native/Wasm server-record-parameters check. It defines the common record shape and calls the server declaration.",
+      "component": "DocRouteReadShared"
+    },
+    {
+      "id": "doc-route-read-server",
+      "file": "examples/server_functions/RecordParametersServer.gsx",
+      "mode": "skip",
+      "reason": "Server-only source in the native/Wasm server-record-parameters check. The shared input supplies the Profile type.",
+      "component": "DocRouteReadServer"
+    },
+    {
+      "id": "doc-route-write-server",
+      "file": "examples/actions/Server.gsx",
+      "mode": "skip",
+      "reason": "Server-only source compiled with the form and native backend by tests/actions.py under the server action profile.",
+      "component": "DocRouteWriteServer"
+    },
+    {
+      "id": "doc-route-navigation",
+      "file": "examples/apps/filesystem-site/components.gsx",
+      "mode": "compile",
+      "root": "SiteLinks",
+      "component": "DocRouteNavigationSource"
     },
     {
       "id": "doc-router-query",

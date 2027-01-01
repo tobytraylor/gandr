@@ -261,14 +261,21 @@ try{
       check('large landing logo crosses the navbar and gives way to its sticky compact logo on scroll',name);
       await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:path.join(root,`results/site-${name}-desktop.png`),fullPage:true});
       await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(root,`results/site-${name}-mobile.png`),fullPage:true});
-      const requests=[];page.on('request',request=>requests.push(request.url()));await page.goto(origin+'/learn');
-      for(const [id,file] of [['doc-goose-basics','GooseBasics.goose'],['doc-goose-inline','GooseInline.goose'],['doc-goose-references','GooseReferences.goose']]){
-        assert.equal(await page.locator('#'+id).textContent(),readFileSync(path.join(root,'website/snippets',file),'utf8'));
-        const inventory=JSON.parse(readFileSync(path.join(root,'docs/examples.json'),'utf8'));
-        const snippet=inventory.snippets.find(entry=>entry.id===id);
-        if(snippet.mode==='run')assert.equal(await page.locator('#'+id+'-output').textContent(),snippet.stdout);
-        else {assert.equal(await page.locator('#'+id+'-output').count(),0);assert((await page.locator('article').textContent()).includes(snippet.diagnostic));}
+      const requests=[];page.on('request',request=>requests.push(request.url()));
+      const inventory=JSON.parse(readFileSync(path.join(root,'docs/examples.json'),'utf8'));
+      for(const [lesson,examples] of [
+        ['/learn/goose',[['doc-goose-basics','GooseBasics.goose']]],
+        ['/learn/goose/memory-and-arrays',[['doc-goose-arrays','GooseArrays.goose'],['doc-goose-inline','GooseInline.goose'],['doc-goose-references','GooseReferences.goose']]],
+      ]){
+        await page.goto(origin+lesson);
+        for(const [id,file] of examples){
+          assert.equal(await page.locator('#'+id).textContent(),readFileSync(path.join(root,'website/snippets',file),'utf8'));
+          const snippet=inventory.snippets.find(entry=>entry.id===id);
+          if(snippet.mode==='run')assert.equal(await page.locator('#'+id+'-output').textContent(),snippet.stdout);
+          else {assert.equal(await page.locator('#'+id+'-output').count(),0);assert((await page.locator('article').textContent()).includes(snippet.diagnostic));}
+        }
       }
+      await page.goto(origin+'/learn');
       assert.match(await page.locator('h1').innerText(),/Meet Gandr/);assert.equal(await page.locator('article').count(),1);
       await page.getByRole('link',{name:'Quick start',exact:true}).click();assert.equal(new URL(page.url()).pathname,'/learn/quick-start');assert.match(await page.locator('article').innerText(),/make build/);await page.goto(origin+'/learn');
       assert(!requests.some(url=>url.endsWith('.wasm')));check('GSX documentation is readable, navigable and needs no Wasm for static content',name);

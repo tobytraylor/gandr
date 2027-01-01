@@ -15,6 +15,10 @@ The [source-backed formatting example](../../website/routes/docs/examples/format
 
 ## Layout and preservation
 
+A short returned element and its semicolon fit on one line, as in
+`return <p>{result}</p>;`. Longer markup and intervening comments keep
+their structural layout.
+
 The approach follows upstream Goose's token-preserving formatter, implemented here in Goose with GSX-specific structure. It uses four-space indentation by default, conservative token spacing, aligned nesting, element-only child lines and long/multiline attribute lists. Most authored code line breaks remain; nested markup gets its own readable lines. Multiline mixed-content closing tags align with the opening tag when that preserves compiler-normalized text. Tight inline content stays inline. The formatter does not add significant spaces between adjacent words/elements or reflow prose. Quoted attributes, string escapes, raw multiline strings and comment contents remain data. Line endings outside literal contents follow the input's LF/CRLF style.
 
 A single attribute stays on the opening-tag line, even when child prose exceeds

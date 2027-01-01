@@ -29,6 +29,9 @@ The release roadmap starts with **0.1 Core Language**, followed by **0.2 Framewo
 
 ## Why this project exists
 
+Toby Traylor describes the project's origins, influences, and use of OpenAI
+Codex in [History and use of AI](docs/learn/why-gandr.md#history-and-use-of-ai).
+
 An agent building a website repeatedly writes code, compiles it, repairs errors and tests behavior. We want fewer concepts, less coordination boilerplate, clear types and diagnostics, and fast feedback—while retaining efficient native execution and a small browser delivery.
 
 **Design assertion:** static types, compiler checks and lint rules give LLM coding agents useful guardrails to catch and repair mistakes while authoring. We want fast, thorough feedback with source locations, clear explanations and supported fixes, paired with a minimal vocabulary and minimal language-required bookkeeping, including manual lifetime annotations. This guides the design; it does not establish an agent-productivity benchmark or imply complete diagnostic/lint coverage in the prototype.

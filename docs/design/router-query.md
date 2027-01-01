@@ -65,3 +65,18 @@ it adds no browser location, history or signal adapter. The December24 reuse
 review checked Awesome Goose, Goose Index and the pinned Apache-2.0 source/API:
 retain the existing `goose-url` dependency and typed wrapper, with no migration
 or additional parser.
+
+## Struct-backed query fields
+
+`query::read_record` and `query::write_record` specialize over a Goose struct.
+An `i64`, `bool`, or `u8[..query::MAX_VALUE_BYTES]` field declares the key and
+encoding. Explicit defaults apply only to absent keys. A missing required
+field, malformed value, or duplicate returns the first failing field in
+declaration order and preserves the preceding output. The writer updates a
+candidate query and commits it after every field fits the codec. Unknown keys
+already in the query retain their relative order.
+
+The [Learn example](../learn/building/url-query.md) uses `ProductSearch`.
+`tests/router_query.py` checks record names and types, unchanged outputs on
+rejected updates, and native/Wasm agreement. Route association and history
+still need separate integration.

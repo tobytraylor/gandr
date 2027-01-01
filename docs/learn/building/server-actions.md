@@ -8,6 +8,11 @@ eyebrow: "BUILDING APPS"
 
 Keep editing local. Invoke the backend write when the user submits.
 
+1. Edit the draft in the form. Its values stay in local state.
+2. Submit to capture those values and invoke the typed server action.
+3. While the write runs, show pending state and keep the last confirmed result visible.
+4. When the server confirms the write, publish its returned value to the result signal.
+
 ## A working backend form
 
 The [server-action example](../../../examples/actions/Component.gsx) has a controlled name,

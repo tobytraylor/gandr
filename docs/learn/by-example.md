@@ -18,10 +18,10 @@ the language foundation; this guide explains what Gandr adds.
 
 ## 1. Start with an ordinary Goose program
 
-[Goose foundations](goose.md) contains the checked programs for values, scope,
-references, records, function blocks and owned results. Read the values and
-scope examples there first. The next step adds component output to that same
-language; it does not introduce a second expression or type system.
+[Getting started with Goose](goose.md) opens with a runnable program that
+introduces bindings and functions. The later lessons cover arrays, slices,
+records, links, generics and errors. The next step adds component output to
+that same language.
 
 ## 2. Render a component
 

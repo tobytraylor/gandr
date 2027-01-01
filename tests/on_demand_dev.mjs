@@ -15,7 +15,7 @@ write(path.join(project,'build.goose'),'import std;import os;fn main(){assert(wr
 mkdirSync(path.join(project,'website'),{recursive:true});
 write(path.join(project,'website/components.gsx'),'fn Shared(){return <span>Shared text</span>;}\n');
 write(path.join(project,'app.css'),'body { color: rgb(10,20,30); }\n');
-const home=title=>`fn Page(){signal count=0;return <main><h1>${title}</h1><Shared/><strong>{count}</strong><button onClick={()=>count++}>Increment</button></main>;}\n`;
+const home=title=>`fn Page(){signal count=0;return <main><h1>${title}</h1><Shared/><strong>{count}</strong><button onClick={()=>count++}>Increment</button><a href="/other/?mode=preview#top">Open other</a></main>;}\n`;
 const source=path.join(project,'routes/index.gsx'),other=path.join(project,'routes/other.gsx'),spare=path.join(project,'routes/spare.gsx');
 write(source,home('First export'));write(other,'fn Page(){return <main><h1>Other ready</h1><Shared/></main>;}\n');write(spare,'fn Page(){return <h1>{notDefined}</h1>;}\n');
 const generationFile=path.join(project,'source-generation'), compilerInputs=path.join(project,'compiler-inputs.json');
@@ -50,6 +50,9 @@ try{
  checks.push('cold discovery waits for the replacement export and starts without publishing the superseded plan');
  const revision=read(path.join(generated,'development/current'),'utf8');assert.equal(json(path.join(generated,'development/snapshots',revision+'.json')).format,3);
  assert.equal(plan().routes.length,3);assert(plan().routes.every(r=>!existsSync(path.join(generated,r.module,'manifest.json'))));checks.push('cold startup compiles no routes, including invalid unopened page');
+ const cold=await (await fetch(origin+'/')).text();
+ assert.match(cold,/<html[^>]*class="gandr-dev-cold"/);assert.match(cold,/background: #121318/);assert.match(cold,/class="gandr-dev-spinner"/);
+ checks.push('cold navigation starts with dark, inline loading styles');
  let executablePath=chromium.executablePath();if(!existsSync(executablePath))executablePath=readdirSync(path.join(os.homedir(),'.cache/ms-playwright')).filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse().map(n=>path.join(os.homedir(),'.cache/ms-playwright',n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync);
  browser=await chromium.launch({headless:true,executablePath});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const second=await browser.newPage();await Promise.all([page.goto(origin+'/'),second.goto(origin+'/')]);await page.getByRole('heading',{name:'Home ready',exact:true}).waitFor({timeout:60000});
@@ -78,7 +81,7 @@ try{
  }
  assert.equal((await fetch(origin+'/')).status,200);
  checks.push('a later request revalidates the library even when its slot is already loaded');
- assert(!existsSync(path.join(generated,moduleFor('/other'),'manifest.json')));checks.push('first browser demand builds renderer/Wasm and resumes interaction');
+ assert(!existsSync(path.join(generated,moduleFor('/other'),'manifest.json')));checks.push('first demand builds renderer/Wasm once and resumes browser interaction');
  const runtimeFolder=path.join(generated,'native-runtime',readdirSync(path.join(generated,'native-runtime'))[0]);
  const runtimeObject=path.join(runtimeFolder,'runtime.o'),runtimeStamp=statSync(runtimeObject).mtimeMs;
  const exports=execFileSync('nm',['-D','--defined-only',native('/').library],{encoding:'utf8'});
@@ -111,7 +114,27 @@ try{
  await until(()=>inputs().state==='ready'&&inputs().version!==transient,'reverted inputs prepare again');
  await until(()=>{try{return receipt('/').version===inputs().version&&receipt('/').state==='ready';}catch{return false;}},'reverted page request completes');
  await page.getByRole('heading',{name:'Home recovered',exact:true}).waitFor({timeout:60000});checks.push('save/revert during preparation does not strand pending demand');
- await page.goto(origin+'/other/');await page.getByRole('heading',{name:'Other changed',exact:true}).waitFor({timeout:60000});
+ let releaseOther;const holdReady=new Promise(resolve=>{releaseOther=resolve;});
+ await page.route(url=>url.pathname.startsWith('/__gandr_dev/route/other'),async route=>{
+   const response=await route.fetch();
+   if((await response.json()).state==='ready')await holdReady;
+   await route.fulfill({response});
+ });
+ try {
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.getByRole('button',{name:'Increment'}).click();
+   const retainedCount=await page.locator('strong').textContent();
+   await page.getByRole('link',{name:'Open other'}).click();
+   await page.locator('#gandr-dev-overlay[data-state="building"]').waitFor({timeout:60000});
+   assert.equal(page.url(),origin+'/');
+   assert.equal(await page.getByRole('heading',{name:'Home recovered',exact:true}).count(),1);
+   assert.equal(await page.locator('strong').textContent(),retainedCount);
+   assert.equal(await page.locator('.gandr-dev-spinner').evaluate(node=>getComputedStyle(node).animationName),'none');
+ } finally { releaseOther(); }
+ await page.getByRole('heading',{name:'Other changed',exact:true}).waitFor({timeout:60000});
+ assert.equal(page.url(),origin+'/other/?mode=preview#top');
+ assert.equal(await page.locator('#gandr-dev-overlay').count(),0);
+ checks.push('uncached navigation dims the current page and preserves its state until the destination is ready');
  assert(!existsSync(path.join(generated,moduleFor('/spare'),'manifest.json')));checks.push('later navigation builds only the requested page');
  const priorHome=native('/').identity,sharedBytes='fn Shared(){return <span>Shared revised</span>;}\n';
  write(path.join(project,'website/components.gsx'),sharedBytes);

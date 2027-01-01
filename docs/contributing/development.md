@@ -84,6 +84,8 @@ before starting the server. It allows up to ten seconds for a pending export
 to complete. The watcher compiles requested pages from the generated project.
 Navigation resolves its route once. The browser's status endpoint uses the
 same readiness logic and serializes the result for polling.
+While a linked page builds, the browser keeps the current page visible under
+a dim overlay with a spinner.
 Features and Roadmap catalog source is captured with each page and shown in
 its Source panel. The native watch host can stay running across catalog edits.
 Route-only replacements keep the serving process running; changes to the host

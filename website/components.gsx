@@ -1246,15 +1246,25 @@ fn DocsSidebar() {
                     <div class="docs-nav-content">
                         <a href="/learn">Overview</a>
                         <a href="/learn/why-gandr">Why Gandr</a>
-                        <a href="/learn/why-goose">Why Goose</a>
                         <a href="/learn/learning-path">Learning path</a>
                         <a href="/learn/by-example">Gandr by Example</a>
-                        <a href="/learn/goose">Getting started with Goose</a>
                         <a href="/learn/installation">Installation and SDK versions</a>
                         <a href="/learn/quick-start">Quick start</a>
                         <a href="/learn/first-component">Your first component</a>
                         <a href="/learn/project-structure">Project structure</a>
                         <a href="/learn/glossary">Glossary</a>
+                    </div>
+                </details>
+                <details class="docs-nav-group">
+                    <summary>Goose</summary>
+                    <div class="docs-nav-content">
+                        <a href="/learn/goose">Getting started with Goose</a>
+                        <a href="/learn/goose/values-and-types">Values and types</a>
+                        <a href="/learn/goose/memory-and-arrays">Memory and arrays</a>
+                        <a href="/learn/goose/control-flow-and-errors">Control flow and errors</a>
+                        <a href="/learn/goose/generics-and-interop">Generics and interoperability</a>
+                        <a href="/learn/goose/features">Goose features</a>
+                        <a href="/learn/why-goose">Why Goose</a>
                     </div>
                 </details>
                 <details class="docs-nav-group">
@@ -1325,9 +1335,9 @@ fn DocsSidebar() {
                                 <a href="/learn/routing/configuration">Code and filesystem configuration</a>
                                 <a href="/learn/routing/route-definitions">Filesystem Routing</a>
                                 <a href="/learn/building/layouts">Nested routes and layouts</a>
-                                <a href="/learn/routing/navigation">Navigation</a>
+                                <a href="/learn/routing/navigation">Navigation and URL state</a>
                                 <a href="/learn/building/url-query">Typed URL query values</a>
-                                <a href="/learn/routing/data">Data loading</a>
+                                <a href="/learn/routing/data">Data loading and mutations</a>
                             </div>
                         </details>
                         <details class="docs-nav-subgroup">

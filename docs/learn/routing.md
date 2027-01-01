@@ -18,7 +18,7 @@ the application inputs and pages to prerender.
    serves `/blog/archive`. A sibling `routes/blog.gsx` supplies their layout.
 3. [Link between pages](routing/navigation.md) and
    [decode URL query values](building/url-query.md).
-4. [Load route data](routing/data.md) and
+4. [Load data and submit mutations](routing/data.md) and
    [choose how to render each page](building/rendering.md).
 
 ## Current scope

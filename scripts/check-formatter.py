@@ -16,6 +16,17 @@ compact='fn App(){signal count=0;return(<section><p>Hello {count}!</p><div><butt
 pretty=format_source(compact)
 assert b'\n        <section>\n            <p>Hello {count}!</p>\n            <div>\n                <button onClick={() => count++}>More</button>\n            </div>\n        </section>\n' in pretty,pretty
 assert format_source(pretty)==pretty;checked('compact nested markup gains JSX-style indentation and reaches a stable layout')
+short_return='fn App() {\n    return\n    <p>{result}</p>\n    ;\n}\n'
+expected='fn App() {\n    return <p>{result}</p>;\n}\n'
+assert format_source(short_return)==format_source(expected)==expected.encode()
+assert format_source(short_return.replace('\n','\r\n'))==expected.replace('\n','\r\n').encode()
+long_return='fn App() {\n    return\n    <section><p>First</p><p>Second</p></section>\n    ;\n}\n'
+value=format_source(long_return,'--print-width','40')
+assert b'return\n' in value and format_source(value,'--print-width','40')==value,value
+commented_return='fn App() {\n    return // explanatory comment\n    <p>{result}</p>;\n}\n'
+value=format_source(commented_return)
+assert b'return // explanatory comment\n' in value and format_source(value)==value,value
+checked('short direct markup returns join the return and semicolon while longer and commented returns remain stable')
 fragment='fn App(){return(<><p>First</p><><p>Second</p><p>Third</p></></>);}'
 fragment_direct='fn App(){return <><p>First</p><p>Second</p></>;}'
 for source in [fragment, fragment_direct]:

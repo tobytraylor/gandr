@@ -84,3 +84,27 @@ Reuse recommendation remains the adopted goose-url/goose-text codec and shared
 route discovery. No runtime API, JavaScript application router, dependency or
 new syntax is introduced by this documentation update. Existing topic URLs and
 source-backed query/build examples are retained.
+
+## January 1 teaching pass
+
+The [navigation guide](../learn/routing/navigation.md) opens with the checked
+anchor source from the filesystem-site sample. It explains pathname, query,
+fragment and browser history before describing the documentation site's
+optional code warm-up. [Data loading and mutations](../learn/routing/data.md)
+starts from two existing examples. Readers can change an input to repeat a
+server read and submit a form to publish a confirmed write. The guide links
+explicit refresh, readiness boundaries and request context, and puts route
+preloading, shared query caching and mutation revalidation under their pending
+contracts. The [setup guide](../learn/routing/setup.md) now ends the first-page
+exercise with a direct navigation and watch check.
+
+The first lesson for a topic should be a small working task. Keep profile
+details in Reference and collected limitations near the example. Future
+router behavior remains under B017, B348, B014 and B034.
+
+The follow-up adds exact, source-backed code for a component declaring an
+async result, its server read, and an explicit server action. The full
+examples are linked for their shared declarations and native adapters.
+Gandr starts reads from reactive component inputs. Solid Router can also
+start reads at route match, share queries by key, and revalidate those reads
+after a mutation. Those router-level contracts remain planned for Gandr.

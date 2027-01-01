@@ -8,8 +8,41 @@ eyebrow: "CONCEPTS"
 
 Start independent work together and wait where its result is consumed.
 
+## Async signals
+
+Call an async function from a signal. The signal follows the inputs the call
+reads, and the component reads a ready result by name. This example passes
+the current `id` into a typed server read through `loadProfile`.
+
+<!-- gandr:example {"ref":"DocRouteReadComponent"} -->
+```gsx
+fn App() {
+    signal id = 17;
+    signal result = loadProfile(id);
+    return <p>{result}</p>;
+}
+```
+<!-- /gandr:example -->
+
+In the supported async-view profile, a replacement read keeps the last
+completed view visible until its update group is ready. In the
+[interactive async-signals example](/learn/examples/async-signals), select
+**Next input** to start two reads and watch their derived total update.
+
+See [data loading](../routing/data.md) for the matching server declarations,
+[async dispatch](async-dispatch.md) for the request sequence, and
+[boundaries](boundaries.md) for first-load content, local recovery, and sibling
+visibility. A zero-argument initializer runs once per owner. Completed SSR
+values resume without an extra fetch in the matched host.
+
 ## Independent and dependent work
 When execution reaches independent async `let` bindings, the runtime dispatches them without waiting for one to finish. Each consumer waits only for the values it needs. An explicit [`await`](../../reference/async.md#let-and-await) introduces a sequencing barrier. An ordinary `if` waits for its condition before choosing a branch; unselected work is not started speculatively. See [How async requests start](async-dispatch.md) for the compiler and event-loop walkthrough.
+
+For more inputs and result shapes, see [zero-argument functions](../../../examples/async/ZeroArguments.gsx),
+[owned records](../../../examples/async_records/Component.gsx), and
+[flat record arguments](../../../examples/async_record_args/Component.gsx).
+The [capacity fixture](../../../examples/async/WideSignals.gsx) exercises
+eight independent signals in one static owner.
 
 ## Loops that wait without losing their place
 
@@ -382,15 +415,6 @@ connects the cases in order:
 Each section links its real standalone source and states its bounded payload,
 capacity and cancellation limits. Do not treat these saved frame values as a
 shared store or assume a failed capacity allocation partially publishes state.
-
-## Async signals
-An async function result can initialize a signal. The async-view profile waits for each coherent update group, retaining its previous completed values during refresh. Zero-argument initializers run once per owner, and their completed SSR values resume without refetch.
-
-See [async signals](../../../examples/async/Signals.gsx), [zero-argument functions](../../../examples/async/ZeroArguments.gsx), [owned records](../../../examples/async_records/Component.gsx) and [flat record arguments](../../../examples/async_record_args/Component.gsx) for the real compiled inputs.
-
-The async-view capacity proof exercises eight independent signals in one
-static owner. It is a bounded widening of the existing profile, not dynamic
-component ownership or an unbounded scheduler; see [wider async capacity](../../../examples/async/WideSignals.gsx).
 
 ## Selected async dependencies
 

@@ -51,7 +51,8 @@ and layout files. [Filesystem-site example](../../../examples/apps/filesystem-si
 
 ## Page metadata
 
-Use [`Title` and `Meta`](../../reference/head.md) to set static metadata.
+Use [`Title`](../../reference/head.md) and [`Meta`](../../reference/head.md)
+to set static metadata.
 Later declarations override matching defaults.
 
 <!-- gandr:example {"ref":"DocRouteHeadSource"} -->
@@ -63,7 +64,8 @@ Later declarations override matching defaults.
 
 ## Build and inspect a route
 
-Run `gandr build` for native rendering or `gandr export` for static HTML and
+Run [`gandr build`](../../reference/compiler.md) for native rendering or
+[`gandr export`](../../reference/compiler.md) for static HTML and
 its matched client assets. Interactive pages get a page-specific Wasm module.
 Static documents can ship HTML and CSS alone. An edited layout invalidates
 its dependent pages. Build output lives in `build/`.

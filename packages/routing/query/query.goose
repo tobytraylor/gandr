@@ -21,3 +21,59 @@ fn set(p: Params&, key: const u8[:], value: const u8[:]) -> bool { if !p.valid |
 fn set_i64(p: Params&, key: const u8[:], value: i64) -> bool { var s: u8[>..] = []; digits(value, s); let stable = copy(s); return set(p, key, stable); }
 fn set_bool(p: Params&, key: const u8[:], value: bool) -> bool { return set(p, key, if value { "true" } else { "false" }); }
 fn set_text(p: Params&, key: const u8[:], value: const u8[:]) -> bool { return set(p, key, value); }
+
+struct RecordRead { state: ReadState = ReadState.Valid, field: const u8[:] = "" }
+
+fn read_field(params: const Params&, key: const u8[:], value: i64&) -> ReadState {
+    let parsed = i64_value(params, key);
+    if parsed.state == ReadState.Valid { value = parsed.value; }
+    return parsed.state;
+}
+
+fn read_field(params: const Params&, key: const u8[:], value: bool&) -> ReadState {
+    let parsed = bool_value(params, key);
+    if parsed.state == ReadState.Valid { value = parsed.value; }
+    return parsed.state;
+}
+
+fn read_field(params: const Params&, key: const u8[:], value: u8[..MAX_VALUE_BYTES]&) -> ReadState {
+    let parsed = text_value(params, key);
+    if parsed.state == ReadState.Valid {
+        value = copy(parsed.value);
+    } else if parsed.state == ReadState.Missing && (value.len > MAX_VALUE_BYTES || !text::valid_utf8(value)) {
+        return ReadState.Invalid;
+    }
+    return parsed.state;
+}
+
+// The field names are URL keys. Only a missing key may use its declared default.
+fn read_record<T>(params: const Params&, result: T&) -> RecordRead {
+    if !params.valid { return RecordRead { state: ReadState.Invalid }; }
+    var candidate = default<T>();
+    const for <Name, Field> in fields<T> {
+        let state = read_field(params, Name, candidate.Field);
+        const if has_default<Field> {
+            if state != ReadState.Valid && state != ReadState.Missing { return RecordRead { state: state, field: Name }; }
+        } else {
+            if state != ReadState.Valid { return RecordRead { state: state, field: Name }; }
+        }
+    }
+    result = copy(candidate);
+    return RecordRead {};
+}
+
+fn write_field(params: Params&, key: const u8[:], value: const i64&) -> bool { return set_i64(params, key, value); }
+fn write_field(params: Params&, key: const u8[:], value: const bool&) -> bool { return set_bool(params, key, value); }
+fn write_field(params: Params&, key: const u8[:], value: const u8[..MAX_VALUE_BYTES]&) -> bool { return set_text(params, key, value); }
+
+// Commit only if each field and the complete encoded query fit the codec.
+fn write_record<T>(params: Params&, values: const T&) -> bool {
+    if !params.valid { return false; }
+    var candidate = copy(params);
+    const for <Name, Field> in fields<T> {
+        if !write_field(candidate, Name, values.Field) { return false; }
+    }
+    if url::query_size(candidate.pairs) < 0 { return false; }
+    params = copy(candidate);
+    return true;
+}

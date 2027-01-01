@@ -10,12 +10,23 @@ Build a small working model first, then add composition and async behavior one p
 
 For the compact source-first tour, see [Gandr by Example](by-example.md).
 
+## Working with a coding agent
+
+- Point the agent to the closest working example and the corresponding
+  Reference page. Give it the project manifest or build selection so it can
+  check the same supported profile as your project.
+- Run [`gandr check --diagnostics json`](../reference/compiler.md#build-and-check)
+  after an edit. Send the diagnostic code, location, and hint back with the
+  source. Use `gandr guide CODE` when the diagnostic has a repair card.
+- Check one visible outcome in the browser after a passing build. The
+  [testing guide](building/testing.md) shows what to exercise for a route,
+  interactive control, or async change.
+
 ## Start with Goose
 
-Read [Getting started with Goose](goose.md). It introduces values, functions,
-mutable bindings and scoped storage through programs with verified terminal
-output. Gandr keeps that language foundation. You do not need to learn React
-hooks or JavaScript getter conventions before learning signals here.
+Read [Getting started with Goose](goose.md). Run a small program first, then
+follow the lessons on choosing array storage, borrowing slices, modelling data
+and handling errors. Each lesson points to the matching upstream material.
 
 Keep the [glossary](glossary.md) nearby when terms such as staged write
 or resumption first appear.

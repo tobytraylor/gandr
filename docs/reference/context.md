@@ -55,7 +55,7 @@ regardless of which ancestor instance supplies the value.
 ## Current bounds
 
 Job-free conditional and private non-streaming async views support inherited
-`i64` and `bool` values. Gandr checks every compiled `Show` branch, including
+`i64` and `bool` values. Gandr checks every compiled [`Show`](show.md) branch, including
 branches hidden at startup. If an inherited value comes from an async signal,
 it follows that signal's publication and refresh rules. Actions, server-function
 views, streamed views and runtime-sized collection views reject `from`.

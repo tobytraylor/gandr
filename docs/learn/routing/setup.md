@@ -38,6 +38,14 @@ It serves `/about`. A file named `routes/blog/archive.gsx` serves
 `/blog/archive`. Adding or removing route files changes discovery on the next
 watch build. Failed builds retain the last good served generation.
 
+## Check the route in the browser
+
+Open `/about` at the URL printed by the watcher. Change the heading in
+`routes/about.gsx`, save, and check that the browser shows the new text. Open
+the route directly once as well, so you check the URL independently of any
+link that points to it. Before sharing the change, run
+[`gandr check`](../../reference/compiler.md#build-and-check).
+
 ## Shared components and assets
 
 Put shared definitions in the selected `components.gsx`, or use supported

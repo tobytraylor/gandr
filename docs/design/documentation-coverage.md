@@ -1,5 +1,47 @@
 # Documentation coverage and missing-feature review
 
+## Goose foundations
+
+The [Goose learning track](../learn/goose.md) starts with a runnable program,
+then moves through values and types, array storage and slices, control flow
+and errors, and generic functions and interop. The
+[feature overview](../learn/goose/features.md) and each lesson point to the
+upstream sections for deeper language rules.
+
+## January 1 comparison with current Solid 2 documentation
+
+The B104 review compared the current Solid Learn and Reference topic groups
+with published Gandr guides, then examined the routing, reactivity, data and
+mutation teaching paths in more detail. The useful pattern is a short working
+task first, an actual example, and a link to the precise Reference contract.
+Keep capability status near the example and collect longer limits in Reference.
+[Solid Learn](https://docs.solidjs.com/) and [Solid Reference](https://docs.solidjs.com/reference/)
+are the comparison sources. The [routing audit](router-coverage.md) covers the
+Solid Router chapters and their known gaps separately.
+
+| Area | Current Gandr material | Coverage and editorial follow-up |
+| --- | --- | --- |
+| Setup, project structure, and testing | [Quick start](../learn/quick-start.md), [Project structure](../learn/project-structure.md), [Testing](../learn/building/testing.md) | The route setup now shows an edit/watch/browser check. Add a complete automated app-test walkthrough using a supported starter. |
+| Signals, effects, and structured state | [Reactivity](../learn/concepts/reactivity.md), [Stores](../learn/concepts/stores.md), [Signals](../reference/signal.md) | The signal decision table now points to the right first tool. Lead the stores guide with one change to a record and put profile comparisons after it. General nested per-property stores remain implementation work. |
+| Components, children, control flow, and styling | [Components](../learn/concepts/components.md), [Control flow](../learn/concepts/control-flow.md), [Styling](../learn/building/styling.md) | Existing examples cover these in supported profiles. A short props → event → children sequence and a component paired with its real CSS would improve the first read. Broad dynamic composition remains open. |
+| Async reads, boundaries, and ownership | [Async dependencies](../learn/concepts/async.md), [Boundaries](../learn/concepts/boundaries.md), [Ownership](../learn/concepts/ownership.md) | The async opening now points to dispatch, boundaries, and server reads. Separate the main teaching path from advanced loop and payload profiles in a later edit. |
+| Server functions, forms, and actions | [Server functions](../learn/building/server-functions.md), [Forms](../learn/building/forms.md), [Server actions](../learn/building/server-actions.md) | The action lesson now follows local edit, dispatch, pending state, and confirmed result. Put one argument-validation and authorization checklist near the first server-call example. Shared query caching, automatic revalidation, and general optimistic routing remain pending. |
+| SSR, resumption, streaming, and static delivery | [Rendering](../learn/building/rendering.md), [Streaming](../learn/building/streaming.md), [Compiler output](../learn/building/compiler-output.md) | The rendering guide now starts with the request-to-browser timeline. Keep the deployment, host, and streaming profile boundaries explicit. |
+| Editor and agent workflow | [Learning path](../learn/learning-path.md), [Editor](../reference/editor.md), [Compiler](../reference/compiler.md) | The learning path now explains how to hand an agent a working example, project profile and diagnostic. Broader editor and observability capabilities continue under B084 and B312. |
+
+The follow-up put exact component, server read, and server action source in
+the [routing data guide](../learn/routing/data.md), with the full fixtures
+linked beside each sample. The async chapter now opens on a working signal
+before saved loops and specialized inputs. The stores chapter starts with a
+profile update, and the server functions chapter explains what to validate
+and authorize at the boundary. These continue the supported teaching paths
+without expanding the public API.
+
+Review the remaining rows before adding navigation entries. Format and naming
+comparisons with Solid guide how Gandr teaches its own contracts.
+
+## December 10 baseline
+
 December 10, 2026. Toby requests a Solid-inspired Learn/Reference outline, but
 missing features go onto the discussion backlog together with their eventual
 documentation. Do not publish speculative API instructions or create a navigation
