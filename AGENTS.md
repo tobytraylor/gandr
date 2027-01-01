@@ -218,6 +218,7 @@ The first Git publication is an unversioned source-readiness checkpoint, not a r
 The Goose-written browser binding generator is `packages/compiler/bindings.goose`, launched by `scripts/gbind`; consult [browser-bindings.md](docs/design/browser-bindings.md). It reads the pinned raw Webref inputs in `bindings/idl` and a selection policy, emitting ordinary Goose and matched JavaScript metadata/runtime. Current ABI is browser-bindings-v1, wasm32, with a generated schema handshake. Preserve scoped monotonic handles, checked nullable/scalar/text results, UTF-8/ByteString rules, explicit 512-byte diagnostic truncation, listener cleanup and borrowed-event expiry. Callbacks use an explicit typed dispatcher because Goose function values cannot escape; reject reentry and poison the host after a Wasm callback trap. Text-Promise polling is raw interop, not a B003 adapter or GSX async lowering. Existing benchmark/site bridges are separate. Run `npm run test:bindings` (24 browser + 16 CLI checks); it shares fixed test port 5589 sequentially with site checks. Unsupported selected definitions must fail rather than inventing signatures; the 23-operation default is not full WebIDL/browser coverage. Generated build outputs are not authoring sources.
 
 - Maintain [burndown.md](docs/design/burndown.md) as the durable feature/work backlog. When Toby asks to add a feature or idea, record it promptly even while another task is active. Append a stable ID; preserve existing IDs and completed history. Check for duplicates and update the existing item when appropriate.
+- Keep the backlog, documentation, website Features page and website Roadmap in sync with every functionality change. In the same change, update the relevant backlog items and user-facing docs, then record what works and what remains open in the Features and Roadmap catalogs. Verify the affected pages in the local preview before calling the work complete.
 - A request to put something on the backlog authorizes recording it, not starting its implementation. Continue the active task. Direct requests to implement a feature still authorize implementation.
 - When Toby asks to pick up work from the burndown, select the highest-priority actionable item unless he specifies an item or scope. Respect dependencies and explicitly deferred items. Mark the selected item in progress, implement and verify it, then record completion and evidence. Do not interpret an unspecified pickup request as authorization to implement every item indefinitely.
 - At each completion, identify the next proposed backlog item (stable ID, title and brief scope) so Toby can review it before a subsequent pickup. Do not start it automatically; proceed when Toby asks to continue or explicitly authorizes that item.
@@ -1435,12 +1436,18 @@ The repository vendors a verified, contributor-only Slipstream archive under
 `tools/slipstream/vendor/`. It is a relative `file:` dev dependency, not a
 runtime requirement for Gandr applications. Install it data-only with
 `npm install --ignore-scripts`; package hooks and binaries are never run by the
-install transaction. The consumer-owned worker/config are in
-`tools/slipstream/`, and the exact archive receipt and source commit are in
-that directory. Use the installed skill at
-`node_modules/slipstream/skills/slipstream/SKILL.md` together with
-`node_modules/slipstream/docs/local-engine.md` for an explicitly authorized
-local session. `npm run slipstream:engine` is restricted to `127.0.0.1:5392`
-and ignored `build/slipstream/engine`; it is separate from Gandr's 5575--5599
-application ports. Do not use a producer checkout, `/tmp` launcher, global
-install, cloud deployment or remote Wrangler command.
+install transaction. See [local setup](tools/slipstream/README.md) for the
+archive pin and project lifecycle. The coordinator starts the package-owned
+engine and controller with `npm run slipstream -- up` and stops them with
+`npm run slipstream -- down`. Slipstream uses loopback port 5392, separate from
+Gandr's 5575–5599 application ports. Use the installed
+`node_modules/slipstream/docs/local-engine.md` for the local lifecycle.
+Use the project-local package for this workflow. It does not authorize a
+global install, a remote Wrangler command or cloud deployment.
+
+## Slipstream Local Workspaces
+
+Read `node_modules/slipstream/skills/slipstream/SKILL.md` before using Slipstream.
+The coordinator runs `slipstream up` from this project root; assigned workers use
+its real workspace handoff. Configuration is in `slipstream.json`; private state
+is in `.slipstream/`. Never fabricate bindings or replay unknown commands.

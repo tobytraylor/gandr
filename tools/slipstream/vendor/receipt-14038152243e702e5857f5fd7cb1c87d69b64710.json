@@ -1,0 +1,254 @@
+{
+  "format": "slipstream.local-artifact.v1",
+  "commit": "14038152243e702e5857f5fd7cb1c87d69b64710",
+  "dirty": false,
+  "releaseEligible": true,
+  "license": "MIT",
+  "builder": "scripts/build-sdk.mjs",
+  "node": "v24.11.0",
+  "sourceDigest": "sha256:9b1c790f02bf6391de6bf225ea27bfcef06cfae00b1507e9c24b99c06aa784de",
+  "files": [
+    {
+      "path": "acceptance.d.ts",
+      "digest": "sha256:d23fd2daf619cde74d550e805b4e1826708d4f4284e1b5521c6d66a1728e7b26"
+    },
+    {
+      "path": "acceptance.js",
+      "digest": "sha256:7bba12d583445ea0ce8af6794a1f5b8c5818407f6fadc52fc2e7ddaee46febc1"
+    },
+    {
+      "path": "authoring-auth.d.ts",
+      "digest": "sha256:2d3e371fedac04ef71a4f7b1ad8751d002deb66f714439b004edb200db4747ff"
+    },
+    {
+      "path": "authoring-auth.js",
+      "digest": "sha256:023b6b2f4ea578967a138079539503757371331955f74a482b11807ef8cada9e"
+    },
+    {
+      "path": "authoring-client.d.ts",
+      "digest": "sha256:139afd349f4dcc472a6208ed7dd03fa4e4f6165faca6d532d83f1b42fb4e0c22"
+    },
+    {
+      "path": "authoring-client.js",
+      "digest": "sha256:5de604ee0fb5f39e2fdd8f24c7f24bbaaad23f9e26f4651497525ef3d5eabf0e"
+    },
+    {
+      "path": "authoring-receiver.d.ts",
+      "digest": "sha256:3a9af625c166886657f75a5aef89c4151dff64a502323670d4a92c8f401eb16b"
+    },
+    {
+      "path": "authoring-receiver.js",
+      "digest": "sha256:da8ddc66db19621ff173030c9767e3d4fbcbd1a3d31ccbfcdbadbaa965e530e6"
+    },
+    {
+      "path": "authoring-schema.d.ts",
+      "digest": "sha256:a5eb0c1a1e5af65ab4166ab503b2286b336a4dfdb729007208ee8dab79991a4a"
+    },
+    {
+      "path": "authoring-schema.js",
+      "digest": "sha256:a2185a69f9ac8740e00fe2f85ba46c40a4d134ede4ca6e8edb9d8e4b859c28a1"
+    },
+    {
+      "path": "authoring-wire.d.ts",
+      "digest": "sha256:6848170aba9b682c5f042fb9600ad9931326f5002331b5344913a5c0fad89ae2"
+    },
+    {
+      "path": "authoring-wire.js",
+      "digest": "sha256:3c2c692de46ab04eaee829141540f3079a192962f127e625b59b2b79631db18d"
+    },
+    {
+      "path": "budget.d.ts",
+      "digest": "sha256:029a56ba520f548eae1611ade4e6e6f98c0a6cac4b529d00cdcb677bc805b9c8"
+    },
+    {
+      "path": "budget.js",
+      "digest": "sha256:b79ded183016eeb9d3d15ce6901a1ac00e6aee5b24ebd0b420a456a02d9f4197"
+    },
+    {
+      "path": "capabilities.d.ts",
+      "digest": "sha256:d6502851b0747a002480d5e749bd8248bb4a124a0f036d0dac37d5763ee32379"
+    },
+    {
+      "path": "capabilities.js",
+      "digest": "sha256:daffc5a785c955e651e36979281a74c3cf47c11596e4f89549b73930a82cdc26"
+    },
+    {
+      "path": "cloudflare.d.ts",
+      "digest": "sha256:4ad13e9ee83fb47952d5d65a9051d3c8dfe3732a3ad04f0464697211418d4979"
+    },
+    {
+      "path": "cloudflare.js",
+      "digest": "sha256:89b95843963b5d2446ea7829a9b711718adeb93edb82c1599013c8fcd32b7ee4"
+    },
+    {
+      "path": "commands.d.ts",
+      "digest": "sha256:04b151d56f086307c92bddc7ec526886ef81c8e07e7c8290282a434246f8db87"
+    },
+    {
+      "path": "commands.js",
+      "digest": "sha256:e0bf262df76c58290488549c27c43eb3dc5c8ec982a2f9e602495fc5482ddd58"
+    },
+    {
+      "path": "dispatch.d.ts",
+      "digest": "sha256:1bacf55e7071a26474c9c7e1afcd08517f2841e557799152745bd3d999a21e33"
+    },
+    {
+      "path": "dispatch.js",
+      "digest": "sha256:d456d0f2e071be44b8002d9743d0b184235b172b6aa439f5b9ccd892ac8a73b3"
+    },
+    {
+      "path": "errors.d.ts",
+      "digest": "sha256:249a8a03ea07c7e3524d4f9e0b36403c3950b8cd22e421cf7a31a38983fd03b1"
+    },
+    {
+      "path": "errors.js",
+      "digest": "sha256:835a3b232a0903eb2580e912e7c4b5a16b71eb17632d4303a25760c781e24f31"
+    },
+    {
+      "path": "execution-state.d.ts",
+      "digest": "sha256:6a9015558d5998217f217c9020376da6627eee17c70ad02af444341be1d79b91"
+    },
+    {
+      "path": "execution-state.js",
+      "digest": "sha256:a9e9c2a242e7075f2c7c00dafd332d37ec4be664a122a424d5923bd528c348e0"
+    },
+    {
+      "path": "execution.d.ts",
+      "digest": "sha256:1dfc0f58524aec12905a8272aa73772c231c3fb8cf15546eaee28e05a425b821"
+    },
+    {
+      "path": "execution.js",
+      "digest": "sha256:ac12f45e876eb9d326968b0eab2335eec97201a3ae7ad77fd7e24ed037a1691d"
+    },
+    {
+      "path": "http.d.ts",
+      "digest": "sha256:5199d10dda7c441919babcbe3b5cfa9e96a893998962359bc3cd318aa36335e5"
+    },
+    {
+      "path": "http.js",
+      "digest": "sha256:de534b439854f6f53c929b965875f66813b1b7a281330da916abef0a7fd5ef7b"
+    },
+    {
+      "path": "index.d.ts",
+      "digest": "sha256:f4f43fbe8136063eb0e258cdf18114432bbcf8c5f698359fb7c8b17d3888ec98"
+    },
+    {
+      "path": "index.js",
+      "digest": "sha256:b245e61b705468139230754a376572cbf98099a8270c70f3c3f6ce300e50390e"
+    },
+    {
+      "path": "legacy-plan-gate.d.ts",
+      "digest": "sha256:427fb8e18761d521080ea9b3e9f2c03fb4bb9b68e4144731e84c76fe7b1465c1"
+    },
+    {
+      "path": "legacy-plan-gate.js",
+      "digest": "sha256:a02bab3518d470597eb1b50e1f9fb2c5a2c304a675eb50c0e0db6f7871144eef"
+    },
+    {
+      "path": "local-development.d.ts",
+      "digest": "sha256:d9dea2062288f0420912a0f2e97a938602ac36f77d69393ddbe2a390c434bf61"
+    },
+    {
+      "path": "local-development.js",
+      "digest": "sha256:5ebbac52960d305fcd742e8623b4e147a4ecd4aa03017299fa1985e85232e9b9"
+    },
+    {
+      "path": "manifest.d.ts",
+      "digest": "sha256:a6bad9ce2fafb860649d626c5cabdcdeb201992d203f71fdc2c7d66f69ea2933"
+    },
+    {
+      "path": "manifest.js",
+      "digest": "sha256:a28f14eae8628bf8f888830bad3aba2c6f6048319a765e0792ef37a21c9b124c"
+    },
+    {
+      "path": "merge.d.ts",
+      "digest": "sha256:58d3db30b26cfa08e62df5a9163b698e2caabd4bddbd827cd668ce87e986c4bb"
+    },
+    {
+      "path": "merge.js",
+      "digest": "sha256:7b84e649dee6e885a23bae500d799e9eaa6b6be211c5b64eb253318f7ee9b817"
+    },
+    {
+      "path": "public-api.d.ts",
+      "digest": "sha256:26c2dd598f026b7b0be9910b7eefe0f6e0431a56f7b52557a13deefe356f8760"
+    },
+    {
+      "path": "public-api.js",
+      "digest": "sha256:0281705a7fc86660347c5e1a6b81d461c6a85571ebfeac3c63f84f4ede0526de"
+    },
+    {
+      "path": "reconciliation.d.ts",
+      "digest": "sha256:0197d74ac77e9e5c935f71d90e03a4786b4f852ffc34fa756149a06a674d32e4"
+    },
+    {
+      "path": "reconciliation.js",
+      "digest": "sha256:f03f00d069dabfbc9c627db1ebfac0c3f6def5da2458a5d6304d0014a9470335"
+    },
+    {
+      "path": "repair-continuation.d.ts",
+      "digest": "sha256:7536e8f59b8a4881bfb78e4d67bd6e4c223986c0631e2dcd3b354426f24d7d0f"
+    },
+    {
+      "path": "repair-continuation.js",
+      "digest": "sha256:f57a0be42185ed215767deae92142a5d9f3c0afab7d0274267bcab43f9c07446"
+    },
+    {
+      "path": "repair-targets.d.ts",
+      "digest": "sha256:3e9735b42a3d3134e066e78f0be382572571a88838ed84a2a38beaeb89ca9e19"
+    },
+    {
+      "path": "repair-targets.js",
+      "digest": "sha256:1ebdcf12a670fa92a0e77492fc5a009521ff4f661958716d42d8f0e8717cf89e"
+    },
+    {
+      "path": "repair.d.ts",
+      "digest": "sha256:efce56c1bc60c4c2ec250e360b56758dc5fb0e68525cbed6aaa746722bbf7975"
+    },
+    {
+      "path": "repair.js",
+      "digest": "sha256:79b02472fdf2e5106d8cdbce2352e0beeaf8bbe56ee311418869d8d5026ac433"
+    },
+    {
+      "path": "sdk.d.ts",
+      "digest": "sha256:dc439029fb4f8fe4e6b9c8a013ec59d4c736f529d01f85ded4550aed60f8e60f"
+    },
+    {
+      "path": "sdk.js",
+      "digest": "sha256:dc439029fb4f8fe4e6b9c8a013ec59d4c736f529d01f85ded4550aed60f8e60f"
+    },
+    {
+      "path": "source-workflow.d.ts",
+      "digest": "sha256:df654946809df19e9dacb32c5c47f7d833e03271d5673757f156d856928c0d96"
+    },
+    {
+      "path": "source-workflow.js",
+      "digest": "sha256:8662c66e11f20cc8ae9bb3b7da181de73b9629e3ddf4f369563ef2a4a09dfd64"
+    },
+    {
+      "path": "tree.d.ts",
+      "digest": "sha256:edd1d65e7925983e6c4a54da3562b5a503d6e7aa0384c7255eece033f8ea7a7c"
+    },
+    {
+      "path": "tree.js",
+      "digest": "sha256:0ca945d214c23182a541a12d6d589b374635a65204b8faced0aa2887515204a5"
+    },
+    {
+      "path": "verification-repair.d.ts",
+      "digest": "sha256:43095dfa3b1f254490f4c35e36df95bbf84a0fcd0e2d103b5bb6034fae7f06c8"
+    },
+    {
+      "path": "verification-repair.js",
+      "digest": "sha256:abea5055762a3b9d4e4ae3b80bbcd0724178ec34395ddd156b4f22b18d8a04a9"
+    },
+    {
+      "path": "workflow.d.ts",
+      "digest": "sha256:c29f10c228777daae70311264c29458c0183099b6b046db987fc8e755b7eef69"
+    },
+    {
+      "path": "workflow.js",
+      "digest": "sha256:faadf4c56f1c057409cd001e7f45a3c28b79cfac4292f148c480f6ecb75ef8bb"
+    }
+  ],
+  "archive": "artifacts/releases/14038152243e702e5857f5fd7cb1c87d69b64710/slipstream-0.1.0.tgz",
+  "archiveDigest": "sha256:80f9afdb7b151e2d64db73a5f33cba84bfb4ceb71136a18a5dbd0f4cd976632c"
+}

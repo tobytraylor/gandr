@@ -9,13 +9,11 @@
     "test:reactor": "python3 tests/reactor.py",
     "test:bindings": "python3 scripts/check-browser-bindings.py",
     "test:layout": "python3 tests/wasm_layout.py",
-    "slipstream": "slipstream",
-    "slipstream:engine": "WRANGLER_SEND_METRICS=false CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler dev --config tools/slipstream/wrangler.jsonc --env-file /dev/null --local --ip 127.0.0.1 --port 5392 --inspector-port 0 --persist-to build/slipstream/engine"
+    "slipstream": "slipstream"
   },
   "devDependencies": {
     "playwright": "1.60.0",
-    "slipstream": "file:tools/slipstream/vendor/slipstream-0.1.0.tgz",
-    "wrangler": "4.169.1"
+    "slipstream": "file:tools/slipstream/vendor/slipstream-0.1.0-14038152243e702e5857f5fd7cb1c87d69b64710.tgz"
   },
   "description": "Optional Node-based browser and integration test tooling for Gandr."
 }

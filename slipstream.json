@@ -1,0 +1,16 @@
+{
+  "format": "slipstream.project.v1",
+  "source": "templates/minimal",
+  "port": 5392,
+  "readonly": [],
+  "exclude": [
+    "build",
+    "node_modules",
+    ".cache",
+    ".slipstream",
+    ".wrangler",
+    ".env",
+    ".dev.vars"
+  ],
+  "environmentDigest": null
+}

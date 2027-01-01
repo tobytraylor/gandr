@@ -58,3 +58,6 @@ tools/environments/pixi/.pixi/
 !/results/server-benchmark/runs/*/http.json
 !/results/server-benchmark/runs/*/process-summaries.json
 !/results/server-benchmark/runs/*/admission.json
+
+# Slipstream private local state
+/.slipstream/

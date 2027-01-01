@@ -1,15 +1,19 @@
 # Local Slipstream tooling
 
-This is optional contributor tooling for bounded layered-workspace trials. It
-is not a runtime dependency of Gandr applications and never deploys remotely.
+This optional contributor tool provides private layered workspaces for bounded
+local tasks. The archive is pinned to Slipstream commit
+`14038152243e702e5857f5fd7cb1c87d69b64710` with SHA-256
+`80f9afdb7b151e2d64db73a5f33cba84bfb4ceb71136a18a5dbd0f4cd976632c`.
+The archive and its receipt are in `vendor/`.
 
-The vendored archive and receipt are pinned to Slipstream commit
-`5d07e7fc39f2704d2ed90358b981865a5bb9b807` and SHA-256
-`049f2f2d7e3ddd2d3ed9c68d60073e07455718a0d6737bc13f9abac9902e309f`.
+Install with `npm install --ignore-scripts`. From the Gandr root, run
+`npm run slipstream -- up` in a dedicated terminal. Slipstream starts its own
+loopback engine and controller on port 5392 and stores private state under
+`.slipstream/`. Gandr's checked-in `slipstream.json` starts with
+`templates/minimal`. The source limit is 200 files, 200 directories and 128 KiB
+of UTF-8.
 
-Install dependencies with `npm install --ignore-scripts`. Start the explicit
-local engine from the Gandr project root with `npm run slipstream:engine`; it
-uses only `127.0.0.1:5392` and persists state under ignored `build/slipstream`.
-Use the installed `slipstream` command separately for setup/doctor and bounded
-local attempts. See `node_modules/slipstream/docs/local-engine.md` and the
-bundled skill for the coordinator/worker contract.
+Follow the [installed CLI guide](../../node_modules/slipstream/docs/layered-cli.md)
+to snapshot source, issue an attempt, create a worker view and capture edits.
+Run `npm run slipstream -- down` to stop the session gracefully. The records
+from the earlier workflow remain under `build/slipstream/`.
