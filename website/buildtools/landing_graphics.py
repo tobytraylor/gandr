@@ -15,7 +15,8 @@ def prepare_landing_graphics(root, graph=None):
     toolchain = [Path(__file__), compiler, *sorted(p for p in stdlib.rglob('*') if p.is_file())]
     flags = ['-O2', '--wasm-max-pages', '64']
 
-    sources = []
+    shared = root/'website/graphics/scene_panels/scene_panels.goose'
+    sources = [shared]
     targets = []
     changed = False
     for name in ('async-rendering', 'coherent-updates'):
@@ -31,7 +32,7 @@ def prepare_landing_graphics(root, graph=None):
                 subprocess.run([compiler, source, '--stdlib', stdlib, *flags, '-o', candidate], cwd=root, check=True)
                 candidate.replace(target)
 
-        result = run_cached_stage('landing-'+name, inputs=[source, *toolchain], outputs=[target],
+        result = run_cached_stage('landing-'+name, inputs=[source, shared, *toolchain], outputs=[target],
                                   context={'flags': flags}, run=compile_scene, root=root)
         changed |= result.status != 'reused'
 

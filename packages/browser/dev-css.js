@@ -1,19 +1,19 @@
 // Explicit Gandr development capability: replace CSS without touching Wasm,
 // DOM state, or application event handlers. This file is never included by
 // ordinary builds; the native host serves it only when GANDR_DEV_MODE=1.
-let link = document.querySelector('link[data-gandr-dev-css="true"]');
-if (link) {
+function watchStylesheet(link, revisionPath, stylesheetPath) {
+  if (!link) return;
   let revision = new URL(link.href, window.location.href).searchParams.get('rev') || '';
   const poll = async () => {
     try {
-      const response = await fetch('/__gandr_dev/revision', { cache: 'no-store' });
+      const response = await fetch(revisionPath, { cache: 'no-store' });
       if (!response.ok) throw new Error('revision request failed');
       const next = (await response.text()).trim();
       if (next && next !== revision) {
         const replacement = document.createElement('link');
         replacement.rel = 'stylesheet';
-        replacement.dataset.gandrDevCss = 'true';
-        replacement.href = `/__gandr_dev/css?rev=${encodeURIComponent(next)}`;
+        replacement.dataset.gandrDevCss = link.dataset.gandrDevCss;
+        replacement.href = `${stylesheetPath}?rev=${encodeURIComponent(next)}`;
         await new Promise((resolve) => {
           replacement.onload = () => {
             // It is already loaded in the document. Moving it with replaceWith
@@ -39,3 +39,8 @@ if (link) {
   };
   window.setTimeout(poll, 500);
 }
+
+watchStylesheet(document.querySelector('link[data-gandr-dev-css="true"]'),
+  '/__gandr_dev/revision', '/__gandr_dev/css');
+watchStylesheet(document.querySelector('link[data-gandr-dev-css="colocated"]'),
+  '/__gandr_dev/colocated-css-revision', '/colocated.css');

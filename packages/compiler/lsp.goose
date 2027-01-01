@@ -33,6 +33,7 @@ var completion_edit_json:         u8[>..]      = [];
 // and type/lowering checks, but never emits a generated application.
 var profile_async:     bool    = false; var profile_async_view: bool = false; var profile_actions: bool = false;
 var profile_stream:    bool    = false; var profile_native_host: bool = false;
+var profile_colocated: bool    = false;
 var profile_functions: u8[>..] = []; var profile_support: u8[>..] = [];
 var profile_server:    u8[>..] = []; var profile_support_name: u8[>..] = [];
 var profile_timeout:   i64     = 1000; var profile_timeout_seen: bool = false;
@@ -530,12 +531,20 @@ fn completion_result(ctx: const completion_context::Context&) -> u8[>..] {
     else if ctx.mode == completion_context::ENUM_MEMBER { completion_enum_members(out, first, ctx); }
     out.append(if completion_more { "],\"isIncomplete\":true}" } else { "],\"isIncomplete\":false}" }); return out;
 }
+fn inspect_completion(source: const u8[:], cursor: i64) -> completion_context::Context {
+    let imported = completion_context::imported_member(source, cursor);
+    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD ||
+        imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { return imported; }
+    return completion_context::inspect(source, cursor);
+}
 fn tolerant_completion_json(index: i64, line_number: i64, character: i64) -> u8[>..] {
     let cursor = document_source_offset(index, line_number, character);
     if cursor < 0 { return "{\"items\":[],\"isIncomplete\":false}"; }
-    var ctx = completion_context::inspect(documents[index].body, cursor);
-    let imported = completion_context::imported_member(documents[index].body, cursor);
-    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { ctx = imported; }
+    let original = documents[index].body[..];
+    var masked: u8[>..] = [];
+    let lexical = if profile_colocated && completion_projection::mask_colocated_style(original, masked) { masked[..] } else { original };
+    let ctx = inspect_completion(lexical, cursor);
+    if ctx.mode == 0 { return "{\"isIncomplete\":false,\"items\":[]}"; }
     completion_edit_json.clear(); completion_edit_json.append(completion_edit_range(documents[index].body, ctx.replace_start, completion_edit_finish(documents[index].body, ctx)));
     return completion_result(ctx);
 }
@@ -546,30 +555,27 @@ fn document_source_offset(index: i64, line_number: i64, character: i64) -> i64 {
 }
 fn prepare_completion_projection(index: i64, line_number: i64, character: i64) -> bool {
     let cursor = document_source_offset(index, line_number, character); if cursor < 0 { return false; }
-    var context = completion_context::inspect(documents[index].body, cursor); let imported = completion_context::imported_member(documents[index].body, cursor);
-    if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { context = imported; }
-    if context.mode == 0 { return false; }
+    let original = documents[index].body[..];
+    var masked: u8[>..] = [];
+    let lexical = if profile_colocated && completion_projection::mask_colocated_style(original, masked) { masked[..] } else { original };
+    if inspect_completion(lexical, cursor).mode == 0 { return false; }
     // Async profile inputs are parsed by the async frontend, not the GSX
     // completion projection. Replacing their function body with markup would
     // create a false return-type error; keep the original valid body and let
     // the profile parser provide imported-function metadata.
     let profile_input = (profile_async && profile_functions.len == 0) || (profile_functions.len > 0 && documents[index].path == profile_functions) || (profile_server.len > 0 && documents[index].path == profile_server);
     if profile_input { completion_source.clear(); completion_projection_active = false; return true; }
-    completion_source.clear(); completion_source.append(documents[index].body); completion_projected_body.clear(); if !completion_projection::project(documents[index].body, completion_projected_body) { return false; }
+    completion_source.clear(); completion_source.append(original); completion_projected_body.clear();
+    if !completion_projection::project(lexical, completion_projected_body) { return false; }
     completion_projection_path.clear(); completion_projection_path.append(documents[index].path); completion_projection_active = true; return true;
 }
 fn tolerant_on_type_json(index: i64, line_number: i64, character: i64) -> u8[>..] {
     let cursor = document_source_offset(index, line_number, character); var out: u8[>..] = []; if cursor < 0 { out.append("[]"); return out; }
-    let context = completion_context::inspect(documents[index].body, cursor); var close: u8[>..] = [];
-    if completion_context::closing_text(context, documents[index].body, cursor, close) { format(out, "[{\"range\":", point(line_number, character), ",\"newText\":"); json::format_string(out, close); out.append("}]"); } else { out.append("[]"); } return out;
-}
-fn completion_context_available(index: i64, line_number: i64, character: i64) -> bool {
-    var line_start: i64 = 0; var line: i64 = 0;
-    while line < line_number && line_start < documents[index].body.len { if documents[index].body[line_start] == '\n' { line++; } line_start++; }
-    if line != line_number { return false; }
-    var line_end = line_start; while line_end < documents[index].body.len && documents[index].body[line_end] != '\n' { line_end++; }
-    let text = documents[index].body[line_start..line_end]; let cursor = line_start + cursor_byte(text, character); var context = completion_context::inspect(documents[index].body, cursor); let imported = completion_context::imported_member(documents[index].body, cursor); if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { context = imported; }
-    return context.mode != 0;
+    let original = documents[index].body[..];
+    var masked: u8[>..] = [];
+    let lexical = if profile_colocated && completion_projection::mask_colocated_style(original, masked) { masked[..] } else { original };
+    let context = completion_context::inspect(lexical, cursor); var close: u8[>..] = [];
+    if completion_context::closing_text(context, lexical, cursor, close) { format(out, "[{\"range\":", point(line_number, character), ",\"newText\":"); json::format_string(out, close); out.append("}]"); } else { out.append("[]"); } return out;
 }
 fn query_source_offset() -> i64 {
     var source: u8[>..] = []; if completion_source.len > 0 { source.append(completion_source); } else { source.append(gs::source); } var current: i64 = 0; var start: i64 = 0;
@@ -1190,6 +1196,45 @@ fn local_binding_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
     }
     return -1;
 }
+// Context reads carry the actual consumer `from (...)` node through lowering.
+// Keep this separate from ordinary declaration IDs: a context requirement is
+// not a signal/let declaration and must never resolve to the provider prop.
+fn context_name_at(node: const gs::Node&, offset: i64) -> bool {
+    if node.kind != gs::NAME || node.pos < 0 { return false; }
+    let end = node.pos + node.text.len;
+    let source = gs::view(node.source_text);
+    return offset >= node.pos && offset < end && end <= source.len && source[node.pos..end] == gs::view(node.text);
+}
+fn context_node_at_offset(source_offset: i64, current_file: gs::Text) -> i64 {
+    for node in gs::nodes {
+        if node.resolved_context < 0 || node.resolved_context >= gs::nodes.len ||
+           !gs::same(node.file, current_file) || !context_name_at(node, source_offset) { continue; }
+        let declaration = gs::nodes[node.resolved_context];
+        if gs::same(declaration.text, node.text) && context_name_at(declaration, declaration.pos) { return node.resolved_context; }
+    }
+    for component in gs::components {
+        if !gs::same(component.origin_file, current_file) { continue; }
+        var edge = component.context.head;
+        while edge >= 0 {
+            let declaration = gs::edges[edge].value;
+            if context_name_at(gs::nodes[declaration], source_offset) { return declaration; }
+            edge = gs::edges[edge].next;
+        }
+    }
+    return -1;
+}
+fn context_hover_json(context_node: i64) -> u8[>..] {
+    if context_node < 0 || context_node >= gs::nodes.len { return "null"; }
+    let declaration = gs::nodes[context_node];
+    if declaration.a != gs::INT_TYPE && declaration.a != gs::BOOL_TYPE && declaration.a != gs::STRING_TYPE { return "null"; }
+    return declared_value_hover_json("context", declaration.text, declaration.a as i32);
+}
+fn context_definition_json(context_node: i64) -> u8[>..] {
+    if context_node < 0 || context_node >= gs::nodes.len { return "[]"; }
+    let declaration = gs::nodes[context_node]; if declaration.file.len == 0 || !context_name_at(declaration, declaration.pos) { return "[]"; }
+    let source = gs::view(declaration.source_text); let finish = declaration.pos + declaration.text.len;
+    var out: u8[>..] = []; out.append("[{\"uri\":"); let uri = file_uri(gs::view(declaration.file)); json::format_string(out, uri); out.append(",\"range\":"); out.append(completion_edit_range(source, declaration.pos, finish)); out.append("}]"); return out;
+}
 fn local_binding_hover_json(declaration_index: i64) -> u8[>..] {
     if declaration_index < 0 || declaration_index >= gs::declarations.len { return "null"; }
     let declaration = gs::declarations[declaration_index]; if declaration.resolved_type < 0 { return "null"; }
@@ -1280,10 +1325,10 @@ fn query_json() -> u8[>..] {
         // original byte positions rather than projected declaration offsets.
         var original: u8[>..] = []; if completion_source.len > 0 { original.append(completion_source); } else { original.append(gs::source); }
         let cursor = query_source_offset();
-        var ctx = completion_context::inspect(original, cursor);
-        let imported = completion_context::imported_member(original, cursor);
-        if imported.mode == completion_context::IMPORTED_MEMBER || imported.mode == completion_context::IMPORTED_RECORD_FIELD || imported.mode == completion_context::LOCAL_RECORD_FIELD || imported.mode == completion_context::ENUM_MEMBER { ctx = imported; }
-        completion_record_prop_context(ctx, original, cursor);
+        var masked: u8[>..] = [];
+        let lexical = if profile_colocated && completion_projection::mask_colocated_style(original, masked) { masked[..] } else { original[..] };
+        var ctx = inspect_completion(lexical, cursor);
+        completion_record_prop_context(ctx, lexical, cursor);
         completion_edit_json.clear(); completion_edit_json.append(completion_edit_range(original, ctx.replace_start, completion_edit_finish(original, ctx)));
         return completion_result(ctx);
     }
@@ -1300,6 +1345,8 @@ fn query_json() -> u8[>..] {
     if query_kind == 2 || query_kind == 3 {
         if query_kind == 2 { let parameter = component_parameter_hover(source_offset, current_file); if parameter != "null" { return parameter; } }
         if query_kind == 2 { let declared = async_declared_value_hover(source_offset, current_file); if declared != "null" { return declared; } }
+        let context_node = context_node_at_offset(source_offset, current_file);
+        if context_node >= 0 { return if query_kind == 3 { context_definition_json(context_node) } else { context_hover_json(context_node) }; }
         let local_binding = local_binding_at_offset(source_offset, current_file);
         if local_binding >= 0 { return if query_kind == 3 { local_binding_definition_json(local_binding) } else { local_binding_hover_json(local_binding) }; }
         if query_kind == 2 { let receiver = typed_record_receiver_hover(source_offset, current_file); if receiver != "null" { return receiver; } }
@@ -1338,6 +1385,8 @@ fn query_json() -> u8[>..] {
         }
     }
     if query_kind == 5 {
+        let context_node = context_node_at_offset(source_offset, current_file);
+        if context_node >= 0 { return "[]"; }
         let local_binding = local_binding_at_offset(source_offset, current_file);
         if local_binding >= 0 { return references_json_for_binding(local_binding, current_file); }
         let field_record, field_ordinal = typed_record_member_at_offset(source_offset, current_file);
@@ -1557,6 +1606,7 @@ fn run() {
         if argv[i] == "--actions" { profile_actions = true; i++; continue; }
         if argv[i] == "--stream-output" { profile_stream = true; i++; continue; }
         if argv[i] == "--native-host" { profile_native_host = true; i++; continue; }
+        if argv[i] == "--private-colocated-css" { if profile_colocated { write_stderr("--private-colocated-css may be specified only once\n"); exit(2); } profile_colocated = true; i++; continue; }
         if argv[i] == "--async-timeout-ms" {
             if i + 1 >= argv.len { write_stderr("--async-timeout-ms requires an integer from 1 to 60000\n"); exit(2); }
             let value, ok = parse_int(argv[i + 1]); if !ok || value < 1 || value > 60000 { write_stderr("--async-timeout-ms requires an integer from 1 to 60000\n"); exit(2); }
@@ -1575,6 +1625,7 @@ fn run() {
     if profile_actions && profile_server.len == 0 { write_stderr("--actions requires --server-functions\n"); exit(2); }
     if profile_server.len > 0 && !profile_async_view && !profile_actions { write_stderr("--server-functions requires --async-view or --actions\n"); exit(2); }
     if profile_async && profile_support.len == 0 { write_stderr("--async requires --support\n"); exit(2); }
+    if profile_colocated && (profile_async || profile_async_view || profile_actions || profile_stream || profile_native_host || profile_functions.len > 0 || profile_support.len > 0 || profile_server.len > 0) { write_stderr("--private-colocated-css requires the default synchronous LSP profile\n"); exit(2); }
     let sync_owned = profile_async_view && profile_functions.len == 0 && profile_server.len == 0 && !profile_stream && !profile_actions;
     if (profile_async_view || profile_actions) && !sync_owned && (profile_functions.len == 0 || profile_support.len == 0) { write_stderr("async document profiles require --functions and --support\n"); exit(2); }
     if profile_async_view && includes.len > 0 { write_stderr("--async-view cannot combine with --include\n"); exit(2); }
@@ -1633,6 +1684,12 @@ fn run() {
             if index < 0 { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue; }
             let position = json::member(params, "position"); let line, line_ok = json::as_i64(json::member(position, "line")); let character, character_ok = json::as_i64(json::member(position, "character"));
             if method != "textDocument/documentSymbol" && (!line_ok || !character_ok || line < 0 || character < 0) { answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else if method == "textDocument/definition" || method == "textDocument/references" || method == "textDocument/documentSymbol" { "[]" } else { "null" }); continue; }
+            if profile_colocated && (method == "textDocument/completion" || method == "textDocument/onTypeFormatting") {
+                let request_offset = document_source_offset(index, line, character);
+                if request_offset >= 0 && completion_projection::inside_colocated_style(documents[index].body, request_offset) {
+                    answer(id, if method == "textDocument/completion" { "{\"isIncomplete\":false,\"items\":[]}" } else { "[]" }); continue;
+                }
+            }
             if method == "textDocument/onTypeFormatting" { let edits: u8[>..] = if string(params, "ch") == ">" { tolerant_on_type_json(index, line, character) } else { "[]" }; answer(id, edits); continue; }
             set_query(if method == "textDocument/documentSymbol" { 4 } else if method == "textDocument/completion" { 1 } else if method == "textDocument/signatureHelp" { 6 } else if method == "textDocument/definition" { 3 } else if method == "textDocument/references" { 5 } else { 2 }, line, character);
             let child = gandr_lsp_fork(); if child == 0 { if method == "textDocument/completion" { prepare_completion_projection(index, line, character); } analyze_document(documents[index].path); gandr_lsp_flush(); exit(0); }
@@ -1649,7 +1706,7 @@ fn run() {
                 if completed_kind == 5 && payload == "{\"referenceLimit\":true}" { error(id, -32803, "textDocument/references exceeded the 512-location or 64KiB result limit"); continue; }
                 if size > 0 && valid { answer(id, payload); continue; }
             }
-            if method == "textDocument/completion" && completion_context_available(index, line, character) {
+            if method == "textDocument/completion" {
                 // If the real analyzer rejects an incomplete buffer, fall
                 // back to lexical context without inventing declarations.
                 answer(id, tolerant_completion_json(index, line, character)); continue;

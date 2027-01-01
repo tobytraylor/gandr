@@ -725,6 +725,13 @@ Requested syntax detour: explore Goose's familiar word `from` for the inherited-
 
 **Syntax decision accepted, December 7:** use a separate `from (...)` clause for declared inherited component inputs, e.g. `component Price(amount: Money) from (pricing: MoneyFormatter) { ... }`. This supersedes the proposal-only status in the preceding paragraph and the earlier `requires` sketches. Normal parameters remain explicit props; `from` bindings are typed requirements supplied by enclosing providers and checked at composition. Missing required providers are compile errors. Exact provider identity/selection, structural versus nominal matching, provider declarations and runtime storage remain open. This is the current design, subject to later revision, not implemented syntax. Return/error semantics remain separate; resume topic 6.
 
+**Implementation status, January 1:** GSX implements `fn Child() from (locale: i64)`.
+The nearest rendered ancestor with an ordinary prop named `locale` must
+supply a value of the required type. An incompatible nearer provider is an
+error. The default synchronous profile, job-free conditional views and
+supported private async views perform this check. A requirement for a particular ancestor component identity
+remains open. See the [current context reference](../reference/context.md).
+
 Toby proposes interpreting chained maps as a known pipeline, e.g. `a.map(b).map(c)`, allowing the compiler to generate a per-item work frame carrying progress through both stages rather than eagerly enqueueing a separate microtask for every stage of every input. This is a direction to explore, not accepted surface syntax or a claim that upstream collection maps have these semantics.
 
 Candidate semantics: progressive maps compose a pipeline description; a consumer or explicit activation runs a bounded window of per-item frames. A frame retains item sequence number, current stage, owned live state and pending-operation token. Execute runnable work until it yields/suspends or hits a fairness budget; on I/O completion resume the frame and invoke the next statically known stage directly where suitable. No promise/callback allocation per map edge is inherently required. Native/Wasm continuation state is compiler generated; async I/O still needs wakeup/completion dispatch. This is pipeline fusion, not necessarily CPU multicore execution.

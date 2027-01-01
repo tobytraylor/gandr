@@ -95,7 +95,13 @@ fn manifest_dependencies(root: json::Node?, route: i64, strict: bool = true) {
                 bad("authored route dependency changed after compilation", raw);
             }
             let path = gs::store(normalized); for prior in seen { if gs::same(prior, path) { bad("duplicate authored route dependency", raw); } } seen.push(path);
-            let source = snapshot_dependency(path, raw); var duplicate = route_base_source(route, path); var prior = pages[route].dependencies.head;
+            // A discovered page or layout may use the original absolute path
+            // even when dependency names are displayed relative to the site.
+            if route_base_source(route, path) || route_base_source(route, validated[observed].raw) {
+                item .= item.next;
+                continue;
+            }
+            let source = snapshot_dependency(path, raw); var duplicate = false; var prior = pages[route].dependencies.head;
             while prior >= 0 { if gs::edges[prior].value == source { duplicate = true; } prior = gs::edges[prior].next; }
             if !duplicate { gs::append(pages[route].dependencies, source); }
         }

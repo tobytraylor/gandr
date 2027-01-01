@@ -114,6 +114,14 @@
       "maxBytes": 8192
     },
     {
+      "id": "GANDR-R005",
+      "title": "Supply a required ancestor prop",
+      "summary": "Render the component under an ancestor whose prop supplies the name and type declared in its from clause.",
+      "profiles": ["default", "async-view"],
+      "file": "docs/diagnostics/GANDR-R005.md",
+      "maxBytes": 8192
+    },
+    {
       "id": "GANDR-M023",
       "title": "Repair an argument type mismatch",
       "summary": "Match declared nominal parameter types in imported helpers and async calls.",

@@ -4,6 +4,32 @@ import text from "../runtime/tasks/third_party/goose_text";
 import os;
 import json;
 
+// The compiler and formatter share the same CSS delimiter rules.
+fn css_style_end(bytes: const u8[:], start: i64) -> i64 {
+    var i = start;
+    var quote: u8 = 0;
+    var comment_open = false;
+    while i < bytes.len {
+        let c = bytes[i];
+        if comment_open {
+            if i + 1 < bytes.len && bytes[i..i + 2] == "*/" { comment_open = false; i += 2; } else { i++; }
+            continue;
+        }
+        if quote != 0 {
+            if c == '\\' { i = min(i + 2, bytes.len); }
+            else if c == quote { quote = 0; i++; }
+            else { i++; }
+            continue;
+        }
+        if i + 1 < bytes.len && bytes[i..i + 2] == "/*" { comment_open = true; i += 2; continue; }
+        if c == '"' || c == 39 { quote = c; i++; continue; }
+        if c == '\\' { i = min(i + 2, bytes.len); continue; }
+        if i + 8 <= bytes.len && bytes[i..i + 8] == "</style>" { return i; }
+        i++;
+    }
+    return -1;
+}
+
 // Handles, never references, cross arena growth or recursive calls.
 struct Text { start: i64 = 0, len: i64 = 0 }
 var source:       u8[>..] = [];
@@ -149,6 +175,7 @@ fn diagnostic_help_for(code: const u8[:]) -> const u8[:] {
     if code == "GANDR-R002" { return "docs/diagnostics/GANDR-R002.md"; }
     if code == "GANDR-R003" { return "docs/diagnostics/GANDR-R003.md"; }
     if code == "GANDR-R004" { return "docs/diagnostics/GANDR-R004.md"; }
+    if code == "GANDR-R005" { return "docs/diagnostics/GANDR-R005.md"; }
     return "";
 }
 fn diagnostic_help_path() -> Text { let path = diagnostic_help_for(view(diagnostic_code)); if path.len == 0 { return Text {}; } return store(path); }
@@ -266,7 +293,7 @@ var collection_async_mode: bool = false;
 var stream_output_mode: bool = false;
 const STREAM_TEXT:  i32 = 1; const STREAM_OPEN: i32 = 2; const STREAM_CLOSE: i32 = 3;
 const STREAM_VALUE: i32 = 4; const STREAM_COMPONENT_OPEN: i32 = 5; const STREAM_COMPONENT_CLOSE: i32 = 6;
-const STREAM_LEAF: i32 = 7;
+const STREAM_LEAF:  i32 = 7;
 struct StreamNode { kind: i32 = 0, tag: Text = Text {}, text: Text = Text {}, value: Text = Text {}, fallback: Text = Text {}, typ: i32 = 0, deps: u64 = 0, binding: i64 = -1, parent: i64 = -1, instance: i64 = -1, pos: i64 = -1, reveal_group: i32 = -1, reveal_order: i32 = 0, reveal_slot: i32 = -1, reveal_count: i32 = 0 }
 var stream_nodes:        StreamNode[>..] = [];
 var stream_parent:       i64             = -1;
@@ -342,7 +369,40 @@ struct Node {
     kind:          i32  = 0, text: Text = Text {}, aux: Text = Text {}, a: i64 = -1, b: i64 = -1, c: i64 = -1,
     list:          List = List {}, attrs: List = List {}, flag: bool = false, pos: i64 = -1,
     file:          Text = Text {}, source_text: Text = Text {}, member_name_pos: i64 = -1, member_name_end: i64 = -1,
-    type_name_pos: i64  = -1, type_name_end: i64 = -1, resolved_member: i64 = -1, resolved_declaration: i64 = -1,
+    type_name_pos: i64  = -1, type_name_end: i64 = -1, resolved_member: i64 = -1, resolved_declaration: i64 = -1, resolved_context: i64 = -1,
+}
+struct ColocatedStyle {
+    file:  Text, source_text: Text,
+    start: i64, content_start: i64, content_end: i64, end: i64,
+}
+var colocated_css_mode = false;
+var colocated_styles: ColocatedStyle[>..] = [];
+
+// Raw file digests still describe the authored source in the dependency
+// manifest. The render signature excludes only the parsed stylesheet span.
+fn append_render_source(out: u8[>..]&, file: const u8[:], bytes: const u8[:], include_length: bool) {
+    if colocated_css_mode {
+        for style in colocated_styles {
+            if view(style.file) != file { continue; }
+            if view(style.source_text) != bytes { fail("component source changed during stylesheet extraction", style.start); }
+            var start = style.start; var end = style.end;
+            // A standalone style declaration owns its indentation and line
+            // ending, so adding or removing it leaves the render bytes stable.
+            while start > 0 && (bytes[start - 1] == ' ' || bytes[start - 1] == '\t') { start--; }
+            while end < bytes.len && (bytes[end] == ' ' || bytes[end] == '\t') { end++; }
+            if (start == 0 || bytes[start - 1] == '\n') && (end == bytes.len || bytes[end] == '\n') {
+                if end < bytes.len { end++; }
+            } else {
+                start = style.start; end = style.end;
+            }
+            if include_length { format(out, bytes.len - (end - start), ":"); }
+            out.append(bytes[..start]);
+            out.append(bytes[end..]);
+            return;
+        }
+    }
+    if include_length { format(out, bytes.len, ":"); }
+    out.append(bytes);
 }
 var nodes: Node[>..] = [];
 fn node(n: Node) -> i64 {

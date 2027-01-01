@@ -16,6 +16,23 @@ def tree(root): return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).
 before=tree(GEN); bad=OUT/'readonly-derived.gsx'; bad.write_text(SOURCE.read_text().replace('<span>{doubled}</span>', '<span onClick={() => doubled = 9}>{doubled}</span>'))
 rejected=subprocess.run([str(GSXC),str(bad),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
 assert rejected.returncode!=0; diagnostic=json.loads(rejected.stdout); assert diagnostic['message']=='collection assignments require a writable source signal; props and derived signals are read-only'; assert diagnostic['location']['file']==str(bad); assert diagnostic['location']['line']==bad.read_text().split('doubled = 9')[0].count('\n')+1; assert tree(GEN)==before
+whole_collection = OUT / 'whole-collection.gsx'
+whole_source = SOURCE.read_text().replace('    return\n    <main>', '    return\n    <main><span>{users}</span>', 1)
+whole_collection.write_text(whole_source)
+whole = subprocess.run(
+    [str(GSXC), str(whole_collection), '--collections', '--support', str(SUPPORT),
+     '--namespace', 'row_state_model', '--out', str(GEN), '--diagnostics', 'json'],
+    cwd=ROOT, env=ENV, text=True, capture_output=True,
+)
+assert whole.returncode != 0 and whole.stderr == ''
+whole_diagnostic = json.loads(whole.stdout)
+assert whole_diagnostic['message'] == (
+    'render collection.len or scalar item fields; whole-collection expressions are not supported in this profile'
+)
+assert whole_diagnostic['location']['file'] == str(whole_collection)
+assert whole_diagnostic['location']['line'] == whole_source[:whole_source.index('{users}')].count('\n') + 1
+assert whole_diagnostic['excerpt']['text'].strip() == '<main><span>{users}</span>'
+assert tree(GEN) == before
 wrong_type=OUT/'callback-wrong-type.gsx'; wrong_type.write_text(SOURCE.read_text().replace('incrementBy(2)', 'incrementBy(true)'))
 wrong=subprocess.run([str(GSXC),str(wrong_type),'--collections','--support',str(SUPPORT),'--namespace','row_state_model','--out',str(GEN),'--diagnostics','json'],cwd=ROOT,env=ENV,text=True,capture_output=True)
 assert wrong.returncode!=0; wrong_diag=json.loads(wrong.stdout); assert 'callback argument type' in wrong_diag['message']; assert wrong_diag['location']['file']==str(wrong_type); assert tree(GEN)==before

@@ -27,11 +27,22 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: text => { window.__gandrCopied = text; return Promise.resolve(); }}});
       window.__gandrMorphs = [];
+      window.__gandrMotion = [];
       new MutationObserver(records => {
         for (const {target} of records) {
           const stage = target.dataset.codeMorphStage;
+          if (stage?.endsWith('-transition')) {
+            const effects = [...target.querySelectorAll('.code-morph-token')].flatMap(node =>
+              node.getAnimations().map(({effect}) => ({
+                text: node.textContent,
+                frames: effect.getKeyframes(),
+                delay: effect.getTiming().delay,
+                duration: effect.getTiming().duration,
+              })));
+            window.__gandrMotion.push({stage, effects});
+          }
           if (stage !== 'solid' && stage !== 'leptos') continue;
-          const keywords = [...target.querySelectorAll('.code-morph-char.syntax-keyword')].map(node => node.textContent).join('');
+          const keywords = [...target.querySelectorAll('.code-morph-token.syntax-keyword')].map(node => node.textContent).join('');
           window.__gandrMorphs.push({stage, keywords});
         }
       }).observe(document, {subtree: true, attributes: true, attributeFilter: ['data-code-morph-stage']});
@@ -66,9 +77,20 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       {stage: 'solid', keywords: 'constconstconst'},
       {stage: 'leptos', keywords: 'letletletmovemove'},
     ]);
+    const motion = await page.evaluate(() => window.__gandrMotion);
+    assert.deepEqual(motion.map(({stage}) => stage), ['solid-transition', 'leptos-transition']);
+    for (const {effects} of motion) {
+      const slides = effects.filter(({frames}) => frames[0].transform);
+      const fades = effects.filter(({frames}) => frames[0].opacity === '0');
+      assert(slides.some(({text}) => ['price', 'quantity', 'total'].includes(text)), JSON.stringify(effects));
+      assert(slides.every(({frames}) => frames[0].transform.startsWith('translateX(')));
+      assert.equal(fades.filter(({text}) => text === 'signal').length, 3);
+      assert(fades.every(({frames, delay}) => !frames[0].transform &&
+        delay >= Math.max(...slides.map(({duration}) => duration))));
+    }
     await page.waitForFunction(source => {
       const code = document.querySelector('#doc-derived-example');
-      return code && !code.querySelector('.code-morph-char') && code.textContent === source;
+      return code && !code.querySelector('.code-morph-token') && code.textContent === source;
     }, derivedSource);
     assert.equal(await derived.textContent(), derivedSource);
     assert.equal(await hero.locator('#doc-derived-solid').textContent(), readFileSync('website/snippets/DerivedSolid.tsx', 'utf8'));
@@ -89,18 +111,64 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       const call = name => document.querySelector(`[data-async-call="${name}"]`);
       return call('user')?.dataset.asyncState === 'active' && call('flags')?.dataset.asyncState === 'active' && call('summary')?.dataset.asyncState === 'waiting';
     });
-    await page.waitForFunction(() => document.querySelector('[data-async-call="flags"]')?.textContent === '4' && document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active');
+    await page.waitForFunction(() => {
+      const call = document.querySelector('[data-async-call="user"]');
+      return call?.dataset.asyncSettling === 'true' && call.textContent === 'fetchNumber(1)' &&
+        getComputedStyle(call).transitionProperty.includes('filter');
+    });
+    await page.waitForFunction(() => {
+      const flags = document.querySelector('[data-async-call="flags"]');
+      return flags?.textContent === '4' && getComputedStyle(flags).animationName === 'hero-async-resolve' &&
+        document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active';
+    });
     await page.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
     const owned = hero.locator('.hero-feature-owned');
+    const timeline = JSON.parse(readFileSync('tests/fixtures/async-row-reinsert.json', 'utf8'));
+    assert.deepEqual(await owned.locator('.hero-owned-times li').allTextContents(),
+      timeline.steps.map(({at}) => `${at} ms`));
+    const currentTime = owned.locator('.hero-owned-times [aria-current="step"]');
     await owned.getByRole('button', {name: 'Remove row'}).click();
+    await owned.getByText('Removed', {exact: true}).waitFor();
     await owned.getByRole('button', {name: 'Re-add key 1'}).click();
     await owned.getByRole('button', {name: 'Deliver the old reply'}).click();
     await page.waitForFunction(() => document.querySelector('[data-owned-old]').textContent === 'Late reply 999 discarded');
+    assert.equal(await currentTime.textContent(), '12 ms');
     assert.equal(await owned.locator('[data-owned-row]').textContent(), 'Generation B · Loading');
+    assert.equal(await owned.locator('[data-owned-first-failure]').isVisible(), false);
+    await owned.getByRole('button', {name: 'Hypothetical bug'}).click();
+    await owned.getByText('First failure at 12 ms:', {exact: false}).waitFor();
     await owned.getByRole('button', {name: 'Deliver the fresh reply'}).click();
+    await owned.getByText('Reply 0 accepted', {exact: true}).waitFor();
+    assert.equal(await currentTime.textContent(), '20 ms');
+    assert.equal(await owned.locator('[data-owned-row]').textContent(), 'Generation B · Loading');
+    await owned.getByRole('button', {name: 'Advance to 30 ms'}).click();
     await page.waitForFunction(() => document.querySelector('[data-owned-row]').textContent === 'Generation B · Result 0');
+    assert.equal(await currentTime.textContent(), '30 ms');
+    assert.deepEqual(await owned.locator('.hero-owned-checks [data-pass="true"]').allTextContents(), ['Pass', 'Pass', 'Pass']);
+    await owned.getByText('First failure at 12 ms:', {exact: false}).waitFor();
+    await owned.getByRole('button', {name: 'Previous step'}).click();
+    await owned.getByText('Generation B · Loading', {exact: true}).waitFor();
     await owned.getByRole('button', {name: 'Reset sequence'}).click();
     await page.waitForFunction(() => document.querySelector('[data-owned-row]').textContent === 'Generation A · Loading');
+    assert.equal(await currentTime.textContent(), '0 ms');
+    assert.equal(await owned.locator('.hero-owned-checks [data-pass="true"]').count(), 0);
+    const resume = hero.locator('#resumption');
+    const preview = resume.locator('[data-resume-page]');
+    const showDetails = resume.getByRole('button', {name: 'Show details'});
+    assert.equal(await preview.isVisible(), false);
+    await resume.getByRole('button', {name: 'Deliver HTML and state'}).click();
+    await preview.getByText('Available seats: 12').waitFor();
+    assert(await showDetails.isDisabled());
+    await preview.evaluate(node => { window.resumePreview = node; });
+    await resume.getByRole('button', {name: 'Load Wasm and resume'}).click();
+    assert.equal(await showDetails.isEnabled(), true);
+    assert.equal(await preview.evaluate(node => node === window.resumePreview), true);
+    await showDetails.click();
+    await preview.getByText('Four front-row seats included.').waitFor();
+    assert.equal(await preview.evaluate(node => node === window.resumePreview), true);
+    assert.equal(await resume.locator('.hero-resume-metric strong').textContent(), '0');
+    await resume.getByRole('button', {name: 'Reset resumption'}).click();
+    assert.equal(await preview.isVisible(), false);
     const streaming = hero.locator('[data-async-rendering]');
     const streamStage = streaming.locator('#feature-async-rendering');
     await streamStage.scrollIntoViewIfNeeded();
@@ -111,6 +179,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     assert.equal(illustrationResponse.headers()['content-type'], 'application/wasm');
     const streamSvg = streamStage.locator('svg');
     assert.equal(await streamSvg.getAttribute('viewBox'), '0 0 1160 590');
+    assert.equal(await streamSvg.locator('[data-scene-panel="browser"] .demo-browser-dot').count(), 3);
+    assert.equal(await streamSvg.locator('[data-scene-panel="network"] .demo-network-packet').count(), 1);
     assert.equal(await streamSvg.locator('[data-component]').count(), 20);
     await streaming.getByLabel('Reveal order').selectOption('together');
     assert.equal(await streaming.getByLabel('Reveal order').inputValue(), 'together');
@@ -121,6 +191,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await care.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#feature-agent-visual')?.dataset.graphicsState === 'ready');
     assert.equal(await care.locator('svg').count(), 1);
+    assert.equal(await care.locator('svg [data-thumb-crease]').count(), 1);
     const repair = hero.locator('.hero-agent-repair');
     const card = readFileSync('docs/diagnostics/GANDR-R001.md', 'utf8');
     const [bad, good] = [...card.matchAll(/```gsx [^\n]+\n([\s\S]*?)```/gu)].map(match => match[1]);
@@ -154,7 +225,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       await quiet.waitForFunction(() => globalThis.gooseSolid?.accepted);
       assert.equal(await quiet.locator('.hero-feature-block').first().evaluate(node => getComputedStyle(node).opacity), '1');
       assert.equal(await quiet.locator('#doc-derived-example').textContent(), derivedSource);
-      assert.equal(await quiet.locator('#doc-derived-example .code-morph-char').count(), 0);
+      assert.equal(await quiet.locator('#doc-derived-example .code-morph-token').count(), 0);
       assert(await quiet.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await quiet.locator('#feature-memory-visual').scrollIntoViewIfNeeded();
       await quiet.waitForFunction(() => document.querySelector('#feature-memory-visual').dataset.graphicsState === 'ready');
@@ -177,6 +248,11 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       const diagram = coherent.locator('#feature-coherent-updates svg');
       await diagram.waitFor();
       assert.equal(await diagram.getAttribute('viewBox'), '0 0 600 903');
+      assert.equal(await diagram.locator('[data-scene-panel="browser"] .demo-browser-dot').count(), 3);
+      assert.equal(await diagram.locator('[data-scene-panel="network"] .demo-network-packet').count(), 1);
+      const frameFill = role => diagram.locator(`[data-scene-panel="${role}"] rect`).first()
+        .evaluate(node => getComputedStyle(node).fill);
+      assert.notEqual(await frameFill('browser'), await frameFill('network'));
       const shownByGraphic = () => diagram.locator('[data-published]').allTextContents();
       assert.deepEqual(await shownByGraphic(), await published());
       const nextStep = coherent.getByRole('button', {name: 'Next step'});
@@ -217,7 +293,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
         await interrupted.emulateMedia({reducedMotion: 'reduce'});
         await interrupted.locator('[data-code-morph-stage="complete"]').waitFor();
         assert.equal(await signalCode.locator('code').textContent(), derivedSource);
-        assert.equal(await signalCode.locator('.code-morph-char').count(), 0);
+        assert.equal(await signalCode.locator('.code-morph-token').count(), 0);
       } finally { await interrupted.close(); }
     }
     const staticContext = await browser.newContext({javaScriptEnabled: false});

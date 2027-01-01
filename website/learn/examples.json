@@ -9195,51 +9195,6 @@
           "id": "catalog:intro-counter",
           "order": 1,
           "relation": "embedded-player"
-        },
-        {
-          "id": "snippet:doc-effects",
-          "order": 2,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:documentation",
-          "order": 3,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:async-functions",
-          "order": 4,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:async-signals",
-          "order": 5,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:server-functions",
-          "order": 6,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:counter",
-          "order": 7,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:tasks",
-          "order": 8,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:streams",
-          "order": 9,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:output",
-          "order": 10,
-          "relation": "source-link"
         }
       ],
       "sourceDoc": "docs/learn/index.md",
@@ -9319,7 +9274,7 @@
         {
           "id": "catalog:filesystem-site",
           "order": 3,
-          "relation": "embedded-player"
+          "relation": "source-link"
         }
       ],
       "sourceDoc": "docs/learn/building/development.md",
@@ -9902,28 +9857,18 @@
       "classification": "demonstration",
       "examples": [
         {
-          "id": "catalog:async-dispatch",
+          "id": "catalog:async-comparison",
           "order": 1,
           "relation": "embedded-player"
         },
         {
-          "id": "source:packages/compiler/gsxc.goose",
+          "id": "catalog:async-dependencies",
           "order": 2,
           "relation": "source-link"
         },
         {
-          "id": "catalog:async-comparison",
+          "id": "catalog:async-dispatch",
           "order": 3,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:async-dependencies",
-          "order": 4,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:async-signals",
-          "order": 5,
           "relation": "source-link"
         }
       ],
@@ -10717,15 +10662,16 @@
     },
     "/learn/why-gandr": {
       "classification": "reading-only",
-      "examples": [],
+      "examples": [
+        {
+          "id": "catalog:dashboard",
+          "order": 1,
+          "relation": "source-link"
+        }
+      ],
       "sourceDoc": "docs/learn/why-gandr.md",
       "title": "Why Gandr",
-      "unresolved": [
-        {
-          "kind": "examples",
-          "reason": "no source-backed references"
-        }
-      ]
+      "unresolved": []
     },
     "/learn/why-goose": {
       "classification": "reading-only",

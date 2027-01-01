@@ -52,7 +52,7 @@ fn emit_client(module: gs::Text, owner: gs::Text) -> u8[>..] {
     let runtime = gs::quoted(async_compiler::runtime_path);
     format(out, "// Generated synchronous owned-view browser client.\nimport std;\nimport ", gs::view(module), ";\nimport ", gs::view(owner), ";\nimport async_tasks from ", gs::view(runtime), ";\n");
     if gs::effects_mode { format(out, "import ", gs::view(gs::effects_support_namespace), ";\n"); }
-    if gs::effects.len > 0 { out.append("import async_tasks.async_values;\nnamespace av=async_values;\n"); }
+    out.append("import async_tasks.owned_text;\nnamespace av=owned_text;\n");
     format(out, "namespace model=", gs::view(module), "; namespace owner=", gs::view(owner), ";\nextern fn host_text(id:i32,text:const u8[:]); extern fn host_attribute(id:i32,name:const u8[:],value:const u8[:]); extern fn host_property(id:i32,name:const u8[:],value:bool); extern fn host_remove(); extern fn host_schedule_flush();\nvar image:model::State[1]=[model::State{}];var state=owner::empty();var resumed=false;\n");
     conditional_compiler::client_globals(out, true);
     gs::emit_frame_restore(out, module);

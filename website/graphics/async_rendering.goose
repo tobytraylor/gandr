@@ -1,6 +1,7 @@
 // Port of the private Graphics Experiments async rendering study.
 // The selected Gandr website use retains the separate graphics notice.
 import std;
+import scene_panels from "./scene_panels";
 import math;
 
 extern fn svg_node(parent: i32, kind: const u8[:], text: const u8[:]) -> i32;
@@ -183,7 +184,7 @@ fn build_row(i: i64, component: Component) {
     let stream = group(world); translate(stream, b.x, b.y); svg_attr(stream, "data-stream-row", str(i));
     let slot = rect(stream, 0.0, -7.0, b.w, 14.0, "none", 2.0);
     svg_attr(slot, "stroke", WAITING); svg_attr(slot, "stroke-width", "1.4");
-    let stream_ink = path(stream, str("M0 0h", b.w), READY, 12.0);
+    let stream_ink = path(stream, str("M0 0h", b.w), PATCH, 12.0);
     let initial = flight(i, a.w, false);
     let patch = flight(i, a.w, true);
     var requests: RequestMark[2] = [RequestMark { group: 0, dot: 0, data: 0 }; 2];
@@ -270,7 +271,10 @@ fn build() {
         tree = Box { x: 692.0, y: 48.0, w: 342.0, h: 486.0 }; port = 1110.0;
     }
     world = group(0);
-    panel(browser, "Browser"); panel(network, "Network"); panel(tree, "Components");
+    let scale = if mobile { 1.2 } else { 1.0 };
+    scene_panels::browser(world, browser.x, browser.y, browser.w, browser.h, "Browser  /dashboard", scale);
+    scene_panels::network(world, network.x, network.y, network.w, network.h, "Network", scale);
+    panel(tree, "Components");
     let io = label(world, port, tree.y + 24.0, "I/O", if mobile { 16.0 } else { 11.0 }, "#8a9e96");
     svg_attr(io, "text-anchor", "middle");
     for component, i in components { build_row(i, component); }

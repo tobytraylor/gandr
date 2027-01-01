@@ -19,15 +19,16 @@ var child_slots:      ChildSlot[>..] = [];
 var lexical_instance: i64            = -1;
 var output_depth:     i64            = 0;
 struct BoundCallback { name: Text, param: Text, param_type: i32 = INT_TYPE, result_type: i32 = RESET_TYPE, body: List, env: Env, owner: i64 = -1 }
-struct SelectedProjection { source: i64, index: i64 }
+struct SelectedProjection { source: i64, index: i64, guard_field: i64 = -1, guard_when: bool = true }
 var selected_projections: SelectedProjection[>..] = [];
 // Immutable compiler-only expression metadata. Leaves name source/index pairs;
 // union nodes share eager subexpressions without copying lists into every Value.
-struct ProjectionBounds { source: i64 = -1, index: i64 = -1, left: i64 = -1, right: i64 = -1, origin: i64 = -1 }
+struct ProjectionBounds { source: i64 = -1, index: i64 = -1, left: i64 = -1, right: i64 = -1, origin: i64 = -1, guard_field: i64 = -1, guard_when: bool = true }
 var projection_nodes:      ProjectionBounds[>..] = [];
 var projection_registered: bool[>..]             = [];
+fn default_projection_profile() -> bool { return !collection_mode && !async_view_mode && !actions_mode && !stream_output_mode; }
 fn projection_context() -> bool {
-    return !collection_mode && !async_view_mode && !actions_mode && !stream_output_mode && !in_event && !in_effect_apply && !in_draft && current_owner < 0 && current_branch < 0 && current_loading < 0 && current_error < 0;
+    return default_projection_profile() && !in_event && !in_effect_apply && !in_draft && current_owner < 0 && current_branch < 0 && current_loading < 0 && current_error < 0;
 }
 fn projection_budget(origin: i64) {
     if projection_nodes.len >= 4096 { error_node(store("selected expression bounds exceed the 4096-node compiler budget"), nodes[origin]); }
@@ -35,7 +36,7 @@ fn projection_budget(origin: i64) {
 fn projection_leaf(list: const Value&, index: const Value&, origin: i64) -> i64 {
     if !projection_context() || list.root < 0 || index.root < 0 || list.root >= fields.len || index.root >= fields.len { return -1; }
     if fields[list.root].kind != SIGNAL || fields[index.root].kind != SIGNAL || fields[list.root].owner >= 0 || fields[index.root].owner >= 0 { return -1; }
-    for bounds, id in projection_nodes { if bounds.source == list.root && bounds.index == index.root { return id; } }
+    for bounds, id in projection_nodes { if bounds.source == list.root && bounds.index == index.root && bounds.guard_field < 0 { return id; } }
     projection_budget(origin); let id = projection_nodes.len;
     projection_nodes.push(ProjectionBounds { source: list.root, index: index.root, origin: origin }); projection_registered.push(false); return id;
 }
@@ -54,13 +55,55 @@ recursive fn register_projection_bounds(id: i64, depth: i64 = 0) {
     let bounds = projection_nodes[id];
     if depth > 256 { error_node(store("selected expression bounds exceed depth 256"), nodes[bounds.origin]); }
     if bounds.source >= 0 {
-        for prior in selected_projections { if prior.source == bounds.source && prior.index == bounds.index { return; } }
-        selected_projections.push(SelectedProjection { source: bounds.source, index: bounds.index }); return;
+        // Each leaf is interned by its sources and guard. Eager and guarded
+        // reads of the same pair remain independently validated.
+        selected_projections.push(SelectedProjection { source: bounds.source, index: bounds.index, guard_field: bounds.guard_field, guard_when: bounds.guard_when });
+        return;
     }
     register_projection_bounds(bounds.left, depth + 1); register_projection_bounds(bounds.right, depth + 1);
 }
+fn projection_condition(id: i64, value: const Value&, env: const Env&) -> i64 {
+    if !projection_context() || value.root < 0 || nodes[id].kind != NAME { return -1; }
+    let binding = lookup(env, nodes[id].text);
+    if binding < 0 || env.entries[binding].kind != SIGNAL || fields[value.root].owner >= 0 { return -1; }
+    return value.root;
+}
+fn guarded_projection(arm_id: i64, value: const Value&, guard_field: i64, guard_when: bool) -> i64 {
+    if guard_field < 0 || value.projection_bounds < 0 { return -1; }
+    let arm = nodes[arm_id];
+    if arm.kind != MEMBER || nodes[arm.a].kind != INDEX { return -1; }
+    let leaf = projection_nodes[value.projection_bounds];
+    if leaf.source < 0 || leaf.guard_field >= 0 { return -1; }
+    for bounds, id in projection_nodes {
+        if bounds.source == leaf.source && bounds.index == leaf.index && bounds.guard_field == guard_field && bounds.guard_when == guard_when { return id; }
+    }
+    projection_budget(arm_id); let id = projection_nodes.len;
+    projection_nodes.push(ProjectionBounds { source: leaf.source, index: leaf.index, origin: arm_id, guard_field: guard_field, guard_when: guard_when });
+    projection_registered.push(false);
+    return id;
+}
 fn capture_projection_bounds(value: const Value&) {
     if projection_context() && value.deps != 0 { register_projection_bounds(value.projection_bounds); }
+}
+fn validate_initial_guarded_projections() {
+    for projection in selected_projections {
+        if projection.guard_field < 0 { continue; }
+        let source = fields[projection.source].origin; let index = fields[projection.index].origin;
+        let guard_origin = fields[projection.guard_field].origin;
+        if source < 0 || index < 0 || guard_origin < 0 { continue; }
+        let list = nodes[source]; let initial_index = nodes[index]; let initial_guard = nodes[guard_origin];
+        if list.kind != ARRAY || initial_guard.kind != BOOL || (initial_guard.a != 0) != projection.guard_when { continue; }
+        var index_literal = initial_index.text;
+        if initial_index.kind == UNARY && eq(initial_index.text, "-") && nodes[initial_index.a].kind == NUM {
+            index_literal = cat(store("-"), nodes[initial_index.a].text);
+        } else if initial_index.kind != NUM { continue; }
+        let value, exact = parse_int(view(index_literal));
+        if exact && (value < 0 || value >= list.list.count) {
+            var message: u8[>..] = [];
+            format(message, "initial selection index ", value, " is outside the ", list.list.count, "-item list; initialize a valid index or keep the branch inactive");
+            error_node(store(message), initial_index);
+        }
+    }
 }
 struct CallbackScope { declaration: i64, instance: i64, env: Env, owner: i64 = -1 }
 fn lookup(env: const Env&, name: Text) -> i64 {
@@ -404,12 +447,14 @@ recursive fn lower_array(id: i64, env: const Env&, expected: i32 = -1) -> Value 
 recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text {}, local: Value = Value {}) -> Value {
     let n = nodes[id];
     if n.kind == NAME {
-        nodes[id].resolved_declaration = -1;
+        nodes[id].resolved_declaration = -1; nodes[id].resolved_context = -1;
         if !(local_name.len > 0 && same(n.text, local_name)) {
             let found = lookup(env, n.text);
             if found >= 0 {
-                nodes[id].resolved_declaration = env.entries[found].declaration;
-                if env.entries[found].value.typ == CHILDREN_TYPE { fail("Children may only be placed with {children} or forwarded as nested markup"); }
+                let binding = env.entries[found];
+                if binding.kind == CONTEXT { nodes[id].resolved_context = binding.declaration; }
+                else { nodes[id].resolved_declaration = binding.declaration; }
+                if binding.value.typ == CHILDREN_TYPE { fail("Children may only be placed with {children} or forwarded as nested markup"); }
             }
         }
     }
@@ -835,8 +880,10 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         } else if !logical && (a.active_deps.len > 0 || b.active_deps.len > 0) {
             active = cat(store("(("), dependency_mask(a), store(") | ("), dependency_mask(b), store("))"));
         }
+        let bounds = if logical { guarded_projection(n.b, b, projection_condition(n.a, a, env), eq(n.text, "&&")) }
+            else { projection_union(a.projection_bounds, b.projection_bounds) };
         return Value { code: cat(store("(("), a.code, store(") "), n.text, store(" ("), b.code, store("))")),
-            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete, active_deps: active, projection_bounds: if logical { -1 } else { projection_union(a.projection_bounds, b.projection_bounds) } };
+            typ: if logical || comparison { BOOL_TYPE } else { INT_TYPE }, deps: a.deps | b.deps, leaf_deps: a.leaf_deps | b.leaf_deps, leaf_sources: a.leaf_sources | b.leaf_sources, unfiltered_deps: a.unfiltered_deps | b.unfiltered_deps, leaf_complete: complete, active_deps: active, projection_bounds: bounds };
     }
     if n.kind == CONDITIONAL {
         let condition = lower_expression(n.a, env, local_name, local);
@@ -856,8 +903,10 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         }
         let complete = (condition.deps == 0 || condition.leaf_complete) && (yes.deps == 0 || yes.leaf_complete) && (no.deps == 0 || no.leaf_complete);
         let deps = condition.deps | yes.deps | no.deps;
+        let guard_field = projection_condition(n.a, condition, env);
+        let bounds = projection_union(guarded_projection(n.b, yes, guard_field, true), guarded_projection(n.c, no, guard_field, false));
         return Value { code: cat(store("(if "), condition.code, store(" { "), yes.code, store(" } else { "), no.code, store(" })")),
-            typ: yes.typ, deps: deps, leaf_deps: if complete { condition.leaf_deps | yes.leaf_deps | no.leaf_deps } else { 0 }, leaf_sources: if complete { condition.leaf_sources | yes.leaf_sources | no.leaf_sources } else { 0 }, unfiltered_deps: if complete { condition.unfiltered_deps | yes.unfiltered_deps | no.unfiltered_deps } else { deps }, leaf_complete: complete, active_deps: active, literal_bytes: if yes.literal_bytes >= 0 && no.literal_bytes >= 0 { max(yes.literal_bytes, no.literal_bytes) } else { -1 } };
+            typ: yes.typ, deps: deps, leaf_deps: if complete { condition.leaf_deps | yes.leaf_deps | no.leaf_deps } else { 0 }, leaf_sources: if complete { condition.leaf_sources | yes.leaf_sources | no.leaf_sources } else { 0 }, unfiltered_deps: if complete { condition.unfiltered_deps | yes.unfiltered_deps | no.unfiltered_deps } else { deps }, leaf_complete: complete, active_deps: active, projection_bounds: bounds, literal_bytes: if yes.literal_bytes >= 0 && no.literal_bytes >= 0 { max(yes.literal_bytes, no.literal_bytes) } else { -1 } };
     }
     fail("unsupported expression"); return Value {};
 }
@@ -1295,7 +1344,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
             format(code, "        { let __gsx_flush_result: ", view(storage_type(entry.value.typ)), " = ", view(stored(assignment)), "; if preview_invalid { q = before_event; preview_invalid=false; return published; } published |= Flush(s, q); if s.active==0 { return published; }");
             if current_owner >= 0 { format(code, " if !(", view(owner_active(current_owner)), ") || generation != s.g", current_owner / 8, ".generation[", current_owner % 8, "] { return published; }"); }
             if entry.value.typ >= LIST_BASE { format(code, " if !selected_bounds_source_field_", entry.field, "(s,q,__gsx_flush_result) { selected_bounds_reject(s); return published; }"); }
-            else if entry.value.typ == INT_TYPE { format(code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_flush_result) { selected_bounds_reject(s); return published; }"); }
+            else if entry.value.typ == INT_TYPE || (entry.value.typ == BOOL_TYPE && default_projection_profile()) { format(code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_flush_result) { selected_bounds_reject(s); return published; }"); }
             format(code, " q.p", entry.field, " = __gsx_flush_result; if __gsx_flush_result != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); } }\n");
             let instruction = instructions.len; instructions.push(Instruction { field: entry.field, code: store(code), kind: RETURN_FLUSH_INSTRUCTION }); append(list, instruction);
             cursor = edges[cursor].next; continue;
@@ -1368,7 +1417,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                     format(callback_code, "            { let __gsx_callback_flush_result", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(callback_result)), "; published |= Flush(s, q); if s.active==0 { return published; }");
                     if callback_owner >= 0 { format(callback_code, " if !(", view(owner_active(callback_owner)), ") || generation != s.g", callback_owner / 8, ".generation[", callback_owner % 8, "] { return published; }"); }
                     if entry.value.typ >= RECORD_BASE && entry.value.typ < ENUM_BASE { format(callback_code, " if !selected_bounds_source_field_", entry.field, "(s,q,__gsx_callback_flush_result", callback_step, ") { selected_bounds_reject(s); return published; }"); }
-                    else if entry.value.typ == INT_TYPE { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_callback_flush_result", callback_step, ") { selected_bounds_reject(s); return published; }"); }
+                    else if entry.value.typ == INT_TYPE || (entry.value.typ == BOOL_TYPE && default_projection_profile()) { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,__gsx_callback_flush_result", callback_step, ") { selected_bounds_reject(s); return published; }"); }
                     format(callback_code, " q.p", entry.field, " = __gsx_callback_flush_result", callback_step, "; if __gsx_callback_flush_result", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); } }\n");
                     callback_step++; body = edges[body].next; continue;
                 }
@@ -1377,7 +1426,7 @@ fn lower_event(handler: i64, env: const Env&, instance: i64, payload: i32 = 0) -
                 if value.typ != entry.value.typ { expected_type_error("callback assignment type does not match its signal", callback_action.text, entry.value.typ, value.typ, callback_action); }
                 format(callback_code, "            let callback_next", entry.field, "_", callback_step, ": ", view(storage_type(entry.value.typ)), " = ", view(stored(value)), ";");
                 if entry.value.typ >= RECORD_BASE && entry.value.typ < ENUM_BASE { format(callback_code, " if !selected_bounds_source_field_", entry.field, "(s,q,callback_next", entry.field, "_", callback_step, ") { selected_bounds_reject(s); return published; }"); }
-                else if entry.value.typ == INT_TYPE { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,callback_next", entry.field, "_", callback_step, ") { selected_bounds_reject(s); return published; }"); }
+                else if entry.value.typ == INT_TYPE || (entry.value.typ == BOOL_TYPE && default_projection_profile()) { format(callback_code, " if !selected_bounds_index_field_", entry.field, "(s,q,callback_next", entry.field, "_", callback_step, ") { selected_bounds_reject(s); return published; }"); }
                 format(callback_code, " q.p", entry.field, " = callback_next", entry.field, "_", callback_step, "; if callback_next", entry.field, "_", callback_step, " != s.v", entry.field, " { q.mask |= ", (1 as u64) << entry.field, "; } else { q.mask &= ~(", (1 as u64) << entry.field, " as u64); }\n");
                 callback_step++; body = edges[body].next;
             }
@@ -1515,7 +1564,8 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     var resolved_props = props;
     var context_cursor = component.context.head;
     while context_cursor >= 0 {
-        let context_decl = nodes[edges[context_cursor].value];
+        let context_node = edges[context_cursor].value;
+        let context_decl = nodes[context_node];
         var ancestor = current_instance; var found = false; var inherited = Value {};
         while ancestor >= 0 {
             let ancestor_props = instances[ancestor].props; let candidate = lookup(ancestor_props, context_decl.text);
@@ -1530,13 +1580,17 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
                     let expected = callback_signature(context_decl.b as i32, context_decl.c as i32); let actual = callback_signature(inherited.callback_type, inherited.callback_result_type);
                     error_node(cat(store("context callback signature does not match its declaration: "), cat(name, store("."), context_decl.text), store(" expects "), expected, store(", received "), actual), context_decl);
                 }
-                if context_decl.a == CALLBACK_TYPE && context_decl.c != RESET_TYPE && current_owner >= 0 { fail("returning callback context inside keyed rows is not implemented"); }
+                if context_decl.a == CALLBACK_TYPE && context_decl.c != RESET_TYPE && current_owner >= 0 { error_node(store("returning callback context inside keyed rows is not implemented"), context_decl); }
                 found = true; break;
             }
             ancestor = instances[ancestor].parent;
         }
-        if !found { error_node(cat(store("missing context value "), context_decl.text, store(" required by "), name), context_decl); }
-        bind(resolved_props, Binding { name: context_decl.text, kind: CONTEXT, value: inherited });
+        if !found {
+            hint_code("GANDR-R005", "render the component under an ancestor that supplies the required name and type as a prop");
+            error_node(cat(store("missing context value "), context_decl.text, store(" required by "), name), context_decl);
+        }
+        // Context bindings point at a parameter node rather than a local Decl.
+        bind(resolved_props, Binding { name: context_decl.text, kind: CONTEXT, value: inherited, declaration: context_node });
         context_cursor = edges[context_cursor].next;
     }
     let instance = instances.len; instances.push(Instance { name: name, props: resolved_props, parent: current_instance, branch: current_branch, loading: current_loading, errored: current_error, error_fallback: current_error_fallback });
@@ -1729,6 +1783,7 @@ recursive fn lower_component(name: Text, props: const Env&, depth: i64 = 0, sour
     let previous_instance = current_instance; current_instance = instance;
     let previous_lexical_instance = lexical_instance; lexical_instance = instance;
     lower_element(component.tree, env, instance, depth + 1, 0);
+    if depth == 0 { validate_initial_guarded_projections(); }
     // Composition checks run after discovery so source order cannot admit
     // mixed ref handlers before a later dynamic group is encountered.
     if depth == 0 && (keyed_groups.len > 0 || conditional_branches.len > 0) {
@@ -2398,11 +2453,12 @@ recursive fn lower_show(n: Node, env: const Env&, instance: i64, component_depth
 }
 
 recursive fn static_fallback(id: i64, depth: i64 = 0) {
-    if depth > 256 { fail("Loading fallback nesting limit exceeded"); }
-    let n = nodes[id]; if n.kind == TEXT { return; }
-    if n.kind != ELEMENT || !allowed_tag(n.text) { fail("Loading fallback currently requires static intrinsic HTML without components or expressions"); }
+    let n = nodes[id];
+    if depth > 256 { error_node(store("Loading fallback nesting limit exceeded"), n); }
+    if n.kind == TEXT { return; }
+    if n.kind != ELEMENT || !allowed_tag(n.text) { error_node(store("Loading fallback currently requires static intrinsic HTML without components or expressions"), n); }
     var p = n.attrs.head;
-    while p >= 0 { let attr = nodes[edges[p].value]; if nodes[attr.a].kind != STRING { fail("Loading fallback attributes currently require string literals; reactive values and handlers are not supported"); } p = edges[p].next; }
+    while p >= 0 { let attr = nodes[edges[p].value]; if nodes[attr.a].kind != STRING { error_node(store("Loading fallback attributes currently require string literals; reactive values and handlers are not supported"), attr); } p = edges[p].next; }
     p = n.list.head; while p >= 0 { static_fallback(edges[p].value, depth + 1); p = edges[p].next; }
 }
 fn fallback_expansion_node(n: const Node&) {
@@ -2594,8 +2650,8 @@ recursive fn expand_static_fallback(id: i64, env: const Env&, markup_depth: i64 
     return if children_changed || attrs_changed { node(copy) } else { id };
 }
 recursive fn stream_fallback(id: i64, out: u8[>..]&, depth: i64 = 0) {
-    if depth > 256 { fail("stream Loading fallback nesting limit exceeded"); }
     let n = nodes[id];
+    if depth > 256 { error_node(store("stream Loading fallback nesting limit exceeded"), n); }
     if n.kind == TEXT { out.append(view(html_escape(n.text))); return; }
     out.append("<"); out.append(view(n.text));
     var a = n.attrs.head;
@@ -2604,15 +2660,28 @@ recursive fn stream_fallback(id: i64, out: u8[>..]&, depth: i64 = 0) {
     out.append("</"); out.append(view(n.text)); out.append(">");
 }
 recursive fn lower_errored(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
-    if keyed_groups.len > 0 { fail("For and Errored cannot share a page in this bounded profile"); }
+    if keyed_groups.len > 0 { error_node(store("For and Errored cannot share a page in this bounded profile"), n); }
     if !async_view_mode { error_node(store("Errored currently requires the async-view profile"), n); }
-    if error_boundaries.len >= 8 { fail("async-view supports at most eight static Errored boundaries"); }
-    if n.attrs.count != 1 || n.list.count != 1 { fail("Errored requires fallback={Failure} and exactly one component child or direct Loading/Reveal boundary"); }
-    let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") || nodes[attr.a].kind != NAME { fail("Errored fallback must name a typed Failure(error: FailureInfo, reset: fn()) component"); }
-    let fallback_component = component_index(nodes[attr.a].text); if fallback_component < 0 { component_name_hint(); error(store("unknown Errored fallback component"), nodes[attr.a].pos); }
-    let fallback_def = components[fallback_component]; if fallback_def.props.count != 2 || fallback_def.declarations.count != 0 || fallback_def.callbacks.count != 0 { fail("Errored fallback must have exactly FailureInfo and fn() parameters with no declarations, callbacks or async work"); }
-    let fp = fallback_def.props.head; let first_prop = nodes[edges[fp].value]; let second_edge = edges[fp].next; let second_prop = nodes[edges[second_edge].value]; if first_prop.a != FAILURE_INFO_TYPE || second_prop.a != RESET_TYPE || !eq(second_prop.text, "reset") { fail("Errored fallback parameters must be (error: FailureInfo, reset: fn())"); }
-    let child = edges[n.list.head].value; if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { fail("Errored requires one normal component child or Show/Loading/Reveal/Errored"); }
+    if error_boundaries.len >= 8 { error_node(store("async-view supports at most eight static Errored boundaries"), n); }
+    if n.attrs.count != 1 || n.list.count != 1 { error_node(store("Errored requires fallback={Failure} and exactly one component child or direct Loading/Reveal boundary"), n); }
+    let attr = nodes[edges[n.attrs.head].value]; let fallback = nodes[attr.a];
+    if !eq(attr.text, "fallback") || fallback.kind != NAME { error_node(store("Errored fallback must name a typed Failure(error: FailureInfo, reset: fn()) component"), attr); }
+    let fallback_component = component_index(fallback.text);
+    if fallback_component < 0 { component_name_hint(); error_node(store("unknown Errored fallback component"), fallback); }
+    let fallback_def = components[fallback_component];
+    if fallback_def.props.count != 2 || fallback_def.declarations.count != 0 || fallback_def.callbacks.count != 0 {
+        error_node(store("Errored fallback must have exactly FailureInfo and fn() parameters with no declarations, callbacks or async work"), fallback);
+    }
+    let fp = fallback_def.props.head;
+    let first_prop = nodes[edges[fp].value]; let second_prop = nodes[edges[edges[fp].next].value];
+    let wrong_failure = first_prop.a != FAILURE_INFO_TYPE;
+    let wrong_reset = second_prop.a != RESET_TYPE;
+    if wrong_failure || wrong_reset || !eq(second_prop.text, "reset") {
+        var origin = if wrong_failure { first_prop } else { second_prop };
+        if (wrong_failure || wrong_reset) && origin.type_name_pos >= 0 { origin.pos = origin.type_name_pos; }
+        error_node(store("Errored fallback parameters must be (error: FailureInfo, reset: fn())"), origin);
+    }
+    let child = edges[n.list.head].value; if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { error_node(store("Errored requires one normal component child or Show/Loading/Reveal/Errored"), nodes[child]); }
     let parent_error = current_error; let parent_fallback = current_error_fallback; let boundary = error_boundaries.len; error_boundaries.push(ErrorBoundary { parent: parent_error, first: instances.len, branch: current_branch, loading: current_loading, origin: n });
     let child_start = html_mark(); current_error = boundary; current_error_fallback = false;
     lower_element(child, env, instance, component_depth, markup_depth + 1);
@@ -2651,33 +2720,43 @@ fn loading_ancestors(var boundary: i64) -> u64 {
 }
 recursive fn lower_reveal(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
     if stream_output_mode {
-        if n.attrs.count > 1 || n.list.count < 1 || n.list.count > 8 { fail("stream Reveal requires one to eight direct Loading children"); }
+        if n.attrs.count > 1 || n.list.count < 1 || n.list.count > 8 { error_node(store("stream Reveal requires one to eight direct Loading children"), n); }
         var order: i32 = REVEAL_SEQUENTIAL; var seen = false; var a = n.attrs.head;
-        while a >= 0 { let attr = nodes[edges[a].value]; let value = nodes[attr.a]; if !eq(attr.text, "order") || value.kind != STRING || seen { fail("stream Reveal accepts one static order prop"); } seen = true;
-            if eq(value.text, "sequential") { order = REVEAL_SEQUENTIAL; } else if eq(value.text, "together") { order = REVEAL_TOGETHER; } else if eq(value.text, "natural") { order = REVEAL_NATURAL; } else { fail("stream Reveal order must be sequential, together or natural"); } a = edges[a].next; }
+        while a >= 0 {
+            let attr = nodes[edges[a].value]; let value = nodes[attr.a];
+            if !eq(attr.text, "order") || value.kind != STRING || seen {
+                error_node(store("stream Reveal accepts one static order prop"), attr);
+            }
+            seen = true;
+            if eq(value.text, "sequential") { order = REVEAL_SEQUENTIAL; }
+            else if eq(value.text, "together") { order = REVEAL_TOGETHER; }
+            else if eq(value.text, "natural") { order = REVEAL_NATURAL; }
+            else { error_node(store("stream Reveal order must be sequential, together or natural"), value); }
+            a = edges[a].next;
+        }
         let group = stream_reveal_next; stream_reveal_next++; var slot: i32 = 0; let old_group = stream_reveal_group; let old_order = stream_reveal_order; let old_slot = stream_reveal_slot; let old_count = stream_reveal_count;
         stream_reveal_group = group; stream_reveal_order = order; stream_reveal_count = n.list.count as i32; var p = n.list.head;
-        while p >= 0 { let child = edges[p].value; if nodes[child].kind != ELEMENT || !eq(nodes[child].text, "Loading") { fail("stream Reveal requires direct Loading children"); } stream_reveal_slot = slot; lower_element(child, env, instance, component_depth, markup_depth + 1); slot++; p = edges[p].next; }
+        while p >= 0 { let child = edges[p].value; if nodes[child].kind != ELEMENT || !eq(nodes[child].text, "Loading") { error_node(store("stream Reveal requires direct Loading children"), nodes[child]); } stream_reveal_slot = slot; lower_element(child, env, instance, component_depth, markup_depth + 1); slot++; p = edges[p].next; }
         stream_reveal_group = old_group; stream_reveal_order = old_order; stream_reveal_slot = old_slot; stream_reveal_count = old_count; return;
     }
-    if !async_view_mode { fail("Reveal currently requires the async-view profile"); }
-    if current_owner >= 0 || keyed_groups.len > 0 { fail("Reveal does not support keyed children in the first slice"); }
-    if reveal_groups.len >= 8 { fail("async-view supports at most eight Reveal groups"); }
-    if n.list.count < 1 || n.list.count > 8 { fail("Reveal requires one to eight direct Loading or Reveal children"); }
+    if !async_view_mode { error_node(store("Reveal currently requires the async-view profile"), n); }
+    if current_owner >= 0 || keyed_groups.len > 0 { error_node(store("Reveal does not support keyed children in the first slice"), n); }
+    if reveal_groups.len >= 8 { error_node(store("async-view supports at most eight Reveal groups"), n); }
+    if n.list.count < 1 || n.list.count > 8 { error_node(store("Reveal requires one to eight direct Loading or Reveal children"), n); }
     var group = RevealGroup { parent: current_reveal, origin: n }; var p = n.attrs.head; var order_seen = false; var collapsed_seen = false;
     while p >= 0 {
         let attr = nodes[edges[p].value]; let value = nodes[attr.a];
         if eq(attr.text, "order") {
-            if order_seen || value.kind != STRING { fail("Reveal order must be a static sequential, together or natural string"); }
+            if order_seen || value.kind != STRING { error_node(store("Reveal order must be a static sequential, together or natural string"), if value.pos >= 0 { value } else { attr }); }
             order_seen = true;
             if eq(value.text, "sequential") { group.order = REVEAL_SEQUENTIAL; }
             else if eq(value.text, "together") { group.order = REVEAL_TOGETHER; }
             else if eq(value.text, "natural") { group.order = REVEAL_NATURAL; }
-            else { fail("Reveal order must be sequential, together or natural"); }
+            else { error_node(store("Reveal order must be sequential, together or natural"), value); }
         } else if eq(attr.text, "collapsed") {
-            if collapsed_seen || value.kind != BOOL { fail("Reveal collapsed must be a static boolean"); }
+            if collapsed_seen || value.kind != BOOL { error_node(store("Reveal collapsed must be a static boolean"), if value.pos >= 0 { value } else { attr }); }
             collapsed_seen = true; group.collapsed = value.a != 0;
-        } else { fail("Reveal accepts only order and collapsed"); }
+        } else { error_node(store("Reveal accepts only order and collapsed"), attr); }
         p = edges[p].next;
     }
     let index = reveal_groups.len; reveal_groups.push(group);
@@ -2688,7 +2767,7 @@ recursive fn lower_reveal(n: Node, env: const Env&, instance: i64, component_dep
     current_reveal = index; p = n.list.head;
     while p >= 0 {
         let child = edges[p].value;
-        if nodes[child].kind != ELEMENT { fail("Reveal requires direct Loading or Reveal children"); }
+        if nodes[child].kind != ELEMENT { error_node(store("Reveal requires direct Loading or Reveal children"), nodes[child]); }
         if eq(nodes[child].text, "Loading") {
             let slot = reveal_groups[index].count;
             reveal_groups[index].members[slot] = loading_boundaries.len; reveal_groups[index].count++;
@@ -2705,44 +2784,44 @@ recursive fn lower_reveal(n: Node, env: const Env&, instance: i64, component_dep
             lower_element(child, env, instance, component_depth, markup_depth + 1);
             current_loading = prior_loading; loading_boundaries[boundary].end = instances.len;
             loading_boundaries[boundary].html = html_capture(start);
-            if (loading_dependencies(boundary) & async_influence & ~loading_fields(boundary)) != 0 { fail("Reveal Show requires async values owned by its child"); }
+            if (loading_dependencies(boundary) & async_influence & ~loading_fields(boundary)) != 0 { error_node(store("Reveal Show requires async values owned by its child"), nodes[child]); }
         } else if eq(nodes[child].text, "Reveal") {
             lower_reveal(nodes[child], env, instance, component_depth, markup_depth + 1);
-        } else { fail("Reveal requires direct Loading, Show or Reveal children; arbitrary component discovery is not supported"); }
+        } else { error_node(store("Reveal requires direct Loading, Show or Reveal children; arbitrary component discovery is not supported"), nodes[child]); }
         p = edges[p].next;
     }
     current_reveal = group.parent;
 }
 recursive fn lower_loading(n: Node, env: const Env&, instance: i64, component_depth: i64, markup_depth: i64) {
     if stream_output_mode {
-        if n.attrs.count != 1 || n.list.count != 1 { fail("stream Loading requires fallback={<p>Loading...</p>} and exactly one component child"); }
-        let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") { fail("stream Loading accepts only fallback={static HTML}"); }
+        if n.attrs.count != 1 || n.list.count != 1 { error_node(store("stream Loading requires fallback={<p>Loading...</p>} and exactly one component child"), n); }
+        let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") { error_node(store("stream Loading accepts only fallback={static HTML}"), attr); }
         static_fallback(attr.a);
         var marker: i64 = -1;
         {
             var fallback_bytes: u8[>..] = []; stream_fallback(attr.a, fallback_bytes); let fallback = store(fallback_bytes);
-            if fallback.len > 128 { fail("stream Loading fallback must fit 128 UTF-8 bytes", n.pos); }
+            if fallback.len > 128 { error_node(store("stream Loading fallback must fit 128 UTF-8 bytes"), nodes[attr.a]); }
             marker = stream_add(StreamNode { kind: STREAM_OPEN, tag: store("Loading"), fallback: fallback, instance: instance, pos: n.pos, reveal_group: stream_reveal_group, reveal_order: stream_reveal_order, reveal_slot: stream_reveal_slot, reveal_count: stream_reveal_count });
         }
         let child = edges[n.list.head].value;
-        if nodes[child].kind != ELEMENT || component_index(nodes[child].text) < 0 { fail("stream Loading requires one component child"); }
+        if nodes[child].kind != ELEMENT || component_index(nodes[child].text) < 0 { error_node(store("stream Loading requires one component child"), nodes[child]); }
         let previous = stream_parent; stream_enter(marker); lower_element(child, env, instance, component_depth, markup_depth + 1); stream_leave(previous);
         // Initial boundary release is driven by compiler-known async fields.
         // Nested Loading scopes have no independent stream lifetime yet.
-        for node, i in stream_nodes { if i != marker && stream_descendant(i, marker) && eq(node.tag, "Loading") { fail("nested Loading boundaries are not supported in stream-output"); } }
+        for node, i in stream_nodes { if i != marker && stream_descendant(i, marker) && eq(node.tag, "Loading") { error_node(store("nested Loading boundaries are not supported in stream-output"), n); } }
         stream_nodes[marker].deps = stream_boundary_deps(marker);
         stream_add(StreamNode { kind: STREAM_CLOSE, tag: store("Loading"), instance: instance, pos: n.pos }); return;
     }
     if !async_view_mode { error_node(store("Loading currently requires the async-view profile"), n); }
-    if current_owner >= 0 { fail("Loading inside keyed rows is not supported in the first Loading slice"); }
-    if loading_boundaries.len >= 16 { fail("async-view supports at most sixteen Loading boundaries"); }
-    if n.attrs.count != 1 || n.list.count != 1 { fail("Loading requires fallback={<p>Loading...</p>} and exactly one component child or direct Loading/Reveal/Errored boundary; on/reset props are not supported yet"); }
-    let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") { fail("Loading currently accepts only fallback={static HTML}"); }
+    if current_owner >= 0 { error_node(store("Loading inside keyed rows is not supported in the first Loading slice"), n); }
+    if loading_boundaries.len >= 16 { error_node(store("async-view supports at most sixteen Loading boundaries"), n); }
+    if n.attrs.count != 1 || n.list.count != 1 { error_node(store("Loading requires fallback={<p>Loading...</p>} and exactly one component child or direct Loading/Reveal/Errored boundary; on/reset props are not supported yet"), n); }
+    let attr = nodes[edges[n.attrs.head].value]; if !eq(attr.text, "fallback") { error_node(store("Loading currently accepts only fallback={static HTML}"), attr); }
     fallback_component_depth = 0; fallback_expansion_nodes = 0; fallback_expansion_literal_bytes = 0;
     let fallback_props = Env {};
     let fallback_root = expand_static_fallback(attr.a, fallback_props);
     let child = edges[n.list.head].value;
-    if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { fail("Loading requires one component child or a direct Show/Loading/Reveal/Errored boundary"); }
+    if nodes[child].kind != ELEMENT || (component_index(nodes[child].text) < 0 && !eq(nodes[child].text, "Show") && !eq(nodes[child].text, "Loading") && !eq(nodes[child].text, "Reveal") && !eq(nodes[child].text, "Errored")) { error_node(store("Loading requires one component child or a direct Show/Loading/Reveal/Errored boundary"), nodes[child]); }
     let fallback_start = html_mark(); lower_element(fallback_root, env, instance, component_depth, markup_depth + 1);
     let fallback = html_capture(fallback_start);
     let boundary = loading_boundaries.len;
@@ -2753,7 +2832,7 @@ recursive fn lower_loading(n: Node, env: const Env&, instance: i64, component_de
     current_reveal = enclosing_reveal;
     current_loading = loading_boundaries[boundary].parent; loading_boundaries[boundary].end = instances.len;
     loading_boundaries[boundary].html = html_capture(start);
-    if (loading_dependencies(boundary) & async_influence & ~loading_fields(boundary)) != 0 { fail("Loading currently requires async values owned by its child; move the async signal into that component"); }
+    if (loading_dependencies(boundary) & async_influence & ~loading_fields(boundary)) != 0 { error_node(store("Loading currently requires async values owned by its child; move the async signal into that component"), nodes[child]); }
     // Reserve range IDs after Show discovery has completed; no DOM policy lives in JS.
     html_flush();
     format(html_code, "    loading_range(out,s,", boundary, ");\n");

@@ -123,6 +123,16 @@ recursive fn append_imported_result_value(out: u8[>..]&, typ: i32, source: Text,
     out.append(" }");
 }
 
+fn selected_guard_prefix(projection: const SelectedProjection&, queued: bool) -> Text {
+    if projection.guard_field < 0 { return Text {}; }
+    var out: u8[>..] = [];
+    if queued {
+        format(out, "(if (q.mask & ", (1 as u64) << projection.guard_field, ") != 0 { q.p", projection.guard_field, " } else { s.v", projection.guard_field, " })");
+    } else { format(out, "s.v", projection.guard_field); }
+    format(out, " == ", if projection.guard_when { 1 } else { 0 }, " && ");
+    return store(out);
+}
+
 fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     var out: u8[>..] = [];
     if selected_projections.len > 0 {
@@ -130,6 +140,9 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             for projection in selected_projections {
                 let guarded = ((1 as u64) << projection.source) | ((1 as u64) << projection.index);
                 if (hook.writes & guarded) != 0 { error_node(store("lifecycle writes cannot mutate a selected-record source or index"), hook.origin); }
+                if projection.guard_field >= 0 && (hook.writes & ((1 as u64) << projection.guard_field)) != 0 {
+                    error_node(store("lifecycle writes cannot mutate a selected-record branch condition"), hook.origin);
+                }
             }
         }
     }
@@ -155,6 +168,9 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         let marker = "const TEXT_BYTES"; let start = find(runtime, marker); if start < 0 { fail("invalid owned text runtime"); } out.append(runtime[start..]);
     }
     if error_boundaries.len > 0 { out.append("import async_tasks.failure_scopes; namespace failures=failure_scopes;\n"); }
+    if sync_owned_view_mode {
+        format(out, "import async_tasks from ", view(quoted(async_compiler::runtime_path)), ";\nimport async_tasks.owned_text;\nnamespace av=owned_text;\n");
+    }
     if async_view_mode && !sync_owned_view_mode { format(out, "import async_tasks.async_values;\nnamespace av=async_values;\nimport ", view(async_program_namespace), ";\nnamespace gsx_async_functions=", view(async_program_namespace), ";\n"); }
     if async_view_mode { format(out, "const READY:u64=", ((1 as u64) << fields.len) - 1, ";\n"); }
     if async_view_mode { out.append(if instances.len > 1 { "fn static_event_generation() -> i64 { return 1; }\n" } else { "fn static_event_generation() -> i64 { return 0; }\n" }); }
@@ -305,8 +321,9 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             var source_checks: u8[>..] = []; var index_checks: u8[>..] = [];
             if f.value.typ >= RECORD_BASE && f.value.typ < ENUM_BASE { format(source_checks, " if !valid_draft_", i, "(next) { return false; }"); }
             for projection, p in selected_projections {
-                if projection.source == i { format(source_checks, " let index_", p, " = if (q.mask & ", (1 as u64) << projection.index, ") != 0 { q.p", projection.index, " } else { s.v", projection.index, " }; if index_", p, " < 0 || index_", p, " >= next.len { return false; }"); }
-                if projection.index == i { format(index_checks, " let len_", p, " = if (q.mask & ", (1 as u64) << projection.source, ") != 0 { q.p", projection.source, ".len } else { s.v", projection.source, ".len }; if next < 0 || next >= len_", p, " { return false; }"); }
+                if projection.source == i { format(source_checks, " if !selected_bounds_source_", p, "(s,q,next) { return false; }"); }
+                if projection.index == i { format(index_checks, " if !selected_bounds_index_", p, "(s,q,next) { return false; }"); }
+                if projection.guard_field == i { format(index_checks, " if !selected_bounds_guard_", p, "(s,q,next) { return false; }"); }
             }
             format(out, "fn selected_bounds_source_field_", i, "(s: const State&, q: const Writes&, next: const ", view(storage_type(f.value.typ)), "&) -> bool {", source_checks, " return true; }\n");
             format(out, "fn selected_bounds_index_field_", i, "(s: const State&, q: const Writes&, next: i64) -> bool {", index_checks, " return true; }\n");
@@ -314,17 +331,29 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
     }
     if selected_projections.len > 0 {
         out.append("fn selected_bounds_state(s: const State&) -> bool {\n");
-        for projection, p in selected_projections { format(out, "    if s.v", projection.index, " < 0 || s.v", projection.index, " >= s.v", projection.source, ".len { return false; }\n"); }
+        for projection in selected_projections {
+            format(out, "    if ", view(selected_guard_prefix(projection, false)), "(s.v", projection.index, " < 0 || s.v", projection.index, " >= s.v", projection.source, ".len) { return false; }\n");
+        }
         out.append("    return true;\n}\nfn selected_bounds_candidate(s: const State&, q: const Writes&) -> bool {\n");
         for projection, p in selected_projections {
             format(out, "    let __sel_len_", p, " = if (q.mask & ", (1 as u64) << projection.source, ") != 0 { q.p", projection.source, ".len } else { s.v", projection.source, ".len };\n");
             format(out, "    let __sel_index_", p, " = if (q.mask & ", (1 as u64) << projection.index, ") != 0 { q.p", projection.index, " } else { s.v", projection.index, " };\n");
-            format(out, "    if __sel_index_", p, " < 0 || __sel_index_", p, " >= __sel_len_", p, " { return false; }\n");
+            format(out, "    if ", view(selected_guard_prefix(projection, true)), "(__sel_index_", p, " < 0 || __sel_index_", p, " >= __sel_len_", p, ") { return false; }\n");
         }
         out.append("    return true;\n}\n");
         for projection, p in selected_projections {
-            format(out, "fn selected_bounds_source_", p, "(s: const State&, q: const Writes&, next: const ", view(storage_type(fields[projection.source].value.typ)), "&) -> bool { let index = if (q.mask & ", (1 as u64) << projection.index, ") != 0 { q.p", projection.index, " } else { s.v", projection.index, " }; return index >= 0 && index < next.len; }\n");
-            format(out, "fn selected_bounds_index_", p, "(s: const State&, q: const Writes&, next: i64) -> bool { let len = if (q.mask & ", (1 as u64) << projection.source, ") != 0 { q.p", projection.source, ".len } else { s.v", projection.source, ".len }; return next >= 0 && next < len; }\n");
+            let active = view(selected_guard_prefix(projection, true));
+            let index = str("let index = if (q.mask & ", (1 as u64) << projection.index, ") != 0 { q.p", projection.index, " } else { s.v", projection.index, " }; ");
+            let length = str("let len = if (q.mask & ", (1 as u64) << projection.source, ") != 0 { q.p", projection.source, ".len } else { s.v", projection.source, ".len }; ");
+            format(out, "fn selected_bounds_source_", p, "(s: const State&, q: const Writes&, next: const ", view(storage_type(fields[projection.source].value.typ)), "&) -> bool { ",
+                index, "return !(", active, "(index < 0 || index >= next.len)); }\n");
+            format(out, "fn selected_bounds_index_", p, "(s: const State&, q: const Writes&, next: i64) -> bool { ",
+                length, "return !(", active, "(next < 0 || next >= len)); }\n");
+            if projection.guard_field >= 0 {
+                format(out, "fn selected_bounds_guard_", p, "(s: const State&, q: const Writes&, next: i64) -> bool { ",
+                    "if next != ", if projection.guard_when { 1 } else { 0 }, " { return true; } ",
+                    index, length, "return index >= 0 && index < len; }\n");
+            }
         }
     }
     out.append(if selected_projections.len > 0 || keyed_groups.len > 0 { "fn selected_bounds_reject(s:State&) { s.list_error=1; }\n" } else { "fn selected_bounds_reject(s:State&) {}\n" });
@@ -455,7 +484,11 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
                 format(out, "            if !valid_draft_", ins.field, "(next) { q = before_event; selected_bounds_reject(s); return published; }\n");
             }
             var projection_guard: u8[>..] = [];
-            for projection, p in selected_projections { if projection.source == ins.field { format(projection_guard, "            if !selected_bounds_source_", p, "(s,q,next) { s.list_error=1; return published; }\n"); } if projection.index == ins.field { format(projection_guard, "            if !selected_bounds_index_", p, "(s,q,next) { s.list_error=1; return published; }\n"); } }
+            for projection, p in selected_projections {
+                if projection.source == ins.field { format(projection_guard, "            if !selected_bounds_source_", p, "(s,q,next) { s.list_error=1; return published; }\n"); }
+                if projection.index == ins.field { format(projection_guard, "            if !selected_bounds_index_", p, "(s,q,next) { s.list_error=1; return published; }\n"); }
+                if projection.guard_field == ins.field { format(projection_guard, "            if !selected_bounds_guard_", p, "(s,q,next) { s.list_error=1; return published; }\n"); }
+            }
             format(out,
                 projection_guard,
                 "            q.p", ins.field, " = next;\n",
@@ -910,8 +943,13 @@ fn emit_manifest(root: Text, schema: Text, source_hash: Text) -> u8[>..] {
     out.push(']');
     if resource_acquisitions.len > 0 { out.append(",\"serverOnly\":true,\"clientSupported\":false"); }
     out.append(",\"goosePackages\":[");
+    if sync_owned_view_mode {
+        out.append("{\"name\":\"async_tasks\",\"path\":");
+        jstring(out, async_compiler::runtime_path);
+        out.push('}');
+    }
     for imported, index in imported_modules {
-        if index > 0 { out.push(','); }
+        if index > 0 || sync_owned_view_mode { out.push(','); }
         out.append("{\"name\":"); jstring(out, imported.alias); out.append(",\"path\":"); jstring(out, imported.path); if imported.native_only { out.append(",\"nativeOnly\":true"); } out.push('}');
     }
     out.push(']');

@@ -28,6 +28,33 @@ another website development session on the same port. Page authoring lives in
 `website/routes`, shared components in `website/components.gsx`, and articles
 in `docs`. Generated outputs belong under `build/`.
 
+## Replay the async-row regression
+
+From the repository root, run the focused compiler and Chromium check:
+
+```sh
+python3 tests/async_collection_rows.py
+```
+
+Replay only the saved timeline against that compiled client:
+
+```sh
+node tests/async_collection_rows.mjs --replay tests/fixtures/async-row-reinsert.json
+```
+
+The fixture sets the browser clock and supplies mocked responses. It removes
+a row, reinserts the same key, then delivers the old response. The new row
+stays loading until its own request finishes. The report at
+`build/async-collection-rows/temporal-replay.json` records row generations,
+request tickets, acceptance, the visible result and the first failed
+assertion. Pass a report to the same command to rerun its steps. Manual replays
+write a separate report and print its path. A failed check saves a fresh report
+and prints the command to replay it, so earlier evidence remains available.
+The full browser check also runs three generated variants that deliver the
+retired reply before reinsertion, after the fresh reply is accepted but
+before publication, and after the fresh result is visible. Each variant
+writes its own replay report in the same directory.
+
 ## Watch website changes
 
 ```sh

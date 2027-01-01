@@ -80,6 +80,12 @@ fn json_keys(n: json::Node?, allowed: const u8[:]) {
     }
 }
 fn config(root: const u8[:]) {
+    if private_sync_owner() {
+        if selected_site || application_workers != 1 { fail("sync owner preview requires one single-root application worker"); }
+        if private_colocated_css() { fail("sync owner and colocated CSS previews cannot be combined"); }
+        var preserve: u8[>..] = [];
+        if env("GANDR_DEV_STATE", preserve) && preserve == "1" { fail("sync owner preview does not support dev state preservation"); }
+    }
     // The executable Goose build entry is authoritative. JSON is retained
     // only for projects created before that entry existed. Without either
     // file, use the same entry and profile as the minimal starter.
@@ -165,6 +171,7 @@ fn load_build_selection(root: const u8[:]) {
         application_workers = count as i32;
     }
     if profile == "filesystem-site" {
+        if private_colocated_css() { fail("colocated CSS preview requires a single-root resumable application"); }
         if application_workers > 1 {
             if host.len > 0 { fail("filesystem-site workers require the built-in native host"); }
             var mode: u8[>..] = [];
@@ -190,6 +197,21 @@ fn load_build_selection(root: const u8[:]) {
     var entry_name: u8[>..] = []; entry_name.append(entry); entry_path.clear(); format(entry_path, root, "/", entry_name); if !file_exists(entry_path) { fail("build.goose selected a missing source entry"); } selected_entry = true;
 }
 
+fn private_colocated_css() -> bool {
+    var value: u8[>..] = [];
+    return env("GANDR_PRIVATE_COLOCATED_CSS", value) && value == "1";
+}
+
+fn private_sync_owner() -> bool {
+    var value: u8[>..] = [];
+    return env("GANDR_PRIVATE_SYNC_OWNER", value) && value == "1";
+}
+
+fn consumer_gsx_profile(command: u8[>..]&) {
+    if private_colocated_css() { command.append(" --private-colocated-css"); }
+    if private_sync_owner() { command.append(" --async-view"); }
+}
+
 fn check_project(root: const u8[:]) {
     build_config(root); config(root);
     if machine_check { if selected_site { check_site_project(root); } else { check_project_json(root); } return; }
@@ -201,6 +223,7 @@ fn check_project(root: const u8[:]) {
     // paths shell-quoted as usual; the trap must survive either command
     // failing so failed validation cannot leave generated files behind.
     var command: u8[>..] = []; command.append("trap 'rm -rf "); command.append(temp); command.append("' EXIT; mkdir -p "); command.append(temp); command.append(" && "); quoted(command, gsxc); command.push(' '); quoted(command, entry_path); format(command, " --out "); quoted(command, temp); command.append(" --namespace app_model");
+    consumer_gsx_profile(command);
     // The installed CLI uses the compiled gsxc binary, so mirror the binding
     // closure into the isolated check directory before Goose resolves imports.
     for name in ["browser.goose", "browser_runtime.goose", "browser-host.js", "bindings.js"] {
@@ -228,6 +251,7 @@ fn check_project_json(root: const u8[:]) {
     if count <= 0 || count >= temp_storage.len { fail("cannot create isolated check directory"); }
     let temp = temp_storage[..count]; if !starts_with(temp, "/tmp/gandr-check-") { fail("invalid isolated check path"); }
     var command: u8[>..] = []; quoted(command, gsxc); command.push(' '); quoted(command, entry_path); command.append(" --diagnostics json --namespace app_model --out "); quoted(command, temp);
+    consumer_gsx_profile(command);
     if gandr_exec(command, command.len) != 0 { cleanup_check(temp); exit(1); }
     // GSX succeeded quietly. Capture the native checks so stdout remains a
     // single diagnostic record on failure and empty on success.
@@ -293,7 +317,8 @@ fn plan(root: const u8[:]) {
     print("build_config_sha256=", build_hash::hex(build_bytes));
     print("config_sha256=", build_hash::hex(config_bytes));
     print("stage=validate input=", if default_config { "builtin" } else if selected_entry { "build.goose" } else { "gandr.json" }, " output=diagnostics");
-    print("stage=gsx input=", entry_path, " output=build/gandr/generated/app_model.goose,build/gandr/generated/client.goose,build/gandr/generated/manifest.json");
+    print("stage=gsx input=", entry_path, " output=build/gandr/generated/app_model.goose,build/gandr/generated/client.goose,build/gandr/generated/manifest.json",
+          if private_colocated_css() { ",build/gandr/generated/colocated.css" } else if private_sync_owner() { ",build/gandr/generated/app_model_owner.goose" } else { "" });
     print("entry_sha256=", build_hash::hex(entry_bytes));
     print("stage=wasm input=build/gandr/generated/client.goose output=build/gandr/generated/app.wasm");
     print("stage=native input=build/gandr/generated/app_model.goose output=build/gandr/native");
@@ -533,10 +558,19 @@ fn compile_input_snapshot(root: const u8[:], repo: const u8[:], manifest: const 
     return build_hash::hex(data);
 }
 
-fn input_key(root: const u8[:], entry: const u8[:], manifest: const u8[:], repo: const u8[:], gsxc: const u8[:], goose: const u8[:], wasm: const u8[:], native_std: const u8[:], wasm_std: const u8[:], cc: const u8[:]) -> u8[64] {
-    var data: u8[>..] = []; data.append("gandr-consumer-cache-v2\n");
+fn input_key(root: const u8[:], entry: const u8[:], manifest: const u8[:], repo: const u8[:], gsxc: const u8[:], goose: const u8[:], wasm: const u8[:], native_std: const u8[:], wasm_std: const u8[:], cc: const u8[:], generated_model: const u8[:] = "") -> u8[64] {
+    var data: u8[>..] = [];
+    let generated = generated_model.len > 0;
+    data.append(if generated { "gandr-consumer-render-v1\n" } else { "gandr-consumer-cache-v2\n" });
     for path in [entry, gsxc, goose, wasm, native_std, wasm_std, cc] { data.append(path); data.push(':'); digest_path(path, data); data.push('\n'); }
-    data.append("compiler-manifest:"); data.append(manifest); data.push(':'); if file_exists(manifest) { digest_path(manifest, data); } else { data.append("missing"); } data.push('\n');
+    if generated {
+        data.append("model:"); digest_path(generated_model, data); data.push('\n');
+        data.append(if application_has_refs(manifest) { "browser-refs:1\n" } else { "browser-refs:0\n" });
+    } else {
+        data.append("compiler-manifest:"); data.append(manifest); data.push(':');
+        if file_exists(manifest) { digest_path(manifest, data); } else { data.append("missing"); }
+        data.push('\n');
+    }
     append_goose_packages(data, manifest);
     var compiler: u8[>..] = []; format(compiler, repo, "/packages/compiler"); var lib: u8[>..] = []; format(lib, repo, "/packages/formatting"); var runtime: u8[>..] = []; format(runtime, repo, "/packages/runtime/tasks/owned_text.goose");
     // The entry file alone is insufficient for GSX's transitive relative
@@ -548,8 +582,11 @@ fn input_key(root: const u8[:], entry: const u8[:], manifest: const u8[:], repo:
     var cli_dependencies: u8[>..] = []; format(cli_dependencies, repo, "/packages/cli/third_party"); data.append("community-cli:"); digest_path(cli_dependencies, data); data.push('\n');
     var driver:           u8[>..] = []; format(driver, repo, "/scripts/goose"); var built: u8[>..] = []; format(built, repo, "/build/gsxc");
     var executor:         u8[>..] = []; format(executor, repo, "/packages/cli/gandr.goose"); var exec_c: u8[>..] = []; format(exec_c, repo, "/packages/cli/gandr_exec.c"); var exec_build: u8[>..] = []; format(exec_build, repo, "/packages/cli/gandr.build");
-    data.append("compiler:"); digest_path(compiler, data); data.append("\nlib:"); digest_path(lib, data); data.append("\nruntime:"); digest_path(runtime, data); data.append("\ndriver:"); digest_path(driver, data); data.append("\ngsxc-build:"); digest_path(built, data); data.append("\nexecutor:"); digest_path(executor, data); data.append("\nexecutor-c:"); digest_path(exec_c, data); data.append("\nexecutor-build:"); digest_path(exec_build, data); data.append("\napplication-source:"); if !append_gsx_dependencies(data, manifest) { digest_path(app_sources, data); } data.append("\n");
+    data.append("compiler:"); digest_path(compiler, data); data.append("\nlib:"); digest_path(lib, data); data.append("\nruntime:"); digest_path(runtime, data); data.append("\ndriver:"); digest_path(driver, data); data.append("\ngsxc-build:"); digest_path(built, data); data.append("\nexecutor:"); digest_path(executor, data); data.append("\nexecutor-c:"); digest_path(exec_c, data); data.append("\nexecutor-build:"); digest_path(exec_build, data); if !generated { data.append("\napplication-source:"); if !append_gsx_dependencies(data, manifest) { digest_path(app_sources, data); } }
+    data.push('\n');
     data.append("\nbrowser-bindings:"); data.append(browser_binding_key(repo));
+    if private_colocated_css() { data.append("\nprivate-colocated-css"); }
+    if private_sync_owner() { data.append("\nprivate-sync-owner"); }
     return build_hash::hex(data);
 }
 fn watch_trace_start() -> i64 {
@@ -684,11 +721,29 @@ fn dev_source_key(root: const u8[:]) -> u8[64] {
     } else { append_live_dependency_inputs(data, str(root, "/build/gandr/generated/manifest.json")); }
     let key = build_hash::hex(data); watch_observation.clear(); watch_observation.append(data); watch_trace("source-key", started); return key;
 }
-fn dev_server_command(root: const u8[:]) -> u8[>..] {
+fn dev_server_revision(root: const u8[:]) -> u8[64] {
     let out = str(root, "/build/gandr");
     var identity: u8[>..] = []; for name in ["native", "app.wasm", if development_modules() { "application-bridge.js" } else { "public" }, "dev-watch.js"] { var path = str(out, "/", name); if file_exists(path) { digest_path(path, identity); } }
     if site_inputs.len > 0 && !development_modules() { digest_path(str(root, "/", site_inputs), identity); }
-    var command: u8[>..] = []; command.append("cd "); quoted(command, if site_host.len > 0 { root } else { out }); command.append(" && GANDR_DEV_DEMAND="); command.append(if development_modules() { "1" } else { "0" }); command.append(" GANDR_WATCH_MODULES="); command.append(if development_modules() { "1" } else { "0" }); command.append(" GANDR_WATCH_ASSETS="); quoted(command, out); command.append(" GANDR_DEV_CSS="); quoted(command, str(root, "/", if site_style.len > 0 { site_style } else { "app.css" })); command.append(" GANDR_WATCH_REVISION="); quoted(command, build_hash::hex(identity)); command.push(' '); quoted(command, str(out, "/native")); command.push(' '); command.append(dev_port()); return command;
+    if !selected_site && private_colocated_css() { digest_path(str(out, "/dev-css.js"), identity); }
+    return build_hash::hex(identity);
+}
+fn dev_server_command(root: const u8[:], revision: const u8[:], stylesheet: const u8[:] = "") -> u8[>..] {
+    let out = str(root, "/build/gandr");
+    var command: u8[>..] = []; command.append("cd "); quoted(command, if site_host.len > 0 { root } else { out }); command.append(" && GANDR_DEV_DEMAND="); command.append(if development_modules() { "1" } else { "0" }); command.append(" GANDR_WATCH_MODULES="); command.append(if development_modules() { "1" } else { "0" }); command.append(" GANDR_WATCH_ASSETS="); quoted(command, out); command.append(" GANDR_DEV_CSS="); quoted(command, str(root, "/", if site_style.len > 0 { site_style } else { "app.css" })); command.append(" GANDR_WATCH_REVISION="); quoted(command, revision);
+    command.append(" GANDR_WATCH_COLOCATED_CSS="); quoted(command, stylesheet);
+    command.push(' '); quoted(command, str(out, "/native")); command.push(' '); command.append(dev_port()); return command;
+}
+// Keep each live renderer on its own accepted stylesheet snapshot. A CSS
+// edit can update that snapshot in place only when the renderer is unchanged.
+fn publish_watch_stylesheet(root: const u8[:], revision: const u8[:], watching: bool) -> u8[>..] {
+    if !watching || selected_site || !private_colocated_css() { return []; }
+    let out = str(root, "/build/gandr");
+    let directory = str(out, "/development");
+    reject_symlink(directory); ensure_dir(directory);
+    let destination = str(directory, "/colocated-", revision, ".css");
+    stage_file(str(out, "/colocated.css"), destination);
+    return destination;
 }
 fn dev_port() -> u8[>..] {
     var port:  u8[>..] = []; if !env("GANDR_DEV_PORT", port) { port.append("5590"); }
@@ -801,7 +856,7 @@ fn dev_demand_coordinator(root: const u8[:], tool: const u8[:]) {
     publish_development_modules(root);
     let session = str(gandr_clock_us()); var changes: i64 = 0; var attempted = last; var version = build_hash::hex(str(session, last, changes));
     demand_record(inputs, version, "ready", "", "");
-    var server_command = dev_server_command(root); var server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("cannot start development server"); }
+    var server_command = dev_server_command(root, dev_server_revision(root)); var server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("cannot start development server"); }
     notifications::begin(); dev_source_key(root); notifications::transient_directory(str(folder, "/requests")); notifications::finish();
     var scanned = gandr_clock_us(); var prepared = true;
     print("Gandr development watch on http://127.0.0.1:", dev_port(), " (request-driven compilation)");
@@ -834,7 +889,7 @@ fn dev_demand_coordinator(root: const u8[:], tool: const u8[:]) {
                         write_stderr("gandr: build profile changed; restart gandr dev --watch\n"); return;
                     }
                     publish_development_modules(root);
-                    let next_command = dev_server_command(root);
+                    let next_command = dev_server_command(root, dev_server_revision(root));
                     if next_command != server_command {
                         if gandr_process_stop(server) != 0 { fail("cannot stop prior development server"); }
                         server_command.clear(); server_command.append(next_command); server = gandr_process_spawn(server_command, server_command.len);
@@ -897,7 +952,9 @@ fn dev_coordinator(root: const u8[:]) {
         var initial: u8[>..] = []; initial.append("cd "); quoted(initial, root); initial.append(" && "); quoted(initial, tool); initial.append(" build-goose"); command_status(initial);
     }
     if !file_exists(native) { fail("development coordinator requires an initial successful build"); }
-    var server_command = dev_server_command(root); var server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("cannot start development server"); }
+    let revision = dev_server_revision(root);
+    var stylesheet = publish_watch_stylesheet(root, revision, watching);
+    var server_command = dev_server_command(root, revision, stylesheet); var server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("cannot start development server"); }
     notifications::begin();
     var last: u8[64] = dev_source_key(root); var attempted: u8[64] = last;
     notifications::finish(); var scanned = gandr_clock_us();
@@ -928,10 +985,14 @@ fn dev_coordinator(root: const u8[:]) {
         var after: u8[>..] = []; watch_sources(root, after);
         if before != after { write_stderr("gandr: sources changed during build; retrying before publication\n"); continue; }
         publish_development_modules(root);
-        let next_command = dev_server_command(root);
+        let next_revision = dev_server_revision(root);
+        let next_stylesheet = publish_watch_stylesheet(root, next_revision, watching);
+        let next_command = dev_server_command(root, next_revision, next_stylesheet);
         if next_command != server_command {
             if gandr_process_stop(server) != 0 { write_stderr("gandr: could not stop previous development server\n"); return; }
             server_command.clear(); server_command.append(next_command); server = gandr_process_spawn(server_command, server_command.len); if server <= 0 { fail("rebuilt development server could not start"); }
+            if stylesheet.len > 0 && stylesheet != next_stylesheet { assert(delete_file(stylesheet)); }
+            stylesheet.clear(); stylesheet.append(next_stylesheet);
         }
         load_build_selection(root); config(root); last = dev_source_key(root); attempted = last;
         print("Gandr watch: build published");
@@ -1236,6 +1297,8 @@ fn build_consumer(root: const u8[:]) {
     let cc = required_env("GANDR_CC");
     var binding_root: u8[>..] = []; if !env("GANDR_BROWSER_BINDINGS", binding_root) || binding_root.len == 0 { binding_root = str(repo, "/build/browser-bindings"); }
     let bindings_before = browser_binding_key(repo);
+    let with_colocated_css = private_colocated_css();
+    let with_sync_owner = private_sync_owner();
     var dev_flag:   u8[>..] = []; let dev_mode = env("GANDR_DEV_MODE", dev_flag) && dev_flag == "1";
     var state_flag: u8[>..] = []; let dev_state_mode = dev_mode && env("GANDR_DEV_STATE", state_flag) && state_flag == "1";
     if application_workers > 1 && dev_mode { fail("application workers require a non-watch native build"); }
@@ -1259,13 +1322,21 @@ fn build_consumer(root: const u8[:]) {
     format(command, "mkdir -p "); quoted(command, generated); command.append(" "); quoted(command, config_dir); command.append(" "); quoted(command, out); command_status(command);
 
     start_build_output(out, 4); build_output::stage("GSX");
-    var client:     u8[>..] = []; format(client, generated, "/client.goose");
-    var model:      u8[>..] = []; format(model, generated, "/app_model.goose");
-    var manifest:   u8[>..] = []; format(manifest, generated, "/manifest.json");
+    var client:   u8[>..] = []; format(client, generated, "/client.goose");
+    var model:    u8[>..] = []; format(model, generated, "/app_model.goose");
+    var manifest: u8[>..] = []; format(manifest, generated, "/manifest.json");
+    let generated_css = str(generated, "/colocated.css");
+    let generated_owner = str(generated, "/app_model_owner.goose");
     var dev_state:  u8[>..] = []; format(dev_state, generated, "/dev-state.json");
     var gsx_marker: u8[>..] = []; format(gsx_marker, cache, "/gsx"); var gsx_outputs: u8[>..] = []; format(gsx_outputs, model, "\n", client, "\n", manifest); if dev_state_mode { gsx_outputs.push('\n'); gsx_outputs.append(dev_state); }
+    if with_colocated_css { format(gsx_outputs, "\n", generated_css); }
+    if with_sync_owner { reject_symlink(generated_owner); format(gsx_outputs, "\n", generated_owner); }
     let gsx_reason = cache_reason(gsx_marker, key, gsx_outputs); let gsx_reused = gsx_reason == "cache-hit";
-    if !gsx_reused { command.clear(); quoted(command, gsxc); command.append(" "); quoted(command, entry_path); format(command, " --out "); quoted(command, generated); command.append(" --namespace app_model"); if dev_state_mode { command.append(" --dev-state"); } command_status(command, true);
+    if !gsx_reused {
+        command.clear(); quoted(command, gsxc); command.push(' '); quoted(command, entry_path); command.append(" --out "); quoted(command, generated); command.append(" --namespace app_model");
+        consumer_gsx_profile(command);
+        if dev_state_mode { command.append(" --dev-state"); }
+        command_status(command, true);
         // The installed native CLI points at the compiled gsxc binary rather
         // than the contributor shell wrapper. Stage the generated browser
         // binding closure explicitly so ref-enabled clients resolve the same
@@ -1283,11 +1354,25 @@ fn build_consumer(root: const u8[:]) {
         }
     }
     if browser_binding_key(repo) != bindings_before { fail("browser binding inputs changed during app build"); }
+    // Styling edits invalidate authored GSX and published assets. The C and
+    // Wasm stages consume the generated model/client and the same toolchain,
+    // runtime, binding and package closure as the raw key.
+    var render_key = key;
+    if with_colocated_css {
+        render_key = input_key(root, client, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc, model);
+        if dev_state_mode { render_key = derived_key(render_key, "dev-state", gsxc, "", "", "", ""); }
+    }
     build_output::advance("GSX"); build_output::stage("Browser Wasm");
     var app_wasm:    u8[>..] = []; format(app_wasm, generated, "/app.wasm");
     var wasm_marker: u8[>..] = []; format(wasm_marker, cache, "/wasm"); var wasm_outputs: u8[>..] = []; wasm_outputs.append(app_wasm);
-    let wasm_reason = cache_reason(wasm_marker, key, wasm_outputs); let wasm_reused = wasm_reason == "cache-hit";
-    if !wasm_reused { command.clear(); quoted(command, wasm); command.append(" "); quoted(command, client); command.append(" --stdlib "); quoted(command, wasm_std); command.append(" -O2 --wasm-max-pages 256 -o "); quoted(command, app_wasm); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during Wasm build"); } publish_cache(wasm_marker, key, wasm_outputs); }
+    let wasm_reason = cache_reason(wasm_marker, render_key, wasm_outputs); let wasm_reused = wasm_reason == "cache-hit";
+    if !wasm_reused { command.clear(); quoted(command, wasm); command.append(" "); quoted(command, client); command.append(" --stdlib "); quoted(command, wasm_std); command.append(" -O2 --wasm-max-pages 256 -o "); quoted(command, app_wasm); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && (!dev_state_mode || with_colocated_css) { fail("consumer cache input changed during Wasm build"); }
+        if with_colocated_css {
+            let after_render_base = input_key(root, client, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc, model);
+            let after_render_key = if dev_state_mode { derived_key(after_render_base, "dev-state", gsxc, "", "", "", "") } else { after_render_base };
+            if after_render_key != render_key { fail("consumer generated inputs changed during Wasm build"); }
+        }
+        publish_cache(wasm_marker, render_key, wasm_outputs); }
 
     build_output::advance("Browser Wasm"); build_output::stage("Native host");
     var application: u8[>..] = []; format(application, framework, "/application.goose");
@@ -1320,10 +1405,16 @@ fn build_consumer(root: const u8[:]) {
     stage_file(str(repo, "/packages/browser/dev-watch.js"), str(out, "/dev-watch.js"));
     stage_file(str(repo, "/packages/browser/dev-css.js"), str(out, "/dev-css.js"));
     build_gzip_module(framework, out, goose, native_std, cc);
-    let host_key = application_host_key(key, repo, framework);
+    let host_key = application_host_key(render_key, repo, framework);
     var native_key: u8[64] = derived_key(host_key, "native-v3", application, canonical_build, transport, ports, model);
     let native_reason = cache_reason(native_marker, native_key, native_outputs); let native_reused = native_reason == "cache-hit";
-    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && !dev_state_mode { fail("consumer cache input changed during native build"); } if derived_key(application_host_key(key, repo, framework), "native-v3", application, canonical_build, transport, ports, model) != native_key { fail("native application inputs changed during link"); } publish_cache(native_marker, native_key, native_outputs); }
+    if !native_reused { command.clear(); quoted(command, goose); command.append(" build --debug --stdlib "); quoted(command, native_std); command.append(" --cc "); quoted(command, cc); command.append(" -o "); quoted(command, native); command.append(" "); quoted(command, application); command_status(command, true); let after_key_base = input_key(root, entry_path, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc); let after_key = if dev_state_mode { derived_key(after_key_base, "dev-state", gsxc, "", "", "", "") } else { after_key_base }; if after_key != key && (!dev_state_mode || with_colocated_css) { fail("consumer cache input changed during native build"); }
+        if with_colocated_css {
+            let after_render_base = input_key(root, client, manifest, repo, gsxc, goose, wasm, native_std, wasm_std, cc, model);
+            let after_render_key = if dev_state_mode { derived_key(after_render_base, "dev-state", gsxc, "", "", "", "") } else { after_render_base };
+            if after_render_key != render_key { fail("consumer generated inputs changed during native build"); }
+        }
+        if derived_key(application_host_key(render_key, repo, framework), "native-v3", application, canonical_build, transport, ports, model) != native_key { fail("native application inputs changed during link"); } publish_cache(native_marker, native_key, native_outputs); }
 
     build_output::advance("Native host"); build_output::stage("Assets");
     var source_out:     u8[>..] = []; format(source_out, out, "/App.gsx");
@@ -1338,7 +1429,8 @@ fn build_consumer(root: const u8[:]) {
     if !dev_mode && file_exists(dev_css_js_out) { assert(delete_file(dev_css_js_out)); }
     if !dev_state_mode && file_exists(dev_state_out) { assert(delete_file(dev_state_out)); }
     if !dev_state_mode && file_exists(dev_reload_out) { assert(delete_file(dev_reload_out)); }
-    var css:           u8[>..] = []; format(css, root, "/app.css"); var css_out: u8[>..] = []; format(css_out, out, "/app.css");
+    var css: u8[>..] = []; format(css, root, "/app.css"); var css_out: u8[>..] = []; format(css_out, out, "/app.css");
+    let colocated_css_out = str(out, "/colocated.css");
     var vendor:        u8[>..] = []; format(vendor, out, "/vendor");
     var vendor_source: u8[>..] = []; format(vendor_source, repo, "/packages/browser/vendor");
     command.clear(); format(command, "mkdir -p "); quoted(command, vendor); command_status(command);
@@ -1348,6 +1440,7 @@ fn build_consumer(root: const u8[:]) {
     else { asset_key = derived_key(key, "assets", bridge, entry_path, app_wasm, vendor_source, ""); }
     if dev_state_mode { asset_key = derived_key(asset_key, "dev-state", dev_state, dev_reload, "", "", ""); }
     if dev_mode { asset_key = derived_key(asset_key, "dev-css", dev_css_js, "", "", "", ""); }
+    if with_colocated_css { asset_key = derived_key(asset_key, "colocated-css", generated_css, "", "", "", ""); }
     var assets_marker:  u8[>..] = []; format(assets_marker, cache, "/assets");
     var assets_outputs: u8[>..] = []; format(assets_outputs, source_out, "\n", wasm_out, "\n", bridge_out, "\n", css_out, "\n", vendor, "/runtime.js\n", vendor, "/memory.js\n", vendor, "/float.js\n", vendor, "/math.js\n", vendor, "/LICENSE"); if dev_state_mode { assets_outputs.push('\n'); assets_outputs.append(dev_state_out); assets_outputs.push('\n'); assets_outputs.append(dev_reload_out); }
     for name in ["bindings.js", "browser-host.js"] {
@@ -1356,6 +1449,7 @@ fn build_consumer(root: const u8[:]) {
         else if file_exists(destination) && !delete_file(destination) { fail("cannot retire unused ref binding asset"); }
     }
     if dev_mode { assets_outputs.push('\n'); assets_outputs.append(dev_css_js_out); assets_outputs.push('\n'); }
+    if with_colocated_css { format(assets_outputs, "\n", colocated_css_out); }
     let assets_reason = cache_reason(assets_marker, asset_key, assets_outputs); let assets_reused = assets_reason == "cache-hit";
     if !assets_reused {
         if uses_refs { for name in ["bindings.js", "browser-host.js"] { stage_file(str(binding_root, "/", name), str(out, "/", name)); } }
@@ -1366,6 +1460,7 @@ fn build_consumer(root: const u8[:]) {
         if dev_state_mode { command.clear(); format(command, "cp "); quoted(command, dev_reload); command.append(" "); quoted(command, dev_reload_out); command_status(command); }
         if dev_mode { command.clear(); format(command, "cp "); quoted(command, dev_css_js); command.append(" "); quoted(command, dev_css_js_out); command_status(command); }
         command.clear(); format(command, "if [ -f "); quoted(command, css); format(command, " ]; then cp "); quoted(command, css); format(command, " "); quoted(command, css_out); command.append("; else : > "); quoted(command, css_out); command.append("; fi"); command_status(command);
+        if with_colocated_css { stage_file(generated_css, colocated_css_out); }
         for name in ["runtime.js", "memory.js", "float.js", "math.js", "LICENSE"] {
             var input:        u8[>..] = []; format(input, repo, "/packages/browser/vendor/", name);
             var destination:  u8[>..] = []; format(destination, vendor, "/", name);
@@ -1373,9 +1468,23 @@ fn build_consumer(root: const u8[:]) {
         }
         let after_asset_base = if file_exists(css) { derived_key(key, "assets", bridge, css, entry_path, app_wasm, vendor_source) } else { derived_key(key, "assets", bridge, entry_path, app_wasm, vendor_source, "") };
         let after_state_key = if dev_state_mode { derived_key(after_asset_base, "dev-state", dev_state, dev_reload, "", "", "") } else { after_asset_base };
-        let after_asset_key = if dev_mode { derived_key(after_state_key, "dev-css", dev_css_js, "", "", "", "") } else { after_state_key };
+        let after_dev_key = if dev_mode { derived_key(after_state_key, "dev-css", dev_css_js, "", "", "", "") } else { after_state_key };
+        let after_asset_key = if with_colocated_css { derived_key(after_dev_key, "colocated-css", generated_css, "", "", "", "") } else { after_dev_key };
         if after_asset_key != asset_key || browser_binding_key(repo) != bindings_before { fail("consumer cache input changed during asset build"); }
         publish_cache(assets_marker, asset_key, assets_outputs);
+    }
+    if with_colocated_css {
+        var fresh_dependencies: u8[>..] = [];
+        if !append_gsx_dependencies(fresh_dependencies, manifest) { fail("consumer GSX dependencies changed during asset build"); }
+    } else {
+        for path in [generated_css[..], colocated_css_out[..]] {
+            reject_symlink(path);
+            if file_exists(path) && !delete_file(path) { fail("cannot retire generated colocated stylesheet"); }
+        }
+    }
+    if !with_sync_owner && file_exists(generated_owner) {
+        reject_symlink(generated_owner);
+        if !delete_file(generated_owner) { fail("cannot retire generated synchronous owner"); }
     }
     var report: u8[>..] = []; report.append("{\"profile\":\"resumable\",\"stages\":[");
     report.append("{\"stage\":\"gsx\",\"status\":\""); report.append(if gsx_reused { "reused" } else { "built" }); report.append("\",\"reason\":"); json_text(report, gsx_reason); report.append("},");

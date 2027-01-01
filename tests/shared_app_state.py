@@ -158,9 +158,16 @@ def main() -> None:
         support = OUT / 'sync_effect_support.goose'
         support.write_text('namespace shared_app_state_model_support;\nimport std;\nvar next_handle:i64 = 1;\nfn acquire(view:i64, value:i64) -> i64 { let handle=next_handle; next_handle+=1; print("ACQUIRE ",handle," ",view," ",value); return handle; }\nfn release(handle:i64, view:i64, value:i64) { print("RELEASE ",handle," ",view," ",value); }\n')
         app = (source / 'App.gsx').read_text()
-        assert app.count('    signal loaded = loadValue(1);\n') == 1
-        assert app.count('        <p>{loaded}</p>\n') == 1
-        app = app.replace('    signal loaded = loadValue(1);\n', '').replace('        <p>{loaded}</p>\n', '')
+        async_only = (
+            '    signal loaded = loadValue(1);\n',
+            '        <p class="loaded-root">{loaded}</p>\n',
+            '        <button onClick={() => refresh(loaded)}>Refresh value</button>\n',
+        )
+        for text in async_only:
+            assert app.count(text) == 1
+            app = app.replace(text, '')
+        assert app.count('remoteValue={loaded}') == 1
+        app = app.replace('remoteValue={loaded}', 'remoteValue={shared}')
         app = app.replace('    signal shared = 0;\n', '    signal shared = 0;\n    effect(shared) { value => print("ROOT ", value); }\n')
         (source / 'App.gsx').write_text(app)
         for route, view in (('RouteA.gsx', 1), ('RouteB.gsx', 2)):
@@ -180,19 +187,27 @@ def main() -> None:
         for route, view in (('RouteA.gsx', 'a'), ('RouteB.gsx', 'b')):
             route_path = source / route
             route_text = route_path.read_text()
-            declaration = f'fn Route{view.upper()}<increment: fn()>(value: i64) {{'
+            props = 'value: i64, remoteValue: i64, updated: bool' if view == 'a' else 'value: i64'
+            declaration = f'fn Route{view.upper()}<increment: fn()>({props}) {{'
             button = f'        <button onClick={{() => increment()}}>Increment shared from {view.upper()}</button>\n'
             assert route_text.count(declaration) == 1
             assert route_text.count(button) == 1
-            route_text = route_text.replace(
-                declaration,
-                f'fn Route{view.upper()}(value: i64, children: Children) {{')
+            route_text = route_text.replace(declaration, f'fn Route{view.upper()}({props}, children: Children) {{')
             route_text = route_text.replace(button, '        {children}\n')
             route_path.write_text(route_text)
         app = (source / 'App.gsx').read_text()
         for view in ('A', 'B'):
-            old = f'<Route{view} value={{shared}} increment={{increment}} />'
-            new = f'<Route{view} value={{shared}}><button onClick={{() => increment()}}>Increment shared from {view}</button></Route{view}>'
+            context = ' remoteValue={shared} updated={shared > 0}' if view == 'A' else ''
+            old = (
+                '<RouteA\n'
+                '                value={shared}\n'
+                '                remoteValue={shared}\n'
+                '                updated={shared > 0}\n'
+                '                increment={increment}\n'
+                '            />'
+                if view == 'A' else '<RouteB value={shared} increment={increment} />'
+            )
+            new = f'<Route{view} value={{shared}}{context}><button onClick={{() => increment()}}>Increment shared from {view}</button></Route{view}>'
             assert app.count(old) == 1
             app = app.replace(old, new)
         (source / 'App.gsx').write_text(app)
@@ -225,6 +240,12 @@ def main() -> None:
             ('UnsupportedLoading', loading, 'Loading', 'job-free conditional views do not support Loading'),
             ('UnsupportedReveal', reveal, 'Reveal', 'job-free conditional views do not support Reveal'),
             ('UnsupportedErrored', errored, 'Errored', 'job-free conditional views do not support Errored'),
+            ('MissingAncestor', 'fn App() { return <Show when={false}><Child /></Show>; }\n'
+             'fn Child() from (locale: i64) { return <p>{locale}</p>; }\n',
+             'locale: i64', 'missing context value locale required by Child'),
+            ('UnsupportedAncestorType', 'fn App() { return <Show when={true}><Child /></Show>; }\n'
+             'fn Child() from (label: string) { return <p>{label}</p>; }\n',
+             'label: string', 'job-free conditional views support only i64/bool inherited context values'),
         )
         before = {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
                   for path in GENERATED.rglob('*') if path.is_file()}
@@ -244,10 +265,19 @@ def main() -> None:
             assert diagnostic['location'] == {'file': str(bad_file.resolve()), 'line': line,
                                               'column': column, 'columnUnit': 'unicode-codepoint'}, diagnostic
             assert diagnostic['excerpt']['text'] == text, diagnostic
+            if name == 'MissingAncestor':
+                assert diagnostic['code'] == 'GANDR-R005', diagnostic
+                assert diagnostic['help'] == {'path': 'docs/diagnostics/GANDR-R005.md'}, diagnostic
+                assert 'ancestor' in diagnostic['hint'], diagnostic
             assert before == {str(path.relative_to(GENERATED)): hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in GENERATED.rglob('*') if path.is_file()}
     manifest = json.loads((GENERATED / 'manifest.json').read_text())
-    assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RouteA', 'RouteB']
+    assert sorted(item['component'] for item in manifest['instances']) == ['App', 'RemoteSummary', 'RouteA', 'RouteB']
+    inherited = next(item for item in manifest['instances'] if item['component'] == 'RemoteSummary')
+    provider = next(item for item in manifest['instances'] if item['component'] == 'RouteA')
+    for name in ('remoteValue', 'updated'):
+        assert inherited['props'][name] == provider['props'][name], inherited
+        assert inherited['props'][name]['deps'] != 0, inherited
     branch_b = next(item['branch'] for item in manifest['instances'] if item['component'] == 'RouteB')
     assert next(item['dependencies'] for item in manifest['branches'] if item['id'] == branch_b) == 0, manifest
     if SYNC:

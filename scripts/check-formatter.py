@@ -87,6 +87,17 @@ checked('unbreakable literal bytes remain intact and invalid print-width options
 for literal in ['"""\n    example(<Code>);\n  keep me\n"""',"'\\\''",'"\\\"<not-a-tag>\\\""']:
  value=format_source('fn sample(){let text='+literal+'; return text;}').decode();assert literal in value,value
 checked('raw multiline strings and quoted characters remain exact data')
+opaque_style = '<style>.quoted { content: "</style>"; } /* </style> */ .escaped { content: "x\\</style>"; }</style>'
+style_source = opaque_style + 'fn App(){return("<style>");}'
+style_value = format_source(style_source)
+assert style_value.startswith((opaque_style + '\n').encode()), style_value
+assert b'return ("<style>");' in style_value, style_value
+assert format_source(style_value) == style_value
+trailing_style = '<style>\r\n.card { color: blue; }\r\n</style>'
+trailing_value = format_source('fn App(){return(<p>Hi</p>);}' + trailing_style)
+assert trailing_value.endswith(('\r\n' + trailing_style + '\r\n').encode()), trailing_value
+assert format_source(trailing_value) == trailing_value
+checked('top-level style blocks retain CSS strings, comments and escapes byte-for-byte while GSX around them formats')
 value=format_source('/* outer /* nested */ comment */\nfn App(){signal x=-10;return(<button onClick={()=>{x--;x=-x;}}>X</button>);}')
 assert b'/* outer /* nested */ comment */' in value and b'x = -10' in value and b'x = -x' in value
 checked('nested comments and unary/postfix operators are preserved')
@@ -110,6 +121,7 @@ for name,source,message in [
  ('raw literal','fn f(){let x="""unfinished;}','unterminated raw string'),
  ('invalid UTF-8',b'fn f(){\xff}','valid UTF-8'),
  ('input bound',b' '* (8*1024*1024+1),'exceeds 8 MiB'),
+ ('style block','<style>.a{color:red}','unterminated style block'),
  ('nesting bound','('*300+')'*300,'nesting exceeds 256'),
 ]:
  r=run(source,'--stdin-filepath','bad.gsx');assert r.returncode==2 and not r.stdout and message in r.stderr.decode(),(name,r.returncode,r.stdout,r.stderr)

@@ -544,7 +544,11 @@ recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1
     if has_imports { load_source(view(path)); }
     position = declaration_position;
     parse();
-    format(module_signature, "module:", source.len, ":", source, "\n");
+    if colocated_css_mode {
+        module_signature.append("module:");
+        append_render_source(module_signature, filename, source, true);
+        module_signature.push('\n');
+    } else { format(module_signature, "module:", source.len, ":", source, "\n"); }
     module_loaded.push(path);
     module_hashes.push(raw_source_hash);
     module_active.resize(module_active.len - 1);

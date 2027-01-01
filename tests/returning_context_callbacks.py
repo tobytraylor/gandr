@@ -46,7 +46,7 @@ assert "expects fn(i64) -> i64, received fn(i64) -> bool" in failed.stderr, fail
 bad_async = OUT / "async.gsx"
 bad_async.write_text("fn Provider<format: fn(i64) -> i64>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> i64) { return <p>{format(3)}</p>; }\nfn App() { signal value = 0; return <Provider format={value}><Consumer /></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_async), "--async-view", "--functions", str(ROOT / "examples/async/Parallel.gsx"), "--support", str(ROOT / "examples/async/signal-capabilities.goose"), "--out", str(OUT / "async-out")], cwd=ROOT, env=env, text=True, capture_output=True)
-assert failed.returncode != 0 and "ancestor context is supported only in the default synchronous profile" in failed.stderr.lower(), failed.stderr
+assert failed.returncode != 0 and "async views support only i64/bool inherited context values" in failed.stderr.lower(), failed.stderr
 bad_keyed = OUT / "keyed.gsx"
 bad_keyed.write_text("struct User { id: i64 }\nfn key(user: User) -> i64 { return user.id; }\nfn Provider<format: fn(i64) -> i64>(children: Children) { return <>{children}</>; }\nfn Consumer() from (format: fn(i64) -> i64) { return <p>{format(3)}</p>; }\nfn App() { signal users = [User { id: 1 }]; fn project(value: i64) -> i64 { return value + 1; } return <Provider format={project}><For each={users} keyed={key}>{user => <Consumer />}</For></Provider>; }\n")
 failed = subprocess.run([str(ROOT / "scripts/gsxc"), str(bad_keyed), "--out", str(OUT / "keyed-out")], cwd=ROOT, env=env, text=True, capture_output=True)

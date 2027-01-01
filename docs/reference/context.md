@@ -46,8 +46,19 @@ The consumer can read the value but cannot assign to it. Missing providers and
 name/type mismatches are compile errors. A context-derived value is not
 implicitly re-provided by an intermediate component; explicitly pass it as an
 ordinary prop to establish a new provider edge.
+For a missing provider, run `gandr guide GANDR-R005` for the repair example.
+
+For a checked scalar read, editor hover shows the inherited type and Go to
+Definition opens the consumer's `from` declaration. The declaration applies
+regardless of which ancestor instance supplies the value.
 
 ## Current bounds
+
+Job-free conditional and private non-streaming async views support inherited
+`i64` and `bool` values. Gandr checks every compiled `Show` branch, including
+branches hidden at startup. If an inherited value comes from an async signal,
+it follows that signal's publication and refresh rules. Actions, server-function
+views, streamed views and runtime-sized collection views reject `from`.
 
 The default synchronous profile accepts `i64`, `bool`, bounded owned `string`,
 declared records, imported fieldless enums, and typed callback signatures.
@@ -94,9 +105,7 @@ fn App() {
 <!-- /gandr:example -->
 
 The generated example returns `13` initially and `14` after **Offset**; its
-inner callback shadows the outer callback. Keyed returning context, async
-context, escaping callbacks and helper/resource calls remain unsupported. It does not define a
+inner callback shadows the outer callback. Keyed returning context, inherited
+callbacks in async views, escaping callbacks and helper/resource calls remain unsupported. It does not define a
 `provide` keyword, global provider lookup, structural interfaces, method
-dictionaries, or a writable setter. Context declarations are currently rejected
-by the experimental async-view and client-collection profiles rather than
-lowered with different semantics.
+dictionaries, or a writable setter.

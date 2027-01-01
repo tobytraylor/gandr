@@ -24,6 +24,11 @@ The value is read-only in the consumer, but it retains the provider value's
 dependency information, so updates use the same reactive source. Resolution
 follows rendered component ancestry, including forwarded `Children`, rather
 than the lexical caller. Missing or incompatible values are compile errors.
+The job-free conditional and private non-streaming async profiles admit
+inherited `i64` and `bool` values and check required providers even in initially
+hidden branches. The shared app-state fixture exercises inherited values across
+updates and remounts, including an async refresh that publishes the result to
+the root and descendant together.
 
 This is deliberately a small, nominal slice: it supports `i64`, `bool`,
 `string`, and declared scalar records. It has no global provider registry,

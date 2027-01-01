@@ -53,6 +53,13 @@ ordinary-Goose imports. A package outside `src/` is therefore still tracked
 when its resolved root appears in the compiler manifest, while unrelated
 unimported consumer source can reuse the precise GSX/Wasm cache entry.
 
+Two internal single-root previews use the same contributor CLI. Set
+`GANDR_PRIVATE_SYNC_OWNER=1` to check, build or watch job-free synchronous
+conditional views. Set `GANDR_PRIVATE_COLOCATED_CSS=1` to extract and hot-reload
+same-file CSS with the default synchronous view model. Each preview has its
+own profile constraints. See [B007](../roadmap/B007.md#january-1-private-consumer-build)
+and [B092](../roadmap/B092.md#colocation-prototype-boundary).
+
 Build stages are content-addressed by the Goose executor. The GSX/Wasm,
 native-host and asset stages record compact input/output fingerprints under
 `build/gandr/cache` and report `built` or `reused` in

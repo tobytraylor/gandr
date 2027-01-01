@@ -87,6 +87,9 @@ GSX layout provenance comes first, followed by the ordered stylesheet list in
 the route manifest. This is source discovery, not automatic style application,
 scoping or CSS-import resolution.
 
+A page or layout supplied to the router by absolute path appears only once in
+Source, even if its compiler dependency is displayed relative to the site.
+
 The Goose router generator interns each source file once across routes. CSS
 only edits/additions/removals regenerate source snapshots without recompiling
 unchanged page Wasm. Build discovery/input checks include these stylesheets.
@@ -98,7 +101,10 @@ CSS source is escaped and shown verbatim; no CSS syntax-coloring claim is made.
 Focused coverage: tests/css_sources.py. Historical results remain immutable;
 current site build reports are written under build/site_routes.
 
-Focused CSS Source verification: `npm test -- --css-sources-only` (11 native/discovery/cache checks). `tests/nested_loading_browser.mjs` includes Chromium/Firefox exact landing, Markdown/layout, legacy/shared Source and served-CSS checks. The two suites use generated allowlists, never arbitrary file reads from URLs.
+Focused CSS Source verification: `npm test -- --css-sources-only` (14 source,
+cache and private compiler checks). `tests/nested_loading_browser.mjs` includes
+Chromium/Firefox exact landing, Markdown/layout, legacy/shared Source and
+served-CSS checks. The suites use generated allowlists for file access.
 
 ## Website application root and documentation navigation (B186/B191)
 

@@ -7,10 +7,11 @@ checks=[]
 BASE='''fn Panel(input: i64) { signal result = loadPair(input); return (<p>{result}</p>); }
 fn App() { signal input = 3; return (<Reveal><Loading fallback={<p>First</p>}><Panel input={input} /></Loading><Loading fallback={<p>Second</p>}><Panel input={input + 1} /></Loading></Reveal>); }
 '''
-def compile(name,source,async_view=True):
+def compile(name,source,async_view=True, *, extra_args=()):
     path=OUT/(name+'.gsx');path.write_text(source)
     cmd=[str(ROOT/'scripts/gsxc'),str(path),'--namespace','reveal_cli','--out',str(OUT/name)]
     if async_view:cmd+=['--async-view','--functions','examples/async/Parallel.gsx','--support','build/reveal/capabilities.input.goose','--support-namespace','reveal_support']
+    cmd.extend(extra_args)
     r=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True);(OUT/(name+'.log')).write_text(r.stdout+r.stderr);return r
 
 def accept(name,source,order='sequential',collapsed=False):
@@ -65,5 +66,45 @@ reject('seventeen-reveal-signals',many(17),'at most sixteen Loading')
 r=compile('five-without-reveal',many(5,False));assert r.returncode==0,(r.stdout,r.stderr);checks.append('five-without-reveal')
 deep=head+'fn App(){signal input=3;return ('+'<Reveal>'*9+child+'</Reveal>'*9+');}'
 reject('nine-reveal-groups',deep,'at most eight Reveal groups')
+# A bad policy in a dotted module belongs to its imported source. A streamed
+# view reports the same token in the root file. Both preserve valid outputs.
+imported = OUT / 'RevealPanel.gsx'
+imported_source = head + (
+    'fn RevealPanel(input: i64) { return (/* 🦆 */ '
+    '<Reveal order="sequential">' + child + '</Reveal>); }\n'
+)
+imported.write_text(imported_source)
+owner = 'import.RevealPanel;\nfn App() { signal input = 3; return <RevealPanel input={input} />; }\n'
+result = compile('imported-order', owner)
+assert result.returncode == 0, result.stdout + result.stderr
+generated = OUT / 'imported-order'
+
+def snapshot():
+    return {path.relative_to(generated): path.read_bytes() for path in generated.rglob('*') if path.is_file()}
+
+before = snapshot()
+invalid = imported_source.replace('order="sequential"', 'order="backwards"')
+imported.write_bytes(invalid.replace('\n', '\r\n').encode())
+for profile in ('client', 'stream'):
+    stream = profile == 'stream'
+    source = invalid.replace('fn RevealPanel(input: i64) {', 'fn App() { signal input = 3;') if stream else owner
+    file = OUT / 'imported-order.gsx' if stream else imported
+    line = (source if stream else invalid).splitlines()[1]
+    column = line.index('"backwards"') + 1
+    args = ('--diagnostics', 'json', '--stream-output') if stream else ('--diagnostics', 'json')
+    result = compile('imported-order', source, extra_args=args)
+    assert result.returncode == 1 and not result.stderr, result.stdout + result.stderr
+    diagnostic = json.loads(result.stdout)
+    prefix = 'stream ' if stream else ''
+    assert diagnostic['message'] == prefix + 'Reveal order must be sequential, together or natural', diagnostic
+    assert diagnostic['location'] == {
+        'file': str(file), 'line': 2, 'column': column, 'columnUnit': 'unicode-codepoint',
+    }, diagnostic
+    assert diagnostic['excerpt'] == {
+        'text': line, 'caretColumn': column, 'columnUnit': 'unicode-codepoint',
+    }, diagnostic
+    assert snapshot() == before
+    checks.append(f'order-provenance-{profile}')
+
 (OUT/'checks.json').write_text(json.dumps({'checks':checks,'count':len(checks),'fullSuiteRun':False},indent=2)+'\n')
 print(len(checks),'Reveal compiler checks passed')

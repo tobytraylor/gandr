@@ -619,7 +619,7 @@ recursive fn collection_expr(id: i64, env: const Env&, previous: bool = false) -
         if index < 0 { error(cat(store("unknown collection binding "), n.text)); }
         let binding = env.entries[index];
         if n.kind == READ { hint_code("GANDR-R001", "use the bare value name"); error_node(cat(n.text, store(" is a value, not a callable getter")), n); }
-        if binding.field == collection_decl && binding.kind == SIGNAL { fail("render collection.len or scalar item fields; whole-collection expressions are not supported in this profile"); }
+        if binding.field == collection_decl && binding.kind == SIGNAL { error_node(store("render collection.len or scalar item fields; whole-collection expressions are not supported in this profile"), n); }
         if collection_is_local(binding) {
             let id = -binding.field - 1; let current = cat(store(if previous { "__gsx_previous_local.v" } else { "__gsx_row_local_states[slot].v" }), number(id));
             if collection_async_mode && id == collection_async_local { return store(if previous { "__gsx_async_rows[slot].previous_result" } else { "__gsx_async_rows[slot].result" }); }

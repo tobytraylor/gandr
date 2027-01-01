@@ -53,7 +53,9 @@ def query(process, ident, method, character=0, line=0, uri=URI):
 
 def check_sync_owned_profile(extra_args, check_unsupported=False):
     source = ('fn Card(value: i64) { return <p>{value}</p>; }\n'
-              'fn App() { signal count = 0; return <Show when={count == 0}><Card value={count} /></Show>; }\n')
+              'fn Provider(value: i64, children: Children) { return <>{children}</>; }\n'
+              'fn ContextCard() from (value: i64) { return <p>{value}</p>; }\n'
+              'fn App() { signal count = 0; return <Provider value={count}><Show when={count == 0}><Card value={count} /></Show><ContextCard /></Provider>; }\n')
     if extra_args:
         source = source.replace('signal count = 0;', 'signal count = 0; effect(count) { value => marker(value); }')
     path = OUT / ('sync-owned-support.gsx' if extra_args else 'sync-owned-no-support.gsx')
@@ -66,13 +68,25 @@ def check_sync_owned_profile(extra_args, check_unsupported=False):
         assert receive(process)['id'] == 'sync-init'
         send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didOpen', 'params': {'textDocument': {'uri': uri, 'languageId': 'gsx', 'version': 1, 'text': source}}})
         assert wait_diagnostics(process, uri)['diagnostics'] == []
-        line_number = 1
+        line_number = 3
         line = source.splitlines()[line_number]
         card_start = line.index('<Card') + 1
         completion = query(process, 101, 'textDocument/completion', card_start + 2, line_number, uri)['result']
         assert any(item['label'] == 'Card' for item in completion['items']), completion
         definition = query(process, 102, 'textDocument/definition', card_start + 1, line_number, uri)['result']
         assert definition and definition[0]['uri'] == uri, definition
+        context_line_number = 2
+        context_line = source.splitlines()[context_line_number]
+        context_use = context_line.index('{value}') + 1
+        hover = query(process, 103, 'textDocument/hover', context_use, context_line_number, uri)['result']
+        assert hover['contents']['value'] == '**context value: i64**', hover
+        definition = query(process, 104, 'textDocument/definition', context_use, context_line_number, uri)['result']
+        context_declaration = context_line.index('value:')
+        assert definition == [{'uri': uri, 'range': {
+            'start': {'line': context_line_number, 'character': context_declaration},
+            'end': {'line': context_line_number, 'character': context_declaration + len('value')},
+        }}], definition
+        checks.append('job-free inherited scalar context has exact hover and definition navigation')
         if check_unsupported:
             invalid = source.replace('signal count = 0;', 'signal count = 0; signal label = "ready";')
             send(process.stdin, {'jsonrpc': '2.0', 'method': 'textDocument/didChange', 'params': {'textDocument': {'uri': uri, 'version': 2}, 'contentChanges': [{'text': invalid}]}})
@@ -84,7 +98,7 @@ def check_sync_owned_profile(extra_args, check_unsupported=False):
             assert len(diagnostics) == 1, diagnostics
             diagnostic = diagnostics[0]
             assert diagnostic['message'].startswith('job-free conditional views require unkeyed Show'), diagnostic
-            assert diagnostic['range']['start'] == {'line': 1, 'character': keyed.splitlines()[1].index('keyed')}, diagnostic
+            assert diagnostic['range']['start'] == {'line': line_number, 'character': keyed.splitlines()[line_number].index('keyed')}, diagnostic
         send(process.stdin, {'jsonrpc': '2.0', 'id': 'sync-shutdown', 'method': 'shutdown'})
         assert receive(process)['result'] is None
         send(process.stdin, {'jsonrpc': '2.0', 'method': 'exit', 'params': {}})
@@ -149,12 +163,82 @@ with (OUT / "stderr.log").open("wb") as log:
             process.kill()
             process.wait()
 
+
+def check_colocated_style_profile():
+    card = 'fn Card() { return <p>card</p>; }\n'
+    app = 'fn App() { let label = "🦆"; return <Card />; }\n'
+    style = ('<style>.fake { content: "fn Fake(){ return <NotARealTag/>; </style>"; } '
+             '.unquoted { --tag: <Ca; } /* </style> */</style>\n')
+    invalid = '<style>.card { color: red; }\n' + card + app
+    path = OUT / 'colocated-style.gsx'
+    path.write_text(invalid)
+    uri = path.as_uri()
+    before = {p.name: p.read_bytes() for p in OUT.iterdir() if p.is_file()}
+    process = subprocess.Popen(
+        [str(ROOT / 'build/gsxc'), '--lsp', '--private-colocated-css'], cwd=OUT,
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
+    )
+
+    def change(version, source):
+        send(process.stdin, {
+            'jsonrpc': '2.0', 'method': 'textDocument/didChange',
+            'params': {'textDocument': {'uri': uri, 'version': version}, 'contentChanges': [{'text': source}]},
+        })
+        return wait_diagnostics(process, uri)['diagnostics']
+
+    def complete(source, line, ident):
+        prefix = source[:source.index('<Ca') + 3]
+        column = len(prefix.encode('utf-16-le')) // 2
+        return query(process, ident, 'textDocument/completion', column, line, uri)['result']
+
+    try:
+        send(process.stdin, {'jsonrpc': '2.0', 'id': 'style-init', 'method': 'initialize', 'params': {}})
+        assert receive(process)['id'] == 'style-init'
+        send(process.stdin, {
+            'jsonrpc': '2.0', 'method': 'textDocument/didOpen',
+            'params': {'textDocument': {'uri': uri, 'languageId': 'gsx', 'version': 1, 'text': invalid}},
+        })
+        diagnostics = wait_diagnostics(process, uri)['diagnostics']
+        assert len(diagnostics) == 1, diagnostics
+        assert diagnostics[0]['message'] == 'unterminated top-level <style> block', diagnostics
+        assert diagnostics[0]['range']['start'] == {'line': 0, 'character': 0}, diagnostics
+        assert change(2, style + card + app) == []
+        css = complete(style, 0, 'css-completion')
+        assert css == {'isIncomplete': False, 'items': []}, css
+        incomplete = app.replace('<Card />', '<Ca')
+        for version, prefix in ((3, style + card), (4, card)):
+            change(version, prefix + incomplete)
+            result = complete(incomplete, prefix.count('\n'), f'style-completion-{version}')
+            assert any(item['label'] == 'Card' for item in result['items']), result
+        url_style = '<style>.with-image { background: url(https://example.invalid/icon.svg); }</style> '
+        change(5, card + url_style + incomplete)
+        result = complete(url_style + incomplete, 1, 'style-url-completion')
+        candidates = [item for item in result['items'] if item['label'] == 'Card']
+        assert len(candidates) == 1, result
+        begin = len((url_style + incomplete.split('<Ca')[0] + '<').encode('utf-16-le')) // 2
+        assert candidates[0]['textEdit']['range'] == {
+            'start': {'line': 1, 'character': begin},
+            'end': {'line': 1, 'character': begin + 2},
+        }, candidates[0]
+        send(process.stdin, {'jsonrpc': '2.0', 'id': 'style-shutdown', 'method': 'shutdown'})
+        assert receive(process)['result'] is None
+        send(process.stdin, {'jsonrpc': '2.0', 'method': 'exit', 'params': {}})
+        assert process.wait(timeout=5) == 0
+        assert {p.name: p.read_bytes() for p in OUT.iterdir() if p.is_file()} == before
+        checks.append('private CSS masks CSS completion and retains GSX completion with UTF-16 offsets')
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+
+
 support = OUT / 'sync-owned-support.goose'
 support.write_text('namespace lsp_async_support;\nfn marker(value: i64) { }\n')
 check_sync_owned_profile([], check_unsupported=True)
 checks.append('job-free async-view LSP works without functions or support')
 check_sync_owned_profile(['--support', str(support)])
 checks.append('job-free async-view LSP works with support-only profile')
+check_colocated_style_profile()
 
 (OUT / "report.json").write_text(json.dumps({"checks": checks, "fullSuiteRun": False, "listenersStarted": False}, indent=2) + "\n")
 print(len(checks), "LSP query-failure checks passed")

@@ -15,9 +15,15 @@ fn App() {
             <RouteB value={shared} increment={increment} />
         </Show>
         <Show when={!active}>
-            <RouteA value={shared} increment={increment} />
+            <RouteA
+                value={shared}
+                remoteValue={loaded}
+                updated={shared > 0}
+                increment={increment}
+            />
         </Show>
-        <p>{loaded}</p>
+        <p class="loaded-root">{loaded}</p>
+        <button onClick={() => refresh(loaded)}>Refresh value</button>
     </main>
     ;
 }

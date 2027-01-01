@@ -570,8 +570,8 @@ fn load() {
     entries[entries.len - 1].files[2] = gs::store("branch_dependencies/Capabilities.goose");
     add("shared-app-state", "ExampleSharedAppState", "Shared state across owned views", "Async",
         "examples/async_app_state/App.gsx", "",
-        "Keep a root signal while switching two child views; typed callback props update the same owner from either view.",
-        "Code-only private async-view project. Native and optimized-Wasm Chromium checks cover SSR resume without refetch, one Wasm instance, fresh view-local state on remount, stale-event rejection and independent SSR request owners. The displayed project includes its initial async read. The same test also checks the job-free synchronous owner with that read omitted. URL/history routing and grouped filesystem builds remain separate work.", "B007, B018, B099", "", "examples/async_app_state", "tests/shared_app_state.py");
+        "Keep root state across view switches and require reactive values from a rendered ancestor.",
+        "Code-only private async-view project. Chromium resumes once without fetching again, then holds a refresh until the root and inherited view can update together. The same proof exercises local state, stale events and a job-free synchronous variant. URL/history routing and grouped filesystem builds remain open.", "B007, B011, B018, B099", "", "examples/async_app_state", "tests/shared_app_state.py");
     entries[entries.len - 1].file_count = 6;
     entries[entries.len - 1].files[0] = gs::store("App.gsx");
     entries[entries.len - 1].files[1] = gs::store("RouteA.gsx");
@@ -1366,11 +1366,12 @@ fn load() {
     add("selected-record-projection", "ExampleSelectedRecordProjection", "Selected-record projections", "Composition",
         "examples/records/SelectedRecordProjection.gsx", "",
         "Project a selected record from a bounded list while retaining conservative list and index dependencies.",
-        "Code-only source group with separate default resumable and synchronous client-collection profiles. Read-only selected records follow index and list changes with conservative dependencies. Default eager formulas and inline bindings share named-index bounds guards; lazy formulas retain their existing assertion behavior. Runtime collection bounds reject invalid edits before replacing queued work and update dependent row bindings in the same publication. Pure props forward owned record/scalar/Unicode text selections through child levels; integer/boolean row memos track root selection changes. Readonly/type violations and callable getters reject early. Mutable lenses, general reactive graphs, async projections and collection SSR remain outside this slice.", "B013", "", "examples", "tests/selected_record_projection.py");
-    entries[entries.len - 1].file_count = 3;
+        "Code-only source group with separate default resumable and synchronous client-collection profiles. Read-only selected records follow index and list changes with conservative dependencies. Default eager formulas, inline bindings and direct members gated by a boolean signal share named-index guards. The guarded example shows an inactive invalid index, a rejected activation and repair. Runtime collection bounds reject invalid edits before replacing queued work and update dependent row bindings in the same publication. Pure props forward owned record/scalar/Unicode text selections through child levels; integer/boolean row memos track root selection changes. Readonly/type violations and callable getters reject early. Mutable lenses, general reactive graphs, async projections and collection SSR remain outside this slice.", "B013", "", "examples", "tests/selected_record_projection.py");
+    entries[entries.len - 1].file_count = 4;
     entries[entries.len - 1].files[0] = gs::store("records/SelectedRecordProjection.gsx");
-    entries[entries.len - 1].files[1] = gs::store("reactivity/CollectionSelectedProjection.gsx");
-    entries[entries.len - 1].files[2] = gs::store("reactivity/collection-selected-projection-support.goose");
+    entries[entries.len - 1].files[1] = gs::store("records/GuardedRecordSelection.gsx");
+    entries[entries.len - 1].files[2] = gs::store("reactivity/CollectionSelectedProjection.gsx");
+    entries[entries.len - 1].files[3] = gs::store("reactivity/collection-selected-projection-support.goose");
     add("action-text-prefix", "ExampleActionTextPrefix", "Owned text action proposals", "Forms and controls",
         "examples/actions/StringProposal.gsx", "",
         "Copy a bounded Unicode proposal before submitting committed arguments while newer draft edits remain independent.",

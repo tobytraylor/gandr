@@ -17,7 +17,8 @@ Use `order="together"` for one direct group release or `order="natural"` for
 independent visibility. Sequential releases the ready prefix in source order.
 Collapsed only affects sequential fallback tails; the other policies ignore it.
 Unknown/legacy order and tail values, dynamic props and duplicate attributes
-produce compiler errors.
+produce compiler errors. Invalid policy values and child membership point to
+the authored source, including imported components.
 
 ## Membership and readiness
 

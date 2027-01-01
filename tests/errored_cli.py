@@ -18,12 +18,14 @@ fn App() { signal input = 3; return (<Errored fallback={Failure}><Panel input={i
 '''
 
 
-def compile_source(name, source, async_view=True):
+def compile_source(name, source, async_view=True, *, diagnostics=None):
     file = OUT / (name + '.gsx')
     file.write_text(source)
     command = [str(ROOT / 'scripts/gsxc'), str(file)]
     if async_view:
         command += ['--async-view']
+    if diagnostics is not None:
+        command += ['--diagnostics', diagnostics]
     command += [
         '--functions', 'examples/async/Parallel.gsx',
         '--support', 'build/errored/capabilities.input.goose',
@@ -51,7 +53,35 @@ def main():
 
     reject('fallback-declarations', BASE.replace('return (<div role="alert">', 'signal local = 0; return (<div role="alert">'), 'no declarations')
     reject('fallback-effects', BASE.replace('return (<div role="alert">', 'effect(1) { value => print(value); } return (<div role="alert">'), 'no declarations')
-    reject('fallback-type', BASE.replace('error: FailureInfo', 'error: i64'), 'fallback parameters')
+    output = OUT / 'valid'
+    def snapshot():
+        return {path.relative_to(output): path.read_bytes() for path in output.rglob('*') if path.is_file()}
+
+    before = snapshot()
+
+    def reject_location(source, file, line, token, message):
+        result = compile_source('valid', source, diagnostics='json')
+        assert result.returncode == 1 and not result.stderr, result.stdout + result.stderr
+        diagnostic = json.loads(result.stdout)
+        text = file.read_text().splitlines()[line - 1]
+        column = text.index(token) + 1
+        assert diagnostic['message'] == message, diagnostic
+        assert diagnostic['location'] == {'file': str(file), 'line': line, 'column': column,
+                                          'columnUnit': 'unicode-codepoint'}, diagnostic
+        assert diagnostic['excerpt'] == {'text': text, 'caretColumn': column,
+                                         'columnUnit': 'unicode-codepoint'}, diagnostic
+        assert snapshot() == before
+
+    unknown = BASE.replace('fallback={Failure}', 'fallback={MissingFailure}')
+    reject_location(unknown, OUT / 'valid.gsx', 6, 'MissingFailure', 'unknown Errored fallback component')
+    checks.append('unknown fallback points to the authored reference')
+
+    imported = OUT / 'Failure.gsx'
+    imported.write_bytes('fn Failure(/* 🦆 */ error: i64, reset: fn()) { return <div>{error}</div>; }\r\n'.encode())
+    imported_main = 'import.Failure;\n' + BASE[BASE.index('fn Panel'):]
+    reject_location(imported_main, imported, 1, 'i64',
+                    'Errored fallback parameters must be (error: FailureInfo, reset: fn())')
+    checks.append('imported fallback points to the declared type and retains prior output')
     reject('fallback-reset-name', BASE.replace('reset: fn()', 'retry: fn()'), 'fallback parameters')
     reject('unknown-error-member', BASE.replace('error.message', 'error.private'), 'only category, code and message')
     reject('fallback-write', BASE.replace('reset()', 'input++'), 'may only call reset')
@@ -62,7 +92,12 @@ def main():
     show = '<Show when={input > 0}><Panel input={input} /></Show>'
     for position in ('before','after'):
         mark='<Errored fallback={Failure}><Panel input={input} /></Errored>'
-        reject('show-'+position, BASE.replace(mark,'<main>'+ (show+mark if position=='before' else mark+show)+'</main>'), 'cannot share a page')
+        name = 'show-' + position
+        result = compile_source(name, BASE.replace(mark, '<main>' + (show + mark if position == 'before' else mark + show) + '</main>'))
+        assert result.returncode == 0, result.stdout + result.stderr
+        manifest = json.loads((OUT / name / 'manifest.json').read_text())
+        assert (manifest['format'], manifest['componentOwnership']) == (9, 5), manifest
+        checks.append(name + '-composes-with-errored')
     accepted=BASE.replace('error.message', 'info.message').replace('error: FailureInfo', 'info: FailureInfo').replace('<p>{info.message}</p>', '<p>{info.message} {info.category + info.code}</p>')
     result=compile_source('public-members',accepted); assert result.returncode==0,result.stderr
     tool=ROOT/'.tools/goose-to-wasm-v2026.6-10-linux-x64'

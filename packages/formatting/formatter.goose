@@ -7,6 +7,7 @@ import os;
 import common from "../compiler";
 const TOKEN: i32 = 1; const LITERAL: i32 = 2; const COMMENT: i32 = 3;
 const GROUP: i32 = 4; const ELEMENT: i32 = 5; const TEXT: i32 = 6; const ATTRIBUTE: i32 = 7; const FRAGMENT: i32 = 8;
+const STYLE: i32 = 9;
 const LIMIT: i64 = 8 * 1024 * 1024;
 struct Node {
     kind:  i32, text: gs::Text = gs::Text {}, gap: gs::Text = gs::Text {}, ending: gs::Text = gs::Text {},
@@ -69,6 +70,15 @@ fn comment() -> i64 {
     }
     return add(Node { kind: COMMENT, text: gs::store(gs::source[start..position]), pos: start, flag: line });
 }
+// Scan a top-level style element as one opaque node. CSS strings, comments and
+// escapes can contain closing-tag lookalikes; only an unquoted, uncommented
+// </style> ends the block. The raw span is retained byte-for-byte.
+fn style_block() -> i64 {
+    let start = position;
+    let close = gs::css_style_end(gs::source, position + 7);
+    if close < 0 { bad("unterminated style block", start); }
+    position = close + 8; return add(Node { kind: STYLE, text: gs::store(gs::source[start..position]), pos: start });
+}
 fn atom() -> i64 {
     let start = position; let c = gs::source[position];
     if gs::name_start(c) || c >= 128 { position++; while position < gs::source.len && (gs::name_char(gs::source[position]) || gs::source[position] >= 128) { position++; } }
@@ -109,6 +119,7 @@ recursive fn sequence(close: u8, depth: i64 = 0) -> gs::List, gs::Text {
         if c == '"' || c == 39 { id = quoted(); }
         else if starts("//") || starts("/*") { id = comment(); }
         else if c == '(' || c == '[' || c == '{' { id = group(depth + 1); }
+        else if depth == 0 && starts("<style>") { id = style_block(); }
         else if c == '<' && position + 1 < gs::source.len && ((gs::name_start(gs::source[position + 1])) || (gs::source[position + 1] == '>')) && begins_expression(previous) { id = if gs::source[position + 1] == '>' { fragment(depth + 1) } else { element(depth + 1) }; }
         else { id = atom(); }
         nodes[id].gap = gap;
@@ -315,11 +326,12 @@ recursive fn code(w: Writer&, list: gs::List, depth: i64, wrapped: bool = false)
         else if continuation { newline(w); }
         else if wrapped && previous >= 0 && nodes[previous].kind == TOKEN && (gs::eq(nodes[previous].text, ",") || gs::eq(nodes[previous].text, ";")) { newline(w); }
         else if previous >= 0 && nodes[previous].kind == COMMENT && nodes[previous].flag { newline(w); }
-        else if previous >= 0 && nodes[previous].kind == ELEMENT { newline(w); }
+        else if previous >= 0 && (nodes[previous].kind == ELEMENT || nodes[previous].kind == STYLE) { newline(w); }
         else if previous >= 0 && !blank(w) && (if w.conservative { n.gap.len > 0 } else { spacing(previous, id) }) { raw(w, " "); }
         if n.kind == ELEMENT { newline(w); markup(w, id, depth); }
         else if n.kind == FRAGMENT { if previous < 0 || nodes[previous].kind != TOKEN || !gs::eq(nodes[previous].text, "return") { newline(w); } fragment_markup(w, id, depth); }
         else if n.kind == GROUP { code_group(w, id, depth); }
+        else if n.kind == STYLE { newline(w); put(w, gs::view(n.text), depth); w.protected = w.bytes.len; }
         else { put(w, gs::view(n.text), if continuation { depth + 1 } else { depth }); if n.kind == COMMENT || n.kind == LITERAL { w.protected = w.bytes.len; } }
         previous = id;
     }

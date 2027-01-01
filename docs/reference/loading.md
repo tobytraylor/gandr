@@ -45,6 +45,9 @@ remain unchanged.
 Literal string props are capped at 256 UTF-8 bytes; values are copied into the
 expanded static markup and do not become runtime bindings.
 
+Invalid fallback props and child shapes report the authored source location,
+including components loaded from a dotted import.
+
 ## Readiness and refresh
 
 The child owns its async signals and receives synchronous parent props. Its

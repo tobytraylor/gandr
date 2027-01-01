@@ -37,6 +37,20 @@ fn write_output(directory: const u8[:], name: const u8[:], data: const u8[:]) {
     var path: u8[>..] = []; format(path, directory, "/", name);
     if !write_file_atomic(path, data) { gs::fail("cannot write compiler output"); }
 }
+fn colocated_stylesheet() -> u8[>..] {
+    var out: u8[>..] = [];
+    for style in gs::colocated_styles {
+        let css = gs::view(style.source_text)[style.content_start..style.content_end];
+        let separator = css.len > 0 && css[css.len - 1] != '\n';
+        if out.len + css.len + (if separator { 1 } else { 0 }) > 262144 {
+            let origin = gs::Node { file: style.file, source_text: style.source_text, pos: style.start };
+            gs::error_node(gs::store("colocated stylesheet exceeds 256 KiB"), origin);
+        }
+        out.append(css);
+        if separator { out.push('\n'); }
+    }
+    return out;
+}
 // Collection helpers are embedded in the generated client. Resolve their
 // leading relative Goose imports from the authored helper, not its output dir.
 fn collection_helper_source(path: gs::Text, raw: const u8[:], packages: u8[>..]&) -> gs::Text {
@@ -158,6 +172,9 @@ fn check_resource_contracts() {
     }
 }
 fn validate_sync_owned_view(support_available: bool) {
+    for imported in gs::imported_modules {
+        if gs::eq(imported.alias, "async_tasks") { gs::fail("sync owner preview reserves the async_tasks package name"); }
+    }
     var helper_effect_source = gs::Node {};
     for declaration in gs::declarations { if declaration.kind == gs::EFFECT { helper_effect_source = gs::nodes[declaration.expression]; break; } }
     if gs::effects_mode && !support_available { gs::error_node(gs::store("synchronous owned-view effects with cleanup require --support EFFECTS.goose"), helper_effect_source); }
@@ -208,6 +225,7 @@ fn mark_server_import_boundary() {
     gs::async_server_module_start = gs::imported_modules.len;
 }
 fn prepare_lsp_profile(profile_path: const u8[:]) {
+    gs::colocated_css_mode = language_server::profile_colocated;
     if !language_server::profile_async && !language_server::profile_async_view && !language_server::profile_actions { return; }
     gs::async_mode = language_server::profile_async; gs::async_view_mode = language_server::profile_async_view; gs::actions_mode = language_server::profile_actions;
     gs::stream_output_mode = language_server::profile_stream; async_compiler::native_host = language_server::profile_native_host;
@@ -427,11 +445,13 @@ fn compile_async_collection(main_file: gs::Text, functions_path: gs::Text, suppo
 fn compile<T>(argv: T[:]) {
     gs::diagnostics_mode = 0;
     gs::sync_owned_view_mode = false;
+    gs::colocated_css_mode = false;
+    gs::colocated_styles.clear();
     configure_diagnostics(argv);
     var output: u8[>..] = [];
     var root = gs::store("App"); var module_name = gs::store("solid_model");
-    var includes: gs::Text[>..] = [];
-    var layouts:  gs::Text[>..] = [];
+    var includes:        gs::Text[>..] = [];
+    var layouts:         gs::Text[>..] = [];
     var snapshot_inputs: gs::Text[>..] = [];
     var support_path = gs::Text {};
     var server_path = gs::Text {}; var functions_path = gs::Text {}; var support_name = gs::store("async_support"); var named_support = false;
@@ -449,6 +469,12 @@ fn compile<T>(argv: T[:]) {
             timeout_seen = true; async_compiler::default_timeout_ms = value; i += 2; continue;
         }
         if argv[i] == "--native-host" { if async_compiler::native_host { gs::fail("--native-host may be specified only once"); } async_compiler::native_host = true; i++; continue; }
+        if argv[i] == "--private-colocated-css" {
+            if gs::colocated_css_mode { gs::fail("--private-colocated-css may be specified only once"); }
+            gs::colocated_css_mode = true;
+            i++;
+            continue;
+        }
         if argv[i] == "--dev-state" { if gs::dev_state_mode { gs::fail("--dev-state may be specified only once"); } gs::dev_state_mode = true; i++; continue; }
         if argv[i] == "--collections" { gs::collection_mode = true; i++; continue; }
         if argv[i] == "--async" { gs::async_mode = true; i++; continue; }
@@ -503,6 +529,9 @@ fn compile<T>(argv: T[:]) {
     if timeout_seen && !gs::async_mode && !gs::async_view_mode && !gs::actions_mode && !async_collection { gs::fail("--async-timeout-ms requires an async profile"); }
     let main_file = gs::store(gs::filename);
     let markdown = ends_with(gs::view(main_file), ".md");
+    if gs::colocated_css_mode && (markdown || layouts.len > 0 || gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode || gs::stream_output_mode) {
+        gs::fail("--private-colocated-css requires a default synchronous GSX entry without layouts");
+    }
     if snapshot_inputs.len > 0 && (gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode) { gs::fail("--source-input requires the default GSX or Markdown route profile"); }
     if layouts.len > 0 && (gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode) { gs::fail("--layout requires the default GSX or Markdown route profile"); }
     if async_collection {
@@ -540,8 +569,12 @@ fn compile<T>(argv: T[:]) {
         gs::sync_owned_view_mode = sync_owned;
         if gs::actions_mode && server_path.len == 0 { gs::fail("--actions requires --server-functions"); }
         if gs::collection_mode || includes.len > 0 || (!sync_owned && (support_path.len == 0 || functions_path.len == 0)) { gs::fail("--async-view requires --functions/--support and cannot combine with --collections/--include"); }
-        var project_root: u8[>..] = []; if !env("GANDR_PROJECT_ROOT", project_root) { gs::fail("async profiles require scripts/gsxc to locate the runtime"); }
-        project_root.append("/packages/runtime/tasks"); async_compiler::runtime_path = gs::store(project_root);
+        var runtime_root: u8[>..] = [];
+        // In the consumer CLI the project contains the application and the
+        // tool distribution owns the generated owner's runtime package.
+        if sync_owned { env("GANDR_REPO_ROOT", runtime_root); }
+        if runtime_root.len == 0 && !env("GANDR_PROJECT_ROOT", runtime_root) { gs::fail("async profiles require scripts/gsxc to locate the runtime"); }
+        runtime_root.append("/packages/runtime/tasks"); async_compiler::runtime_path = gs::store(runtime_root);
         gs::async_program_namespace = gs::cat(module_name, gs::store("_tasks")); let owner_name = gs::cat(module_name, gs::store("_owner"));
         if gs::same(support_name, gs::async_program_namespace) || gs::same(support_name, owner_name) { gs::fail("support namespace collides with generated owner/task files"); }
         if server_path.len > 0 {
@@ -588,7 +621,7 @@ fn compile<T>(argv: T[:]) {
         if gs::stream_output_mode && (gs::conditional_branches.len > 0 || gs::error_boundaries.len > 0) { gs::fail("--stream-output supports static Loading/Reveal boundaries; Show and Errored are not supported"); }
         if gs::conditional_async() && (gs::instances.len != 1 || gs::conditional_branches.len != 0 || gs::loading_boundaries.len != 0 || gs::error_boundaries.len != 0 || gs::reveal_groups.len != 0) { gs::fail("conditional async signals require one static owner without UI boundaries"); }
         if gs::reveal_groups.len == 0 && gs::async_signals.len > 8 { gs::fail("async-view supports at most eight async signals in the browser-safe owner"); }
-        if gs::reveal_groups.len == 0 && gs::loading_boundaries.len > 8 { gs::fail("async-view supports at most eight Loading boundaries without Reveal"); }
+        if gs::reveal_groups.len == 0 && gs::loading_boundaries.len > 8 { gs::error_node(gs::store("async-view supports at most eight Loading boundaries without Reveal"), gs::loading_boundaries[8].origin); }
         if !sync_owned && gs::instances.len > 64 { gs::fail("async-view supports at most 64 static component lifetimes"); }
         var inputs: u8[>..] = [];
         if gs::ui_latest_seen { inputs.append("latest-controls-v1\n"); }
@@ -677,8 +710,14 @@ fn compile<T>(argv: T[:]) {
     included_signature.append(gs::module_signature);
     load_source(gs::view(main_file));
     var source_inputs: u8[>..] = [];
-    if includes.len > 0 || gs::module_imports.len > 0 { format(source_inputs, "gsx-modules-v1\n", included_signature, gs::source.len, ":"); }
-    source_inputs.append(gs::source);
+    let includes_modules = includes.len > 0 || gs::module_imports.len > 0;
+    if gs::colocated_css_mode {
+        if includes_modules { format(source_inputs, "gsx-modules-v1\n", included_signature); }
+        gs::append_render_source(source_inputs, gs::filename, gs::source, includes_modules);
+    } else {
+        if includes_modules { format(source_inputs, "gsx-modules-v1\n", included_signature, gs::source.len, ":"); }
+        source_inputs.append(gs::source);
+    }
     if markdown { content::prepare(layouts, root); source_inputs.append(content::signature); }
     else { if layouts.len > 0 { route_layouts::prepare(layouts, root); source_inputs.append(route_layouts::signature); } }
     let source_digest = sha256::hex(source_inputs);
@@ -723,7 +762,11 @@ fn compile<T>(argv: T[:]) {
     if gs::forms_profile() { signature.append("\nforms-v1\n"); let form_digest = sha256::hex(signature); schema = gs::store(form_digest[..16]); }
     if gs::selected_projections.len > 0 {
         signature.append("\nselected-bounds-v2\n");
-        for projection in gs::selected_projections { format(signature, projection.source, ":", projection.index, "\n"); }
+        for projection in gs::selected_projections {
+            format(signature, projection.source, ":", projection.index);
+            if projection.guard_field >= 0 { format(signature, ":guard:", projection.guard_field, ":", projection.guard_when); }
+            signature.push('\n');
+        }
         let selected_digest = sha256::hex(signature); schema = gs::store(selected_digest[..16]);
     }
     if gs::nested_keyed() {
@@ -745,9 +788,12 @@ fn compile<T>(argv: T[:]) {
         gs::module_loaded.push(input); gs::module_hashes.push(gs::store(sha256::hex(bytes)));
     }
     let manifest = gs::emit_manifest(root, schema, source_hash);
+    var stylesheet: u8[>..] = [];
+    if gs::colocated_css_mode { stylesheet = colocated_stylesheet(); }
     ensure_directory(output);
     var model_name: u8[>..] = []; format(model_name, gs::view(module_name), ".goose");
     write_output(output, model_name, model); write_output(output, "client.goose", client); write_output(output, "manifest.json", manifest);
+    if gs::colocated_css_mode { write_output(output, "colocated.css", stylesheet); }
     if gs::dev_state_mode { write_output(output, "dev-state.json", gs::emit_dev_state()); }
     if gs::effects_mode { var support: u8[>..] = []; if !read_file(gs::view(support_path), support) { gs::fail("cannot read effect support module"); } var support_name_out: u8[>..] = []; format(support_name_out, gs::view(gs::effects_support_namespace), ".goose"); write_output(output, support_name_out, support); }
     if gs::diagnostics_mode == 0 { print(gs::filename, ": ", gs::instances.len, " instances, ", gs::fields.len, " bindings, ", gs::events.len, " events → ", output); }

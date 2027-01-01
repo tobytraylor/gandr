@@ -15,13 +15,8 @@ gandr check
 gandr dev --watch
 ```
 
-The starter contains `build.goose`, `components.gsx` and `routes/`. Its executable
-Goose configuration selects the filesystem-site profile, the route directory
-and shared component definitions. Pages declare `fn Page()`; the build derives
-their URLs from their paths. You do not register each page manually.
-
-Read [code and filesystem configuration](configuration.md) for the distinction
-between executable build selection and a planned manual route tree.
+The starter contains `build.goose`, `components.gsx` and `routes/`.
+[Router configuration](configuration.md) shows what each file supplies.
 
 ## Add a page
 
@@ -50,16 +45,5 @@ Put shared definitions in the selected `components.gsx`, or use supported
 `routes/`: a GSX file discovered there is treated as a page or matching layout.
 Place supported static assets in the project's top-level `public/` directory.
 
-An interactive page receives its own Wasm client. A page with no client
-interaction can deliver HTML without a page Wasm module. Native SSR and
-build-time HTML generation are separate choices; see
-[rendering modes](../building/rendering.md).
-
-## Configure the build
-
-Read [application configuration](../building/configuration.md) for the real
-`build.goose` selection fields, static routes, CSS and native host selection.
-The installed commands do not require the Gandr website's Python build scripts.
-
-Continue with [route definitions](route-definitions.md), then
-[nested routes and layouts](../building/layouts.md).
+Continue with [route definitions](route-definitions.md),
+[nested layouts](../building/layouts.md) and [rendering modes](../building/rendering.md).

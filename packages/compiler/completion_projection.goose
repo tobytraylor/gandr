@@ -3,6 +3,7 @@
 // the responsibility of the normal compiler after this projection.
 namespace completion_projection;
 import std;
+import common;
 
 fn identifier(c: u8) -> bool {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
@@ -112,6 +113,45 @@ fn containing_function(source: const u8[:], cursor: i64, name: u8[>..]&) -> bool
     }
     if found != 1 { name.clear(); return false; }
     name.append(found_name); return true;
+}
+
+// Finds the one permitted top-level colocated style block.  The same lexical
+// scan is used for masking and for query admission so the two paths cannot
+// disagree about strings, comments, or function bodies.
+fn colocated_style_span(source: const u8[:], start: i64&, end: i64&) -> bool {
+    start = -1; end = -1; var i: i64 = 0; var depth: i64 = 0;
+    while i < source.len {
+        let c = source[i];
+        if c == '"' || c == '\'' { let next = quoted_end(source, i); if next < 0 { return false; } i = next; continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '/' { i = line_comment_end(source, i); continue; }
+        if c == '/' && i + 1 < source.len && source[i + 1] == '*' { let next = block_comment_end(source, i); if next < 0 { return false; } i = next; continue; }
+        if depth == 0 && i + 7 <= source.len && source[i..i + 7] == "<style>" {
+            start = i; let close = gs::css_style_end(source, i + 7);
+            if close < 0 { return true; }
+            end = close + 8; return true;
+        }
+        if c == '{' { depth++; } else if c == '}' && depth > 0 { depth--; }
+        i++;
+    }
+    return true;
+}
+
+fn inside_colocated_style(source: const u8[:], cursor: i64) -> bool {
+    if cursor < 0 || cursor > source.len { return false; }
+    var start: i64 = -1; var end: i64 = -1;
+    if !colocated_style_span(source, start, end) || start < 0 { return false; }
+    return cursor >= start && (end < 0 || cursor < end);
+}
+
+fn mask_colocated_style(source: const u8[:], out: u8[>..]&) -> bool {
+    var start: i64 = -1; var end: i64 = -1;
+    if !colocated_style_span(source, start, end) || start < 0 { return false; }
+    // Keep the same authored byte offsets. LSP ranges use the original
+    // document for their UTF-16 conversion.
+    out.clear(); out.append(source);
+    let finish = if end < 0 { source.len } else { end };
+    for i in start..finish { if out[i] != '\n' && out[i] != '\r' { out[i] = ' '; } }
+    return true;
 }
 
 fn project(source: const u8[:], out: u8[>..]&) -> bool {

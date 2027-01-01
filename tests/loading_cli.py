@@ -17,12 +17,13 @@ fn App() { signal input=3; return (<Loading fallback={<p role="status">Waiting</
 '''
 
 
-def compile_source(name,source,extra=None):
+def compile_source(name,source,extra=None, *, options=()):
     file=OUT/(name+'.gsx');file.write_text(source)
     cmd=[str(COMPILER),str(file),'--out',str(OUT/name),'--namespace','loading_check']
     if extra is None:
         cmd+=['--async-view','--functions','examples/async/Parallel.gsx','--support',str(SUPPORT),'--support-namespace','loading_support']
     else:cmd+=extra
+    cmd.extend(options)
     result=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,env={**os.environ,'GANDR_PROJECT_ROOT':str(ROOT),'GANDR_REPO_ROOT':str(ROOT)})
     (OUT/(name+'.log')).write_text(result.stdout+result.stderr)
     return result
@@ -72,5 +73,41 @@ plain=base.replace('<Loading fallback={<p role="status">Waiting</p>}>','<main>')
 result=compile_source('unchanged-static-profile',plain);assert result.returncode==0,result.stderr
 assert json.loads((OUT/'unchanged-static-profile/manifest.json').read_text())['format']==5
 checks.append('non-Loading static owner retains manifest format 5')
+
+# Membership errors in imported views and streamed fallback props both retain
+# their authored locations. The failing commands reuse the last good output.
+output = OUT / 'static-loading'
+
+def snapshot():
+    return {path.relative_to(output): path.read_bytes() for path in output.rglob('*') if path.is_file()}
+
+before = snapshot()
+component = OUT / 'LoadingPanel.gsx'
+invalid = ('fn LoadingPanel() { return (/* 🦆 */ <Loading fallback={<p>Waiting</p>}><div>Bad</div></Loading>); }\n')
+component.write_bytes(invalid.replace('\n', '\r\n').encode())
+
+def check_location(result, file, line, text, token, message):
+    assert result.returncode == 1 and not result.stderr, result.stdout + result.stderr
+    diagnostic = json.loads(result.stdout)
+    column = text.index(token) + 1
+    assert diagnostic['message'] == message, diagnostic
+    assert diagnostic['location'] == {'file': str(file), 'line': line, 'column': column,
+                                      'columnUnit': 'unicode-codepoint'}, diagnostic
+    assert diagnostic['excerpt'] == {'text': text, 'caretColumn': column,
+                                     'columnUnit': 'unicode-codepoint'}, diagnostic
+    assert snapshot() == before
+
+root = 'import.LoadingPanel;\nfn App() { return <LoadingPanel />; }\n'
+result = compile_source('static-loading', root, options=('--diagnostics', 'json'))
+check_location(result, component, 1, invalid.rstrip(), 'div>Bad',
+               'Loading requires one component child or a direct Show/Loading/Reveal/Errored boundary')
+checks.append('imported Loading child diagnostic retains source and prior output')
+
+invalid = base.replace('<p role="status">Waiting</p>', '<button onClick={() => input++}>Wait</button>')
+result = compile_source('static-loading', invalid, options=('--stream-output', '--diagnostics', 'json'))
+check_location(result, OUT/'static-loading.gsx', 2, invalid.splitlines()[1], 'onClick',
+               'Loading fallback attributes currently require string literals; reactive values and handlers are not supported')
+checks.append('stream Loading fallback prop diagnostic retains source and prior output')
+
 (OUT/'checks.json').write_text(json.dumps({'checks':checks,'count':len(checks),'fullSuiteRun':False},indent=2)+'\n')
 print(len(checks),'Loading compiler checks passed')

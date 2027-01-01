@@ -38,6 +38,12 @@ take the whole response immediately.
 ## Resumption
 The browser validates the schema and state layout before copying the completed image into linear memory. Working examples resume without an initial refetch or DOM rewrite. This transfers owned pointer-free state, not live native pointers or pending I/O continuations.
 
+Once the browser bridge starts, native consumer hosts can queue up to 32 plain
+static-button clicks while Wasm loads. After accepting the state image, they
+replay the clicks in order with a commit between events. Retired targets are
+discarded. Forms, input events, links and generation-scoped controls wait for
+the active client.
+
 ## Async initial rendering
 The current async-view native adapter waits nonblockingly for a complete coherent result before returning HTML. Explicit same-input refresh/retry can retain the prior coherent view; see the [refresh example](../../../examples/async/Refresh.gsx). This is completed-response SSR, not compiler-generated incremental streaming SSR.
 

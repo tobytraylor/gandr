@@ -33,6 +33,8 @@ try {
   const errors = [];
   let wasmFetches = 0;
   let asyncRequests = 0;
+  let receiveRefresh;
+  const refresh = new Promise(resolve => { receiveRefresh = resolve; });
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.route('http://127.0.0.1:5589/**', async route => {
@@ -66,7 +68,11 @@ try {
     if (url.pathname === '/app.wasm') { wasmFetches++; return route.fulfill({ contentType: 'application/wasm', body: wasm }); }
     if (url.pathname === '/state.frame') return route.fulfill({ contentType: 'application/octet-stream', body: activeFrame });
     if (url.pathname.startsWith('/packages/browser/')) return route.fulfill({ contentType: 'text/javascript', path: path.join(root, url.pathname) });
-    if (url.pathname.startsWith('/compiled-async/')) { asyncRequests++; return route.fulfill({ status: 500, body: 'unexpected resume fetch' }); }
+    if (url.pathname.startsWith('/compiled-async/')) {
+      asyncRequests++;
+      if (!syncOwned && url.pathname === '/compiled-async/input/1') { receiveRefresh(route); return; }
+      return route.fulfill({ status: 500, body: 'unexpected resume fetch' });
+    }
     if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204, body: '' });
     return route.abort();
   });
@@ -79,6 +85,9 @@ try {
   assert.equal(asyncRequests, 0);
   assert.equal(await page.evaluate(() => window.wasmInstances()), 1);
   assert.equal(await page.locator('section#view-a p').textContent(), '0');
+  const remoteValue = page.locator('[data-remote-value="true"]');
+  assert.equal(await remoteValue.textContent(), syncOwned ? '0' : '10');
+  assert.equal(await remoteValue.getAttribute('class'), 'initial');
   if (syncOwned) {
     assert.equal(await page.locator('section#view-a .seeded').textContent(), '0', 'RouteA should seed from its initial prop');
     await waitForTrace(() => (window.effectTrace ?? []).some(item => item.kind === 'ACQUIRE' && item.view === 1 && item.value === 0));
@@ -89,6 +98,7 @@ try {
   await page.locator(`[data-gs-click="${sharedA}"]`).click();
   await page.waitForFunction(() => document.querySelector('main > button span')?.textContent === '1');
   assert.equal(await page.locator('section#view-a p').textContent(), '1');
+  assert.equal(await remoteValue.getAttribute('class'), 'updated', 'inherited boolean follows its provider');
   if (syncOwned) assert.equal(await page.locator('section#view-a .seeded').textContent(), '0', 'shared updates must not rewrite untracked RouteA seed');
   await page.locator('section#view-a button:last-of-type').click();
   await page.waitForFunction(() => document.querySelector('section#view-a button:last-of-type span')?.textContent === '1');
@@ -123,6 +133,8 @@ try {
   await page.locator(`[data-gs-click="${switchEvent}"]`).click();
   await page.waitForFunction(() => document.querySelector('section#view-a') !== null);
   assert.equal(await page.locator('section#view-a p').textContent(), '2');
+  assert.equal(await remoteValue.textContent(), syncOwned ? '2' : '10', 'remount reads the current provider value');
+  assert.equal(await remoteValue.getAttribute('class'), 'updated');
   assert.equal(await page.locator('section#view-b').count(), 0, 'retired view B must leave the published DOM');
   assert.equal(await page.locator('section#view-a button:last-of-type span').textContent(), '0');
   if (syncOwned) {
@@ -146,6 +158,18 @@ try {
   assert.equal(await page.evaluate(() => window.wasmInstances()), 1);
   assert.equal(wasmFetches, 1);
   assert.equal(asyncRequests, 0);
+  if (!syncOwned) {
+    const rootValue = page.locator('.loaded-root');
+    const requestStarted = page.waitForRequest('**/compiled-async/input/1');
+    await page.getByRole('button', {name:'Refresh value'}).click();
+    await requestStarted;
+    const pending = await refresh;
+    assert.equal(await remoteValue.textContent(), '10');
+    assert.equal(await rootValue.textContent(), '10');
+    await pending.fulfill({status: 200, body: '17'});
+    await page.waitForFunction(() => document.querySelector('[data-remote-value]')?.textContent === '17');
+    assert.equal(await rootValue.textContent(), '17');
+  }
   assert.deepEqual(errors, []);
   await page.evaluate(() => window.app.dispose());
   assert.equal(await page.locator('#solid-view').count(), 0);
@@ -185,7 +209,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  assert.equal(asyncRequests, 0);
+  assert.equal(asyncRequests, syncOwned ? 0 : 1);
   console.log('PASS shared app state Chromium SSR resume, callbacks, remount reset, stale rejection and one Wasm instance');
 } finally {
   await browser.close();

@@ -33,6 +33,8 @@ Markdown sources as the diagnostic help links and are embedded in the compiler.
 
 Use `gandr guide GANDR-R004` when an async-view signal calls an external
 capability directly. The card shows the required defined async wrapper.
+`gandr guide GANDR-R005` shows how to supply a prop required by a component's
+`from` declaration.
 
 The `goose-authoring` card is also the repository's agent skill, authored once
 in [goose-gandr-authoring/SKILL.md](goose-gandr-authoring/SKILL.md). It covers

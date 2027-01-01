@@ -200,6 +200,11 @@ unresolved; desktop Chromium and phone-sized tests do not qualify actual phones.
 
 ## Local implementation and evidence
 
+The landing page's temporal replay adapts the Graphics Experiments review
+prototype in GSX and CSS. Its request lanes and inspector follow the fixture
+at `tests/fixtures/async-row-reinsert.json`. The prototype remains the visual
+reference. Its JavaScript runtime is separate from this implementation.
+
 `website/public/site-graphics.js` mounts the browser surfaces; the fixed native
 asset allowlist is `website/host/graphics/website_graphics.goose`. Assets stay
 under `website/public/graphics`, with original bytes, source hashes and their

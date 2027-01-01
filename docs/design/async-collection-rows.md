@@ -198,6 +198,14 @@ emitter, scalar cleanup and generation-qualified lifecycle queues remain the
 reuse choice. Solid onSettled guidance informs one-shot setup, settled prewrite
 reads and continuation writes. Full B002 remains partial.
 
+The Chromium fixture can also [replay a saved timeline](../contributing/development.md#replay-the-async-row-regression)
+on a fresh client with a virtual browser clock and controlled HTTP responses.
+Its first trace rejects an old response after key reuse, then distinguishes
+accepting the fresh response from publishing its value after a continuation.
+The browser proof also varies the stale delivery point across reinsertion,
+acceptance and publication. This covers four concrete schedules for the
+compiled async-row profile.
+
 ## Event lifecycle and named row callbacks
 
 Named void zero-argument row functions may group independent scalar writes,

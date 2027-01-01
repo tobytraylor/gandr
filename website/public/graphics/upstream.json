@@ -42,16 +42,16 @@
       "sha256": "af90647c7df30f9f79476a8f6a5d57be57cf3ca71deb58cf96a73c2dc7fc1099"
     },
     "effects/agent-care.js": {
-      "bytes": 7053,
-      "sha256": "2079465ab38f4d84be7451a26c8aa5679c033b4b7ccbd4c98d3e51e30c121166"
+      "bytes": 7252,
+      "sha256": "455f840a27eb9c253cdb7ecdf3c00dd209815ec09e8fd3700d676ce71167ac66"
     },
     "assets/agent-care.png": {
-      "bytes": 64529,
-      "sha256": "99da160fcaeb5a293bf793ffb7857c03e4eb09c3cba8bbeb4df2e577fecaa96a"
+      "bytes": 67129,
+      "sha256": "cbf0879881d864709bf96a5f4e826a0b7b2572e9116fa3b006a9e3ea2143a8a5"
     },
     "assets/async-rendering.png": {
-      "bytes": 28167,
-      "sha256": "9a04ff708454c5e293c7c0fce6c82d3cfd3b26babf793fb29dfa71b3c9d65b53"
+      "bytes": 30863,
+      "sha256": "f6743ac17773af55cd333131b2e919bb9e64e41ec81b3c0b93398278190b8dca"
     }
   }
 }

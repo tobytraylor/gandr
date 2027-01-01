@@ -105,9 +105,9 @@ reject("reject_selected_update", SOURCE.read_text().replace("selectedIndex = 1",
 direct = OUT / "direct-fields"; direct.mkdir(exist_ok=True)
 direct_source = direct / "DirectFields.gsx"
 direct_source.write_text('import conditional_helpers from ' + json.dumps(os.path.relpath(ROOT / 'examples/reactivity/conditional_helpers', direct)) + ';\n' + '''struct Address { city: string }
-struct User { id: i64, address: Address }
+struct User { id: i64, address: Address, active: bool }
 fn App() {
-    signal users = [User { id: 1, address: Address { city: "Denver" } }];
+    signal users = [User { id: 1, address: Address { city: "Denver" }, active: true }];
     signal idIndex = 0; signal cityIndex = 0; signal lengthIndex = 0;
     signal seedIndex = 0; signal snapshot = untrack(users[seedIndex]);
     signal snapshotId = snapshot.id;
@@ -117,10 +117,18 @@ fn App() {
     signal formulaLeft = 0; signal formulaRight = 0;
     signal inlineIndex = 0; signal propertyIndex = 0; signal helperIndex = 0;
     signal lazyIndex = 9; signal choose = false; signal effectIndex = 0;
+    signal pendingCount = 0; signal eagerIndex = 0; signal otherIndex = 0;
+    signal gateAnd = false; signal gateOr = true; signal rightIndex = 9;
+    fn activateThenFlush() { choose = true; flush(); }
     effect(users[effectIndex].id * 4) { value => print(value); }
     signal total = users[formulaLeft].id + users[formulaRight].id;
     signal helperValue = conditional_helpers::trace(users[helperIndex].id > 0);
     signal lazyValue = choose ? users[lazyIndex].id : 7;
+    signal eagerPair = choose ? users[eagerIndex].id : 8;
+    signal alwaysRead = users[eagerIndex].id;
+    signal otherValue = choose ? 9 : users[otherIndex].id;
+    signal guardedAnd = gateAnd && users[rightIndex].active;
+    signal guardedOr = gateOr || users[rightIndex].active;
     signal lazyAnd = false && users[lazyIndex].id > 0;
     signal lazyOr = true || users[lazyIndex].id > 0;
     return <main><p>{selectedId}</p><p>{selectedCity}</p><p>{selectedLength}</p>
@@ -136,7 +144,19 @@ fn App() {
         <button onClick={() => helperIndex = 9}>Bad helper</button>
         <button onClick={() => effectIndex = 9}>Bad effect trigger</button>
         <button onClick={() => seedIndex = 9}>Move untracked index</button>
-        <button onClick={() => lazyIndex = 8}>Move inactive index</button></main>;
+        <button onClick={() => lazyIndex = 8}>Move inactive index</button>
+        <button onClick={() => activateThenFlush()}>Activate invalid selection</button>
+        <button onClick={() => lazyIndex = 0}>Repair index</button>
+        <button onClick={() => choose = true}>Activate selection</button>
+        <button onClick={() => pendingCount++}>Stage unrelated write</button>
+        <button onClick={() => eagerIndex = 9}>Invalid eager pair</button>
+        <button onClick={() => choose = flush() { true }}>Flush then assign selection</button>
+        <button onClick={() => otherIndex = 9}>Move inactive false-arm index</button>
+        <button onClick={() => choose = false}>Activate false arm</button>
+        <button onClick={() => rightIndex = 10}>Move inactive right operand</button>
+        <button onClick={() => gateAnd = true}>Activate AND operand</button>
+        <button onClick={() => gateOr = false}>Activate OR operand</button>
+        <button onClick={() => rightIndex = 0}>Repair right operand</button></main>;
 }
 ''')
 direct_gen = direct / "generated"
@@ -159,9 +179,47 @@ fn main() {
     assert(direct_selection_model::stage(s,q,10,direct_selection_model::commit)!=0);
     direct_selection_model::commit(s,q);
     assert(s.v__LAZY_INDEX__==8 && s.v__LAZY_VALUE__==7 && s.v__LAZY_AND__==0 && s.v__LAZY_OR__==1 && direct_selection_model::valid(s));
-    print("PASS eager and inline bounds, helper arguments, untrack and inactive lazy reads");
+    // An eager read still guards the pair when a preceding lazy read is inactive.
+    assert(direct_selection_model::stage(s,q,15,direct_selection_model::commit)==0);
+    assert(s.list_error==1 && q.mask==0 && s.v__EAGER_INDEX__==0);
+    assert(direct_selection_model::stage(s,q,14,direct_selection_model::commit)!=0);
+    let prior = q.mask;
+    assert(direct_selection_model::stage(s,q,13,direct_selection_model::commit)==0);
+    assert(s.list_error==1 && q.mask==prior && s.v__COUNT__==0);
+    assert(direct_selection_model::stage(s,q,11,direct_selection_model::commit)==0);
+    assert(s.v__LAZY_INDEX__==8 && s.v__CHOOSE__==0 && s.list_error==1 && q.mask==prior && direct_selection_model::valid(s));
+    // A flush result write rejects after publishing the prior unrelated write.
+    assert(direct_selection_model::stage(s,q,16,direct_selection_model::commit)==prior);
+    assert(s.v__CHOOSE__==0 && s.v__COUNT__==1 && q.mask==0 && s.list_error==1);
+    assert(direct_selection_model::stage(s,q,12,direct_selection_model::commit)!=0); direct_selection_model::commit(s,q);
+    assert(s.v__LAZY_INDEX__==0 && s.v__CHOOSE__==0 && direct_selection_model::valid(s));
+    assert(direct_selection_model::stage(s,q,13,direct_selection_model::commit)!=0); direct_selection_model::commit(s,q);
+    assert(s.v__CHOOSE__==1 && s.v__LAZY_VALUE__==1 && direct_selection_model::valid(s));
+    var forged=s; forged.v__LAZY_INDEX__=9; assert(!direct_selection_model::valid(forged));
+    assert(direct_selection_model::stage(s,q,17,direct_selection_model::commit)!=0);
+    direct_selection_model::commit(s,q);
+    assert(s.v__OTHER_INDEX__==9 && s.v__OTHER_VALUE__==9 && s.v__CHOOSE__==1);
+    assert(direct_selection_model::stage(s,q,18,direct_selection_model::commit)==0);
+    assert(s.v__CHOOSE__==1 && s.list_error==1 && q.mask==0 && direct_selection_model::valid(s));
+    assert(direct_selection_model::stage(s,q,19,direct_selection_model::commit)!=0);
+    direct_selection_model::commit(s,q);
+    assert(s.v__RIGHT_INDEX__==10 && s.v__GUARDED_AND__==0 && s.v__GUARDED_OR__==1);
+    for event in [20,21] {
+        assert(direct_selection_model::stage(s,q,event as i32,direct_selection_model::commit)==0);
+        assert(s.list_error==1 && direct_selection_model::valid(s));
+    }
+    assert(direct_selection_model::stage(s,q,22,direct_selection_model::commit)!=0);
+    assert(direct_selection_model::stage(s,q,20,direct_selection_model::commit)!=0);
+    assert(direct_selection_model::stage(s,q,21,direct_selection_model::commit)!=0);
+    direct_selection_model::commit(s,q);
+    assert(s.v__RIGHT_INDEX__==0 && s.v__GUARDED_AND__==1 && s.v__GUARDED_OR__==1 && direct_selection_model::valid(s));
+    print("PASS eager bounds, guarded ternary and logical reads, state validation, and write rejection");
 }
-'''.replace('__ID__',str(direct_fields['selectedId'])).replace('__LENGTH__',str(direct_fields['selectedLength'])).replace('__SEED_INDEX__',str(direct_fields['seedIndex'])).replace('__SNAPSHOT__',str(direct_fields['snapshotId'])).replace('__TOTAL__',str(direct_fields['total'])).replace('__LAZY_INDEX__',str(direct_fields['lazyIndex'])).replace('__LAZY_VALUE__',str(direct_fields['lazyValue'])).replace('__LAZY_AND__',str(direct_fields['lazyAnd'])).replace('__LAZY_OR__',str(direct_fields['lazyOr'])))
+'''.replace('__ID__',str(direct_fields['selectedId'])).replace('__LENGTH__',str(direct_fields['selectedLength'])).replace('__SEED_INDEX__',str(direct_fields['seedIndex'])).replace('__SNAPSHOT__',str(direct_fields['snapshotId'])).replace('__TOTAL__',str(direct_fields['total'])).replace('__LAZY_INDEX__',str(direct_fields['lazyIndex'])).replace('__LAZY_VALUE__',str(direct_fields['lazyValue'])).replace('__LAZY_AND__',str(direct_fields['lazyAnd'])).replace('__LAZY_OR__',str(direct_fields['lazyOr'])).replace('__CHOOSE__',str(direct_fields['choose']))
+   .replace('__EAGER_INDEX__',str(direct_fields['eagerIndex'])).replace('__COUNT__',str(direct_fields['pendingCount']))
+   .replace('__OTHER_INDEX__',str(direct_fields['otherIndex'])).replace('__OTHER_VALUE__',str(direct_fields['otherValue']))
+   .replace('__RIGHT_INDEX__',str(direct_fields['rightIndex'])).replace('__GUARDED_AND__',str(direct_fields['guardedAnd']))
+   .replace('__GUARDED_OR__',str(direct_fields['guardedOr'])))
 direct_binary = direct / "native"
 subprocess.run([str(ROOT / "scripts/goose"), "build", "--debug", "-o", str(direct_binary), str(direct_probe)], cwd=ROOT, env=env, check=True)
 direct_stdout = direct / "native.txt"
@@ -171,4 +229,22 @@ assert direct_stdout.read_text().splitlines().count('selector') == 1, 'bounds ad
 direct_wasm = direct / "conformance.wasm"
 subprocess.run([str(tool / "bin/goosew"), str(direct_probe), "--stdlib", str(tool / "stdlib-web"), "-O2", "-o", str(direct_wasm)], cwd=ROOT, env=env, check=True)
 subprocess.run(["node", str(ROOT / "tests/wasm_stdout_parity.mjs"), str(direct_wasm), str(direct_stdout)], cwd=ROOT, env=env, check=True)
+active_initial = direct / "BadInitial.gsx"
+invalid = direct_source.read_text().replace("signal choose = false", "signal choose = true")
+active_initial.write_text(invalid)
+before = snapshot(direct_gen)
+result = subprocess.run([
+    str(GSXC), str(active_initial), "--namespace", "direct_selection_model",
+    "--out", str(direct_gen), "--diagnostics", "json",
+], cwd=ROOT, env=env, capture_output=True, text=True)
+assert result.returncode == 1 and not result.stderr, result.stdout + result.stderr
+diagnostic = json.loads(result.stdout)
+line, text = next((i, line) for i, line in enumerate(invalid.splitlines(), 1) if "signal lazyIndex = 9;" in line)
+column = text.index("9;") + 1
+assert diagnostic["message"] == "initial selection index 9 is outside the 1-item list; initialize a valid index or keep the branch inactive", diagnostic
+assert diagnostic["location"] == {"file": str(active_initial), "line": line, "column": column,
+                                  "columnUnit": "unicode-codepoint"}, diagnostic
+assert diagnostic["excerpt"] == {"text": text, "caretColumn": column, "columnUnit": "unicode-codepoint"}, diagnostic
+assert snapshot(direct_gen) == before
+print("PASS active invalid literal initialization rejects at the authored index")
 print("PASS selected record memo source/native/Wasm artifacts and read-only rejection checks")

@@ -87,73 +87,83 @@
   function codeTokens(source) {
     const tokens = [];
     const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+    let line = 0;
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const kind = [...node.parentElement.classList].find(name => name.startsWith('syntax-')) || '';
-      for (const character of node.data.replace(/\r/gu, '')) tokens.push({character, kind});
+      for (const text of node.data.replace(/\r/gu, '').match(/\n|[\p{L}_][\p{L}\p{N}_]*|\d+|[^\S\n]+|[^\s]/gu) ?? []) {
+        const reusable = kind !== 'syntax-keyword' && /^[\p{L}_\d]/u.test(text);
+        tokens.push({text, kind, key: reusable ? line + ':' + text : ''});
+        if (text === '\n') line++;
+      }
     }
-    while (tokens.length && !tokens.at(-1).character.trim()) tokens.pop();
+    while (tokens.length && !tokens.at(-1).text.trim()) tokens.pop();
     return tokens;
   }
-  function codeChars(code, tokens) {
-    code.replaceChildren();
-    for (const {character, kind} of tokens) {
-      if (character === '\n') { code.append(document.createElement('br')); continue; }
-      const node = document.createElement('span');
-      node.className = `code-morph-char ${kind}`; node.textContent = character; code.append(node);
-    }
+  function codeToken({text, kind}) {
+    if (text === '\n') return document.createElement('br');
+    const node = document.createElement('span');
+    node.className = kind ? `code-morph-token ${kind}` : 'code-morph-token';
+    node.textContent = text;
+    return node;
   }
   function commonPairs(before, after) {
     const rows = Array.from({length: before.length + 1}, () => new Uint16Array(after.length + 1));
+    const matches = (i, j) => before[i] && before[i] === after[j];
     for (let i = before.length - 1; i >= 0; i -= 1) for (let j = after.length - 1; j >= 0; j -= 1)
-      rows[i][j] = before[i] === after[j] ? rows[i + 1][j + 1] + 1 : Math.max(rows[i + 1][j], rows[i][j + 1]);
+      rows[i][j] = matches(i, j) ? rows[i + 1][j + 1] + 1 : Math.max(rows[i + 1][j], rows[i][j + 1]);
     const pairs = []; let i = 0; let j = 0;
     while (i < before.length && j < after.length) {
-      if (before[i] === after[j]) { pairs.push([i, j]); i += 1; j += 1; }
-      else if (rows[i + 1][j] >= rows[i][j + 1]) i += 1; else j += 1;
+      if (matches(i, j)) { pairs.push([i, j]); i += 1; j += 1; }
+      else if (rows[i + 1][j] > rows[i][j + 1]) i += 1; else j += 1;
     }
     return pairs;
   }
   const wait = time => new Promise(resolve => setTimeout(resolve, time));
-  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-  async function morphCode(code, source, target, active, duration = 720) {
-    const oldNodes = [...code.children]; const oldRects = oldNodes.map(node => node.getBoundingClientRect());
-    const pairs = commonPairs(source.map(token => token.character), target.map(token => token.character));
-    const oldToNew = new Map(pairs); const newToOld = new Map(pairs.map(([a, b]) => [b, a]));
-    const removing = oldNodes.filter((_, index) => !oldToNew.has(index));
+  async function morphCode(pre, code, source, target, stage, active) {
+    const oldNodes = [...code.children];
+    const pairs = commonPairs(source.map(token => token.key), target.map(token => token.key));
+    const retained = new Set(pairs.map(([oldIndex]) => oldIndex));
+    const fadeTime = 180;
+    const moveTime = 360;
     oldNodes.forEach((node, index) => {
-      if (oldToNew.has(index)) return;
-      node.classList.add('is-removing');
-      node.style.opacity = '1';
-      node.style.transform = 'translateY(0)';
-      node.style.transition = `opacity ${duration / 3}ms ease, transform ${duration / 3}ms ease`;
-    });
-    await nextFrame();
-    if (!active()) return;
-    for (const node of removing) { node.style.opacity = '0'; node.style.transform = 'translateY(-8px)'; }
-    await wait(Math.max(160, duration / 3));
-    if (!active()) return;
-    const next = target.map(({character, kind}, index) => {
-      const oldIndex = newToOld.get(index);
-      const node = oldIndex === undefined ? document.createElement(character === '\n' ? 'br' : 'span') : oldNodes[oldIndex];
-      if (node.tagName !== 'BR') {
-        node.className = `code-morph-char ${kind}` + (oldIndex === undefined ? ' is-entering' : '');
-        node.textContent = character;
+      if (!retained.has(index) && source[index].text.trim()) {
+        node.animate([{opacity: 1}, {opacity: 0}], {duration: fadeTime, fill: 'forwards'});
       }
-      return node;
     });
-    code.replaceChildren(...next);
-    const moves = []; const entering = next.filter(node => node.classList.contains('is-entering'));
-    for (const [oldIndex, newIndex] of pairs) {
-      const node = next[newIndex]; const from = oldRects[oldIndex]; const to = node.getBoundingClientRect();
-      const dx = from.left - to.left; const dy = from.top - to.top;
-      if (dx || dy) { node.style.transform = `translate(${dx}px,${dy}px)`; moves.push(node); }
-    }
-    await nextFrame();
+    await wait(fadeTime);
     if (!active()) return;
-    for (const node of moves) { node.style.transition = `transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.transform = ''; }
-    for (const node of entering) { node.style.transition = `opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.opacity = '1'; node.style.transform = ''; }
-    await wait(duration + 40);
+
+    const before = code.getBoundingClientRect();
+    const oldRects = oldNodes.map(node => node.getBoundingClientRect());
+    const next = target.map(codeToken);
+    code.replaceChildren(...next);
+    const after = code.getBoundingClientRect();
+    const maxSlide = parseFloat(getComputedStyle(code).fontSize) * 5;
+    const moving = new Set();
+    for (const [oldIndex, newIndex] of pairs) {
+      const node = next[newIndex];
+      const from = oldRects[oldIndex];
+      const to = node.getBoundingClientRect();
+      const dx = (from.left - before.left) - (to.left - after.left);
+      const dy = (from.top - before.top) - (to.top - after.top);
+      // Rearrangements across wrapped lines or across the expression use a
+      // fade. Nearby identifiers can move along their existing baseline.
+      if (Math.abs(dy) > 1 || Math.abs(dx) > maxSlide) continue;
+      moving.add(newIndex);
+      if (Math.abs(dx) > .5) {
+        node.animate([{transform: `translateX(${dx}px)`}, {transform: 'none'}],
+          {duration: moveTime, easing: 'cubic-bezier(.25,.65,.35,1)'});
+      }
+    }
+    next.forEach((node, index) => {
+      if (!moving.has(index) && target[index].text.trim()) {
+        node.animate([{opacity: 0}, {opacity: 1}],
+          {duration: fadeTime, delay: moveTime, easing: 'ease-out', fill: 'backwards'});
+      }
+    });
+    pre.dataset.codeMorphStage = `${stage}-transition`;
+    await wait(moveTime + fadeTime);
   }
   async function playSignalCode(pre, code, original, sources, motion) {
     const target = codeTokens(code);
@@ -174,11 +184,11 @@
       for (const {tokens, name, stage} of sources) {
         if (!active()) break;
         label.textContent = name;
-        codeChars(code, tokens);
+        code.replaceChildren(...tokens.map(codeToken));
         pre.dataset.codeMorphStage = stage;
         await wait(1600);
         if (!active()) break;
-        await morphCode(code, tokens, target, active);
+        await morphCode(pre, code, tokens, target, stage, active);
         if (!active()) break;
         restore();
         pre.dataset.codeMorphStage = `${stage}-gsx`;

@@ -101,6 +101,10 @@ cases.extend([
      "callback signature does not match the component declaration: Child.onChange expects fn(bool), received fn(i64)"),
     ("callback-result-signature", RETURNING.replace("fn(i64) -> bool", "fn(i64) -> i64"), "format} />;",
      "callback result signature does not match the component declaration: Child.format expects fn(i64) -> i64, received fn(i64) -> bool"),
+    ("duplicate-callback-value-prop",
+     'fn Child<value: fn()>(value: i64) { return <p>{value}</p>; }\n'
+     'fn App() { return <p>ok</p>; }\n',
+     "value: i64", "value prop duplicates callback prop value"),
 ])
 CONTEXT = """fn Consumer() from(active:bool) { return <p>{active}</p>; }
 fn Provider(active:i64) { return <Consumer/>; }
@@ -174,7 +178,8 @@ for name, text, anchor, message in cases:
     assert result.returncode == 1 and not result.stderr, result.stdout + result.stderr
     record = json.loads(result.stdout)
     assert record["message"] == message, record
-    assert record["code"] is None, record
+    expected_code = "GANDR-R005" if name == "context-missing" else None
+    assert record["code"] == expected_code, record
     assert anchor in text, (name, anchor)
     offset = text.index(anchor)
     line = text[:offset].count("\n") + 1

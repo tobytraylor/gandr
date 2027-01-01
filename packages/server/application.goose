@@ -35,6 +35,7 @@ var browser_bindings:     u8[>..] = [];
 var browser_binding_host: u8[>..] = [];
 var bridge:               u8[>..] = [];
 var css:                  u8[>..] = [];
+var colocated_css:        u8[>..] = [];
 var runtime:              u8[>..] = [];
 var memory:               u8[>..] = [];
 var floats:               u8[>..] = [];
@@ -81,6 +82,9 @@ fn load_assets() {
         if state_mode { assert(read_file("dev-state.json", dev_state)); assert(read_file("dev-reload.js", dev_reload)); var revision_bytes: u8[>..] = []; revision_bytes.append(wasm); revision_bytes.append(dev_state); revision_bytes.append(dev_reload); css_revision(revision_bytes, dev_revision); }
     } else { has_css = read_file("app.css", css); }
     assert(!has_css || css.len <= 262144);
+    if !application_dev::live_colocated_css() && file_exists("colocated.css") {
+        assert(read_file("colocated.css", 0, 262145, colocated_css) >= 0 && colocated_css.len <= 262144);
+    }
     if file_exists("bindings.js") { assert(read_file("bindings.js", browser_bindings)); assert(read_file("browser-host.js", browser_binding_host)); }
     assert(read_file("vendor/runtime.js", runtime));
     assert(read_file("vendor/memory.js", memory));
@@ -99,6 +103,8 @@ fn reply(output: gzip_response::Workspace&, id: i64, status: i32, mime: i32, bod
 fn document(out: u8[>..]&, image: const app_model::State[1]&) {
     out.append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><title>Gandr application</title>");
     if has_css { out.append("<link rel=\"stylesheet\" href=\"/app.css"); if dev_mode { out.append("?rev="); out.append(dev_css_revision); } out.append("\" data-gandr-dev-css=\"true\">"); }
+    if application_dev::live_colocated_css() { application_dev::colocated_head(out); }
+    else if colocated_css.len > 0 { out.append("<link rel=\"stylesheet\" href=\"/colocated.css\">"); }
     application_dev::head(out);
     out.append("<main><div id=\"solid-view\">");
     app_model::html(out, image[0]);
@@ -107,7 +113,7 @@ fn document(out: u8[>..]&, image: const app_model::State[1]&) {
         out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\"/app.wasm\" data-gs-replay-clicks=\"1\">");
         base64::encode(out, image.to_bytes());
         out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>");
-        if dev_mode { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
+        if dev_mode && !application_dev::watching() { out.append("<script type=\"module\" src=\"/dev-css.js\"></script>"); }
         if dev_revision.len > 0 { out.append("<script id=\"solid-dev-state\" type=\"application/json\">"); out.append(dev_state); out.append("</script><script type=\"module\" src=\"/dev-reload.js\" data-gandr-dev-revision=\""); out.append(dev_revision); out.append("\"></script>"); }
     }
     out.append("</main></html>");
@@ -130,6 +136,7 @@ fn request(output: gzip_response::Workspace&, id: i64, path: const u8[:]) -> boo
     if dev_revision.len > 0 && clean == "/dev-state.json" { reply(output, id, 200, 0, dev_state); return true; }
     if dev_revision.len > 0 && clean == "/__gandr_dev/app-revision" { reply(output, id, 200, 0, dev_revision); return true; }
     if clean == "/app.css" && has_css { reply(output, id, 200, 4, css); return true; }
+    if clean == "/colocated.css" && colocated_css.len > 0 { reply(output, id, 200, 4, colocated_css); return true; }
     if dev_mode && clean == "/__gandr_dev/revision" { if refresh_dev_css() { reply(output, id, 200, 0, dev_css_revision); } else { reply(output, id, 404, 0, "dev css unavailable"); } return true; }
     if dev_mode && clean == "/__gandr_dev/css" { if refresh_dev_css() { reply(output, id, 200, 4, css); } else { reply(output, id, 404, 0, "dev css unavailable"); } return true; }
     if clean == "/vendor/runtime.js" { reply(output, id, 200, 2, runtime); return true; }

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import {installTemporalClock, replayAsyncRowTimeline, retiredReplySchedules} from './async_collection_timeline.mjs';
+function quoteReplayPath(value) {
+  return "'" + value.replaceAll("'", "'\"'\"'") + "'";
+}
+const [mode, replayPath] = process.argv.slice(2);
+if (mode !== undefined && (mode !== '--replay' || !replayPath || process.argv.length !== 4)) {
+  throw new Error('Usage: node tests/async_collection_rows.mjs [--replay TRACE.json]');
+}
 const root=process.cwd(),out=process.env.GANDR_ASYNC_ROWS_OUT||`${root}/build/async-collection-rows`,wasm=readFileSync(path.join(out,'app.wasm')),guardedWasm=readFileSync(path.join(out,'guarded.wasm'));
 const browser=await chromium.launch({headless:true});
 try {
@@ -18,6 +26,7 @@ try {
     if(p.startsWith('/packages/browser/'))return route.fulfill({contentType:'text/javascript',path:path.join(root,p)});
     return route.abort();
   });
+  if (!replayPath) {
   await page.goto('http://127.0.0.1:5589/'); await page.waitForFunction(()=>window.ready);
   const click=async id=>page.locator(`#${id}`).click();
   await click('add12'); await page.waitForFunction(()=>pending.length===2); await page.evaluate(()=>{window.rowNodes={1:document.querySelector('li[title="1"]'),2:document.querySelector('li[title="2"]')};}); assert.deepEqual(await page.locator('.request-input').allTextContents(),['1','2']); assert.equal(await page.locator('.loading').count(),2); assert.equal(await page.locator('.loading').evaluateAll(ns=>ns.every(n=>n.hasAttribute('hidden'))),false); assert.equal(await page.locator('.result').allTextContents().then(xs=>xs.every(x=>x==='')),true); assert.equal(await page.locator('.result').evaluateAll(ns=>ns.every(n=>n.hasAttribute('hidden'))),true);
@@ -74,5 +83,33 @@ try {
   await page.evaluate(()=>window.app.dispose()); assert.equal(await page.locator('#main').innerHTML(),'');
   assert.deepEqual(errors,[]);
   console.log('PASS async collection rows pending/loading/reorder/reinsert/disposal/lifecycle/hooks Chromium trace');
+  }
+  const trace = JSON.parse(readFileSync(replayPath ?? new URL('./fixtures/async-row-reinsert.json', import.meta.url), 'utf8'));
+  const schedules = [{name: '', trace}];
+  if (!replayPath) schedules.push(...retiredReplySchedules(trace));
+  await installTemporalClock(page);
+  for (const {name, trace} of schedules) {
+    const report = {...trace, observations: [], status: 'passed'};
+    const nameOnDisk = `temporal-replay${name ? '-' + name : ''}.json`;
+    // A supplied report can itself be the default report in out. Always
+    // write manual observations somewhere separate from the original input.
+    let reportPath = path.join(replayPath ? mkdtempSync(path.join(out, 'replay-run-')) : out, nameOnDisk);
+    try {
+      await replayAsyncRowTimeline(page, 'http://127.0.0.1:5589/', trace, report);
+      await page.evaluate(() => window.app.dispose());
+      assert.deepEqual(await page.evaluate(() => window.failures), [], 'collection host failures');
+      assert.deepEqual(errors, [], 'browser failures');
+      console.log('PASS async row temporal replay' + (name ? ': ' + name : ''));
+      if (replayPath) console.log(`Replay report: ${reportPath}`);
+    } catch (error) {
+      report.status = 'failed';
+      report.failure = error.message;
+      if (!replayPath) reportPath = path.join(mkdtempSync(path.join(out, 'replay-failure-')), nameOnDisk);
+      console.error(`Replay with: GANDR_ASYNC_ROWS_OUT=${quoteReplayPath(out)} node tests/async_collection_rows.mjs --replay ${quoteReplayPath(reportPath)}`);
+      throw error;
+    } finally {
+      writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+    }
+  }
 } finally { await browser.close(); }
-writeFileSync(path.join(out,'browser-checks.json'),JSON.stringify({status:'passed',engine:'chromium',limits:['synthetic origin','client-only','no native collection rendering claim']},null,2)+'\n');
+if (!replayPath) writeFileSync(path.join(out,'browser-checks.json'),JSON.stringify({status:'passed',engine:'chromium',limits:['synthetic origin','client-only','no native collection rendering claim']},null,2)+'\n');

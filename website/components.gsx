@@ -110,11 +110,13 @@ fn HeroAsyncTiming() {
                     <code
                         data-async-call="user"
                         data-async-state={tick < 7 ? "active": "resolved"}
+                        data-async-settling={tick >= 5 && tick < 7}
                     >{userCall}
                     </code>;</span>
                 <span class="hero-async-code-line">let summary =
                     <code
                         data-async-call="summary"
+                        data-async-settling={tick >= 20 && tick < 22}
                         data-async-state={
                             tick < 13 ? "waiting":(
                                 tick < 22 ? "active": "resolved"
@@ -123,6 +125,7 @@ fn HeroAsyncTiming() {
                     >
                         <span hidden={tick >= 22}>loadSummary(<span
                                 data-async-call="flags"
+                                data-async-settling={tick >= 11 && tick < 13}
                                 data-async-state={
                                     tick < 13 ? "active": "resolved"
                                 }
@@ -133,6 +136,7 @@ fn HeroAsyncTiming() {
                 <span class="hero-async-code-line">return
                     <code
                         data-async-call="join"
+                        data-async-settling={tick >= 27 && tick < 29}
                         data-async-state={
                             tick < 22 ? "waiting":(
                                 tick < 29 ? "active": "resolved"
@@ -232,53 +236,141 @@ fn HeroCoherentUpdate() {
             >
                 <DocCoherentDashboardSource />
             </pre>
-            <p class="hero-feature-visual-caption">Illustration of two separate updates. The code uses the same async-view dependencies with a request capability.</p>
+            <p class="hero-feature-visual-caption">The <code>month</code> signal coordinates the dashboard. When it changes, Gandr keeps showing January until every async read that depends on it is ready. Then the new month, revenue, expenses and profit appear together. Activity follows its own signal and can update sooner.</p>
         </article>
+    );
+}
+
+fn HeroTracePoint(time: i64, current: bool, reached: bool) {
+    return (
+        <li aria-current={current ? "step": "false"} data-reached={reached}>{
+            time
+        } ms</li>
     );
 }
 
 fn HeroOwnedResults() {
     signal step = 0;
-    signal rowPresent = step != 1;
-    signal rowReady = step == 4;
+    signal showHypothetical = false;
+    signal rowReady = step == 5;
+    signal oldReply = step >= 3;
+    signal freshReply = step >= 4;
     return (
         <article
             class="hero-feature-block hero-feature-owned"
             data-feature-reveal="true"
             data-ownership-step={step}
+            id="temporal-replay"
         >
             <p class="eyebrow">COMPONENT OWNERSHIP</p>
             <h2 class="hero-feature-title word-reveal">A late reply can’t update a retired row.</h2>
-            <p class="hero-feature-description">A row owns its async work. Removing it retires that owner. Add the same key again and the fresh row gets a new generation.</p>
+            <p class="hero-feature-description">Step through a saved async-row test. Reusing key 1 creates a new generation with its own request.</p>
             <div class="hero-owned-scene">
-                <div class="hero-owned-lane">
-                    <span class="hero-owned-label">Original request · generation A</span>
-                    <strong data-owned-old="true">{
-                        step == 0 ? "Pending":(
-                            step < 3 ? "Cancelled on removal": "Late reply 999 discarded"
-                        )
-                    }
-                    </strong>
+                <div class="hero-owned-board demo-network-panel">
+                    <h3>Saved test timeline</h3>
+                    <ol class="hero-owned-times" aria-label="Virtual time">
+                        <HeroTracePoint
+                            time={0}
+                            current={step == 0}
+                            reached={true}
+                        />
+                        <HeroTracePoint
+                            time={4}
+                            current={step == 1}
+                            reached={step >= 1}
+                        />
+                        <HeroTracePoint
+                            time={8}
+                            current={step == 2}
+                            reached={step >= 2}
+                        />
+                        <HeroTracePoint
+                            time={12}
+                            current={step == 3}
+                            reached={oldReply}
+                        />
+                        <HeroTracePoint
+                            time={20}
+                            current={step == 4}
+                            reached={freshReply}
+                        />
+                        <HeroTracePoint
+                            time={30}
+                            current={rowReady}
+                            reached={rowReady}
+                        />
+                    </ol>
+                    <div class="hero-owned-track hero-owned-track-old">
+                        <span class="hero-owned-label">Request A · generation A</span>
+                        <div class="hero-owned-rail" aria-hidden="true">
+                            <span data-active="true"></span>
+                            <span data-active={step >= 1}></span>
+                            <span data-active={oldReply}>{oldReply ? "×": ""}
+                            </span>
+                        </div>
+                        <strong data-owned-old="true">{
+                            step == 0 ? "Pending":(
+                                oldReply ? "Late reply 999 discarded": "Cancelled on removal"
+                            )
+                        }
+                        </strong>
+                    </div>
+                    <div class="hero-owned-track hero-owned-track-fresh">
+                        <span class="hero-owned-label">Request B · generation B</span>
+                        <div class="hero-owned-rail" aria-hidden="true">
+                            <span data-active={step >= 2}></span>
+                            <span data-active={freshReply}>{
+                                freshReply ? "✓": ""
+                            }
+                            </span>
+                            <span data-active={rowReady}>{rowReady ? "0": ""}
+                            </span>
+                        </div>
+                        <strong data-owned-fresh="true">{
+                            step < 2 ? "Waiting for a row":(
+                                rowReady ? "Reply 0 published":(
+                                    freshReply ? "Reply 0 accepted": "Pending"
+                                )
+                            )
+                        }
+                        </strong>
+                    </div>
                 </div>
-                <div class="hero-owned-lane">
-                    <span class="hero-owned-label">Published row · key 1</span>
-                    <strong data-owned-row="true">{
-                        !rowPresent ? "Removed":(
+                <div class="hero-owned-inspector">
+                    <h3>Visible DOM</h3>
+                    <strong data-owned-row="true" aria-live="polite">{
+                        step == 1 ? "Removed":(
                             step == 0 ? "Generation A · Loading":(
                                 rowReady ? "Generation B · Result 0": "Generation B · Loading"
                             )
                         )
                     }
                     </strong>
-                </div>
-                <div class="hero-owned-lane">
-                    <span class="hero-owned-label">Fresh request · generation B</span>
-                    <strong data-owned-fresh="true">{
-                        step < 2 ? "Waiting for a row":(
-                            rowReady ? "Reply 0 published": "Pending"
-                        )
-                    }
-                    </strong>
+                    <ul class="hero-owned-checks" aria-label="Test assertions">
+                        <li><span data-pass={oldReply}>{
+                                oldReply ? "Pass": "Waiting"
+                            }
+                            </span> Retired reply rejected</li>
+                        <li><span data-pass={freshReply}>{
+                                freshReply ? "Pass": "Waiting"
+                            }
+                            </span> Fresh value accepted</li>
+                        <li><span data-pass={rowReady}>{
+                                rowReady ? "Pass": "Waiting"
+                            }
+                            </span> Continuation publishes 0</li>
+                    </ul>
+                    <div
+                        class="hero-owned-hypothetical"
+                        hidden={!showHypothetical}
+                    >
+                        <h3>Hypothetical key-only guard</h3>
+                        <p data-owned-first-failure="true">{
+                            oldReply ? "First failure at 12 ms: accepted A from a retired generation.":
+                            "A guard that checks only the key would accept the retired reply."
+                        }
+                        </p>
+                    </div>
                 </div>
             </div>
             <div class="hero-coherent-actions">
@@ -291,7 +383,9 @@ fn HeroOwnedResults() {
                     step == 0 ? "Remove row":(
                         step == 1 ? "Re-add key 1":(
                             step == 2 ? "Deliver the old reply":(
-                                step == 3 ? "Deliver the fresh reply": "Sequence complete"
+                                step == 3 ? "Deliver the fresh reply":(
+                                    rowReady ? "Sequence complete": "Advance to 30 ms"
+                                )
                             )
                         )
                     )
@@ -300,11 +394,126 @@ fn HeroOwnedResults() {
                 <button
                     class="hero-async-replay"
                     type="button"
+                    disabled={step == 0}
+                    onClick={() => step--}
+                >Previous step</button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
                     onClick={() => step = 0}
                 >Reset sequence</button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    aria-pressed={showHypothetical}
+                    onClick={() => showHypothetical = !showHypothetical}
+                >Hypothetical bug</button>
             </div>
-            <p class="hero-feature-note">The illustration lets a cancelled reply arrive late. The fresh row stays in Loading until its own reply arrives. See the checked
-                <a href="/learn/examples/async-collection-rows">async keyed-row source</a>.</p>
+            <p class="hero-feature-note">This diagram follows the saved test fixture. The fresh reply is accepted at 20 ms. A continuation publishes the result at 30 ms.
+                <a href="/learn/contributing/development#replay-the-async-row-regression">Run the test</a> or
+                <a href="/learn/examples/async-collection-rows">read the async keyed-row source</a>.</p>
+        </article>
+    );
+}
+
+fn HeroResumption() {
+    signal stage = 0;
+    signal delivered = stage >= 1;
+    signal active = stage >= 2;
+    signal details = stage == 3;
+    return (
+        <article
+            class="hero-feature-block hero-feature-resume"
+            data-feature-reveal="true"
+            id="resumption"
+            data-resume-stage={stage}
+        >
+            <p class="eyebrow">SERVER TO BROWSER</p>
+            <h2 class="hero-feature-heading word-reveal">Resume where the server left off.</h2>
+            <p class="hero-feature-description">Read the server-rendered page as soon as it arrives. Then see browser Wasm accept its state and make the existing page interactive.</p>
+            <ol class="hero-resume-steps" aria-label="Resumption stages">
+                <li aria-current={stage == 0 ? "step": "false"}>Render on server</li>
+                <li aria-current={stage == 1 ? "step": "false"}>Show HTML</li>
+                <li aria-current={stage == 2 ? "step": "false"}>Resume in Wasm</li>
+                <li aria-current={details ? "step": "false"}>Respond to a click</li>
+            </ol>
+            <div class="hero-resume-scene">
+                <div class="hero-resume-panel">
+                    <h3>Server</h3>
+                    <p>Availability request completed</p>
+                    <div
+                        class="hero-resume-packet demo-network-panel"
+                        data-delivered={delivered}
+                    >
+                        <span>HTML</span>
+                        <span>State image · available = 12</span>
+                    </div>
+                </div>
+                <div class="hero-resume-panel">
+                    <h3>Browser</h3>
+                    <p hidden={delivered}>Waiting for HTML</p>
+                    <div
+                        class="hero-resume-page demo-browser-panel"
+                        hidden={!delivered}
+                        data-resume-page="true"
+                    >
+                        <div
+                            class="demo-browser-toolbar-html"
+                            aria-hidden="true"
+                        >
+                            <span class="demo-browser-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </span>
+                            <span class="demo-browser-address-html">Browser /availability</span>
+                        </div>
+                        <div class="hero-resume-page-content">
+                            <strong>Available seats: 12</strong>
+                            <button
+                                class="hero-async-replay"
+                                type="button"
+                                disabled={!active}
+                                aria-expanded={details}
+                                aria-controls="resumed-seat-details"
+                                onClick={() => stage = details ? 2: 3}
+                            >{details ? "Hide details": "Show details"}
+                            </button>
+                            <p id="resumed-seat-details" hidden={!details}>Four front-row seats included.</p>
+                        </div>
+                    </div>
+                    <p class="hero-resume-metric">Repeated data requests
+                        <strong>0</strong>
+                    </p>
+                </div>
+            </div>
+            <p class="hero-resume-status" aria-live="polite">{
+                details ? "The click reveals details using the state already in the browser.":(
+                    active ? "Wasm validates the state image and attaches to the existing HTML. Try Show details.":(
+                        delivered ? "The HTML is readable while Wasm loads.": "The server has rendered the result and prepared its state image."
+                    )
+                )
+            }
+            </p>
+            <div class="hero-coherent-actions">
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    disabled={active}
+                    onClick={() => stage = delivered ? 2: 1}
+                >{delivered ? "Load Wasm and resume": "Deliver HTML and state"}
+                </button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    onClick={() => stage = 0}
+                >Reset resumption</button>
+            </div>
+            <p class="hero-feature-note">This illustrates a completed async page. The
+                <a href="/async-signals">running async signals example</a> resumes its initial values and requests fresh data when its input changes.
+                Resumability inspired by
+                <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
+            </p>
         </article>
     );
 }
@@ -517,25 +726,7 @@ fn HeroFeatures() {
                         <p class="hero-feature-visual-caption">A buffered request moves through the call stack, data stack and response buffer.</p>
                     </div>
                 </article>
-                <article
-                    class="hero-feature-block hero-feature-resume"
-                    data-feature-reveal="true"
-                >
-                    <p class="eyebrow">SERVER TO BROWSER</p>
-                    <h2 class="hero-feature-heading word-reveal">Resume where the server left off.</h2>
-                    <p class="hero-feature-description">Server-rendered HTML carries its state. Browser Wasm resumes it, without repeating completed async reads.</p>
-                    <div
-                        class="hero-feature-flow"
-                        aria-label="Server HTML and state become an interactive Wasm page"
-                    >
-                        <strong>HTML + state</strong>
-                        <span aria-hidden="true">→</span>
-                        <strong class="hero-flow-ready">Wasm resumes</strong>
-                    </div>
-                    <p class="hero-feature-note">Resumability inspired by
-                        <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
-                    </p>
-                </article>
+                <HeroResumption />
                 <article
                     class="hero-feature-block hero-feature-streaming"
                     data-feature-reveal="true"

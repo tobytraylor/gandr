@@ -151,6 +151,16 @@ identity and row-local state; its [live demo](../../../examples/stores/IndexedDr
 selection and per-row updates. Invalid indexes trap in this prototype rather
 than silently recovering.
 
+## Guarded reads
+
+A boolean signal can gate a direct record-list member in a ternary or
+short-circuit expression. The inactive read allows an out-of-range index.
+Gandr rejects a write that would activate the bad index and keeps already
+queued or published work.
+
+Try showing the initial selection, then choose the first user and show it again.
+[Guarded record selection example](/learn/examples/selected-record-projection)
+
 ## What this slice tracks
 
 This profile tracks a whole record value. String fields use the existing bounded owned UTF-8 representation, including validation, staged draft writes and whole-record equality. Nested records expand to a bounded set of declared string/bool/i64 leaves, but do not provide general property-level subscriptions, lists nested inside lists, arbitrary collection stores or typed recovery. A changed record can invalidate its readers even when they use different fields.

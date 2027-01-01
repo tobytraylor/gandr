@@ -9,6 +9,9 @@ eyebrow: "CONCEPTS"
 Use a [`from`](../../reference/context.md#syntax) clause when a component requires a value supplied by a rendered
 ancestor. The value is found by output ancestry, including through a forwarded
 [`Children`](../../reference/children.md) slot; a similarly named lexical local is not used as a provider.
+Gandr reports a compile error if the provider is missing or its prop has a
+different type. Job-free conditional and supported async views also check
+initially hidden branches for required integer and boolean context.
 
 <!-- gandr:example {"ref":"ExampleAncestorContextPlayer"} -->
 

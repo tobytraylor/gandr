@@ -98,13 +98,95 @@ source was exercised in native and optimized Wasm. The separate signal morph
 now compares highlighted SolidJS 2 and Leptos fragments with the same GSX.
 The same landing pass adds a step-by-step keyed ownership example and an
 agent repair walkthrough backed by the actual `GANDR-R001` check and card.
+The ownership block now uses the saved temporal test's six checkpoints,
+including separate acceptance and publication and an optional first-failure
+view.
+The resumption illustration now steps through HTML and state delivery, Wasm
+activation and an interaction on the same visible node.
 January 1 **B084** also adds `GANDR-R004`, with an authored call location and an
 embedded repair card for direct external async calls from signals.
+
+January 1 **B084 collection expression feedback:** an attempted direct render
+of a collection reports the exact authored expression and retains the prior
+generated output on rejection. The existing row-state proof passed.
+
+January 1 **B084 boundary feedback:** Reveal and Loading report authored
+values, props or children for invalid policies, fallbacks and membership. The
+existing CLI fixtures pass 32 Reveal, 19 Loading and 24 Errored checks,
+including imported and streamed locations and preservation of prior output.
+
+January 1 **B013 guarded list selections:** direct member reads gated by a
+writable boolean in a ternary or short-circuit expression admit inactive
+indices and reject invalid activation before staging. Native/executed O2
+checks cover direct writes, callbacks, flush results, eager aliases and
+frame validation. Active invalid literal initializers report the authored
+index. A code-only example joins the existing selection group. Complex lazy
+expressions, computed indices and general store ownership remain open.
+
+January 1 **B104 routing Learn pass:** the overview carries the current scope,
+the setup gives one checked first page, and the focused guides cover file names,
+layouts, anchors and route data without repeating the overview. Both retained
+routing snippets pass the documentation checker.
+
+January 1 **B092 styling prototype:** native CSS scope, nested inheritance
+and reactive classes pass on a resumed Gandr app in Chromium and Firefox.
+An opt-in single-root `check`, `build` and `dev --watch` path extracts one
+same-file stylesheet per synchronous GSX file. The linked output follows
+`app.css`. Chromium tested root and imported CSS edits, style addition and
+removal, invalid edit retention and an ordinary renderer reload. CSS-only
+edits reuse Wasm/native and preserve live DOM and state. The formatter
+preserves the block and private LSP checks keep completion outside CSS.
+Public authoring and filesystem-site delivery remain open.
+See [B092](../roadmap/B092.md#colocation-prototype-boundary).
+
+January 1 **B011 required ancestor in owned views:** `from` resolves
+reactive `i64` and `bool` props in job-free conditional and private
+non-streaming async views. It rejects missing providers in initially hidden
+branches. The shared app-state proof passed native, optimized Wasm and
+Chromium resumption, including an async refresh that holds and then publishes
+the root and inherited result together. A reactive class uses the inherited
+boolean on both native and Wasm targets.
+Duplicate prop names fail at their declaration. A closer incompatible
+provider fails composition even when a farther compatible provider exists.
+Server-function, action, streaming and runtime collection views remain open.
+See [B011](../roadmap/B011.md).
+
+January 1 **B007 private consumer build:** the normal CLI checks, builds and
+watches synchronous owned views with an internal opt-in. Manifest-owned
+runtime dependencies work in an external source-only project. Repeat builds
+reuse all four stages. Chromium verifies native SSR, one resumed Wasm
+instance, inherited values and independent local seeds on remount. Public
+profile selection and route grouping remain open. See [B007](../roadmap/B007.md).
+
+January 1 **B312 inherited-value navigation:** compiler-owned hover and
+definition resolve a checked scalar read to the consumer's local `from` name.
+The LSP fixture verifies its exact URI and token range. Incomplete expression
+completion and provider-instance navigation remain open.
+
+January 1 **B084 ancestor and prop diagnostics:** missing required ancestors
+report `GANDR-R005` with an embedded repair card. Duplicate callback and
+ordinary prop names fail at the later declaration, including unused
+components. Focused diagnostics, the two card examples and offline embedded
+card lookup pass.
 
 January 1 **B355 Blood follow-up:** source review separates local refinement
 narrowing, runtime contracts, compiler guard proofs and finite model exploration.
 The [evaluation order](llm-first-release-review.md#january-1--narrowing-replay-and-proofs)
 starts with reproducible counterexamples, then one checked numeric boundary.
+The async-row Chromium proof now replays a saved clock and response timeline
+and reports the first invariant failure with request and row identities.
+It generates three additional delivery schedules across reinsertion,
+acceptance and publication. Manual replays write separate reports. A forced
+failure and subsequent successful replay preserved the original report and
+produced usable commands for paths containing quotes and spaces. The proof is
+in `build/jan1-temporal-report-preservation.json`. General test generation and
+failure shrinking remain open.
+
+January 1 **B335 prepared-input audit:** the developer source producer holds
+all publication after a package edit. Prerequisite receipts already identify
+inputs per stage, but their shared scope includes the whole package tree.
+Narrow one producer's actual closure before using receipts for more selective
+watch invalidation. [Follow-up](../roadmap/B335.md#january-1-prepared-input-audit)
 
 January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
 their catalogs in checked route snapshots. A live Features edit and restore

@@ -6,25 +6,20 @@ eyebrow: "GETTING STARTED"
 
 # Why Gandr
 
-A full-stack fine-grained reactive framework with signals as a first-class language construct, native server binaries and WebAssembly clients. Gandr is based on Goose.
+Gandr brings fine-grained reactivity to [Goose](why-goose.md). Write a GSX
+component once for native server rendering and reactive WebAssembly in the
+browser.
 
-We had been waiting for a language like Goose to build a full-stack framework
-like Gandr on top of. Its concise language, native compilation and checked
-memory model gave us that foundation. Read [Why Goose](why-goose.md) for the
-language choices behind the framework.
+- Declare state with [`signal`](../reference/signal.md). The compiler tracks
+  which values and DOM bindings depend on it.
+- Start independent async calls together. Use [`Loading`](../reference/loading.md),
+  [`Errored`](../reference/errored.md) and [`Reveal`](../reference/reveal.md) to
+  control what the user sees as results arrive.
+- Fix errors at their source with [structured diagnostics and repair cards](../reference/compiler.md#build-and-check).
+  Concise code and actionable compiler feedback help people and coding agents
+  work in the same codebase.
 
-## What Gandr gives you
-
-- **First-class signals.** Declare writable state or a derived value with [`signal`](../reference/signal.md), read it by name, and let the compiler connect updates.
-- **One full-stack application model.** Author GSX components and typed server functions for both native rendering and reactive browser updates.
-- **Native compilation.** Goose compiles server logic to a native executable; its Wasm toolchain builds the browser client.
-- **Async work and visible boundaries.** Independent server calls run concurrently. [`Loading`](../reference/loading.md), [`Errored`](../reference/errored.md) and [`Reveal`](../reference/reveal.md) coordinate readiness, recovery and display order.
-- **Concise authoring for people and LLMs.** A small language surface and compiler feedback are design priorities.
-
-This is an experimental framework with bounded implemented profiles. See [Features](../../README.md), the [complete dashboard sample](../../examples/apps/dashboard/README.md) and [Roadmap](/roadmap) for current scope.
-
-## Goals and guidance
-
-We aim for fast reactive execution, builds faster than Rust/Leptos and concise code that agents can author reliably. Those are goals to validate. Solid 2 guides reactive behavior; Leptos informs Wasm engineering. Goose’s benchmark claims are its own results, not Gandr measurements.
-
-Goose supplies the underlying memory model. Gandr’s compiler, runtime and native/browser integrations still require their own validation. Follow the [benchmarks](../../website/benchmarks/README.md) and [Learn guide](index.md) for evidence and examples.
+Solid 2 guides the reactive model. Leptos informs the Wasm engineering.
+Gandr is a developer preview. See [Features](/features) for supported profiles,
+the [dashboard](/samples/dashboard) for a complete example, and
+[Benchmarks](/benchmarks) for measured results.

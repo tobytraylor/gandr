@@ -99,6 +99,22 @@ contract. See the [development guide](../learn/building/development.md#watch-a-n
 Installed app builds and watching do not require Python or Node. This does not
 add a standalone `gsxc --watch` command or general Wasm hot replacement.
 
+### Build output and reuse
+
+Interactive progress goes to stderr. `NO_COLOR=1` disables color, while
+`TERM=dumb` and redirected stderr use plain output. Read
+`build/gandr/build-output.log` for the underlying command output on failure.
+
+`build/gandr/build-report.json` records built and reused stages. Reasons include
+`cache-hit`, `no-cache-marker`, `missing-output`, `inputs-changed` and
+`output-changed`. A filesystem-site report also records the native host
+decision in `nativeHost`. These describe stage decisions.
+
+The build checks content and saved output hashes. Valid dependency metadata
+tracks imported GSX and Goose source, alongside package membership and
+toolchain inputs. Missing or stale metadata falls back to the source tree
+until a successful build refreshes it.
+
 ### Compiler-owned GSX language server
 
 [`gandr lsp`](editor.md) (or [`gsxc --lsp`](compiler.md#compiler-owned-gsx-language-server)) provides the compiler-owned stdio language

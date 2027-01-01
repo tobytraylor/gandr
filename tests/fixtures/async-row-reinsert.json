@@ -1,0 +1,11 @@
+{
+  "format": "gandr-async-row-timeline-v1",
+  "steps": [
+    {"at": 0, "click": "reinsert1", "request": 0, "expect": "loading"},
+    {"at": 4, "click": "remove1", "cancelled": 0, "expect": "absent"},
+    {"at": 8, "click": "reinsert1", "request": 1, "expect": "loading"},
+    {"at": 12, "complete": 0, "body": "999", "accepted": false, "expect": "loading"},
+    {"at": 20, "complete": 1, "body": "0", "accepted": true},
+    {"at": 30, "advance": true, "expect": "0"}
+  ]
+}

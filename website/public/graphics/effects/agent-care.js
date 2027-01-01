@@ -82,15 +82,18 @@ export function mount(host, initial = {}) {
       </g>
     </g>
     <g data-hand stroke="#efbd92" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M463 137 L429 112 Q419 107 409 114 L395 135 L328 144
+      <path data-hand-outline d="M463 137 L429 112 Q419 107 409 114 L395 135 L328 144
         Q320 145 320 153 Q320 161 329 160 L370 156
         L294 163 Q284 164 285 173 Q286 181 296 180 L365 173
         L282 184 Q273 186 276 194 Q278 202 288 200 L365 185
         L306 208 Q296 212 301 220 Q304 225 314 222 L380 201
-        Q382 217 395 224 Q409 231 426 216 L468 169Z"
+        Q392 207 383 226 L363 245 Q356 252 361 260 Q367 267 375 262
+        L414 242 Q428 233 433 216 L468 169Z"
         fill="url(#${prefix}-hand)"/>
       <path d="M380 201 Q386 184 403 178 M402 139 L431 156 M398 147 L427 164"
         fill="none" stroke-opacity=".38" stroke-width="1.3"/>
+      <path data-thumb-crease d="M385 229 Q402 230 414 215"
+        fill="none" stroke-opacity=".5" stroke-width="1.5"/>
     </g>
   `;
   const body = svg.querySelector("[data-body]"),

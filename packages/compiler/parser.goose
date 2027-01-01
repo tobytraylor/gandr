@@ -630,9 +630,30 @@ fn parse_resource() {
     }
     resource_contracts.push(ResourceContract { name: name, issuer: issuer, inspect: inspect, consume: consume, cleanup: cleanup });
 }
+fn parse_colocated_style(start: i64) {
+    if !colocated_css_mode { fail("top-level <style> requires --private-colocated-css", start); }
+    for style in colocated_styles {
+        if same(style.file, parse_file) { fail("duplicate top-level <style> block", start); }
+    }
+    let content_start = start + 7;
+    let content_end = css_style_end(source, content_start);
+    if content_end < 0 { fail("unterminated top-level <style> block", start); }
+    position = content_end + 8;
+    colocated_styles.push(ColocatedStyle {
+        file:          parse_file, source_text: parse_source, start: start,
+        content_start: content_start, content_end: content_end, end: position,
+    });
+}
+
 fn parse() {
     parse_file = store(filename); parse_source = store(source);
-    while !at("<eof>") {
+    loop {
+        let declaration = peek();
+        if declaration.kind != 3 && eq(declaration.value, "<eof>") { break; }
+        if declaration.pos + 7 <= source.len && source[declaration.pos..declaration.pos + 7] == "<style>" {
+            parse_colocated_style(declaration.pos);
+            continue;
+        }
         if eat("import") { parse_import_declaration(); continue; }
         if eat("struct") { parse_record(); continue; }
         if eat("resource") { parse_resource(); continue; }
@@ -662,7 +683,6 @@ fn parse() {
                         if callback_type_id != RESET_TYPE && callback_type_id != INT_TYPE && callback_type_id != BOOL_TYPE && callback_type_id != STRING_TYPE && (callback_type_id < RECORD_BASE || (callback_type_id >= LIST_BASE && callback_type_id < ENUM_BASE)) { fail("returning component callbacks support only scalar, imported enum or declared record inputs", position); }
                     }
                     var duplicate = callback_props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("duplicate callback prop "), callback_name), callback_name_pos); } duplicate = edges[duplicate].next; }
-                    duplicate = props.head; while duplicate >= 0 { if same(nodes[edges[duplicate].value].text, callback_name) { error(cat(store("callback prop duplicates value prop "), callback_name), callback_name_pos); } duplicate = edges[duplicate].next; }
                     append(callback_props, node(Node { kind: NAME, text: callback_name, a: CALLBACK_TYPE, b: callback_type_id, c: callback_result_type, pos: callback_name_pos }));
                     if eat(">") { break; } take(",");
                 }
@@ -701,13 +721,22 @@ fn parse() {
                 if !eq(annotation, "i64") && !eq(annotation, "bool") && !eq(annotation, "string") && record < 0 && imported_record < 0 && imported_enum < 0 && !children && !failure_info && !reset && !ref_prop { fail("component parameters require i64, bool, string, HTMLElement, Children, FailureInfo or a declared scalar record", position); }
                 var p = props.head;
                 while p >= 0 { if same(nodes[edges[p].value].text, prop) { error(cat(store("duplicate prop "), prop), prop_pos); } p = edges[p].next; }
+                var callback_duplicate = callback_props.head;
+                while callback_duplicate >= 0 {
+                    if same(nodes[edges[callback_duplicate].value].text, prop) {
+                        error(cat(store("value prop duplicates callback prop "), prop), prop_pos);
+                    }
+                    callback_duplicate = edges[callback_duplicate].next;
+                }
                 append(props, node(Node { kind: NAME, text: prop, a: if children { CHILDREN_TYPE } else if reset { RESET_TYPE } else if failure_info { FAILURE_INFO_TYPE } else if ref_prop { REF_TYPE } else if list_prop { LIST_BASE + record } else if record >= 0 { RECORD_BASE + record } else if imported_record >= 0 { imported_record } else if imported_enum >= 0 { imported_enum } else if eq(annotation, "bool") { BOOL_TYPE } else if eq(annotation, "string") { STRING_TYPE } else { INT_TYPE }, b: default_value, pos: prop_pos, type_name_pos: type_pos, type_name_end: type_end }));
                 if eat(")") { break; } take(","); if eat(")") { break; }
             }
         }
         var context = List {};
         if eat("from") {
-            if async_view_mode || collection_mode { fail("ancestor context is supported only in the default synchronous profile", position); }
+            if collection_mode || stream_output_mode || actions_mode || async_server_function_start >= 0 {
+                fail("ancestor context requires the default or private non-streaming view profile without server functions", position);
+            }
             take("(");
             if !eat(")") {
                 loop {
@@ -724,17 +753,28 @@ fn parse() {
                     if !eq(context_type, "fn") && !eq(context_type, "i64") && !eq(context_type, "bool") && !eq(context_type, "string") && context_record < 0 && context_imported_record < 0 && context_imported_enum < 0 {
                         fail("context values require i64, bool, string, an imported enum, or a declared scalar record", position);
                     }
+                    if async_view_mode && !eq(context_type, "i64") && !eq(context_type, "bool") {
+                        fail(if sync_owned_view_mode { "job-free conditional views support only i64/bool inherited context values" } else { "async views support only i64/bool inherited context values" }, context_pos);
+                    }
                     var duplicate_context = context.head;
-                    while duplicate_context >= 0 { if same(nodes[edges[duplicate_context].value].text, context_name) { error(cat(store("duplicate context value "), context_name)); } duplicate_context = edges[duplicate_context].next; }
+                    while duplicate_context >= 0 {
+                        if same(nodes[edges[duplicate_context].value].text, context_name) {
+                            error(cat(store("duplicate context value "), context_name), context_pos);
+                        }
+                        duplicate_context = edges[duplicate_context].next;
+                    }
+                    for parameters in [props, callback_props] {
+                        var parameter = parameters.head;
+                        while parameter >= 0 {
+                            if same(nodes[edges[parameter].value].text, context_name) {
+                                error(cat(store("context value duplicates component prop "), context_name), context_pos);
+                            }
+                            parameter = edges[parameter].next;
+                        }
+                    }
                     append(context, node(Node { kind: NAME, text: context_name, a: if context_callback { CALLBACK_TYPE } else if context_record >= 0 { RECORD_BASE + context_record } else if context_imported_record >= 0 { context_imported_record } else if context_imported_enum >= 0 { context_imported_enum } else if eq(context_type, "bool") { BOOL_TYPE } else if eq(context_type, "string") { STRING_TYPE } else { INT_TYPE }, b: context_callback_type, c: context_callback_result, pos: context_pos }));
                     if eat(")") { break; } take(",");
                 }
-            }
-            var ordinary = props.head;
-            while ordinary >= 0 {
-                let ordinary_node = nodes[edges[ordinary].value]; var requested = context.head;
-                while requested >= 0 { if same(ordinary_node.text, nodes[edges[requested].value].text) { error(cat(store("context value duplicates component prop "), ordinary_node.text)); } requested = edges[requested].next; }
-                ordinary = edges[ordinary].next;
             }
         }
         if eat("->") {

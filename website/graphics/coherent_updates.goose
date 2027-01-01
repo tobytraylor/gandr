@@ -1,6 +1,7 @@
 // Goose adaptation of the Graphics Experiments coherent-update illustration.
 // Stage and tick come from the landing page's GSX signals.
 import std;
+import scene_panels from "./scene_panels";
 
 extern fn svg_node(parent: i32, kind: const u8[:], text: const u8[:]) -> i32;
 extern fn svg_attr(id: i32, name: const u8[:], value: const u8[:]);
@@ -50,8 +51,8 @@ fn rect(box: Box, fill: const u8[:], radius: f64) -> i32 {
     number_attr(node, "rx", radius); svg_attr(node, "fill", fill);
     return node;
 }
-fn panel(box: Box, title: const u8[:]) -> i32 {
-    let node = rect(box, "#111c1b", 6.0);
+fn panel(box: Box, title: const u8[:], fill: const u8[:] = "#111c1b") -> i32 {
+    let node = rect(box, fill, 6.0);
     svg_attr(node, "stroke", LINE);
     label(box.x + 20.0, box.y + 28.0, title, 14.0, MUTED);
     return node;
@@ -70,10 +71,15 @@ fn build() {
     svg_attr(0, "viewBox", if mobile { "0 0 600 903" } else { "0 0 1080 500" });
     svg_attr(0, "role", "img");
     svg_attr(0, "aria-label", "Request results wait in a staged dashboard update while activity can publish independently");
-    label(d.x, 30.0, "Published screen", 14.0, MUTED);
-    label(w.x, w.y - 24.0, "Staged results", 14.0, MUTED);
-    dashboard = panel(d, "Dashboard");
-    activity = panel(a, "Activity · separate update");
+    let browser_top = d.y - 38.0;
+    let network_top = w.y - 38.0;
+    let scale = if mobile { 1.2 } else { 1.0 };
+    scene_panels::browser(0, d.x - 10.0, browser_top, d.w + 20.0,
+                          a.y + a.h + 10.0 - browser_top, "Browser  /dashboard", scale);
+    scene_panels::network(0, w.x - 10.0, network_top, w.w + 20.0,
+                          aw.y + aw.h + 10.0 - network_top, "Network · staged results", scale);
+    dashboard = panel(d, "Dashboard", "#1b2a3e");
+    activity = panel(a, "Activity · separate update", "#1b2a3e");
     month = label(d.x + 20.0, d.y + 66.0, "", 26.0, INK);
     svg_attr(month, "data-published", "month");
     let names = ["Revenue", "Expenses", "Profit"];
@@ -87,8 +93,8 @@ fn build() {
     activity_value = label(a.x + 20.0, a.y + 80.0, "", 28.0, ACTIVITY);
     svg_attr(activity_value, "data-published", "activity");
     activity_status = label(a.x + 74.0, a.y + 78.0, "", 14.0, MUTED);
-    panel(w, "February dashboard work");
-    panel(aw, "Activity work");
+    panel(w, "February requests", "#101c29");
+    panel(aw, "Activity request", "#101c29");
     let requests = ["GET 102 · Revenue", "GET 202 · Expenses", "GET 301"];
     for request, index in requests {
         let box = if index == 2 { aw } else { w };
@@ -97,7 +103,8 @@ fn build() {
         let start = x + 112.0; let end = box.x + box.w - 30.0;
         let field = rect(Box { x: x, y: y - 20.0, w: 92.0, h: 40.0 }, "#0b1414", 4.0);
         let rail = path(str("M", start, " ", y, "H", end), LINE);
-        let packet = rect(Box { x: -7.0, y: -4.0, w: 14.0, h: 8.0 }, PENDING, 2.0);
+        svg_attr(rail, "stroke-dasharray", "3 4");
+        let packet = rect(Box { x: -7.0, y: -4.0, w: 14.0, h: 8.0 }, ACTIVITY, 2.0);
         let value = label(x + 46.0, y + 7.0, "", 22.0, INK, "middle");
         let status = label(start, y + 22.0, "", 13.0, MUTED);
         svg_attr(value, "data-staged", request);
