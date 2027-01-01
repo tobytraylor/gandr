@@ -34,8 +34,7 @@ def run_generator(source: str, expect_ok: bool = True):
             assets = {identifier: (item, (output_path / item["path"]).read_bytes())
                       for identifier, item in manifest.get("assets", {}).items()}
             return (manifest, (output_path / "features.gsx").read_text(),
-                    (output_path / "burndown.gsx").read_text(), assets,
-                    (output_path / manifest["assetsModule"]).read_text())
+                    (output_path / "burndown.gsx").read_text(), assets)
         assert result.returncode != 0, "malformed input unexpectedly succeeded"
         return result
 
@@ -57,7 +56,7 @@ def test_statuses_and_escaping():
 - [x] **B007 — complete after section.**
 - [x] **B008 — hostile <script>alert(1)</script> title.**
 """
-    manifest, features, burndown, assets, assets_module = run_generator(source)
+    manifest, features, burndown, assets = run_generator(source)
     assert manifest["entries"] == 8
     assert manifest["features"] == 3
     assert set(manifest["featureIds"]) == {"B003", "B007", "B008"}
@@ -87,7 +86,6 @@ def test_statuses_and_escaping():
     for identifier, (asset, contents) in assets.items():
         assert asset["url"].endswith(asset["sha256"] + ".html")
         assert hashlib.sha256(contents).hexdigest() == asset["sha256"]
-        assert asset["sha256"] not in assets_module
     assert manifest["publication"] == "pending-only"
     assert manifest["completedRecordsPublic"] is False
     assert len(set(re.findall(r'<h2 class="capability-category">([^<]+)</h2>', features))) == len(re.findall(r'<h2 class="capability-category">([^<]+)</h2>', features))
@@ -104,7 +102,7 @@ def test_rejects_malformed_input():
 def test_utf8_summary_is_valid():
     title = 'Résumé ' + ('東京🦆' * 160)
     source = f'## Work\n- [x] **B001 — {title}.**\n'
-    manifest, features, _burndown, _assets, _module = run_generator(source)
+    manifest, features, _burndown, _assets = run_generator(source)
     assert manifest["features"] == 1
     features.encode('utf-8').decode('utf-8')
     assert '\ufffd' not in features
@@ -139,9 +137,6 @@ def test_hash_and_unchanged_outputs():
         subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         removed_manifest = json.loads((output_path / "manifest.json").read_text())
         assert "B002" not in removed_manifest.get("assets", {})
-        removed_module = (output_path / removed_manifest["assetsModule"]).read_text()
-        old_hash = first_manifest["assets"].get("B002", {}).get("sha256")
-        if old_hash: assert old_hash not in removed_module
 
 
 def test_pending_release_phases():
@@ -153,7 +148,7 @@ def test_pending_release_phases():
 - [ ] **B999 — newly recorded idea.** No phase chosen yet.
 - [ ] **B069 — cancelled unrelated request.** Retained history.
 """
-    manifest, features, burndown, _assets, _module = run_generator(source)
+    manifest, features, burndown, _assets = run_generator(source)
     rows = {row["id"]: row for row in manifest["roadmapEntries"]}
     assert set(rows) == {"B352", "B295", "B299", "B999"}
     assert rows["B352"]["phase"] == "framework"

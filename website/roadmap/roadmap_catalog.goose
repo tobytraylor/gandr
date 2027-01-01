@@ -118,7 +118,7 @@ fn load() {
     add("performance", "Compiler build optimizations", "B327", "Build the compiler executable with optimization while preserving its checks.");
     add("performance", "Build speed", "B335", "Contributor checks skip unrelated setup and the website producer completes its first export before native discovery. Broader fingerprint reuse and narrower build dependencies remain open.");
     add("performance", "Build speed", "B336", "Track the exact native-host dependency closure to avoid unrelated relinks.");
-    add("performance", "Build speed", "B337", "Separate checked Source snapshots from stable host code.");
+    add("performance", "Build speed", "B337", "Feature and roadmap catalogs travel with their checked route Source snapshots. Continue separating the remaining Source data from stable native host code.");
     add("performance", "Build speed", "B338", "Reduce cold development page-library compilation cost.");
     add("performance", "Build speed", "B339", "Bound obsolete development modules, Wasm and source artifacts on disk.");
     add("performance", "Build speed", "B340", "Measure and extend resident parsing, memory bounds and compiler scheduling.");

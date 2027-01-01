@@ -12,7 +12,6 @@ import project_readme from "./host/readme";
 import routes from "../build/site_routes";
 import benchmark_assets from "../build/benchmark-site";
 import registry from "../build/benchmark-site/history-compiled";
-import feature_assets from "../build/site-capabilities";
 import example_sources from "../build/site-examples/source-map";
 import todo_server from "../examples/apps/todo";
 import config;
@@ -225,8 +224,6 @@ fn page_source(out: u8[>..]&, source_id: i64, route: const u8[:]) {
     var source_map: u8[>..] = []; generated_map(source_map);
     for index in page_routes::source_count(source_id) { let file = page_routes::source_file(source_id, index); let bytes = page_routes::source_bytes(source_id, index); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); if file != "website/components.gsx" { append_source_map(source_map, file, bytes, target, prefix); } }
     for index in page_routes::source_count(source_id) { let file = page_routes::source_file(source_id, index); let bytes = page_routes::source_bytes(source_id, index); var prefix: u8[>..] = []; format(prefix, "file", index, "-"); page_source_input(out, file, bytes, target, prefix, source_map); }
-    if page_routes::source_count(source_id) > 0 && page_routes::source_file(source_id, 0) == "website/routes/features.gsx" { var listing_source: u8[>..] = []; feature_assets::listing_source(listing_source); source_input(out, "website/features/catalog.goose", listing_source, target, "catalog-"); }
-    if page_routes::source_count(source_id) > 0 && page_routes::source_file(source_id, 0) == "website/routes/roadmap.gsx" { var roadmap_source: u8[>..] = []; feature_assets::roadmap_source(roadmap_source); source_input(out, "website/roadmap/roadmap_catalog.goose", roadmap_source, target, "catalog-"); }
     out.append("</main></body></html>");
 }
 fn documentation_alias(path: u8[>..]&) {

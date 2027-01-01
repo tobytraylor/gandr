@@ -202,8 +202,7 @@ if project_site and not args.dev_fast:
                 if row[key] and hashlib.sha256((root/row[key]).read_bytes()).hexdigest() != row[digest]:
                     raise ValueError('Core feature comparison source changed during publication: '+row[key])
         for name, expected in [('listing.gsx',receipt['listingSha256']),('features.gsx',receipt['featuresSha256']),
-                               ('burndown.gsx',receipt['burndownSha256']),('roadmap.gsx',receipt['roadmapSha256']),
-                               (receipt['assetsModule'],receipt['assetsModuleSha256'])]:
+                               ('burndown.gsx',receipt['burndownSha256']),('roadmap.gsx',receipt['roadmapSha256'])]:
             if hashlib.sha256((capability_dir/name).read_bytes()).hexdigest() != expected:
                 raise ValueError('Generated capability output changed during the website build: '+name)
         for item in receipt['assets'].values():
@@ -319,8 +318,12 @@ def verify_route_inputs(*, fresh=False):
     if fresh and WasmSDK().fingerprint(tool, fresh=True)[0] != wasm_key:
         raise ValueError('Wasm SDK content changed before publication')
 
-from page_dependencies import extra, select, route_providers
+from page_dependencies import catalog_source_inputs, extra, select, route_providers
 providers=route_providers(json.loads((root/'build/site-examples/manifest.json').read_text())) if project_site else {}
+source_captures = catalog_source_inputs(root) if project_site else {}
+for paths in source_captures.values():
+    for path in paths:
+        input_snapshot[path] = digest(root/path)
 
 def extra_includes_for(route):
     return [root/path for path in extra(route,providers)] if project_site else []
@@ -357,6 +360,7 @@ started = time.monotonic()
 
 def compile_page(route):
     extra_includes = extra_includes_for(route) + selected_includes.get(route['path'], [])
+    source_inputs = [root/path for path in source_captures.get(route['path'], [])]
     module = route['module']
     directory = out/module
     directory.mkdir(exist_ok=True)
@@ -365,6 +369,7 @@ def compile_page(route):
         'version': 4, 'contentLinks':digest(content_routes) if route['file'].endswith('.md') else None, 'compiler': compiler_key, 'wasm': wasm_key,
         'shared': digest(shared), 'source': digest(root/route['file']),
         'dataIncludes': {str(p):digest(p) for p in extra_includes},
+        'sourceInputs': {str(p):digest(p) for p in source_inputs},
         'moduleInputs': dependency_state(dependencies),
         'source_path': route['file'], 'layouts': {p:digest(root/p) for p in route.get('layouts',[])},
         'root': 'Page', 'namespace': module, 'flags': ['-O2', '--wasm-max-pages', '256'],
@@ -387,6 +392,7 @@ def compile_page(route):
     with log_path.open('wb') as log:
         jobs.run([str(compiler), route['file'], '--include', args.shared,
                     *[part for p in extra_includes for part in ('--include', str(p))],
+                    *[part for p in source_inputs for part in ('--source-input', str(p))],
                     *[part for p in route.get('layouts',[]) for part in ('--layout',p)],
                     *(['--content-routes',str(content_routes)] if route['file'].endswith('.md') else []),
                     '--root', 'Page', '--namespace', module, '--out', str(directory)], log)

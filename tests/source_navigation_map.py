@@ -32,9 +32,8 @@ sources=['fn Page() { return <Layout><Shared /></Layout>; }','fn Layout() { retu
 watched=json.dumps([{'file':file,'bytes':text} for file,text in zip(files,sources)],ensure_ascii=False)
 (build/'page_routes.goose').write_text('namespace page_routes;\nimport std;\nfn source_count(id:i64)->i64{return 5;}\nfn source_file(id:i64,index:i64)->const u8[:]{\n'+''.join('if index=='+str(i)+' {return '+q(f)+';}\n' for i,f in enumerate(files))+'return "";}\n'+
  'fn source_bytes(id:i64,index:i64)->const u8[:]{\n'+''.join('if index=='+str(i)+' {return '+q(s)+';}\n' for i,s in enumerate(sources))+'return "";}\nfn stylesheet_count()->i64{return 1;}\nfn stylesheet_file(index:i64)->const u8[:]{return "website/site.css";}\nfn stylesheet_bytes(file:const u8[:])->const u8[:]{return '+q(sources[2])+';}\n')
-(build/'feature_assets.goose').write_text('namespace feature_assets;\nimport std;\nfn listing_source(out:u8[>..]&){} fn roadmap_source(out:u8[>..]&){}\n')
 (build/'dev_pages.goose').write_text('namespace dev_pages;\nimport std;\nfn page(path:const u8[:],h:u8[>..]&,body:u8[>..]&,image:u8[>..]&,wasm:u8[>..]&,sources:u8[>..]&)->bool{sources.append('+q(watched)+');return true;}\n')
-code=['import syntax from "../../packages/highlight";\nimport std;\nimport json;\nimport page_routes;\nimport feature_assets;\nimport dev_pages;\n',
+code=['import syntax from "../../packages/highlight";\nimport std;\nimport json;\nimport page_routes;\nimport dev_pages;\n',
  'var components:u8[>..]=[];var source_css:u8[>..]=[];var source_css_current=false;\nfn head(out:u8[>..]&,title:const u8[:]){out.append("<html><body>");}\nfn generated_map(map:u8[>..]&){}\n']
 for name in ('source_page','source_definitions','source_input_with_map','source_input','append_source_map','page_source_head','page_source_input','page_source','dev_source'):
  code.append(source_function(name)+'\n')

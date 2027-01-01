@@ -18,6 +18,11 @@ def route_providers(manifest):
     return providers
 
 
+def catalog_source_inputs(root):
+    manifest = json.loads((root/'build/site-capabilities/manifest.json').read_text())
+    return manifest['sourceCaptures']
+
+
 def _file_stamp(path):
     stat = path.stat()
     # A cold read can update atime without changing the file. Preserve the

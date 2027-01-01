@@ -335,19 +335,16 @@ fn main() {
     // intentionally a pending-work view.
     for e in entries { if pending(e) { card(all, e); } }
     all.append("</div>); }\n");
-    var module: u8[>..] = [];
-    module.append("// Generated source-view helpers. Completed detail fragments remain build artifacts for local history; they are not public routes.\nnamespace feature_assets;\n");
     write(g::view(g::cat(output_dir, g::store("/features.gsx"))), features);
     write(g::view(g::cat(output_dir, g::store("/burndown.gsx"))), all);
     let roadmap = roadmap_display();
     write(g::view(g::cat(output_dir, g::store("/roadmap.gsx"))), roadmap);
-    var roadmap_source: u8[>..] = []; if !read_file("website/roadmap/roadmap_catalog.goose", roadmap_source) { g::fail("cannot read curated roadmap source"); }
-    module.append("fn roadmap_source(out:u8[>..]&) { out.append("); json::format_string(module, roadmap_source); module.append("); }\n");
+    let roadmap_file = "website/roadmap/roadmap_catalog.goose";
+    var roadmap_source: u8[>..] = []; if !read_file(roadmap_file, roadmap_source) { g::fail("cannot read curated roadmap source"); }
     let listing = website_features::emit();
     write(g::view(g::cat(output_dir, g::store("/listing.gsx"))), listing);
-    var listing_source: u8[>..] = []; if !read_file("website/features/catalog.goose", listing_source) { g::fail("cannot read curated feature source"); }
-    module.append("fn listing_source(out:u8[>..]&) { out.append("); json::format_string(module, listing_source); module.append("); }\n");
-    write(g::view(g::cat(output_dir, g::store("/feature_assets.goose"))), module);
+    let listing_file = "website/features/catalog.goose";
+    var listing_source: u8[>..] = []; if !read_file(listing_file, listing_source) { g::fail("cannot read curated feature source"); }
     var manifest: u8[>..] = [];
     manifest.append("{\"version\":1,\"source\":"); json::format_string(manifest, g::view(input));
     format(manifest, ",\"listingSha256\":\""); manifest.append(sha256::hex(listing));
@@ -363,8 +360,9 @@ fn main() {
     format(manifest, ",\"sourceSha256\":\""); manifest.append(sha256::hex(raw));
     format(manifest, "\",\"featuresSha256\":\""); manifest.append(sha256::hex(features));
     format(manifest, "\",\"burndownSha256\":\""); manifest.append(sha256::hex(all));
-    format(manifest, "\",\"assetsModule\":\"feature_assets.goose\",\"assetsModuleSha256\":\""); manifest.append(sha256::hex(module));
-    format(manifest, "\",\"publication\":\"pending-only\",\"completedRecordsPublic\":false,\"entries\":", entries.len, ",\"features\":", order.len, ",\"featureIds\":[");
+    manifest.append("\",\"sourceCaptures\":{\"/features\":["); json::format_string(manifest, listing_file);
+    manifest.append("],\"/roadmap\":["); json::format_string(manifest, roadmap_file); manifest.append("]}");
+    format(manifest, ",\"publication\":\"pending-only\",\"completedRecordsPublic\":false,\"entries\":", entries.len, ",\"features\":", order.len, ",\"featureIds\":[");
     for index, i in order { if i > 0 { manifest.push(','); } json::format_string(manifest, g::view(entries[index].id)); }
     manifest.append("],\"assets\":{");
     for index, i in order {

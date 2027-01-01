@@ -70,6 +70,11 @@ build/landing-scroll/browser-proof.json, build/landing-local-publication.json.
 
 ## Current 0.1 ownership, collections and composition status
 
+January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
+their catalogs in checked route snapshots. A live Features edit and restore
+updated both the page and its exact Source bytes without relinking or replacing
+the native host. Broader Source separation remains open.
+
 January 1 **B335 website startup sequencing:** the supervisor waits for the
 producer's first export before starting native discovery. This prevents an
 initial generated-source update from invalidating the native host link.

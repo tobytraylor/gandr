@@ -178,7 +178,7 @@ def capability_files(root):
     for directory in ('website/features', 'website/roadmap'):
         dependencies.update((root/directory).glob('*.goose'))
     targets = {out/name for name in ('manifest.json', 'features.gsx', 'burndown.gsx',
-                                    'roadmap.gsx', 'listing.gsx', 'feature_assets.goose')}
+                                    'roadmap.gsx', 'listing.gsx')}
     manifest = _manifest(out/'manifest.json')
     valid = manifest is not None
     recorded_source = (manifest or {}).get('source')

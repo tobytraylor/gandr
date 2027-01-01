@@ -106,7 +106,6 @@ import routes from "../../build/site_routes";
 import math from "../../examples/modules/helpers";
 import messages from "../../examples/server_enums";
 import benchmark_assets from "../../build/benchmark-site";
-import feature_assets from "../../build/site-capabilities";
 import todo_server from "../../examples/apps/todo";
 import auth from "../../extensions/auth/server";
 import session_model from "../../extensions/auth/model";

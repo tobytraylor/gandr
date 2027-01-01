@@ -53,6 +53,8 @@ The website producer exports content, layouts and checked example sources into
 `build/website-source`. On startup the supervisor waits for the first export
 before starting the ordinary native Gandr watcher. The watcher compiles pages
 from that generated project.
+Features and Roadmap catalog source is captured with each page and shown in
+its Source panel. The native watch host can stay running across catalog edits.
 Route-only replacements keep the serving process running; changes to the host
 can require replacement. A failed rebuild retains the previous running version.
 CSS replacement keeps current browser state; an ordinary page reload resets it.

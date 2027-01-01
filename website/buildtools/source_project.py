@@ -2,7 +2,7 @@
 from pathlib import Path,PurePosixPath
 import hashlib,json,os,re,shutil,subprocess,stat
 from .sitemap import generate as generate_sitemap
-from .page_dependencies import extra, select, request_for, route_providers, include_projection
+from .page_dependencies import catalog_source_inputs, extra, select, request_for, route_providers, include_projection
 ROOT=Path(__file__).resolve().parents[2]
 DEFAULT=ROOT/'build/website-source'
 AUTHORED=('website','docs','packages','extensions','examples','templates','config','third_party')
@@ -136,7 +136,7 @@ def inputs():
         if not base.is_dir():raise ValueError('Prepared input is missing: '+directory+'; prepare website prerequisites first')
         for path in sorted(base.rglob('*')):
             if not path.is_file() or path.is_symlink():continue
-            if directory=='build/site-capabilities' and path.relative_to(base).as_posix() not in {'listing.gsx','roadmap.gsx','feature_assets.goose'}:continue
+            if directory=='build/site-capabilities' and path.relative_to(base).as_posix() not in {'listing.gsx','roadmap.gsx'}:continue
             if directory=='build/isolated-previews' and path not in explicit_assets and path!=base/'manifest.json':continue
             if directory=='build/learn-projects' and path not in explicit_assets and path.name!='assets.json':continue
             if directory=='build/sdk-downloads' and path not in explicit_assets and path.name not in {'sdk_downloads.goose','manifest.json'}:continue
@@ -314,10 +314,12 @@ def export(output=DEFAULT, *, source_inputs=None, cache=None, tasks=False, chang
             raise ValueError('Source or exported file changed before generation completed: '+relative)
     generation=digest(json.dumps({p:h for p,h in published.items() if p!='website/site.css'},sort_keys=True).encode())
     aliases=list(catalog_data.get('links',[]))
+    captures=catalog_source_inputs(ROOT)
+    source_only={p for paths in captures.values() for p in paths}
     spec={'format':1,'generation':generation,'generationFile':'source-generation','mounts':mounts,'includes':[],
           'routes':[{'path':r['path'],'includes':list(dict.fromkeys(extra(r,providers)+selection[r['path']]))} for r in routes],
-          'aliases':aliases,
-          'nativeInputs':[p for p in sorted(published) if Path(p).suffix in SOURCE_SUFFIXES]}
+          'aliases':aliases,'sourceCaptures':captures,
+          'nativeInputs':[p for p in sorted(published) if Path(p).suffix in SOURCE_SUFFIXES and p not in source_only]}
     write_changed(output/'compiler-inputs.json',(json.dumps(spec,sort_keys=True)+'\n').encode(),begin_generation)
     config='import std; import os; fn main(){ assert(write_file_atomic("build/gandr/build-selection", "profile=filesystem-site\\nroutes=website/routes\\nshared=website/components.gsx\\ninputs=compiler-inputs.json\\nhost=website/host/reactor.goose\\ncss=website/site.css\\n")); }\n'
     write_changed(output/'build.goose',config.encode(),begin_generation)

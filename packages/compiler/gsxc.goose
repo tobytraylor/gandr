@@ -431,6 +431,7 @@ fn compile<T>(argv: T[:]) {
     var root = gs::store("App"); var module_name = gs::store("solid_model");
     var includes: gs::Text[>..] = [];
     var layouts:  gs::Text[>..] = [];
+    var snapshot_inputs: gs::Text[>..] = [];
     var support_path = gs::Text {};
     var server_path = gs::Text {}; var functions_path = gs::Text {}; var support_name = gs::store("async_support"); var named_support = false;
     var timeout_seen = false;
@@ -472,6 +473,13 @@ fn compile<T>(argv: T[:]) {
             if i + 1 >= argv.len { gs::fail("--include requires a source file"); }
             includes.push(gs::store(argv[i + 1])); i += 2; continue;
         }
+        if argv[i] == "--source-input" {
+            if i + 1 >= argv.len || snapshot_inputs.len >= 16 { gs::fail("--source-input requires a file and accepts up to 16 files"); }
+            let path = argv[i + 1];
+            if path.len == 0 || path[0] != '/' { gs::fail("--source-input requires an absolute file path"); }
+            for byte in path { if byte < 32 || byte == 127 { gs::fail("--source-input path contains a control byte"); } }
+            snapshot_inputs.push(gs::store(path)); i += 2; continue;
+        }
         if argv[i] == "--out" || argv[i] == "--root" || argv[i] == "--namespace" {
             if i + 1 >= argv.len { gs::fail("option requires a value"); }
             if argv[i] == "--out" { output.clear(); output.append(argv[i + 1]); }
@@ -494,6 +502,7 @@ fn compile<T>(argv: T[:]) {
     if timeout_seen && !gs::async_mode && !gs::async_view_mode && !gs::actions_mode && !async_collection { gs::fail("--async-timeout-ms requires an async profile"); }
     let main_file = gs::store(gs::filename);
     let markdown = ends_with(gs::view(main_file), ".md");
+    if snapshot_inputs.len > 0 && (gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode) { gs::fail("--source-input requires the default GSX or Markdown route profile"); }
     if layouts.len > 0 && (gs::collection_mode || gs::async_mode || gs::async_view_mode || gs::actions_mode) { gs::fail("--layout requires the default GSX or Markdown route profile"); }
     if async_collection {
         if gs::async_mode || gs::async_view_mode || gs::actions_mode || server_path.len > 0 || async_compiler::native_host || gs::stream_output_mode || includes.len > 0 || markdown { gs::fail("async collections use --collections --functions --support without other profiles, server functions or includes"); }
@@ -724,6 +733,16 @@ fn compile<T>(argv: T[:]) {
     gs::module_emit_root = gs::store(output);
     let model = gs::emit_model(module_name, schema);
     let client = gs::emit_client(module_name);
+    // Source-only inputs belong to the manifest, not to code generation.
+    for input in snapshot_inputs {
+        var present = false;
+        for dependency in gs::module_loaded { if gs::same(dependency, input) { present = true; break; } }
+        if present { continue; }
+        var bytes: u8[>..] = [];
+        if read_file(gs::view(input), 0, 262145, bytes) < 0 || bytes.len > 262144 { gs::fail(gs::view(gs::cat(gs::store("cannot capture source input (256 KiB limit): "), input))); }
+        if !text::valid_utf8(bytes) { gs::fail(gs::view(gs::cat(gs::store("source input must be valid UTF-8: "), input))); }
+        gs::module_loaded.push(input); gs::module_hashes.push(gs::store(sha256::hex(bytes)));
+    }
     let manifest = gs::emit_manifest(root, schema, source_hash);
     ensure_directory(output);
     var model_name: u8[>..] = []; format(model_name, gs::view(module_name), ".goose");

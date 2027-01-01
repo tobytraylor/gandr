@@ -44,7 +44,7 @@ fn prefix(raw: const u8[:]) -> u8[>..] {
     while item {
         let value, ok = json::as_string(item); if !ok || count >= 256 { out.clear(); return out; }
         if count > 1 && starts_with(value, "--") {
-            if value != "--include" && value != "--root" && value != "--namespace" && value != "--out" && value != "--layout" && value != "--content-routes" && value != "--diagnostics" { out.clear(); return out; }
+            if value != "--include" && value != "--root" && value != "--namespace" && value != "--out" && value != "--layout" && value != "--content-routes" && value != "--source-input" && value != "--diagnostics" { out.clear(); return out; }
             item .= item.next; let argument, good = json::as_string(item); if !good { out.clear(); return out; }
             if value == "--include" && out.len == 0 { out.append(argument); }
             // Prefix errors must obey the caller's diagnostics mode too.

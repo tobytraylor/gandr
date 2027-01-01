@@ -157,6 +157,20 @@ fn route_includes(item: json::Node?, paths: u8[>..]&) {
     let selections = json::member(prepared, "routes"); if !selections { return; } var selected = selections.first;
     while selected { if gs::same(member_text(item, "path"), member_text(selected, "path")) { let includes = json::member(selected, "includes"); if includes { var file = includes.first; while file { let path, ok = json::as_string(file); if !ok { fail("invalid generated route include path"); } paths.append(absolute(path)); paths.push('\n'); file .= file.next; } } } selected .= selected.next; }
 }
+fn route_source_inputs(item: json::Node?) -> gs::Text[>..] {
+    var paths: gs::Text[>..] = [];
+    let captures = json::member(prepared, "sourceCaptures"); if !captures { return paths; }
+    let inputs = json::member(captures, gs::view(member_text(item, "path"))); if !inputs { return paths; }
+    match inputs.val { Arr => {}, _ => { fail("route source captures must be an array"); } }
+    var input = inputs.first;
+    while input {
+        let path, ok = json::as_string(input);
+        if !ok || !inside(path) || paths.len >= 16 { fail("invalid route source input"); }
+        let full = absolute(path); reject_symlink_segments(full);
+        paths.push(gs::store(full)); input .= input.next;
+    }
+    return paths;
+}
 fn prepare_content_links(list: json::Node?) {
     assert(list);
     var body: u8[>..] = []; body.append("{\"routes\":["); var first = true; var route = list.first;
@@ -229,6 +243,10 @@ fn route_input_fingerprint(item: json::Node?, out: u8[>..]&) {
     let file = member_text(item, "file");
     var source = absolute(gs::view(file)); reject_symlink_segments(source); out.append("route:"); out.append(source); out.push(':'); out.append(gs::view(digest_file(source))); out.push('\n');
     let layouts = json::member(item, "layouts"); if layouts { var layout = layouts.first; while layout { let raw, ok = json::as_string(layout); if !ok || raw.len == 0 { fail("route layout must be a nonempty path"); } var path = absolute(raw); reject_symlink_segments(path); if !file_exists(path) { fail(str("route layout does not exist: ", path)); } out.append("layout:"); out.append(path); out.push(':'); out.append(gs::view(digest_file(path))); out.push('\n'); layout .= layout.next; } }
+    for input in route_source_inputs(item) {
+        out.append("source-input:"); out.append(gs::view(input)); out.push(':');
+        out.append(gs::view(digest_file(gs::view(input)))); out.push('\n');
+    }
 }
 struct FingerprintEntry { path: gs::Text, name: gs::Text = gs::Text {}, depth: i64 = 0, kind: i32 = 0 }
 fn tree_fingerprint(path: const u8[:], out: u8[>..]&, depth: i64 = 0, memoize_dependencies: bool = false) {
@@ -401,6 +419,7 @@ fn compile_route(item: json::Node?) {
     compiler_argument(c, request, source); compiler_argument(c, request, "--include"); compiler_argument(c, request, shared);
     var includes: u8[>..] = []; route_includes(item, includes); var at: i64 = 0;
     while at < includes.len { let start = at; while at < includes.len && includes[at] != '\n' { at++; } let file = includes[start..at]; at++; compiler_argument(c, request, "--include"); compiler_argument(c, request, file); }
+    for input in route_source_inputs(item) { compiler_argument(c, request, "--source-input"); compiler_argument(c, request, gs::view(input)); }
     if suffix(source, ".md") { compiler_argument(c, request, "--content-routes"); compiler_argument(c, request, content_links); }
     if layouts { var layout = layouts.first; while layout { let raw, ok = json::as_string(layout); if !ok || raw.len == 0 { fail("route layout must be a nonempty path"); } var path = absolute(raw); reject_symlink_segments(path); compiler_argument(c, request, "--layout"); compiler_argument(c, request, path); layout .= layout.next; } }
     for value in ["--root", "Page", "--namespace", gs::view(module), "--out", directory] { compiler_argument(c, request, value); }

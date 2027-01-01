@@ -17,9 +17,12 @@ with tempfile.TemporaryDirectory(prefix="roadmap-summary-", dir=ROOT / "build") 
     assert manifest["roadmapPages"] == manifest["roadmapAssets"] == []
     assert not (out / "roadmap-pages").exists()
     assert "https://github.com/tobytraylor/gandr/blob/main/docs/roadmap/B002.md" in (out / "roadmap.gsx").read_text()
-    helper = (out / manifest["assetsModule"]).read_text()
-    assert "roadmap_asset" not in helper
-    assert "Design background" not in helper
+    assert manifest["sourceCaptures"] == {
+        "/features": ["website/features/catalog.goose"],
+        "/roadmap": ["website/roadmap/roadmap_catalog.goose"],
+    }
+    assert not (out / "feature_assets.goose").exists()
+    assert "Design background" not in (out / "roadmap.gsx").read_text()
     before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in out.iterdir() if p.is_file()}
     subprocess.run(command, cwd=ROOT, check=True, capture_output=True)
     assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in out.iterdir() if p.is_file()}
