@@ -243,7 +243,7 @@ fn request(id: i64, target: const u8[:]) {
     if path == "/vendor/math.js" { reply(id, 200, 2, math); return; }
     if path == "/vendor/task-bridge.js" && task_bridge.len > 0 { reply(id, 200, 2, task_bridge); return; }
     if reply_public_asset(id, path) { return; }
-    var asset: u8[>..] = []; if page_routes::asset(path, asset) { reply(id, 200, 3, asset); return; }
+    var asset_scratch: u8[>..] = []; let asset = page_routes::asset_bytes(path, asset_scratch); if asset.len > 0 { reply(id, 200, 3, asset); return; }
     let route = page_routes::find(path); if route < 0 { reply(id, 404, 0, "not found"); return; }
     if !application_dev::enabled && cached_response(route, id) { return; }
     if !document(route, response_workspace, response_state) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, response_workspace);
@@ -262,15 +262,16 @@ fn reject_symlink_segments(path: const u8[:]) {
 fn export_file(destination: const u8[:], route: const u8[:], id: i64) {
     var folder:    u8[>..] = []; format(folder, destination, if route == "/" { "" } else { route }); make_dirs(folder);
     var html_path: u8[>..] = []; format(html_path, folder, "/index.html");
-    var html: u8[>..] = [];
+    var html:      u8[>..] = [];
     if !cached_document(id, html) {
         var state: u8[>..] = [];
         if !document(id, html, state) { abort("resource initialization failed during static export"); }
     }
     assert(write_file_atomic(html_path, html)); export_inventory_add(str("/", static_file(route)), html);
     let wasm = page_routes::wasm(id); if wasm.len > 0 {
-        var asset_path: u8[>..] = []; format(asset_path, destination, wasm); var asset: u8[>..] = []; assert(page_routes::asset(wasm, asset));
-        var asset_dir:  u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset)); export_inventory_add(wasm, asset);
+        var asset_path:    u8[>..] = []; format(asset_path, destination, wasm);
+        var asset_scratch: u8[>..] = []; let asset = page_routes::asset_bytes(wasm, asset_scratch); assert(asset.len > 0);
+        var asset_dir:     u8[>..] = []; format(asset_dir, destination, "/_pages"); make_dirs(asset_dir); assert(write_file_atomic(asset_path, asset)); export_inventory_add(wasm, asset);
     }
 }
 fn export_static(destination: const u8[:], selected_only: bool) {

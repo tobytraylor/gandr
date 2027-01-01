@@ -43,6 +43,9 @@ with (OUT/'server.log').open('wb') as log:
    except OSError:time.sleep(.1)
   def get(route):return urllib.request.urlopen('http://127.0.0.1:5588'+route,timeout=3).read()
   fixed=(build/'prerender/fixed/index.html').read_bytes();assert get('/fixed')==fixed;live1=get('/live');live2=get('/live');(OUT/'live-first.html').write_bytes(live1);(OUT/'live-second.html').write_bytes(live2);assert b'42' in live1 and live1==live2,(live1,live2);assert get('/fixed')==fixed;assert (OUT/'server.log').read_text().count('RENDER:')==2;checks.append('static requests bypass component execution; server requests still render on every request')
+  wasm_url=re.search(rb'data-wasm="(/_pages/[^"]+\.wasm)"',get('/counter')).group(1).decode()
+  assert get(wasm_url)==(mixed/wasm_url.lstrip('/')).read_bytes()
+  checks.append('native Wasm delivery matches the static export bytes')
   if WORKERS:
    assert '2 independent workers' in (OUT/'server.log').read_text()
    checks.append('built-in filesystem host starts two native workers and serves both cached and live routes')

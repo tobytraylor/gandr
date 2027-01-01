@@ -20,6 +20,9 @@ var revision:u8[>..]=[];
 var base:u8[>..]=[];
 var source_cache:u8[>..]=[];
 var epoch:i64=-1;
+var selected_epoch:i64=-1;
+var selected_route:i64=-1;
+var selected_slot:i32=-1;
 fn good_hash(value:const u8[:]) -> bool {
     if value.len!=64 {return false;} for c in value {if !((c>='0' && c<='9') || (c>='a' && c<='f')) {return false;}} return true;
 }
@@ -64,9 +67,14 @@ fn development_route_revision(target:const u8[:]) -> const u8[:] {
 }
 fn title(id:i64) -> const u8[:] {return if valid(id) {view(entries[id].title)} else {"Gandr"};}
 fn select(id:i64) -> i32 {
-    if !valid(id) {return -1;}let entry=entries[id];var bytes:u8[>..]=[];
+    if !valid(id) {return -1;}
+    let request_epoch=r_request_epoch();
+    if selected_epoch==request_epoch && selected_route==id {return selected_slot;}
+    let entry=entries[id];var bytes:u8[>..]=[];
     if !bounded(view(entry.library),bytes,16777216) || sha256::hex(bytes)!=view(entry.hash) {return -1;}
-    return module_loader::load(view(entry.library),view(entry.identity),entry.schema);
+    let slot=module_loader::load(view(entry.library),view(entry.identity),entry.schema);
+    if slot>0 {selected_epoch=request_epoch;selected_route=id;selected_slot=slot;}
+    return slot;
 }
 fn head(id:i64,out:u8[>..]&) {let slot=select(id);if slot>0 {assert(module_loader::bytes(slot,2,out));}}
 fn html(id:i64,out:u8[>..]&,image:u8[>..]&) -> bool {
@@ -75,10 +83,16 @@ fn html(id:i64,out:u8[>..]&,image:u8[>..]&) -> bool {
     return true;
 }
 fn wasm(id:i64) -> u8[>..] {if !valid(id) || !entries[id].interactive {return str("");}return str("/_pages/",view(entries[id].wasm),".wasm");}
+// The view borrows the caller's checked read buffer until the transport call.
+fn asset_bytes(target:const u8[:],scratch:u8[>..]&) -> const u8[:] {
+    var clean:u8[>..]=[];if !routing::path(clean,target) || !starts_with(clean,"/_pages/") || !ends_with(clean,".wasm") || clean.len!=77 {return "";}
+    let hash=clean[8..72];if !good_hash(hash) {return "";}
+    scratch.clear();
+    if !bounded(str(base,"/native-assets/",hash,".wasm"),scratch,1048576) || sha256::hex(scratch)!=hash {return "";}
+    return scratch;
+}
 fn asset(target:const u8[:],out:u8[>..]&) -> bool {
-    var clean:u8[>..]=[];if !routing::path(clean,target) || !starts_with(clean,"/_pages/") || !ends_with(clean,".wasm") || clean.len!=77 {return false;}
-    let hash=clean[8..72];if !good_hash(hash) {return false;}var bytes:u8[>..]=[];
-    if !bounded(str(base,"/native-assets/",hash,".wasm"),bytes,1048576) || sha256::hex(bytes)!=hash {return false;}out.append(bytes);return true;
+    var scratch:u8[>..]=[];let bytes=asset_bytes(target,scratch);if bytes.len==0 {return false;}out.append(bytes);return true;
 }
 fn preload_routes(out:u8[>..]&) {out.push('[');var first=true;for entry,id in entries {let asset=wasm(id);if asset.len==0 {continue;}if !first {out.push(',');}first=false;out.append("{\"path\":");json::format_string(out,view(entry.path));out.append(",\"assets\":[");json::format_string(out,asset);out.append("]}");}out.push(']');}
 fn source_name(id:i64) -> const u8[:] {return if id>=0 && id<sources.len {view(sources[id].file)} else {""};}

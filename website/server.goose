@@ -319,7 +319,9 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     }
     var out: u8[>..] = [];
     if benchmark_assets::read(path, out) { reply(id, 200, 6, out); return true; }
-    if page_routes::asset(path, out) { reply(id, 200, 3, out); return true; }
+    var asset_scratch: u8[>..] = [];
+    let asset = page_routes::asset_bytes(path, asset_scratch);
+    if asset.len > 0 { reply(id, 200, 3, asset); return true; }
     if path == "/source/page" || starts_with(path, "/source/page/") {
         let source_target = if path.len == 12 { "/" } else { path[12..] };
         var source_path: u8[>..] = []; source_path.append(if source_target == "/performance" { "/benchmarks" } else { source_target }); documentation_alias(source_path); extension_alias(source_path);

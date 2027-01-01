@@ -270,9 +270,9 @@ fn emit(directory: const u8[:], public: const u8[:]) {
         if p.interactive { out.append(" image.append(to_bytes(state));"); }
         out.append(" return true; }\n");
     }
-    out.append("    return false;\n}\nfn asset(target:const u8[:],out:u8[>..]&) -> bool {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return false; }\n");
-    for p, i in pages { if p.interactive { format(out, "    if path==\"/_pages/", gs::view(p.module), ".wasm\" { out.append(asset", i, "); return true; }\n"); } }
-    out.append("    return false;\n}\n");
+    out.append("    return false;\n}\nfn asset_bytes(target:const u8[:],scratch:u8[>..]&) -> const u8[:] {\n    var path:u8[>..]=[]; if !routing::path(path,target) { return \"\"; }\n");
+    for p, i in pages { if p.interactive { format(out, "    if path==\"/_pages/", gs::view(p.module), ".wasm\" { return asset", i, "; }\n"); } }
+    out.append("    return \"\";\n}\nfn asset(target:const u8[:],out:u8[>..]&) -> bool {\n    var scratch:u8[>..]=[]; let bytes=asset_bytes(target,scratch); if bytes.len==0 {return false;} out.append(bytes); return true;\n}\n");
     out.append("fn source_name(id:i64) -> const u8[:] {\n");
     for source, i in sources { format(out, "    if id==", i, " { return ", gs::view(gs::quoted(source.file)), "; }\n"); }
     out.append("    return \"\";\n}\nfn source_data(id:i64) -> const u8[:] {\n");

@@ -1,7 +1,7 @@
 // Focused real-coordinator/browser proof; owns only reserved port 5590.
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
-import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,readdirSync,renameSync,rmSync,statSync} from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
@@ -56,6 +56,28 @@ try{
  await second.getByRole('heading',{name:'Home ready',exact:true}).waitFor({timeout:60000});await second.close();
  assert.equal((log.match(/Gandr watch: requested \/\n/g)||[]).length,1);
  await page.getByRole('button',{name:'Increment'}).click();await page.locator('strong').getByText('1',{exact:true}).waitFor();
+ const wasmHash=native('/').wasm, wasmFile=path.join(generated,'native-assets',wasmHash+'.wasm'), wasmUrl=origin+'/_pages/'+wasmHash+'.wasm';
+ const wasmBytes=read(wasmFile);
+ const wasmResponse=await fetch(wasmUrl);
+ assert.equal(wasmResponse.status,200);assert.deepEqual(Buffer.from(await wasmResponse.arrayBuffer()),wasmBytes);
+ try {
+   write(wasmFile,Buffer.from('different bytes'));
+   assert.equal((await fetch(wasmUrl)).status,404);
+ } finally {
+   write(wasmFile,wasmBytes);
+ }
+ assert.deepEqual(Buffer.from(await (await fetch(wasmUrl)).arrayBuffer()),wasmBytes);
+ checks.push('watched Wasm replies match the artifact and reject a mismatched content hash');
+ const library=native('/').library;
+ renameSync(library,library+'.saved');
+ try {
+   write(library,'different library bytes');
+   assert.equal((await fetch(origin+'/')).status,500);
+ } finally {
+   renameSync(library+'.saved',library);
+ }
+ assert.equal((await fetch(origin+'/')).status,200);
+ checks.push('a later request revalidates the library even when its slot is already loaded');
  assert(!existsSync(path.join(generated,moduleFor('/other'),'manifest.json')));checks.push('first browser demand builds renderer/Wasm and resumes interaction');
  const runtimeFolder=path.join(generated,'native-runtime',readdirSync(path.join(generated,'native-runtime'))[0]);
  const runtimeObject=path.join(runtimeFolder,'runtime.o'),runtimeStamp=statSync(runtimeObject).mtimeMs;
