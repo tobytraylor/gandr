@@ -128,6 +128,7 @@ def main() -> None:
         (ROOT / "packages/server/development", "framework/packages/server/development"),
         (ROOT / "packages/browser/dev-watch.js", "framework/packages/browser/dev-watch.js"),
         (ROOT / "packages/server/application.goose", "framework/packages/server/application.goose"),
+        (ROOT / "packages/server/application_workers.goose", "framework/packages/server/application_workers.goose"),
         (ROOT / "packages/server/transport.c", "framework/packages/server/transport.c"),
         (ROOT / "packages/server/application.build", "framework/packages/server/application.build"),
         (ROOT / "packages/server/native", "framework/packages/server/native"),

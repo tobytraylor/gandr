@@ -87,6 +87,7 @@ fn load() {
     add("framework", "Server functions and codecs", "B016", "Flat-record RPC requests/results and two independent server Errored scopes are qualified bounded slices; typed errors, authorization adapters, nested error trees and production transport remain.");
     add("framework", "Server runtime and I/O", "B023", "Complete production HTTP framing, connections and limits.");
     add("framework", "Server runtime and I/O", "B024", "Broaden outbound HTTP, TLS, pooling and timeouts.");
+    add("framework", "Server runtime and I/O", "B371", "Native single-root applications can use independent workers in contributor and packaged builds. Filesystem-site workers, shared DB/auth providers and scaling measurements remain open.");
     add("extensions", "Authentication", "B168", "Expand login providers and account lifecycle support.");
     add("extensions", "Authentication", "B169", "Connect authenticated requests to normal application workflows.");
     add("extensions", "Authentication", "B170", "Add durable auth storage and review security policy.");

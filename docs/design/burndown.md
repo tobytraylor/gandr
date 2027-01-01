@@ -41,6 +41,11 @@ remains B034's separate proposed scope. Further parallel B370 increments now
 reuse bounded native request-input buffers and filesystem-site render scratch;
 combined native checks cover exact live/cache responses and owner lifetimes.
 
+January 1 **B371 packaged worker builds:** the SDK now includes the canonical
+worker launcher. A freshly packaged CLI builds an external two-worker app,
+which passes exact gzip, keep-alive, and clean shutdown checks. Filesystem-site
+workers and shared providers remain open. See [B371](../roadmap/B371.md).
+
 December31 **B335 on-demand website startup repair:** the website shell no
 longer requires home-page Source metadata during initialization. Shared
 component source loads lazily from captured route data and is invalidated by
