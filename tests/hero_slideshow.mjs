@@ -207,6 +207,19 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       assert(await quiet.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       if (name === 'chromium') await quiet.screenshot({path: out + '/memory-mobile.png'});
     } finally { await reduced.close(); }
+    if (name === 'chromium') {
+      const interrupted = await browser.newPage({viewport: {width: 1440, height: 1000}});
+      try {
+        await interrupted.goto(origin + '/');
+        const signalCode = interrupted.locator('.hero-signal-code');
+        await signalCode.scrollIntoViewIfNeeded();
+        await interrupted.locator('[data-code-morph-stage="solid"]').waitFor();
+        await interrupted.emulateMedia({reducedMotion: 'reduce'});
+        await interrupted.locator('[data-code-morph-stage="complete"]').waitFor();
+        assert.equal(await signalCode.locator('code').textContent(), derivedSource);
+        assert.equal(await signalCode.locator('.code-morph-char').count(), 0);
+      } finally { await interrupted.close(); }
+    }
     const staticContext = await browser.newContext({javaScriptEnabled: false});
     try {
       const staticPage = await staticContext.newPage();

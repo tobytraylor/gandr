@@ -83,6 +83,7 @@
     blocks.forEach(block => featureObserver.observe(block));
   }
   const codeMorphState = new WeakMap();
+  const activeMorphs = new Set();
   function codeTokens(source) {
     const tokens = [];
     const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
@@ -115,7 +116,7 @@
   }
   const wait = time => new Promise(resolve => setTimeout(resolve, time));
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-  async function morphCode(code, source, target, duration = 720) {
+  async function morphCode(code, source, target, active, duration = 720) {
     const oldNodes = [...code.children]; const oldRects = oldNodes.map(node => node.getBoundingClientRect());
     const pairs = commonPairs(source.map(token => token.character), target.map(token => token.character));
     const oldToNew = new Map(pairs); const newToOld = new Map(pairs.map(([a, b]) => [b, a]));
@@ -128,8 +129,10 @@
       node.style.transition = `opacity ${duration / 3}ms ease, transform ${duration / 3}ms ease`;
     });
     await nextFrame();
+    if (!active()) return;
     for (const node of removing) { node.style.opacity = '0'; node.style.transform = 'translateY(-8px)'; }
     await wait(Math.max(160, duration / 3));
+    if (!active()) return;
     const next = target.map(({character, kind}, index) => {
       const oldIndex = newToOld.get(index);
       const node = oldIndex === undefined ? document.createElement(character === '\n' ? 'br' : 'span') : oldNodes[oldIndex];
@@ -147,6 +150,7 @@
       if (dx || dy) { node.style.transform = `translate(${dx}px,${dy}px)`; moves.push(node); }
     }
     await nextFrame();
+    if (!active()) return;
     for (const node of moves) { node.style.transition = `transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.transform = ''; }
     for (const node of entering) { node.style.transition = `opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.16,1,.3,1)`; node.style.opacity = '1'; node.style.transform = ''; }
     await wait(duration + 40);
@@ -154,18 +158,37 @@
   async function playSignalCode(pre, code, original, sources, motion) {
     const target = codeTokens(code);
     const label = pre.parentElement.querySelector('[data-code-morph-language]');
-    for (const {tokens, name, stage} of sources) {
-      if (stopped || !pre.isConnected || motion.matches) break;
-      label.textContent = name;
-      codeChars(code, tokens);
-      pre.dataset.codeMorphStage = stage;
-      await wait(1600);
-      if (!stopped && pre.isConnected && !motion.matches) await morphCode(code, tokens, target);
-      code.replaceChildren(...original.map(node => node.cloneNode(true)));
-      pre.dataset.codeMorphStage = `${stage}-gsx`;
-      await wait(1300);
+    let cancelled = false;
+    const active = () => !cancelled && !stopped && pre.isConnected && !motion.matches;
+    const restore = () => code.replaceChildren(...original.map(node => node.cloneNode(true)));
+    const cancel = () => {
+      cancelled = true;
+      restore();
+      pre.dataset.codeMorphStage = 'complete';
+      label.textContent = 'SolidJS 2 / Leptos';
+    };
+    const preference = () => { if (motion.matches) cancel(); };
+    activeMorphs.add(cancel);
+    motion.addEventListener('change', preference);
+    try {
+      for (const {tokens, name, stage} of sources) {
+        if (!active()) break;
+        label.textContent = name;
+        codeChars(code, tokens);
+        pre.dataset.codeMorphStage = stage;
+        await wait(1600);
+        if (!active()) break;
+        await morphCode(code, tokens, target, active);
+        if (!active()) break;
+        restore();
+        pre.dataset.codeMorphStage = `${stage}-gsx`;
+        await wait(1300);
+      }
+    } finally {
+      activeMorphs.delete(cancel);
+      motion.removeEventListener('change', preference);
+      if (!cancelled) cancel();
     }
-    pre.dataset.codeMorphStage = 'complete';
   }
   function markCodeTokens() {
     for (const pre of document.querySelectorAll('pre[data-highlight-tokens]')) {
@@ -224,6 +247,7 @@
   addEventListener('pagehide', () => {
     stopped = true;
     readiness.disconnect();
+    for (const cancel of activeMorphs) cancel();
     for (const observer of records.values()) observer.disconnect();
     records.clear();
     featureObserver?.disconnect();
