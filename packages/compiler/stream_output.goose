@@ -13,8 +13,29 @@ fn tag(name: gs::Text) -> const u8[] {
 }
 fn parent(index: i64) -> i64 {
     var p = gs::stream_nodes[index].parent;
-    while p >= 0 && gs::stream_nodes[p].kind != gs::STREAM_OPEN { p = gs::stream_nodes[p].parent; }
+    while p >= 0 && gs::stream_nodes[p].kind != gs::STREAM_OPEN && gs::stream_nodes[p].kind != gs::STREAM_LEAF { p = gs::stream_nodes[p].parent; }
     return p;
+}
+// The runtime already escapes and wraps a typed leaf in a single packet.
+// Keep structural children, Loading scopes and component boundaries intact.
+fn fold_literal_leaves() -> i64 {
+    var folded: i64 = 0;
+    for node, i in gs::stream_nodes {
+        if node.kind != gs::STREAM_OPEN || gs::eq(node.tag, "Loading") { continue; }
+        var literal: u8[>..] = [];
+        var leaf = true;
+        for child in gs::stream_nodes {
+            if child.parent != i { continue; }
+            if child.kind != gs::STREAM_TEXT || child.text.len > 128 - literal.len { leaf = false; break; }
+            literal.append(gs::view(child.text));
+        }
+        if leaf {
+            gs::stream_nodes[i].kind = gs::STREAM_LEAF;
+            gs::stream_nodes[i].text = gs::store(literal);
+            folded++;
+        }
+    }
+    return folded;
 }
 fn accepted(out: u8[>..]&) {
     out.append(" if result==r::OK {f.pc++;r::wake(rt,h);} else if result!=r::BLOCKED {r::fail(rt,h,result);} return; }\n");
@@ -26,8 +47,10 @@ fn children(out: u8[>..]&, index: i64) {
     var position: i64 = 0;
     for node, i in gs::stream_nodes {
         if parent(i) != index { continue; }
-        if node.kind == gs::STREAM_TEXT {
-            format(out, "    if f.pc==", position, " {let result=r::emit(rt,h,r::text(", gs::view(gs::quoted(node.text)), "));");
+        if node.kind == gs::STREAM_TEXT || node.kind == gs::STREAM_LEAF {
+            format(out, "    if f.pc==", position, " {let result=r::emit(rt,h,r::text(", gs::view(gs::quoted(node.text)));
+            if node.kind == gs::STREAM_LEAF { format(out, ",", tag(node.tag)); }
+            out.append("));");
         } else if node.kind == gs::STREAM_OPEN || node.kind == gs::STREAM_VALUE {
             format(out, "    if f.pc==", position, " {");
             out.append("let result=r::emit(rt,h,r::child(context.handles["); format(out, i, "]");
@@ -55,6 +78,7 @@ fn emit(module: gs::Text) -> u8[>..] {
         if node.kind == gs::STREAM_VALUE && node.typ != gs::INT_TYPE && node.typ != gs::BOOL_TYPE { gs::fail("--stream-output dynamic values currently require i64 or bool", node.pos); }
     }
     if regions > 32 { gs::fail("--stream-output supports at most 32 output regions, including the root, intrinsic elements and value slots"); }
+    regions -= fold_literal_leaves();
     var tasks:  u8[>..] = []; tasks.append(root); tasks.append("/packages/runtime/tasks");
     var output: u8[>..] = []; output.append(root); output.append("/packages/runtime/output");
     var out:    u8[>..] = [];

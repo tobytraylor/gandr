@@ -33,6 +33,15 @@ struct Frame {
 var frames:    Frame[4];
 var placement: u8[>..] = [];
 var wasm:      u8[>..] = [];
+fn frame_slot(id: i64) -> i64 {
+    if id <= 0 { return -1; }
+    for i in frames.len { if frames[i].id == id { return i; } }
+    return -1;
+}
+fn vacant_frame() -> i64 {
+    for i in frames.len { if frames[i].id == 0 { return i; } }
+    return -1;
+}
 fn load_assets() {
     assert(read_file("packages/browser/streaming.js", placement));
     assert(read_file("build/stream_output/client.wasm", wasm));
@@ -108,14 +117,14 @@ fn handle(id: i64, port: i32, path: const u8[:]) -> bool {
     if path == "/gandr-stream.js" { r_reply_type(id, 200, 2, placement); return true; }
     if path == "/compiler-streaming.wasm" { r_reply_type(id, 200, 3, wasm); return true; }
     if path != "/demos/compiler-streaming" { return false; }
-    let slot = id % 4;
-    if frames[slot].id != 0 { r_reply_type(id, 503, 0, "streaming admission full"); return true; }
+    let slot = vacant_frame();
+    if slot < 0 { r_reply_type(id, 503, 0, "streaming admission full"); return true; }
     if r_stream_begin(id, 200, 1) < 0 { r_reply_type(id, 400, 0, "streaming requires HTTP/1.1"); return true; }
     frames[slot] = Frame { id: id, port: port, state: generated::begin(r_now(), 0) };
     pump(frames[slot]); return true;
 }
 fn complete(id: i64, tag: i32, status: i32, bytes: const u8[:]) -> bool {
-    let slot = id % 4; if frames[slot].id != id { return false; }
+    let slot = frame_slot(id); if slot < 0 { return false; }
     generated::advance(frames[slot].state, r_now());
     if tag > 0 {
         let entry = frames[slot].bindings[tag % 128];
@@ -123,8 +132,8 @@ fn complete(id: i64, tag: i32, status: i32, bytes: const u8[:]) -> bool {
     }
     pump(frames[slot]); return true;
 }
-fn writable(id: i64) { let slot = id % 4; if frames[slot].id == id { pump(frames[slot]); } }
+fn writable(id: i64) { let slot = frame_slot(id); if slot >= 0 { pump(frames[slot]); } }
 fn closed(id: i64) {
-    let slot = id % 4; if frames[slot].id != id { return; }
+    let slot = frame_slot(id); if slot < 0 { return; }
     generated::dispose(frames[slot].state); drain(frames[slot]); frames[slot].id = 0;
 }

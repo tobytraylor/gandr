@@ -265,6 +265,7 @@ var collection_async_mode: bool = false;
 var stream_output_mode: bool = false;
 const STREAM_TEXT:  i32 = 1; const STREAM_OPEN: i32 = 2; const STREAM_CLOSE: i32 = 3;
 const STREAM_VALUE: i32 = 4; const STREAM_COMPONENT_OPEN: i32 = 5; const STREAM_COMPONENT_CLOSE: i32 = 6;
+const STREAM_LEAF: i32 = 7;
 struct StreamNode { kind: i32 = 0, tag: Text = Text {}, text: Text = Text {}, value: Text = Text {}, fallback: Text = Text {}, typ: i32 = 0, deps: u64 = 0, binding: i64 = -1, parent: i64 = -1, instance: i64 = -1, pos: i64 = -1, reveal_group: i32 = -1, reveal_order: i32 = 0, reveal_slot: i32 = -1, reveal_count: i32 = 0 }
 var stream_nodes:        StreamNode[>..] = [];
 var stream_parent:       i64             = -1;

@@ -37,6 +37,10 @@ The current async-view native adapter waits nonblockingly for a complete coheren
 
 ## Streaming initial HTML
 
+The generated streaming profile emits short static leaf elements such as a
+literal heading in one packet. Dynamic values and Loading slots retain their
+own output boundaries.
+
 The separate [output runtime](../../../packages/runtime/output/demo.goose) demonstrates
 immediate handles, bounded child streams and late patches through handwritten
 producers. The compiler also has a bounded initial-streaming profile with a

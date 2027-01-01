@@ -79,7 +79,7 @@ fn load() {
     add("framework", "Documentation and examples", "B104", "Document new capabilities alongside their implementation.");
     add("framework", "Rendering and activation", "B018", "Broaden automatic route/page code splitting. One async-view module now retains shared state across two imported views; filesystem grouping and URL navigation remain open.", true);
     add("framework", "Rendering and activation", "B019", "Support variable-sized resumable state.");
-    add("framework", "Rendering and activation", "B020", "Generalize streaming SSR and async client handoff.");
+    add("framework", "Rendering and activation", "B020", "Bounded streaming SSR supports Loading slots, static Reveal groups and single-packet static leaves. General streaming composition and async client handoff remain open.");
     add("framework", "Rendering and activation", "B021", "Broaden event handling before activation.");
     add("framework", "Routing and navigation", "B351", "Configure typed routes in code through the same canonical model as filesystem discovery.");
     add("framework", "Routing and navigation", "B348", "Generate typed route destinations and reject invalid internal links during builds and watch updates.");

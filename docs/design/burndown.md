@@ -75,6 +75,11 @@ their catalogs in checked route snapshots. A live Features edit and restore
 updated both the page and its exact Source bytes without relinking or replacing
 the native host. Broader Source separation remains open.
 
+January 1 **B020 static stream leaves:** the renderer's existing typed leaf
+emits a static intrinsic and its escaped literal text in one packet. The
+heading fixture dropped from 10 to 9 producer regions. Native and Wasm stream
+and Reveal checks pass. Broader static runs and serving measurements remain open.
+
 January 1 **B335 website startup sequencing:** the supervisor waits for the
 producer's first export before starting native discovery. This prevents an
 initial generated-source update from invalidating the native host link.
