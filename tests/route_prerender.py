@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mixed route build/export and actual native cached-versus-live rendering."""
 from pathlib import Path
-import subprocess,json,shutil,os,time,urllib.request,re,sys
+import gzip,subprocess,json,shutil,os,time,urllib.request,re,sys,zlib
 WORKERS = '--workers' in sys.argv[1:]
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'build/ssg-lsp'/('ssg-workers' if WORKERS else 'ssg');OUT.mkdir(parents=True,exist_ok=True);project=OUT/'project'
 if project.exists():shutil.rmtree(project)
@@ -49,6 +49,12 @@ with (OUT/'server.log').open('wb') as log:
   if WORKERS:
    assert '2 independent workers' in (OUT/'server.log').read_text()
    checks.append('built-in filesystem host starts two native workers and serves both cached and live routes')
+   for coding,decode in [('gzip',gzip.decompress),('deflate',zlib.decompress)]:
+    request=urllib.request.Request('http://127.0.0.1:5588/live',headers={'Accept-Encoding':coding+', identity;q=0'})
+    with urllib.request.urlopen(request,timeout=3) as response:
+     assert response.headers['Content-Encoding']==coding
+     assert decode(response.read())==live1
+   checks.append('live filesystem workers negotiate gzip and deflate with identity excluded')
  finally:server.terminate();server.wait(timeout=5)
 if WORKERS:
  assert server.returncode == 0

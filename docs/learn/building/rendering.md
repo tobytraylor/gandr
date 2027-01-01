@@ -21,7 +21,8 @@ For a native single-root app or filesystem site with the built-in native host,
 write `workers=2` through `workers=16` to the build selection in `build.goose`.
 The workers listen on the same port, and each connection stays with its worker.
 The default is one worker. Filesystem sites serve both live and prerendered
-routes with workers. Static export keeps its existing behavior. Custom hosts,
+routes with workers. Each worker owns its gzip and deflate encoder for eligible
+complete live responses. Static export keeps its existing behavior. Custom hosts,
 watch mode, and apps using Gandr's DB or auth providers require one worker.
 
 The built-in filesystem host serves each route's Wasm directly from its loaded

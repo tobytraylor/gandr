@@ -62,6 +62,10 @@ cached and live routes, mixed and whole-site export, and graceful shutdown pass.
 Custom hosts and watch reject a multi-worker selection. Shared DB/auth
 services and scaling measurements remain open. See [B371](../roadmap/B371.md).
 
+January 1 **B371/B366 live filesystem codecs:** filesystem workers reuse the
+single-root owner-local gzip/deflate path. Native HTTP checks compare both live
+encodings to the identity bytes with identity excluded in negotiation.
+
 December31 **B335 on-demand website startup repair:** the website shell no
 longer requires home-page Source metadata during initialization. Shared
 component source loads lazily from captured route data and is invalidated by

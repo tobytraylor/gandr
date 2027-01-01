@@ -13,6 +13,7 @@ import rendering;
 import sha256;
 import public_assets;
 import compress from "./third_party/goose_compress";
+import gzip_response from "./native/gzip_response";
 
 const APPLICATION_WORKERS: i32 = 1;
 
@@ -61,11 +62,11 @@ fn cached_document(id: i64, out: u8[>..]&) -> bool {
     for page in static_pages { if page.id == id { out.append(static_bytes[page.start..page.start + page.length]); return true; } }
     return false;
 }
-fn cached_response(route: i64, request: i64) -> bool {
+fn cached_response(output: gzip_response::Workspace&, route: i64, request: i64) -> bool {
     for page in static_pages {
         if page.id == route {
             if !r_reply_cached_html(request, static_bytes[page.start..page.start + page.length], static_gzip[page.gzip_start..page.gzip_start + page.gzip_length], static_brotli[page.brotli_start..page.brotli_start + page.brotli_length], page.hash, page.gzip_hash, page.brotli_hash) {
-                reply(request, 500, 0, "response exceeds server capacity");
+                reply(output, request, 500, 0, "response exceeds server capacity");
             }
             return true;
         }
@@ -162,8 +163,10 @@ fn load_prerendered() {
     } }
 }
 
-fn reply(id: i64, status: i32, mime: i32, body: const u8[:]) {
-    if !r_reply_type(id, status, mime, body) { r_reply_type(id, 500, 0, "response exceeds server capacity"); }
+fn reply(output: gzip_response::Workspace&, id: i64, status: i32, mime: i32, body: const u8[:]) {
+    let accepted = if APPLICATION_WORKERS > 1 { gzip_response::reply(output, id, status, mime, body, true) }
+                   else { r_reply_type(id, status, mime, body) };
+    if !accepted { r_reply_type(id, 500, 0, "response exceeds server capacity"); }
 }
 fn load_public_assets() {
     public_items.clear(); public_paths.clear(); public_data.clear(); var total: i64 = 0; var count = public_assets::count(); assert(count >= 0 && count <= 128);
@@ -173,10 +176,10 @@ fn load_public_assets() {
         let path_start = public_paths.len; public_paths.append(path); let path_length = path.len; let data_start = public_data.len; public_data.append(bytes); public_items.push(PublicItem { path_start: path_start, path_length: path_length, data_start: data_start, data_length: bytes.len, mime: public_assets::mime(index) });
     }
 }
-fn reply_public_asset(id: i64, path: const u8[:]) -> bool {
+fn reply_public_asset(output: gzip_response::Workspace&, id: i64, path: const u8[:]) -> bool {
     for item in public_items {
         if public_paths[item.path_start..item.path_start + item.path_length] == path {
-            reply(id, 200, item.mime as i32, public_data[item.data_start..item.data_start + item.data_length]);
+            reply(output, id, 200, item.mime as i32, public_data[item.data_start..item.data_start + item.data_length]);
             return true;
         }
     }
@@ -224,29 +227,29 @@ fn document(id: i64, out: u8[>..]&, state: u8[>..]&) -> bool {
     if wasm.len > 0 { out.append("<script id=\"solid-state\" type=\"application/octet-stream\" data-wasm=\""); out.append(wasm); out.append("\" data-gs-replay-clicks=\"1\">"); base64::encode(out, state); out.append("</script><script type=\"module\" src=\"/application-bridge.js\"></script>"); }
     out.append("</main></html>"); return true;
 }
-fn request(id: i64, target: const u8[:]) {
+fn request(output: gzip_response::Workspace&, id: i64, target: const u8[:]) {
     let q = find(target, "?"); let path = if q >= 0 { target[..q] } else { target };
     if application_dev::enabled {
         var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, path);
         let development_target = if normalized { normalized_dev } else { path };
         let development_mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
-        if development_mime >= 0 { reply(id, 200, development_mime, development); return; }
+        if development_mime >= 0 { reply(output, id, 200, development_mime, development); return; }
     }
-    if path == "/health" { reply(id, 200, 0, "ok"); return; }
-    if path == "/bindings.js" || path == "/_pages/bindings.js" { var bytes: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, bytes) { reply(id, 200, 2, bytes); return; } }
-    if path == "/browser-host.js" || path == "/_pages/browser-host.js" { var bytes: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, bytes) { reply(id, 200, 2, bytes); return; } }
-    if path == "/application-bridge.js" { reply(id, 200, 2, bridge); return; }
-    if path == "/app.css" && has_css { reply(id, 200, 4, css); return; }
-    if path == "/vendor/runtime.js" { reply(id, 200, 2, runtime); return; }
-    if path == "/vendor/memory.js" { reply(id, 200, 2, memory); return; }
-    if path == "/vendor/float.js" { reply(id, 200, 2, floats); return; }
-    if path == "/vendor/math.js" { reply(id, 200, 2, math); return; }
-    if path == "/vendor/task-bridge.js" && task_bridge.len > 0 { reply(id, 200, 2, task_bridge); return; }
-    if reply_public_asset(id, path) { return; }
-    var asset_scratch: u8[>..] = []; let asset = page_routes::asset_bytes(path, asset_scratch); if asset.len > 0 { reply(id, 200, 3, asset); return; }
-    let route = page_routes::find(path); if route < 0 { reply(id, 404, 0, "not found"); return; }
-    if !application_dev::enabled && cached_response(route, id) { return; }
-    if !document(route, response_workspace, response_state) { reply(id, 500, 0, "resource initialization failed"); return; } reply(id, 200, 1, response_workspace);
+    if path == "/health" { reply(output, id, 200, 0, "ok"); return; }
+    if path == "/bindings.js" || path == "/_pages/bindings.js" { var bytes: u8[>..] = []; if ref_binding_asset("bindings.js", browser_bindings, bytes) { reply(output, id, 200, 2, bytes); return; } }
+    if path == "/browser-host.js" || path == "/_pages/browser-host.js" { var bytes: u8[>..] = []; if ref_binding_asset("browser-host.js", browser_binding_host, bytes) { reply(output, id, 200, 2, bytes); return; } }
+    if path == "/application-bridge.js" { reply(output, id, 200, 2, bridge); return; }
+    if path == "/app.css" && has_css { reply(output, id, 200, 4, css); return; }
+    if path == "/vendor/runtime.js" { reply(output, id, 200, 2, runtime); return; }
+    if path == "/vendor/memory.js" { reply(output, id, 200, 2, memory); return; }
+    if path == "/vendor/float.js" { reply(output, id, 200, 2, floats); return; }
+    if path == "/vendor/math.js" { reply(output, id, 200, 2, math); return; }
+    if path == "/vendor/task-bridge.js" && task_bridge.len > 0 { reply(output, id, 200, 2, task_bridge); return; }
+    if reply_public_asset(output, id, path) { return; }
+    var asset_scratch: u8[>..] = []; let asset = page_routes::asset_bytes(path, asset_scratch); if asset.len > 0 { reply(output, id, 200, 3, asset); return; }
+    let route = page_routes::find(path); if route < 0 { reply(output, id, 404, 0, "not found"); return; }
+    if !application_dev::enabled && cached_response(output, route, id) { return; }
+    if !document(route, response_workspace, response_state) { reply(output, id, 500, 0, "resource initialization failed"); return; } reply(output, id, 200, 1, response_workspace);
 }
 fn make_dirs(path: const u8[:]) {
     var i: i64 = 1; while i < path.len { if path[i] == '/' && !is_dir(path[..i]) { assert(make_dir(path[..i])); } i++; }
@@ -345,6 +348,7 @@ fn main() {
     assert(r_finish() == 0);
 }
 fn application_worker_requests() {
-    var data: u8[>..] = []; loop { let event = http_policy::next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(id, data); } }
+    var output = gzip_response::Workspace {};
+    var data: u8[>..] = []; loop { let event = http_policy::next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(output, id, data); } }
     page_routes::shutdown();
 }

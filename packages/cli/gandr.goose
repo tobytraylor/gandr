@@ -1168,7 +1168,8 @@ fn build_site_consumer(root: const u8[:]) {
     var canonical: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.goose"), canonical) { fail("missing canonical filesystem host"); }
     append_worker_launcher(repo, canonical);
     let local_policy = replace_all(canonical, "import http_policy from \"./native\";", "import http_policy from \"./framework/native\";");
-    host.append(replace_all(local_policy, "import compress from \"./third_party/goose_compress\";", "import compress from \"./framework/third_party/goose_compress\";"));
+    let local_codec = replace_all(local_policy, "import gzip_response from \"./native/gzip_response\";", "import gzip_response from \"./framework/native/gzip_response\";");
+    host.append(replace_all(local_codec, "import compress from \"./third_party/goose_compress\";", "import compress from \"./framework/third_party/goose_compress\";"));
     if !write_changed(str(out, "/site_application.goose"), host) { fail("cannot stage filesystem host"); }
     var host_rules: u8[>..] = []; if !read_file(str(repo, "/packages/server/site_application.build"), host_rules) { fail("missing filesystem host build rules"); }
     let exec_rules = replace_all(host_rules, "../cli/gandr_exec.c", "gandr_exec.c");
