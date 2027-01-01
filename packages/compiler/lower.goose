@@ -904,7 +904,10 @@ fn async_arguments(id: i64, env: const Env&, source_only: bool = false) -> Value
         async_compiler::async_diagnostic_hint("GANDR-M024", "pass exactly the declared public arguments; RequestContext is implicit for server functions"); error_node(message, init);
     }
     if async_compiler::functions[target].server_only && !async_compiler::functions[target].server { fail("component signals cannot reference private server helpers"); }
-    if async_compiler::functions[target].external { fail("async signals currently call a defined async function; wrap the external capability in async fn"); }
+    if async_compiler::functions[target].external {
+        hint_code("GANDR-R004", "call a defined async wrapper from the signal and invoke the external capability inside that wrapper");
+        error_node(cat(store("async signals require a defined async function; "), init.text, store(" is an external capability")), init);
+    }
     var args: u8[>..] = []; args.push('['); var deps: u64 = 0; var p = init.list.head; var first = true; var index: i64 = 0;
     while p >= 0 {
         let arg = lower_expression(edges[p].value, env);

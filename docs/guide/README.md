@@ -31,6 +31,9 @@ Use `gandr guide GANDR-M018` for a missing target or invalid helper path, and
 `gandr guide GANDR-M019` for a cycle-closing import. These cards reuse the same
 Markdown sources as the diagnostic help links and are embedded in the compiler.
 
+Use `gandr guide GANDR-R004` when an async-view signal calls an external
+capability directly. The card shows the required defined async wrapper.
+
 The `goose-authoring` card is also the repository's agent skill, authored once
 in [goose-gandr-authoring/SKILL.md](goose-gandr-authoring/SKILL.md). It covers
 ownership, buffer reuse, aggregate layout/copies and source-driven feedback.

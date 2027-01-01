@@ -98,6 +98,8 @@ source was exercised in native and optimized Wasm. The separate signal morph
 now compares highlighted SolidJS 2 and Leptos fragments with the same GSX.
 The same landing pass adds a step-by-step keyed ownership example and an
 agent repair walkthrough backed by the actual `GANDR-R001` check and card.
+January 1 **B084** also adds `GANDR-R004`, with an authored call location and an
+embedded repair card for direct external async calls from signals.
 
 January 1 **B355 Blood follow-up:** source review separates local refinement
 narrowing, runtime contracts, compiler guard proofs and finite model exploration.

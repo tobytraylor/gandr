@@ -410,7 +410,13 @@ Reviewed [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
 identified for GSX flow narrowing or the application's native/Wasm ownership
 trace. Prefer existing fixtures and the pinned compiler before adding machinery.
 Upstream Goose has [its own proof and diagnostics design review](https://github.com/aardappel/goose/blob/master/docs/design/llm_frontier.md)
-and an [index-type design](https://github.com/aardappel/goose/blob/master/docs/design/index_types.md).
-Treat those designs as comparison material and verify the pinned release before
-claiming any feature. Keep solver-backed proof syntax and broad language changes
-for later discussion.
+and [array-specific index types](https://aardappel.github.io/goose/docs/reference.html#15-index-types-and-checkfree-functions).
+The pinned Goose v2026.6 accepted a guarded `u32 in items` conversion and a
+`checkfree fn` reading that index. `--bce-lines` reported zero retained checks
+at both sites. Removing the guard from a `checkfree` conversion produced an
+authored error explaining the missing length fact. The native example also
+checked the out-of-range branch. Evidence: `build/b355-narrowing-probe/`.
+These are array bounds, a narrower contract than an arbitrary application
+range such as `1..100`. Upstream's current docs also describe `--claims`, but
+the pinned compiler rejects that option. Keep solver-backed proof syntax and
+broad language changes for later discussion.

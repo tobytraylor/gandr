@@ -106,6 +106,14 @@
       "maxBytes": 8192
     },
     {
+      "id": "GANDR-R004",
+      "title": "Wrap an external async capability",
+      "summary": "Call a defined async wrapper from a signal and invoke the capability inside it.",
+      "profiles": ["async-view"],
+      "file": "docs/diagnostics/GANDR-R004.md",
+      "maxBytes": 8192
+    },
+    {
       "id": "GANDR-M023",
       "title": "Repair an argument type mismatch",
       "summary": "Match declared nominal parameter types in imported helpers and async calls.",

@@ -148,6 +148,7 @@ fn diagnostic_help_for(code: const u8[:]) -> const u8[:] {
     if code == "GANDR-R001" { return "docs/diagnostics/GANDR-R001.md"; }
     if code == "GANDR-R002" { return "docs/diagnostics/GANDR-R002.md"; }
     if code == "GANDR-R003" { return "docs/diagnostics/GANDR-R003.md"; }
+    if code == "GANDR-R004" { return "docs/diagnostics/GANDR-R004.md"; }
     return "";
 }
 fn diagnostic_help_path() -> Text { let path = diagnostic_help_for(view(diagnostic_code)); if path.len == 0 { return Text {}; } return store(path); }

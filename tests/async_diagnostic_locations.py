@@ -72,6 +72,17 @@ record=reject(bad_enabled,'function argument count does not match its declaratio
               'enabled(true,false)','component-enabled-arity','--async-view','--functions',str(functions),output=OUT/'component-valid')
 assert record['message']=='function argument count does not match its declaration: enabled expects 1, received 2',record
 assert record['code']=='GANDR-M024' and record['help']['path']=='docs/diagnostics/GANDR-M024.md',record
+functions.write_bytes(b'extern async fn fetchNumber(id:i64)->i64;\r\n'+functions_body.encode())
+direct=OUT/'ComponentExternalCall.gsx';direct.write_bytes(component_body.replace('load(id)','fetchNumber(id)').encode())
+record=reject(direct,'async signals require a defined async function; fetchNumber is an external capability',
+              'fetchNumber(id)','component-external-capability','--async-view','--functions',str(functions),output=OUT/'component-valid')
+assert record['code']=='GANDR-R004' and record['help']['path']=='docs/diagnostics/GANDR-R004.md',record
+assert 'call a defined async wrapper from the signal' in record['hint'],record
+functions.write_bytes(functions.read_bytes().replace(b'async fn load(id:i64)->i64 { return id; }', b'async fn load(id:i64)->i64 { return fetchNumber(id); }'))
+repaired=compile(component,OUT/'component-repaired','--async-view','--functions',str(functions))
+assert repaired.returncode==0,repaired.stdout+repaired.stderr
+checks.append('component-external-wrapper-repair')
+functions.write_bytes(functions_body.encode())
 server=OUT/'Server.gsx'
 server.write_text('fn privateHelper(id:i64)->i64 { return id; }\nserver async fn published(id:i64)->i64 { return id; }\n')
 unknown_helper=OUT/'ComponentUnknownHelper.gsx';unknown_helper.write_bytes(component_body.replace('enabled(id > 0)','enabeld(id > 0)').encode())
