@@ -43,7 +43,9 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       await page.waitForFunction(i => document.querySelectorAll('.hero-feature-block')[i].dataset.featureState === 'visible', index);
     }
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('script[src="/document-clock.js"]').count(), 0);
+    assert.equal(await page.locator('script[src="/async-graph.js"]').count(), 0);
+    assert.equal(await page.locator('script[src="/document-clock.js"]').count(), 1);
+    assert.equal(await page.locator('.gandr-document-clock').count(), 1);
     const derivedSource = readFileSync('website/snippets/Derived.gsx', 'utf8');
     const derived = hero.locator('#doc-derived-example');
     assert.equal(await derived.count(), 1);
@@ -123,7 +125,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       await quiet.waitForTimeout(100);
       assert.equal(await quiet.locator('#feature-agent-visual svg').innerHTML(), careStill);
       await quiet.locator('[data-async-graph]').scrollIntoViewIfNeeded();
-      await quiet.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
+      assert(await quiet.locator('.hero-async-reduced-summary').isVisible());
+      assert.equal(await quiet.locator('[data-async-replay]').isVisible(), false);
       const quietStreaming = quiet.locator('[data-async-rendering]');
       await quietStreaming.locator('#feature-async-rendering').scrollIntoViewIfNeeded();
       await quietStreaming.getByRole('button', {name: 'Play', exact: true}).waitFor();

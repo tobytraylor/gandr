@@ -34,7 +34,6 @@ var discord_mark:           u8[>..] = [];
 var sitemap:                u8[>..] = []; var robots: u8[>..] = [];
 var docs_sidebar_js:        u8[>..] = [];
 var word_reveal_js:         u8[>..] = [];
-var async_graph_js:         u8[>..] = [];
 var source_css:             u8[>..] = [];
 var source_css_current = false;
 var execution_css:       u8[>..] = [];
@@ -91,7 +90,6 @@ fn load_assets() {
     assert(read_file("build/public/robots.txt", robots));
     assert(read_file("website/public/docs-sidebar.js", docs_sidebar_js));
     assert(read_file("website/public/word-reveal.js", word_reveal_js));
-    assert(read_file("website/public/async-graph.js", async_graph_js));
     assert(read_file("packages/browser/site-chrome.js", chrome));
     assert(read_file("packages/browser/route-preload.js", preload_bridge));
     assert(read_file("build/site-nav/navbar.html", nav_fragment));
@@ -124,11 +122,10 @@ fn head(out: u8[>..]&, title: const u8[:], page: i64 = -1, provided_head: const 
     out.append("<script src=\"/landing-brand.js\" defer></script>");
     out.append("<script src=\"/docs-sidebar.js\" defer></script>");
     out.append("<script src=\"/word-reveal.js\" defer></script>");
-    out.append("<script src=\"/async-graph.js\" defer></script>");
     out.append("<script type=\"module\" src=\"/site-graphics.js\"></script>");
     if dev_pages::enabled() { out.append("<script src=\"/__gandr/dev/client.js\" defer></script>"); }
     if site_config::PRELOAD_ENABLED { format(out, "<script type=\"module\" src=\"/route-preload.js\" data-intent-delay=\"", site_config::PRELOAD_INTENT_DELAY_MS, "\"></script>"); }
-    if page >= 0 && (page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
+    if page >= 0 && (page == page_routes::find("/") || page == page_routes::find("/learn/concepts/async-dispatch") || page == page_routes::find("/learn/examples/async-animation")) { out.append("<script src=\"/document-clock.js\" defer></script>"); }
     if page >= 0 && page == page_routes::find("/learn/concepts/async-dispatch") { out.append("<link rel=\"stylesheet\" href=\"/async-execution.css\">"); }
     if provided_head.len > 0 { out.append(provided_head); }
     else if page >= 0 { page_routes::head(page, out); }
@@ -307,7 +304,6 @@ fn handle(id: i64, target: const u8[:]) -> bool {
     if path == "/github.svg" { reply(id, 200, 9, github_mark); return true; }
     if path == "/docs-sidebar.js" { presentation_asset(id, 2, "website/public/docs-sidebar.js", docs_sidebar_js); return true; }
     if path == "/word-reveal.js" { presentation_asset(id, 2, "website/public/word-reveal.js", word_reveal_js); return true; }
-    if path == "/async-graph.js" { presentation_asset(id, 2, "website/public/async-graph.js", async_graph_js); return true; }
     if path == "/site.css" { reply(id, 200, 4, css); return true; }
     // This website uses the normal compiler's per-route browser bindings.
     // The fixed generated names are served lazily so watch can add refs.

@@ -3557,6 +3557,11 @@ html.past-hero-logo .site:has(.hero-logo) .site-header .brand {
 .hero-feature-block .code-tools + pre { margin-top: 4px; padding-right: 22px; }
 
 .hero-async-graph, .hero-async-code { min-width: 0; max-width: 100%; }
+.hero-async-graph .gandr-document-clock, .hero-async-reduced-summary { display: none; }
+@media(prefers-reduced-motion:reduce) {
+  .hero-async-graph .hero-async-code, .hero-async-graph [data-async-replay], .hero-async-graph .hero-feature-visual-caption { display: none; }
+  .hero-async-reduced-summary { display: block; color: var(--muted); font-size: 13px; }
+}
 .hero-feature-streaming, .hero-feature-resume { grid-column: 1 / -1; }
 .hero-feature-resume .hero-feature-heading { max-width: 32ch; }
 .hero-feature-resume .hero-feature-flow { max-width: 520px; }

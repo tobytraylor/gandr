@@ -73,6 +73,82 @@ fn Showcase() {
     );
 }
 
+fn HeroAsyncTiming() {
+    signal tick = 42;
+    signal userCall = tick < 7 ? "fetchNumber(1)": "21";
+    signal flagsCall = tick < 13 ? "fetchNumber(2)": "4";
+    signal joinCall = tick < 22 ? "join(user, summary)":(
+        tick < 29 ? "join(21, 8)": "29"
+    );
+    return (
+        <div
+            class="hero-async-graph"
+            data-async-graph="true"
+            data-clock-viewport="true"
+        >
+            <div class="hero-async-graph-head">
+                <span class="eyebrow">ILLUSTRATED REQUEST TIMING</span>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    data-async-replay="true"
+                    onClick={() => tick = 0}
+                >Replay</button>
+                <button
+                    type="button"
+                    class="gandr-document-clock"
+                    value="100"
+                    data-clock-motion="respect"
+                    onClick={() => tick =(tick + 1) % 43}
+                >Advance illustration</button>
+            </div>
+            <pre
+                class="hero-async-code"
+                aria-label="Illustrated async dependency order"
+            >
+                <span class="hero-async-code-line">let user =
+                    <code
+                        data-async-call="user"
+                        data-async-state={tick < 7 ? "active": "resolved"}
+                    >{userCall}
+                    </code>;</span>
+                <span class="hero-async-code-line">let summary =
+                    <code
+                        data-async-call="summary"
+                        data-async-state={
+                            tick < 13 ? "waiting":(
+                                tick < 22 ? "active": "resolved"
+                            )
+                        }
+                    >
+                        <span hidden={tick >= 22}>loadSummary(<span
+                                data-async-call="flags"
+                                data-async-state={
+                                    tick < 13 ? "active": "resolved"
+                                }
+                            >{flagsCall}
+                            </span>)</span>
+                        <span hidden={tick < 22}>8</span>
+                    </code>;</span>
+                <span class="hero-async-code-line">return
+                    <code
+                        data-async-call="join"
+                        data-async-state={
+                            tick < 22 ? "waiting":(
+                                tick < 29 ? "active": "resolved"
+                            )
+                        }
+                    >{joinCall}
+                    </code>;</span>
+            </pre>
+            <p class="hero-async-reduced-summary">The requests return 21 and 4. The second result starts
+                <code>loadSummary(4)</code>, which returns 8. Then
+                <code>join(21, 8)</code> returns 29.</p>
+            <p class="hero-feature-visual-caption">Example responses: 21 and 4. Nested work starts when its argument is ready.</p>
+        </div>
+    );
+}
+
 fn HeroFeatures() {
     signal illustrationOrder = "natural";
     signal illustrationPlayback = 0;
@@ -153,28 +229,7 @@ fn HeroFeatures() {
                     <p class="eyebrow">ASYNC BUILT IN</p>
                     <h2 class="hero-feature-title word-reveal">Async belongs in the graph.</h2>
                     <p class="hero-feature-description">Async reads are dependencies: independent requests can start together, while derived work waits for ready inputs.</p>
-                    <div class="hero-async-graph" data-async-graph>
-                        <div class="hero-async-graph-head">
-                            <span class="eyebrow">ILLUSTRATED REQUEST TIMING</span>
-                            <button
-                                class="hero-async-replay"
-                                type="button"
-                                data-async-replay
-                            >Replay</button>
-                        </div>
-                        <pre
-                            class="hero-async-code"
-                            aria-label="Illustrated async dependency order"
-                        >
-                            <span class="hero-async-code-line">let user =
-                                <code data-async-call="user">fetchNumber(1)</code>;</span>
-                            <span class="hero-async-code-line">let summary =
-                                <code data-async-call="summary">loadSummary(<span data-async-call="flags">fetchNumber(2)</span>)</code>;</span>
-                            <span class="hero-async-code-line">return
-                                <code data-async-call="join">join(user, summary)</code>;</span>
-                        </pre>
-                        <p class="hero-feature-visual-caption">Example responses: 21 and 4. Nested work starts when its argument is ready.</p>
-                    </div>
+                    <HeroAsyncTiming />
                     <details class="hero-async-details">
                         <summary>Loading, errors and the remote request</summary>
                         <pre class="hero-feature-code">
