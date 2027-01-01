@@ -65,6 +65,10 @@ build/landing-scroll/browser-proof.json, build/landing-local-publication.json.
 
 ## Current 0.1 ownership, collections and composition status
 
+January 1 **B335 website startup sequencing:** the supervisor waits for the
+producer's first export before starting native discovery. This prevents an
+initial generated-source update from invalidating the native host link.
+
 January 1 **B084 job-free profile feedback:** unsupported lifecycle hooks,
 keyed Show, and async boundary tags now carry authored locations through the
 shared CLI/editor profile gate. See [scope and checks](../roadmap/B084.md#january-1-job-free-conditional-profile-feedback).

@@ -138,7 +138,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--output', type=Path, default=DEFAULT)
+    parser.add_argument('--ready-fd', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.ready_fd is not None and not args.watch:
+        parser.error('--ready-fd requires --watch')
     out = ROOT/'build/website-source-plan'
     out.mkdir(parents=True, exist_ok=True)
     cache = {}
@@ -181,6 +184,9 @@ def main():
     scanned = time.monotonic()
     attempted = None
     try:
+        if args.ready_fd is not None:
+            with os.fdopen(args.ready_fd, 'wb') as ready:
+                ready.write(b'\x01')
         while True:
             notified = notifications.wait(.25)
             safety = time.monotonic() - scanned >= 2

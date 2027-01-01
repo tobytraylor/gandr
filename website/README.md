@@ -42,6 +42,7 @@ or doit.
 This prepares the site once, then watches route/content dependencies. Markdown
 prose and page edits compile only affected routes; CSS updates preserve live
 state. The server continues serving the last good generation while building.
+The native watcher starts after the producer's first export has finished.
 Executable examples, compiler/runtime changes and edited code fences trigger
 broader preparation. Dependency plans are cached per route, and fast builds
 publish validated route/Source metadata without regenerating the production

@@ -38,9 +38,9 @@ def main():
     env.pop('GANDR_WEBSITE_DEV', None)
     if not args.prepared:
         subprocess.run([sys.executable, str(ROOT/'website/build.py'), '--prepare-only', '--bootstrap-examples', '--sync-docs', '--jobs', str(args.jobs)], cwd=ROOT, env=env, check=True)
-    report = export(project)
     tool = Path(os.environ.get('GANDR_WEBSITE_TOOL', str(ROOT/'scripts/gandr')))
     if args.once:
+        report = export(project)
         subprocess.run([str(tool), 'build', str(project)], cwd=ROOT, env=env, check=True)
         publish_host(report)
         return
@@ -49,16 +49,31 @@ def main():
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stopped)
     signal.signal(signal.SIGINT, stopped)
+    def start(name, command, pass_fds=()):
+        with (out/(name+'.log')).open('ab') as log:
+            child = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log,
+                                     stderr=subprocess.STDOUT, start_new_session=True,
+                                     pass_fds=pass_fds)
+        children.append(child)
+        return child
+
     try:
-        for name, command in (
-            ('producer', [sys.executable, str(ROOT/'website/generate.py'), '--watch', '--output', str(project)]),
-            ('compiler', [str(tool), 'dev', '--watch', str(project)]),
-        ):
-            log = (out/(name+'.log')).open('ab')
-            child = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            log.close()
-            children.append(child)
-        (out/'coordinator.json').write_text(json.dumps({'supervisor': os.getpid(), 'producer': children[0].pid, 'compiler': children[1].pid, 'port': args.port, 'project': str(project)}, indent=2)+'\n')
+        # Initial discovery hashes the generated input tree through native link.
+        # Start it only after the producer's first export has published.
+        reader, writer = os.pipe()
+        try:
+            try:
+                producer = start('producer', [sys.executable, str(ROOT/'website/generate.py'),
+                                 '--watch', '--output', str(project), '--ready-fd', str(writer)],
+                                 pass_fds=(writer,))
+            finally:
+                os.close(writer)
+            if os.read(reader, 1) != b'\x01':
+                raise RuntimeError('Website producer exited before its first export; see build/website-dev/producer.log')
+        finally:
+            os.close(reader)
+        compiler = start('compiler', [str(tool), 'dev', '--watch', str(project)])
+        (out/'coordinator.json').write_text(json.dumps({'supervisor': os.getpid(), 'producer': producer.pid, 'compiler': compiler.pid, 'port': args.port, 'project': str(project)}, indent=2)+'\n')
         print(f'Website source producer + native Gandr watcher: http://localhost:{args.port}', flush=True)
         while True:
             for child in children:

@@ -50,7 +50,9 @@ make dev ARGS="--prepared"
 ```
 
 The website producer exports content, layouts and checked example sources into
-`build/website-source`. The ordinary native Gandr watcher compiles that project.
+`build/website-source`. On startup the supervisor waits for the first export
+before starting the ordinary native Gandr watcher. The watcher compiles pages
+from that generated project.
 Route-only replacements keep the serving process running; changes to the host
 can require replacement. A failed rebuild retains the previous running version.
 CSS replacement keeps current browser state; an ordinary page reload resets it.
