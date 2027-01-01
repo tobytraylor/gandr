@@ -68,6 +68,18 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     });
     await page.waitForFunction(() => document.querySelector('[data-async-call="flags"]')?.textContent === '4' && document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active');
     await page.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
+    const streaming = hero.locator('[data-async-rendering]');
+    const streamStage = streaming.locator('#feature-async-rendering');
+    await streamStage.scrollIntoViewIfNeeded();
+    await streaming.getByRole('button', {name: 'Pause', exact: true}).click();
+    await streaming.getByRole('button', {name: 'Play', exact: true}).waitFor();
+    const streamSvg = streamStage.locator('svg');
+    assert.equal(await streamSvg.getAttribute('viewBox'), '0 0 1160 590');
+    assert.equal(await streamSvg.locator('[data-component]').count(), 20);
+    await streaming.getByLabel('Reveal order').selectOption('together');
+    assert.equal(await streaming.getByLabel('Reveal order').inputValue(), 'together');
+    await streaming.getByRole('button', {name: 'Play', exact: true}).click();
+    await streaming.getByRole('button', {name: 'Pause', exact: true}).waitFor();
     const care = hero.locator('#feature-agent-visual');
     await care.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#feature-agent-visual')?.dataset.graphicsState === 'ready');
@@ -107,6 +119,15 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       assert.equal(await quiet.locator('#feature-agent-visual svg').innerHTML(), careStill);
       await quiet.locator('[data-async-graph]').scrollIntoViewIfNeeded();
       await quiet.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
+      const quietStreaming = quiet.locator('[data-async-rendering]');
+      await quietStreaming.locator('#feature-async-rendering').scrollIntoViewIfNeeded();
+      await quietStreaming.getByRole('button', {name: 'Play', exact: true}).waitFor();
+      const quietStream = quietStreaming.locator('svg');
+      assert.equal(await quietStream.getAttribute('viewBox'), '0 0 600 1060');
+      const streamStill = await quietStream.innerHTML();
+      await quiet.waitForTimeout(100);
+      assert.equal(await quietStream.innerHTML(), streamStill);
+      assert(await quiet.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       if (name === 'chromium') await quiet.screenshot({path: out + '/memory-mobile.png'});
     } finally { await reduced.close(); }
     const staticContext = await browser.newContext({javaScriptEnabled: false});
@@ -115,6 +136,10 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       await staticPage.goto(origin + '/');
       assert.equal(await staticPage.locator('.hero-feature-block').count(), 8);
       assert.equal(await staticPage.locator('.hero-feature-block').last().evaluate(node => getComputedStyle(node).opacity), '1');
+      const fallback = staticPage.locator('#feature-async-rendering img');
+      await fallback.scrollIntoViewIfNeeded();
+      await staticPage.waitForFunction(() => document.querySelector('#feature-async-rendering img').naturalWidth > 0);
+      assert(await fallback.isVisible());
     } finally { await staticContext.close(); }
     reports.push({engine: name, noJavaScriptReading: true, memoryIllustration: true, sourceFidelity: true, blocks: await blocks.count(), carousel: false, scrollReveal: true, reducedMotion: true, counterRetained: true});
   } finally { await browser.close(); }

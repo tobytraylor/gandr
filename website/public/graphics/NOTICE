@@ -10,5 +10,8 @@ preview are also private Graphics Experiments works used by authorization of
 the project owner for the Gandr landing page only. They retain separate
 copyright and are not covered by the repository's Apache-2.0 license.
 
+The same landing-page authorization applies to `effects/async-rendering.js`,
+`effects/async-rendering-model.js` and `assets/async-rendering.png`.
+
 shared/vendor/three.module.js and three.core.js are Three.js 0.180.0, MIT.
 Preserve shared/vendor/THREE-LICENSE. No reference images or videos are included.

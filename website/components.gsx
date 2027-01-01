@@ -219,7 +219,10 @@ fn HeroFeatures() {
                         <p class="hero-feature-visual-caption">A buffered request moves through the call stack, data stack and response buffer.</p>
                     </div>
                 </article>
-                <article class="hero-feature-block" data-feature-reveal="true">
+                <article
+                    class="hero-feature-block hero-feature-resume"
+                    data-feature-reveal="true"
+                >
                     <p class="eyebrow">SERVER TO BROWSER</p>
                     <h2 class="hero-feature-heading word-reveal">Resume where the server left off.</h2>
                     <p class="hero-feature-description">Server-rendered HTML carries its state. Browser Wasm resumes it, without repeating completed async reads.</p>
@@ -235,7 +238,10 @@ fn HeroFeatures() {
                         <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
                     </p>
                 </article>
-                <article class="hero-feature-block" data-feature-reveal="true">
+                <article
+                    class="hero-feature-block hero-feature-streaming"
+                    data-feature-reveal="true"
+                >
                     <p class="eyebrow">OUT-OF-ORDER STREAMING SSR</p>
                     <h2 class="hero-feature-title word-reveal">Stream now. Fill placeholders later.</h2>
                     <p class="hero-feature-description">Available HTML goes first. Pending regions get placeholders after a shared wait; later HTML fragments replace them in place.</p>
@@ -249,6 +255,36 @@ fn HeroFeatures() {
                         <span aria-hidden="true">→</span>
                         <strong class="hero-flow-ready">Patch</strong>
                     </div>
+                    <section
+                        class="hero-async-rendering"
+                        data-async-rendering="true"
+                        aria-label="Async rendering illustration"
+                    >
+                        <h3>How async rendering streams</h3>
+                        <div
+                            class="hero-async-rendering-controls"
+                            hidden={true}
+                        >
+                            <label>Reveal order
+                                <select value="natural">
+                                    <option value="natural">Natural</option>
+                                    <option value="sequential">Sequential</option>
+                                    <option value="together">Together</option>
+                                </select>
+                            </label>
+                            <button class="hero-async-replay" type="button">Pause</button>
+                        </div>
+                        <div
+                            id="feature-async-rendering"
+                            class="hero-async-rendering-stage"
+                        >
+                            <img
+                                src="/graphics/assets/async-rendering.png"
+                                alt="Component output moves through the network to the browser. Hollow slots mark output that is still pending."
+                            />
+                        </div>
+                        <p class="hero-async-rendering-caption">Natural reveals each sibling as it becomes ready. Sequential reveals siblings in source order. Together waits for the whole group. The diagram holds network timing fixed for comparison. In Gandr, the server can also apply Reveal before releasing content.</p>
+                    </section>
                     <p class="hero-feature-note">Streaming inspired by
                         <a href="https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream/">SolidJS</a> and
                         <a href="https://leptos.dev/">Leptos</a>.

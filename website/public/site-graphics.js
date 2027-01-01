@@ -5,6 +5,7 @@ let runtime, generation = 0, hero, background, heroHost, backgroundHost;
 let heroObserver, heroVisible = false, stopped = false;
 let memory, memoryHost, memoryObserver, memoryRuntime;
 let care, careHost, careObserver, careRuntime;
+let rendering, renderingHost, renderingObserver, renderingRuntime, renderingControls;
 const heroOptions = Object.freeze({
   appearance: 'quantum', seed: 42, clusters: 12, particles: 19,
   speed: 1, slowMotion: 0.18, focus: 0.7, cameraDistance: 16,
@@ -43,6 +44,52 @@ function reconcileCare() {
   }, {rootMargin: '160px'});
   careObserver.observe(host);
 }
+function releaseRendering() {
+  renderingObserver?.disconnect(); renderingObserver = undefined;
+  renderingControls?.abort(); renderingControls = undefined;
+  rendering?.destroy(); rendering = undefined;
+  if (renderingHost) {
+    delete renderingHost.dataset.graphicsState;
+    const controls = renderingHost.closest('[data-async-rendering]')?.querySelector('.hero-async-rendering-controls');
+    if (controls) controls.hidden = true;
+  }
+  renderingHost = undefined;
+}
+function reconcileRendering() {
+  const host = document.getElementById('feature-async-rendering');
+  if (host === renderingHost) return;
+  releaseRendering(); renderingHost = host;
+  if (!host || !('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    try {
+      const module = await (renderingRuntime ||= import('/graphics/effects/async-rendering.js'));
+      if (stopped || renderingObserver !== observer || !host.isConnected) return;
+      const controls = host.closest('[data-async-rendering]').querySelector('.hero-async-rendering-controls');
+      const order = controls.querySelector('select');
+      const play = controls.querySelector('button');
+      const visual = rendering = module.mount(host, {order: order.value, fps: 30});
+      renderingControls = new AbortController();
+      const listener = {signal: renderingControls.signal};
+      const sync = () => { play.textContent = visual.snapshot().paused ? 'Play' : 'Pause'; };
+      play.addEventListener('click', () => {
+        if (visual.snapshot().paused) visual.resume();
+        else visual.pause();
+        sync();
+      }, listener);
+      order.addEventListener('change', () => visual.setOptions({order: order.value}), listener);
+      motion.addEventListener('change', sync, listener);
+      host.dataset.graphicsState = 'ready';
+      controls.hidden = false;
+      sync();
+    } catch (_) {
+      if (renderingHost === host) host.dataset.graphicsState = 'unavailable';
+    }
+  }, {rootMargin: '160px'});
+  renderingObserver = observer;
+  observer.observe(host);
+}
 function reconcileMemory() {
   const host = document.getElementById('feature-memory-visual');
   if (host === memoryHost) return;
@@ -70,7 +117,8 @@ function releaseHero() {
   hero?.destroy(); hero = undefined; heroHost = undefined; heroVisible = false;
 }
 function destroy() {
-  generation++; releaseHero(); releaseMemory(); releaseCare(); background?.destroy(); background = undefined;
+  generation++; releaseHero(); releaseMemory(); releaseCare(); releaseRendering();
+  background?.destroy(); background = undefined;
   backgroundHost = undefined;
 }
 function create(module, host, options) {
@@ -87,6 +135,7 @@ async function reconcile() {
   if (stopped || window !== window.top || !document.querySelector('.site-header')) return;
   reconcileMemory();
   reconcileCare();
+  reconcileRendering();
   const next = ++generation;
   const nextHero = document.getElementById('hero-reactions');
   const nextBackground = document.getElementById('site-reactions');

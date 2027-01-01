@@ -48,6 +48,18 @@
     "assets/agent-care.png": {
       "bytes": 64529,
       "sha256": "99da160fcaeb5a293bf793ffb7857c03e4eb09c3cba8bbeb4df2e577fecaa96a"
+    },
+    "effects/async-rendering.js": {
+      "bytes": 16553,
+      "sha256": "5c07806b4dbe8c4cc0da25ac833a0083b8d2bd787b0ad44b7e7441c683e05931"
+    },
+    "effects/async-rendering-model.js": {
+      "bytes": 6035,
+      "sha256": "b9465ac5c153daa3a10d6db4f52a1764789b3996bb0c73a26937c5e820fd2a14"
+    },
+    "assets/async-rendering.png": {
+      "bytes": 28167,
+      "sha256": "9a04ff708454c5e293c7c0fce6c82d3cfd3b26babf793fb29dfa71b3c9d65b53"
     }
   }
 }
