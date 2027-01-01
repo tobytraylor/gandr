@@ -87,7 +87,7 @@ fn preload_async_modules(path: gs::Text) {
             }
             gs::scan_goose_module(resolved, edge.alias, edge.owner, edge.path_pos);
         } else if gs::same(edge.owner, path) {
-            gs::fail("GSX imports are not supported in async function inputs; use an ordinary Goose helper import");
+            gs::module_identity_fail(edge.owner, edge.path_pos, "", "move the dotted import to the GSX view or use a quoted Goose helper import here", "async function inputs only accept ordinary Goose imports");
         }
         cursor++;
     }

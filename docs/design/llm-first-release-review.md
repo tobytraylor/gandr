@@ -420,3 +420,11 @@ These are array bounds, a narrower contract than an arbitrary application
 range such as `1..100`. Upstream's current docs also describe `--claims`, but
 the pinned compiler rejects that option. Keep solver-backed proof syntax and
 broad language changes for later discussion.
+
+For an application-range control, a separate local probe used the existing
+`query::i64_value` parser followed by `1 <= size && size <= 100`. Native and
+executed optimized Wasm agree on the default, both endpoints, invalid syntax,
+out-of-range values and duplicates. This already gives an input check in one
+place. A refinement would additionally carry the validated range through
+calls and explain where that guarantee is missing. Evidence:
+`build/b355-narrowing-probe/page-size-native.log` and `page-size-wasm.log`.

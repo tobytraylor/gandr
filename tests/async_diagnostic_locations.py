@@ -83,6 +83,12 @@ repaired=compile(component,OUT/'component-repaired','--async-view','--functions'
 assert repaired.returncode==0,repaired.stdout+repaired.stderr
 checks.append('component-external-wrapper-repair')
 functions.write_bytes(functions_body.encode())
+helper=OUT/'feedback.goose';helper.write_text('namespace feedback; fn value(id:i64)->i64 { return id; }\n')
+wrong_import=OUT/'FunctionsWithViewImport.gsx'
+wrong_import.write_bytes(b'import feedback from "./feedback.goose";\r\nimport .Display;\r\n'+functions_body.encode())
+record=reject(wrong_import,'async function inputs only accept ordinary Goose imports',
+              '.Display','functions-view-import','--async',output=OUT/'component-valid')
+assert record['hint']=='move the dotted import to the GSX view or use a quoted Goose helper import here',record
 server=OUT/'Server.gsx'
 server.write_text('fn privateHelper(id:i64)->i64 { return id; }\nserver async fn published(id:i64)->i64 { return id; }\n')
 unknown_helper=OUT/'ComponentUnknownHelper.gsx';unknown_helper.write_bytes(component_body.replace('enabled(id > 0)','enabeld(id > 0)').encode())
