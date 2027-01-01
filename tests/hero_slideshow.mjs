@@ -38,14 +38,17 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    const wasm = page.waitForResponse(response => new URL(response.url()).pathname === '/graphics/effects/async-rendering.wasm');
+    let illustrationResponse;
+    page.on('response', response => {
+      if (new URL(response.url()).pathname === '/graphics/effects/async-rendering.wasm') illustrationResponse = response;
+    });
     await page.goto(origin + '/');
     await page.waitForFunction(() => globalThis.gooseSolid?.accepted);
     const hero = page.locator('.hero-features');
     const blocks = hero.locator('.hero-feature-block');
     assert.equal(await hero.locator('.hero-feature-slide').count(), 0);
     assert.equal(await hero.locator('.hero-feature-controls').count(), 0);
-    assert.equal(await blocks.count(), 9);
+    assert.equal(await blocks.count(), 10);
     assert.equal(await hero.locator('#feature-memory-visual').count(), 1);
     for (let index = 0; index < await blocks.count(); index++) {
       await blocks.nth(index).scrollIntoViewIfNeeded();
@@ -88,12 +91,22 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     });
     await page.waitForFunction(() => document.querySelector('[data-async-call="flags"]')?.textContent === '4' && document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active');
     await page.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
+    const owned = hero.locator('.hero-feature-owned');
+    await owned.getByRole('button', {name: 'Remove row'}).click();
+    await owned.getByRole('button', {name: 'Re-add key 1'}).click();
+    await owned.getByRole('button', {name: 'Deliver the old reply'}).click();
+    await page.waitForFunction(() => document.querySelector('[data-owned-old]').textContent === 'Late reply 999 discarded');
+    assert.equal(await owned.locator('[data-owned-row]').textContent(), 'Generation B · Loading');
+    await owned.getByRole('button', {name: 'Deliver the fresh reply'}).click();
+    await page.waitForFunction(() => document.querySelector('[data-owned-row]').textContent === 'Generation B · Result 0');
+    await owned.getByRole('button', {name: 'Reset sequence'}).click();
+    await page.waitForFunction(() => document.querySelector('[data-owned-row]').textContent === 'Generation A · Loading');
     const streaming = hero.locator('[data-async-rendering]');
     const streamStage = streaming.locator('#feature-async-rendering');
     await streamStage.scrollIntoViewIfNeeded();
     await streaming.getByRole('button', {name: 'Pause', exact: true}).click();
     await streaming.getByRole('button', {name: 'Play', exact: true}).waitFor();
-    const illustrationResponse = await wasm;
+    assert(illustrationResponse, 'async rendering Wasm loaded');
     assert.equal(illustrationResponse.status(), 200);
     assert.equal(illustrationResponse.headers()['content-type'], 'application/wasm');
     const streamSvg = streamStage.locator('svg');
@@ -108,6 +121,19 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await care.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#feature-agent-visual')?.dataset.graphicsState === 'ready');
     assert.equal(await care.locator('svg').count(), 1);
+    const repair = hero.locator('.hero-agent-repair');
+    const card = readFileSync('docs/diagnostics/GANDR-R001.md', 'utf8');
+    const [bad, good] = [...card.matchAll(/```gsx [^\n]+\n([\s\S]*?)```/gu)].map(match => match[1]);
+    assert.equal(await repair.locator('#diagnostic-r001-bad').textContent(), bad);
+    assert.equal(await repair.locator('#diagnostic-r001-correct').textContent(), good);
+    assert(await repair.getByText('GANDR-R001', {exact: true}).isVisible());
+    assert.match(await repair.locator('.hero-repair-excerpt').textContent(), /count\(\).*\n {16}\^/u);
+    await repair.getByRole('button', {name: '2. Read the card'}).click();
+    await repair.getByText('gandr guide GANDR-R001', {exact: true}).waitFor();
+    await repair.getByRole('button', {name: '3. Apply and check'}).click();
+    await repair.getByText('Check passed.', {exact: true}).waitFor();
+    assert(await repair.locator('#diagnostic-r001-correct').isVisible());
+    assert.equal(await repair.locator('#diagnostic-r001-bad').isVisible(), false);
     const memory = hero.locator('#feature-memory-visual');
     await memory.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#feature-memory-visual').dataset.graphicsState === 'ready');
@@ -185,7 +211,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     try {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(origin + '/');
-      assert.equal(await staticPage.locator('.hero-feature-block').count(), 9);
+      assert.equal(await staticPage.locator('.hero-feature-block').count(), 10);
       assert.equal(await staticPage.locator('.hero-feature-block').last().evaluate(node => getComputedStyle(node).opacity), '1');
       const fallback = staticPage.locator('#feature-async-rendering img');
       await fallback.scrollIntoViewIfNeeded();

@@ -3440,6 +3440,24 @@ html.past-hero-logo .site:has(.hero-logo) .site-header .brand {
 .hero-feature-coherent[data-coherent-stage="4"] [data-coherent-activity],
 .hero-feature-coherent[data-coherent-stage="5"] :is([data-code-token="month"], [data-code-token="revenue"], [data-code-token="expenses"], [data-code-token="profit"], [data-coherent-month], [data-coherent-revenue], [data-coherent-expenses], [data-coherent-profit]) { color: #9de7bd; background: #78db9a22; }
 @media (prefers-reduced-motion: reduce) { .hero-coherent-code [data-code-token] { transition: none; } }
+.hero-feature-owned { grid-column: 1 / -1; }
+.hero-owned-scene { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.hero-owned-lane, .hero-repair-output { border: 1px solid var(--line); border-radius: 8px; background: #131d23; padding: 16px; }
+.hero-owned-lane { display: grid; gap: 8px; font: 13px/1.5 var(--mono); }
+.hero-owned-label { color: var(--muted); }
+.hero-owned-lane strong { color: var(--ink); }
+.hero-feature-owned[data-ownership-step="3"] [data-owned-old] { color: #ffb39f; }
+.hero-feature-owned[data-ownership-step="4"] :is([data-owned-row], [data-owned-fresh]) { color: #9de7bd; }
+.hero-agent-repair { grid-column: 1 / -1; margin-top: 14px; padding-top: 24px; border-top: 1px solid var(--line); }
+.hero-agent-repair-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.hero-agent-repair-content .hero-feature-code { margin: 0; font-size: 13px; }
+.hero-repair-output { font-size: 14px; color: var(--muted); }
+.hero-repair-output :is(h4, p) { margin: 10px 0 0; }
+.hero-repair-excerpt { margin: 10px 0 0; color: #ffb39f; font-size: 12px; overflow-x: auto; }
+.hero-repair-ok, .hero-agent-repair .hero-async-replay[aria-pressed="true"] { color: #9de7bd; }
+@media (max-width: 760px) {
+  .hero-owned-scene, .hero-agent-repair-content { grid-template-columns: minmax(0, 1fr); }
+}
 .hero-feature-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 24px 0 0; }
 .hero-feature-flow > strong {
   padding: 10px 14px;

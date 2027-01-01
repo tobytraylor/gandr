@@ -2,6 +2,7 @@
   "version": 1,
   "files": [
     "docs/executable-examples.md",
+    "docs/diagnostics/GANDR-R001.md",
     "examples/documentation/Samples.goose",
     "website/snippets/RemoteAsync.gsx",
     "examples/async/capabilities.goose",

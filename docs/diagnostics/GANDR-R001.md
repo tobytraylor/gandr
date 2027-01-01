@@ -9,7 +9,7 @@ converts these to UTF-16 positions and retains the included-file location.
 
 Bad:
 
-```gsx {"id":"diagnostic-r001-bad","mode":"reject","diagnostic":"GANDR-R001"}
+```gsx {"id":"diagnostic-r001-bad","mode":"reject","diagnostic":"GANDR-R001","component":"DocAgentRepairBeforeSource"}
 fn App() {
     signal count = 0;
     return (<p>{count()}</p>);
@@ -18,7 +18,7 @@ fn App() {
 
 Correct:
 
-```gsx {"id":"diagnostic-r001-correct","mode":"compile"}
+```gsx {"id":"diagnostic-r001-correct","mode":"compile","component":"DocAgentRepairAfterSource"}
 fn App() {
     signal count = 0;
     return (<p>{count}</p>);

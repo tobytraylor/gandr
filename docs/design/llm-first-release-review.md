@@ -355,3 +355,62 @@ For any candidate, bring one real agent authoring mistake or repair trace, the
 smallest existing-system alternative, supported native/Wasm constraints, expected
 feedback cost and an explicit keep/defer/reject decision. Do not start a broad
 language port or benchmark/test campaign merely to prepare this conversation.
+
+## January 1 — narrowing, replay and proofs
+
+Blood's bounded numeric refinements already give `where` constraints a useful
+role in ordinary code. A literal or a branch guard can establish the required
+range. Unknown inputs can use `T.check(value)` to get an `Option`; `T(value)`
+currently traps if the rule fails. A Blood issue documents a real missed proof
+when an inferred literal's bounds are lost. That is the kind of failure an
+agent needs explained with the required range, the known range and the point
+where the fact was lost. [Current and proposed construction syntax](https://github.com/anomalyco/blood/blob/dev/docs/style.md)
+· [Compiler narrowing example and limits](https://github.com/anomalyco/blood/issues/6736).
+
+Three distinct mechanisms are worth evaluating. Blood's compiler verifier
+proves selected guards such as bounds and overflow. Ordinary `requires` and
+`ensures` have runtime enforcement, and general opt-in contract proving is an
+open proposal. The `verify` library explores a supplied finite state model
+with explicit bounded or inconclusive outcomes. Seeded properties shrink
+failures and give an exact replay token; a trace can report the final events.
+[Compiler verifier](https://github.com/anomalyco/blood/blob/dev/compiler/prove/README.md)
+· [Contract proving proposal](https://github.com/anomalyco/blood/issues/1478)
+· [Testing, replay and model checking](https://github.com/anomalyco/blood/blob/dev/docs/guide/testing.md).
+
+Blood also makes dependency substitution ordinary authoring through capability
+declarations and provides small offline cards, symbol queries, authored
+diagnostic context and machine-readable check output. Gandr already has
+code-linked cards, JSON diagnostics, editor symbol navigation and controlled
+native/browser host adapters. Improving those paths can deliver much of the
+debugging benefit through tools the project already ships.
+[Blood guides](https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md)
+· [Blood tooling and diagnostic formats](https://github.com/anomalyco/blood/blob/dev/skills/blood/SKILL.md)
+· [Diagnostic examples](https://github.com/anomalyco/blood/blob/dev/skills/blood/references/traps.md).
+
+Proposed evaluation order:
+
+1. Start with replayable failure traces from the keyed-row, scheduling or
+   application tests. An agent should get the exact input or event sequence,
+   a reproducible command and the failing invariant. Add shrinking after
+   replay is reliable. Check that simplification preserves the failure.
+2. Trial one numeric boundary, for example a request `pageSize` in `1..100`.
+   Reuse Goose where its pinned toolchain exposes suitable facts. Focus on
+   literals, checked construction and straightforward local guard narrowing.
+   For unknown cases, give a source-located explanation and retain validation
+   at external inputs. Reassignment, branch joins and suspension need explicit
+   rules before facts can eliminate any runtime checks.
+3. Check a small finite ownership model separately from ordinary `check`.
+   A useful first invariant is that completing an old ticket after remove and
+   reinsert can never change the current row. Replay the explored counterexample
+   against the real native/Wasm fixtures. Keep the model bound visible so it
+   does not become a claim about all application behavior.
+
+Reviewed [Awesome Goose](https://github.com/carabistouflette/awesome-goose) and
+[Goose Index](https://github.com/safdafang/goose-index). No listed integration was
+identified for GSX flow narrowing or the application's native/Wasm ownership
+trace. Prefer existing fixtures and the pinned compiler before adding machinery.
+Upstream Goose has [its own proof and diagnostics design review](https://github.com/aardappel/goose/blob/master/docs/design/llm_frontier.md)
+and an [index-type design](https://github.com/aardappel/goose/blob/master/docs/design/index_types.md).
+Treat those designs as comparison material and verify the pinned release before
+claiming any feature. Keep solver-backed proof syntax and broad language changes
+for later discussion.

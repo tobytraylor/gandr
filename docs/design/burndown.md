@@ -96,6 +96,13 @@ January 1 **B089 landing examples:** the coherent-update block illustrates a
 held dashboard update alongside an independent activity update. Its exact GSX
 source was exercised in native and optimized Wasm. The separate signal morph
 now compares highlighted SolidJS 2 and Leptos fragments with the same GSX.
+The same landing pass adds a step-by-step keyed ownership example and an
+agent repair walkthrough backed by the actual `GANDR-R001` check and card.
+
+January 1 **B355 Blood follow-up:** source review separates local refinement
+narrowing, runtime contracts, compiler guard proofs and finite model exploration.
+The [evaluation order](llm-first-release-review.md#january-1--narrowing-replay-and-proofs)
+starts with reproducible counterexamples, then one checked numeric boundary.
 
 January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
 their catalogs in checked route snapshots. A live Features edit and restore

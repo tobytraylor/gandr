@@ -237,6 +237,150 @@ fn HeroCoherentUpdate() {
     );
 }
 
+fn HeroOwnedResults() {
+    signal step = 0;
+    signal rowPresent = step != 1;
+    signal rowReady = step == 4;
+    return (
+        <article
+            class="hero-feature-block hero-feature-owned"
+            data-feature-reveal="true"
+            data-ownership-step={step}
+        >
+            <p class="eyebrow">COMPONENT OWNERSHIP</p>
+            <h2 class="hero-feature-title word-reveal">A late reply can’t update a retired row.</h2>
+            <p class="hero-feature-description">A row owns its async work. Removing it retires that owner. Add the same key again and the fresh row gets a new generation.</p>
+            <div class="hero-owned-scene">
+                <div class="hero-owned-lane">
+                    <span class="hero-owned-label">Original request · generation A</span>
+                    <strong data-owned-old="true">{
+                        step == 0 ? "Pending":(
+                            step < 3 ? "Cancelled on removal": "Late reply 999 discarded"
+                        )
+                    }
+                    </strong>
+                </div>
+                <div class="hero-owned-lane">
+                    <span class="hero-owned-label">Published row · key 1</span>
+                    <strong data-owned-row="true">{
+                        !rowPresent ? "Removed":(
+                            step == 0 ? "Generation A · Loading":(
+                                rowReady ? "Generation B · Result 0": "Generation B · Loading"
+                            )
+                        )
+                    }
+                    </strong>
+                </div>
+                <div class="hero-owned-lane">
+                    <span class="hero-owned-label">Fresh request · generation B</span>
+                    <strong data-owned-fresh="true">{
+                        step < 2 ? "Waiting for a row":(
+                            rowReady ? "Reply 0 published": "Pending"
+                        )
+                    }
+                    </strong>
+                </div>
+            </div>
+            <div class="hero-coherent-actions">
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    disabled={rowReady}
+                    onClick={() => step++}
+                >{
+                    step == 0 ? "Remove row":(
+                        step == 1 ? "Re-add key 1":(
+                            step == 2 ? "Deliver the old reply":(
+                                step == 3 ? "Deliver the fresh reply": "Sequence complete"
+                            )
+                        )
+                    )
+                }
+                </button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    onClick={() => step = 0}
+                >Reset sequence</button>
+            </div>
+            <p class="hero-feature-note">The illustration lets a cancelled reply arrive late. The fresh row stays in Loading until its own reply arrives. See the checked
+                <a href="/learn/examples/async-collection-rows">async keyed-row source</a>.</p>
+        </article>
+    );
+}
+
+fn HeroRepairLoop() {
+    signal stage = 0;
+    return (
+        <section
+            id="agent-repair"
+            class="hero-agent-repair"
+            aria-label="Compiler repair example"
+            data-repair-stage={stage}
+        >
+            <h3>From compiler error to checked repair</h3>
+            <div class="hero-coherent-actions">
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    aria-pressed={stage == 0}
+                    onClick={() => stage = 0}
+                >1. Check</button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    aria-pressed={stage == 1}
+                    onClick={() => stage = 1}
+                >2. Read the card</button>
+                <button
+                    class="hero-async-replay"
+                    type="button"
+                    aria-pressed={stage == 2}
+                    onClick={() => stage = 2}
+                >3. Apply and check</button>
+            </div>
+            <div class="hero-agent-repair-content">
+                <div>
+                    <div hidden={stage == 2}>
+                        <pre class="hero-feature-code">
+                            <DocAgentRepairBeforeSource />
+                        </pre>
+                    </div>
+                    <div hidden={stage != 2}>
+                        <pre class="hero-feature-code">
+                            <DocAgentRepairAfterSource />
+                        </pre>
+                    </div>
+                </div>
+                <div class="hero-repair-output">
+                    <div hidden={stage != 0}>
+                        <code>gandr check --diagnostics json</code>
+                        <p><strong>GANDR-R001</strong> · App.gsx, line 3, column 17</p>
+                        <pre class="hero-repair-excerpt">
+                            <code>{
+                                "    return (<p>{count()}</p>);\n                ^"
+                            }
+                            </code>
+                        </pre>
+                        <p>reactive binding count is not callable; use the bare name count</p>
+                    </div>
+                    <div hidden={stage != 1}>
+                        <code>gandr guide GANDR-R001</code>
+                        <h4>Signal reads are bare</h4>
+                        <p>Read <code>count</code> by name. Remove the parentheses from
+                            <code>count()</code>.</p>
+                        <a href="/reference/compiler">Compiler diagnostics and offline guides</a>
+                    </div>
+                    <div hidden={stage != 2}>
+                        <code>gandr check --diagnostics json</code>
+                        <p class="hero-repair-ok"><strong>Check passed.</strong> The component now reads the signal by name.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
 fn HeroFeatures() {
     signal illustrationOrder = "natural";
     signal illustrationPlayback = 0;
@@ -342,6 +486,7 @@ fn HeroFeatures() {
                     </p>
                 </article>
                 <HeroCoherentUpdate />
+                <HeroOwnedResults />
                 <article
                     class="hero-feature-block hero-feature-memory"
                     data-feature-reveal="true"
@@ -486,6 +631,7 @@ fn HeroFeatures() {
                             alt=""
                         />
                     </div>
+                    <HeroRepairLoop />
                 </article>
             </div>
         </section>

@@ -105,7 +105,7 @@ fn load() {
     add("extensions", "Scaffolding and CLI packages", "B303", "Implement native text, confirm and select prompts.");
     add("extensions", "Scaffolding and CLI packages", "B309", "Qualify the optional UI Button starter extension.");
     add("extensions", "Search", "B109", "Add the website search interface to the static search package.");
-    add("extensions", "Website and branding", "B089", "The landing page illustrates out-of-order streaming and coherent updates in Goose/Wasm with GSX controls. The signal animation compares SolidJS 2 and Leptos with GSX. Finish visual, accessibility and performance review.");
+    add("extensions", "Website and branding", "B089", "The landing page illustrates streaming, coherent updates, stale row replies, and a real compiler repair loop. The signal animation compares SolidJS 2 and Leptos with GSX. Finish visual, accessibility and performance review.");
     add("extensions", "Website and branding", "B090", "Finalize the logo, mascot and visual identity.");
     add("performance", "Backend and full-stack benchmarks", "B252", "Establish comparable full-stack workloads and correctness gates.");
     add("performance", "Backend and full-stack benchmarks", "B253", "Add backend/SSR/streaming adapters in benchmark forks.");
