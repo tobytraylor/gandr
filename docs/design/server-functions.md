@@ -51,7 +51,13 @@ python3 scripts/build-server-functions.py
 npm test -- --server-functions-only
 ```
 
-The additional `--server-functions` input currently accepts only the scalar async profile's function declarations. `server async fn` marks public endpoints; unmarked helpers and external capabilities in that input remain private. Shared functions and component expressions cannot reference private helpers/capabilities. Server declarations in shared input are rejected. External capabilities must be in the server-only input for this profile, so the ordinary Goose support adapter never becomes a browser dependency. Imports, constants and real driver code can live in that native adapter; general GSX module/import handling is not implemented.
+The additional `--server-functions` input currently accepts only the scalar async profile's function declarations. `server async fn` marks public endpoints; unmarked helpers and external capabilities in that input remain private. Shared functions and component expressions cannot reference private helpers/capabilities. Server declarations in shared input are rejected. External capabilities must be in the server-only input for this profile, so the ordinary Goose support adapter never becomes a browser dependency. Imports, constants and real driver code can live in that native adapter. The server function input supports ordinary Goose imports.
+
+The view can import project-local GSX components with dotted paths. Their
+source hashes participate in the shared native/browser schema. Imported view
+components use the types and helpers already visible to the entry view. Declare
+ordinary Goose helper imports in the shared or server function input. The
+Dashboard's `Charts.gsx` is a working example of this boundary.
 
 The compiler emits distinct native and browser state/function/owner modules. The native modules retain real function bodies and invoke server functions through owned in-process continuations. Browser modules contain generated RPC steps and exclude private server bodies/helpers and the capability adapter. Both use the same completed state schema, allowing initial SSR to resume without refetching or DOM rewriting. This example's completed image is now 104 bytes, including the integer and boolean sources and derived values. Coherent refreshes, supersession and disposal reuse the existing async owner and canonical B003 tasks.
 

@@ -9,5 +9,5 @@
   "output": "build/apps/dashboard",
   "publicWasm": "build/public/apps/dashboard/app.wasm",
   "maxWasmPages": 256,
-  "exampleFiles": ["App.gsx", "Functions.gsx", "Server.gsx", "capabilities.goose", "Backend.goose", "Main.goose", "Main.build", "app.json", "build.py", "README.md", "style.css"]
+  "exampleFiles": ["App.gsx", "Charts.gsx", "Functions.gsx", "Server.gsx", "capabilities.goose", "Backend.goose", "Main.goose", "Main.build", "app.json", "build.py", "README.md", "style.css"]
 }

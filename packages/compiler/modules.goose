@@ -486,7 +486,7 @@ fn module_import_path(path: Text) -> Text {
     var start = common; if start < target.len && target[start] == '/' { start++; }
     out.append(target[start..]); return store(out);
 }
-recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1) {
+recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1, server_view: bool = false) {
     if module_index(module_active, path) >= 0 {
         if owner.len > 0 && import_pos >= 0 {
             module_identity_fail(owner, import_pos, "GANDR-M019", "remove the GSX import that closes the cycle, or move shared components into an acyclic dependency", "cyclic GSX module import");
@@ -517,6 +517,9 @@ recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1
     while cursor < module_imports.len {
         let edge = module_imports[cursor];
         if same(edge.owner, path) {
+            if server_view && owner.len > 0 && edge.ordinary {
+                module_identity_fail(edge.owner, edge.path_pos, "", "declare Goose helper imports in --functions or --server-functions, then import the view component with a dotted GSX path", "imported server-function view components cannot declare Goose imports");
+            }
             var resolved = if edge.ordinary { module_import_join(edge) } else { module_join(path, edge.path) };
             if edge.ordinary {
                 var package_path: u8[>..] = []; package_path.append(view(resolved));
@@ -532,7 +535,7 @@ recursive fn module_load(path: Text, owner: Text = Text {}, import_pos: i64 = -1
                 if resource_alias_for(path, edge.alias) {
                     scan_native_header(resolved, edge.alias, edge.owner, edge.path_pos);
                 } else { scan_goose_module(resolved, edge.alias, edge.owner, edge.path_pos); }
-            } else { module_load(resolved, edge.owner, edge.path_pos); }
+            } else { module_load(resolved, edge.owner, edge.path_pos, server_view); }
         }
         cursor++;
     }

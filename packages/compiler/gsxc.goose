@@ -98,22 +98,21 @@ fn preload_async_modules(path: gs::Text) {
     // existing module loader.
     while gs::at("import") { gs::token(); gs::parse_import_declaration(); }
 }
-// Private async-view components use the ordinary project-local GSX loader.
-// Parse the entry once, then load its component imports before lowering. The
-// async function-input loader remains responsible for shared record types.
-fn load_view_component_imports(path: gs::Text) {
+// Parse the view entry once, then load its component imports before lowering.
+// Server-function views keep Goose helpers in their separate function inputs.
+fn load_view_component_imports(path: gs::Text, server_view: bool) {
     let limit = gs::module_imports.len; let depth = gs::module_active.len;
     var loaded = false; gs::module_active.push(path);
     for i in limit {
         let edge = gs::module_imports[i];
         if gs::same(edge.owner, path) && !edge.ordinary {
-            gs::module_load(gs::module_join(path, edge.path), edge.owner, edge.path_pos); loaded = true;
+            gs::module_load(gs::module_join(path, edge.path), edge.owner, edge.path_pos, server_view); loaded = true;
         }
     }
     gs::module_active.resize(depth);
     if loaded {
         load_source(gs::view(path));
-        if gs::resource_contracts.len > 0 { gs::fail("private async-view component imports do not support server-only resource contracts"); }
+        if gs::resource_contracts.len > 0 { gs::fail(if server_view { "server-function view component imports do not support resource contracts" } else { "private async-view component imports do not support server-only resource contracts" }); }
     }
 }
 fn configure_diagnostics<T>(argv: T[:]) {
@@ -371,7 +370,9 @@ fn analyze_document(path: const u8[:]) {
         let resolved = if file.len > 0 && file[0] == '/' { gs::store(file) } else { gs::module_join(gs::store(str(language_server::working_directory, "/__lsp__.gsx")), gs::store(file)) };
         gs::module_load(resolved);
     }
-    let main_file = gs::store(path); gs::module_load(main_file); check_resource_contracts(); load_source(path);
+    let main_file = gs::store(path);
+    let server_view = language_server::profile_async_view && language_server::profile_server.len > 0 && !language_server::profile_actions && !language_server::profile_stream;
+    gs::module_load(main_file, gs::Text {}, -1, server_view); check_resource_contracts(); load_source(path);
     var root = gs::store(language_server::root_name);
     if root.len == 0 { root = gs::store("Page"); if gs::component_index(root) < 0 { root = gs::store("App"); } if gs::component_index(root) < 0 && gs::components.len > 0 { root = gs::components[gs::components.len - 1].name; } }
     // A declaration needing props has no standalone entry values. Its parsed
@@ -563,7 +564,7 @@ fn compile<T>(argv: T[:]) {
         let entry: i64 = if sync_owned { -1 } else { async_compiler::lower(root, true) };
         var support: u8[>..] = []; if support_path.len > 0 && !read_file(gs::view(support_path), support) { gs::fail(if sync_owned { "cannot read effect support module" } else { "cannot read async capability support module" }); }
         let shared_records = gs::records.len; load_source(gs::view(main_file)); gs::parse();
-        if !gs::actions_mode && server_path.len == 0 && !gs::stream_output_mode { load_view_component_imports(main_file); }
+        if !gs::actions_mode && !gs::stream_output_mode { load_view_component_imports(main_file, server_path.len > 0); }
         if gs::effects_mode { gs::effects_support_namespace = support_name; }
         if gs::records.len != shared_records { gs::fail("declare async record types in --functions; component-local scalar values, not records/collections declarations are supported"); }
         var helper_effect_source = gs::Node {};

@@ -87,6 +87,11 @@ January 1 **B022 Dashboard target charts:** Revenue, Orders, Visitors and
 Inventory compose the same GSX target bar. Native rendering and browser Wasm
 checks cover initial chart values, updates, error removal and recovery.
 
+January 1 **B099 server-function view imports:** the Dashboard now imports its
+chart from `Charts.gsx`. Imported view files participate in the application
+schema and cannot introduce Goose package imports. Actions and streamed views
+remain outside this slice.
+
 January 1 **B337 catalog Source snapshots:** Features and Roadmap now carry
 their catalogs in checked route snapshots. A live Features edit and restore
 updated both the page and its exact Source bytes without relinking or replacing

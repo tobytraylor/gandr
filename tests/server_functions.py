@@ -1,4 +1,5 @@
 """Compiler boundaries and stable identities for the scalar server-function slice."""
+from hashlib import sha256
 from pathlib import Path
 import json, os, subprocess, tempfile
 root=Path(__file__).resolve().parents[1]; checks=[]
@@ -18,6 +19,27 @@ with tempfile.TemporaryDirectory(prefix='goose-server-functions-') as temp:
     assert 'server_function_model_support' not in browser and 'server_function_model_browser' in (out/'client.goose').read_text()
     check('compiler emits separate native bodies, private helpers, browser POST references and an explicit public registry')
     first_schema=json.loads((out/'manifest.json').read_text())['schema']
+    display = base/'Display.gsx'
+    body = 'fn Display(value:i64){return <strong>{value}</strong>;}\n'
+    display.write_text(body)
+    modular = 'import .Display;\n' + component.replace('{score}', '<Display value={score}/>')
+    result=compile(modular); assert result.returncode==0,result.stderr
+    module_manifest=json.loads((out/'manifest.json').read_text())
+    dependency=next(entry for entry in module_manifest['dependencies'] if Path(entry['path']).resolve()==display)
+    assert dependency['sha256']==sha256(display.read_bytes()).hexdigest()
+    assert module_manifest['schema']!=first_schema
+    display.write_text(body.replace('strong', 'em'))
+    updated=compile(modular); assert updated.returncode==0,updated.stderr
+    assert json.loads((out/'manifest.json').read_text())['schema']!=module_manifest['schema']
+    valid_module={p.name:p.read_bytes() for p in out.iterdir()}
+    display.write_text('import privateLib from "./privateLib";\n' + body)
+    rejected=compile(modular, '--diagnostics', 'json')
+    assert rejected.returncode==1 and not rejected.stderr, rejected.stderr
+    diagnostic=json.loads(rejected.stdout)
+    assert diagnostic['message']=='imported server-function view components cannot declare Goose imports', diagnostic
+    assert diagnostic['location']['file']==str(display) and diagnostic['location']['line']==1, diagnostic
+    assert {p.name:p.read_bytes() for p in out.iterdir()}==valid_module
+    check('imported GSX views fingerprint their source and cannot widen the native helper closure')
     server.write_text('server async fn echo(id:i64)->i64 { return id; } '+original[:original.index(' server async fn echo')])
     result=compile(); assert result.returncode==0,result.stderr
     second=json.loads((out/'server-functions.json').read_text())

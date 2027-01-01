@@ -24,7 +24,7 @@ persistently failing input; Try again retries it and Restore revenue repairs
 it. Siblings keep their DOM and local lifetime. The `/apps/dashboard/error`
 URL returns a completed safe-error SSR image that also resumes without refetch.
 
-The four metric panels compose one GSX `TargetBar` chart. Each bar compares
+The four metric panels import the same GSX `TargetBar` from `Charts.gsx`. Each bar compares
 its current value with a fixed demonstration target. The adjacent number still
 shows the full result above the target. Native HTML includes the initial bars;
 the same readonly async values update them through Wasm after each refresh.

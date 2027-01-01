@@ -74,6 +74,14 @@ import that closes a cycle. `gandr guide GANDR-M018` and
 `gandr guide GANDR-M019` provide the corresponding offline repairs from the
 compiler binary.
 
+## Share a component in a server-function view
+
+The [Dashboard sample](/samples/dashboard) imports `Charts.gsx` with
+`import .Charts;`. Its four panels pass their live server results to the
+same `TargetBar`. The chart is part of both the native HTML and resumed Wasm.
+Declare Goose helper imports in `--functions` or `--server-functions`.
+Imported GSX view files can themselves import other GSX components.
+
 ## Call an ordinary Goose helper
 
 The same example imports math from its helpers directory. That package contains
