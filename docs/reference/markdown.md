@@ -12,10 +12,12 @@ Bounded content lowering through typed static GSX layouts.
 A Markdown route requires a matching layout and a flat frontmatter block. The layout declares required string fields. Missing, duplicate, unknown or invalid fields fail the build with the Markdown source path and relevant layout information.
 
 ## Body and children
-The body becomes the one required children placement in the static metadata template. Matching one-parameter GSX layouts can also wrap that template and use ordinary signals and handlers. Headings, paragraphs, unordered lists, links, inline formatting and fenced code are supported. Raw HTML is escaped; this is not a complete CommonMark, YAML or MDX implementation.
+The body becomes the one required children placement in the static metadata template. Matching one-parameter GSX layouts can also wrap that template and use ordinary signals and handlers. The renderer supports headings, paragraphs, flat ordered and unordered lists, links, inline formatting and fenced code. Use `1.` for numbered items and indent continuation lines to the item text. Use leading and trailing pipes and a row of dashes for table headers. Keep the same number of cells on each row. Escape a literal pipe in a cell as `\|`. Raw HTML is escaped.
 
 ## Checked source examples
 An explicit example directive inserts a registered source-display component. Displayed code comes from the actual checked input rather than a handwritten Markdown copy. Source views show the authored Markdown and its applicable GSX layout chain.
+
+Place **Output** on its own line between two fenced or source-backed code blocks to show them in one card. Put any explanation before the first block or after the output.
 
 ## Limits
 Folder-wide content catalogs, rich metadata and async route configuration are outside this profile. Synchronous Markdown with matched layouts can be exported or selected for [prerendering](../learn/building/rendering.md#choose-static-routes). A frontmatter block is still required; fields must be declared by a typed metadata template in the chain. See the [live Markdown example](../learn/routing.md) and [testing guide](../learn/building/testing.md).

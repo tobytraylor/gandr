@@ -20,6 +20,9 @@ This program reads an integer `page` and UTF-8 `filter`, updates those owned
 keys, and leaves the unrelated
 `view` parameter in place.
 
+The serialized query contains the updated page and filter, with the unrelated
+view preserved.
+
 <!-- gandr:example {"ref":"DocRouterQuery"} -->
 ```goose
 // Read typed route state, update the keys owned by this route, and serialize it.
@@ -45,9 +48,6 @@ fn main() {
 }
 ```
 <!-- /gandr:example -->
-
-The serialized query contains the updated page and filter, with the unrelated
-view preserved:
 
 **Output**
 <!-- gandr:example {"ref":"DocRouterQueryOutput"} -->

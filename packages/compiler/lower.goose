@@ -2044,7 +2044,7 @@ recursive fn lower_element(id: i64, env: const Env&, instance: i64, component_de
             let number_constraint = eq(attr.text, "min") || eq(attr.text, "max") || eq(attr.text, "step");
             if number_constraint && number_element(n) {
                 if val.kind != STRING { error_node(store("number input min, max and step require static string literals"), val); }
-            } else if !allowed_attr(attr.text) {
+            } else if !allowed_attr(attr.text) && !(eq(n.text, "ol") && eq(attr.text, "start")) {
                 if eq(attr.text, "className") { hint("use class for CSS class names"); }
                 error_node(cat(store("unsupported attribute "), attr.text), attr);
             }

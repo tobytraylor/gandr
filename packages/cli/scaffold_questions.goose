@@ -17,8 +17,8 @@ fn require_answer(answer: const prompts::Result&) {
 
 fn ask(answers: Answers&, path: const u8[:], template: const u8[:], extension: const u8[:]) {
     answers.path.append(path); answers.template.append(template); answers.extension.append(extension);
-    var flow = prompts::Session {}; prompts::init_native(flow);
-    print("Create a Gandr project");
+    var flow = prompts::Session {}; prompts::init_native(flow, true);
+    prompts::write_label(flow, "Create a Gandr project", prompts::Style.Accent); print("");
     if answers.path.len == 0 {
         let result = prompts::text(flow, "Project directory [gandr-app]:", "gandr-app", true); require_answer(result);
         answers.path.append(result.value);
@@ -34,8 +34,9 @@ fn ask(answers: Answers&, path: const u8[:], template: const u8[:], extension: c
     if !scaffolding::valid_selection(answers.template, answers.extension) {
         write_stderr("gandr: unsupported template/extension selection; no project created\n"); exit(2);
     }
-    print("Directory: ", answers.path); print("Template: ", answers.template);
-    print("Extension: ", if answers.extension.len == 0 { "none" } else { answers.extension });
+    prompts::write_label(flow, "Directory:"); print(" ", answers.path);
+    prompts::write_label(flow, "Template:"); print(" ", answers.template);
+    prompts::write_label(flow, "Extension:"); print(" ", if answers.extension.len == 0 { "none" } else { answers.extension });
     let confirmation = prompts::confirm(flow, "Create project?", true); require_answer(confirmation);
     answers.accepted = confirmation.bool_value;
     if !answers.accepted { print("Scaffolding cancelled; no project created."); }

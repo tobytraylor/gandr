@@ -130,17 +130,126 @@ fn frontmatter() -> i64 {
     }
     bad("unterminated Markdown frontmatter"); return 0;
 }
+fn table_cells(row: const u8[:], ends: i64[>..]&) {
+    ends.clear();
+    if row.len < 2 || row[0] != '|' || row[row.len - 1] != '|' { return; }
+    var escaped = false;
+    for c, i in row {
+        if i > 0 && c == '|' && !escaped { ends.push(i); }
+        escaped = c == '\\' && !escaped;
+    }
+    if ends.len > 0 && ends[ends.len - 1] != row.len - 1 { ends.clear(); }
+}
+fn table_delimiter(row: const u8[:], ends: const i64[:]) -> bool {
+    var start = 1;
+    for end in ends {
+        let cell = trim(row[start..end]); start = end + 1;
+        if cell.len == 0 { return false; }
+        for c in cell { if c != '-' { return false; } }
+    }
+    return ends.len > 0;
+}
+fn table_row(out: u8[>..]&, row: const u8[:], ends: const i64[:], tag: const u8[:]) {
+    var start = 1;
+    out.append("<tr>");
+    for end in ends {
+        var cell: u8[>..] = [];
+        var i = start;
+        while i < end {
+            if row[i] == '\\' && i + 1 < end && row[i + 1] == '|' { i++; }
+            cell.push(row[i]); i++;
+        }
+        format(out, "<", tag, ">"); inline_text(out, trim(cell)); format(out, "</", tag, ">");
+        start = end + 1;
+    }
+    out.append("</tr>");
+}
+fn nonblank(first: i64) -> i64 {
+    var i = first;
+    while i < lines.len && trim(gs::view(lines[i].text)).len == 0 { i++; }
+    return i;
+}
+fn output_after(first: i64) -> i64 {
+    let label = nonblank(first);
+    if label == lines.len || trim(gs::view(lines[label].text)) != "**Output**" { return -1; }
+    let output = nonblank(label + 1);
+    if output == lines.len { return -1; }
+    let row = trim(gs::view(lines[output].text));
+    return if starts_with(row, "<!-- gandr:example ") || documentation::fence_width(row) > 0 { label } else { -1 };
+}
+fn ordered_item(row: const u8[:]) -> i64 {
+    var i: i64 = 0;
+    while i < row.len && i < 9 && row[i] >= '0' && row[i] <= '9' { i++; }
+    return if i > 0 && i + 1 < row.len && row[i] == '.' && (row[i + 1] == ' ' || row[i + 1] == '\t') { i + 2 } else { 0 };
+}
+fn list_item(row: const u8[:], ordered: bool) -> i64 {
+    return if ordered { ordered_item(row) } else if starts_with(row, "- ") { 2 } else { 0 };
+}
+fn markdown_list(out: u8[>..]&, first: i64, ordered: bool) -> i64 {
+    let tag = if ordered { "ol" } else { "ul" };
+    format(out, "<", tag);
+    if ordered {
+        let row = trim(gs::view(lines[first].text));
+        let start = row[..ordered_item(row) - 2];
+        if start != "1" { format(out, " start=\"", start, "\""); }
+    }
+    out.push('>');
+    var i = first;
+    while i < lines.len {
+        let row = trim(gs::view(lines[i].text));
+        let marker = list_item(row, ordered);
+        if marker == 0 { break; }
+        var item: u8[>..] = []; item.append(trim(row[marker..])); i++;
+        while i < lines.len {
+            let raw = gs::view(lines[i].text); let line = trim(raw);
+            if line.len == 0 || list_item(line, true) > 0 || list_item(line, false) > 0 { break; }
+            var indent: i64 = 0;
+            while indent < raw.len && raw[indent] == ' ' { indent++; }
+            if indent < marker { break; }
+            item.push(' '); item.append(line); i++;
+        }
+        out.append("<li>"); inline_text(out, item); out.append("</li>");
+    }
+    format(out, "</", tag, ">");
+    return i;
+}
 fn markdown(first: i64) -> gs::Text {
     var out:      u8[>..]       = []; out.append("fn MarkdownBody() { return (<div class=\"markdown-body\">");
     var headings: gs::Text[>..] = [];
-    var i = first; var paragraph: u8[>..] = []; var list = false;
+    var i = first; var paragraph: u8[>..] = [];
+    var output_label = -1;
+    var output_panel = false;
+    var header_cells: i64[>..] = [];
+    var row_cells: i64[>..] = [];
     while i <= lines.len {
         let bytes = if i < lines.len { trim(gs::view(lines[i].text)) } else { "" };
-        let special = bytes.len == 0 || starts_with(bytes, "#") || documentation::fence_width(bytes) > 0 || starts_with(bytes, "- ") || starts_with(bytes, ":::example ") || starts_with(bytes, "<!--") || starts_with(bytes, "<a id=\"");
+        table_cells(bytes, header_cells);
+        let separator = if header_cells.len > 0 && i + 1 < lines.len { trim(gs::view(lines[i + 1].text)) } else { "" };
+        table_cells(separator, row_cells);
+        let table = header_cells.len == row_cells.len && table_delimiter(separator, row_cells);
+        let ordered = ordered_item(bytes) > 0;
+        let list = ordered || list_item(bytes, false) > 0;
+        let special = table || list || bytes.len == 0 || starts_with(bytes, "#") || documentation::fence_width(bytes) > 0 || starts_with(bytes, ":::example ") || starts_with(bytes, "<!--") || starts_with(bytes, "<a id=\"");
         if special && paragraph.len > 0 { out.append("<p>"); inline_text(out, paragraph); out.append("</p>"); paragraph.clear(); }
-        if list && !starts_with(bytes, "- ") { out.append("</ul>"); list = false; }
         if i == lines.len { break; }
         if bytes.len == 0 { i++; continue; }
+        if list { i = markdown_list(out, i, ordered); continue; }
+        if i == output_label {
+            out.append("<div class=\"docs-cli-output\"><div class=\"docs-cli-label\">Output</div>");
+            output_panel = true; i++; continue;
+        }
+        if table {
+            out.append("<div class=\"docs-table-scroll\"><table><thead>");
+            table_row(out, bytes, header_cells, "th");
+            out.append("</thead><tbody>"); i += 2;
+            while i < lines.len {
+                let row = trim(gs::view(lines[i].text));
+                table_cells(row, row_cells);
+                if row_cells.len != header_cells.len { break; }
+                table_row(out, row, row_cells, "td"); i++;
+            }
+            out.append("</tbody></table></div>"); continue;
+        }
         if starts_with(bytes, "<a id=\"") && ends_with(bytes, "\"></a>") {
             let id = bytes[7..bytes.len - 6]; if id.len == 0 { bad("empty Markdown anchor", lines[i].pos); }
             for c in id { if !gs::name_char(c) && c != '-' && c != '.' { bad("unsupported Markdown anchor", lines[i].pos); } }
@@ -182,7 +291,16 @@ fn markdown(first: i64) -> gs::Text {
             for code, index in actual { if !illustration && !documentation::same_code(gs::view(code), gs::view(expected[index])) { bad("documentation code differs from its source; run gsdoc sync", start); } }
             if !illustration { documentation::use_authored_code(name, actual, original_file, original, start); }
             let display = gs::component_index(name); let code = gs::eq(gs::nodes[gs::components[display].tree].text, "code");
-            if code { out.append("<pre class=\"docs-code\">"); } format(out, "<", gs::view(name), " />"); if code { out.append("</pre>"); } continue;
+            if output_panel && !code { bad("documentation output needs a code display", start); }
+            if code {
+                if !output_panel { output_label = output_after(i); }
+                if !output_panel && output_label >= 0 { out.append("<div class=\"docs-cli-example\">"); }
+                out.append("<pre class=\"docs-code\">");
+            }
+            format(out, "<", gs::view(name), " />");
+            if code { out.append("</pre>"); }
+            if output_panel { out.append("</div></div>"); output_panel = false; output_label = -1; }
+            continue;
         }
         if starts_with(bytes, "<!--") {
             while i < lines.len { let row = gs::view(lines[i].text); i++; if find(row, "-->") >= 0 { break; } }
@@ -194,7 +312,11 @@ fn markdown(first: i64) -> gs::Text {
             let start = lines[i].pos; i++; var code: u8[>..] = []; var closed = false;
             while i < lines.len { let row = trim(gs::view(lines[i].text)); let n = documentation::fence_width(row); if n >= width && row[0] == marker && trim(row[n..]).len == 0 { closed = true; i++; break; } code.append(gs::view(lines[i].text)); code.push('\n'); i++; }
             if !closed { bad("unterminated Markdown code fence", start); }
-            out.append("<pre class=\"docs-code\"><code class="); json::format_string(out, gs::view(gs::cat(gs::store("language-"), gs::store(language)))); out.push('>'); literal(out, code); out.append("</code></pre>"); continue;
+            if !output_panel { output_label = output_after(i); }
+            if !output_panel && output_label >= 0 { out.append("<div class=\"docs-cli-example\">"); }
+            out.append("<pre class=\"docs-code\"><code class="); json::format_string(out, gs::view(gs::cat(gs::store("language-"), gs::store(language)))); out.push('>'); literal(out, code); out.append("</code></pre>");
+            if output_panel { out.append("</div></div>"); output_panel = false; output_label = -1; }
+            continue;
         }
         if starts_with(bytes, ":::example ") {
             let name = trim(bytes[11..]); if name.len == 0 { bad("example directive requires a component", lines[i].pos); }
@@ -219,7 +341,6 @@ fn markdown(first: i64) -> gs::Text {
             headings.push(id);
             format(out, "<h", level, " id="); json::format_string(out, gs::view(id)); out.push('>'); inline_text(out, heading); format(out, "</h", level, ">"); i++; continue;
         }
-        if starts_with(bytes, "- ") { if !list { out.append("<ul>"); list = true; } out.append("<li>"); inline_text(out, bytes[2..]); out.append("</li>"); i++; continue; }
         if paragraph.len > 0 { paragraph.push(' '); } paragraph.append(bytes); i++;
     }
     out.append("</div>); }\n"); return gs::store(out);

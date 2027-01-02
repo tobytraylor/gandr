@@ -152,7 +152,7 @@ recursive fn element(depth: i64) -> i64 {
     let start = position; position++; let tag = name(); var n = Node { kind: ELEMENT, name: tag, pos: start };
     loop {
         let gap = whitespace();
-        if starts("/>") { position += 2; n.flag = true; return add(n); }
+        if starts("/>") { position += 2; n.flag = true; n.end = position; return add(n); }
         if starts(">") { position++; break; }
         if position >= gs::source.len { bad("unclosed opening tag", start); }
         var attr = Node { kind: ATTRIBUTE, gap: gap, name: name(), pos: position }; whitespace();
@@ -171,7 +171,7 @@ recursive fn element(depth: i64) -> i64 {
         if starts("</") {
             position += 2; let closing = name(); whitespace();
             if !gs::same(tag, closing) { bad("mismatched closing tag", position); }
-            if !starts(">") { bad("expected > after closing tag", position); } position++; return add(n);
+            if !starts(">") { bad("expected > after closing tag", position); } position++; n.end = position; return add(n);
         }
         if starts("<!--") {
             let first = position; position += 4; while position < gs::source.len && !starts("-->") { position++; }
@@ -313,9 +313,13 @@ recursive fn code(w: Writer&, list: gs::List, depth: i64, wrapped: bool = false)
     var previous: i64 = -1; var p = list.head;
     while p >= 0 {
         let id = gs::edges[p].value; let n = nodes[id]; p = gs::edges[p].next;
-        if n.kind == ELEMENT && previous >= 0 && nodes[previous].kind == TOKEN && gs::eq(nodes[previous].text, "return") && p >= 0 {
+        if (n.kind == ELEMENT || n.kind == FRAGMENT) && previous >= 0 && nodes[previous].kind == TOKEN && gs::eq(nodes[previous].text, "return") && p >= 0 {
             let terminator = gs::edges[p].value;
             let end = nodes[terminator];
+            if n.kind == FRAGMENT && end.kind == TOKEN && gs::eq(end.text, ";") {
+                raw(w, " "); fragment_markup(w, id, depth); raw(w, ";");
+                previous = terminator; p = gs::edges[p].next; continue;
+            }
             if end.kind == TOKEN && gs::eq(end.text, ";") && column(w) + flat_width(id, w.width) + 2 <= w.print_width {
                 let start = w.bytes.len; let line = w.line; let protected = w.protected;
                 raw(w, " "); markup(w, id, depth);
@@ -388,19 +392,24 @@ recursive fn markup(w: Writer&, id: i64, depth: i64) {
     var mixed = false; p = n.children.head;
     while p >= 0 { let child = nodes[gs::edges[p].value]; if child.kind == TEXT && normalized(child.text).len > 0 { mixed = true; } p = gs::edges[p].next; }
     let children_block = !mixed && has_element(n.children);
+    let line_breaks = byte_set("\r\n");
     var last_child: i64 = -1; p = n.children.head;
     while p >= 0 {
         let child_id = gs::edges[p].value; let child = nodes[child_id]; p = gs::edges[p].next;
         if children_block && child.kind == TEXT && normalized(child.text).len == 0 { continue; }
-        var break_before = children_block;
-        if child.kind == ELEMENT && !blank(w) && column(w) + flat_width(child_id, w.width) + n.name.len + 3 > w.print_width && last_child >= 0 {
+        var can_break = false;
+        if child.kind == ELEMENT && !blank(w) && last_child >= 0 {
             let previous = nodes[last_child];
-            if previous.kind != TEXT { break_before = true; }
+            if previous.kind != TEXT { can_break = true; }
             else {
                 let text = normalized(previous.text);
-                if text.len == 0 || gs::view(text)[text.len - 1] == ' ' { break_before = true; }
+                can_break = text.len == 0 || gs::view(text)[text.len - 1] == ' ';
             }
         }
+        let break_before = children_block || (can_break && (
+            find_any(gs::source[child.pos..child.end], line_breaks) >= 0 ||
+            column(w) + flat_width(child_id, w.width) + n.name.len + 3 > w.print_width ||
+            (!has_text(child.children) && has_element(child.children))));
         last_child = child_id;
         if break_before { newline(w); }
         if child.kind == ELEMENT { markup(w, child_id, depth + 1); }

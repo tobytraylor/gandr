@@ -87,6 +87,40 @@ reorder or repeat arguments. Supported inputs are string byte slices, i64 and
 bool. Functions return ordinary growable Goose byte arrays. The result is text,
 not trusted HTML. Normal rendering must preserve text escaping.
 
+## React to a locale change
+
+A declared locale enum can also trigger a synchronous [effect](/reference/effect)
+when a change needs to do work after the page updates. This example logs the
+selected locale. **Update** changes the signal to Spanish. **Keep** assigns the
+current value, so the effect does not run again.
+
+<!-- gandr:example {"ref":"ExampleEnumEffectsPlayer"} -->
+
+**`examples/server_enums/EnumEffect.gsx`**
+
+```gsx
+import messages from "messages";
+
+fn App() {
+    signal locale = messages::Locale.en;
+    effect(locale) { value => print("effect locale=", value); }
+    return <main>
+        <p>{locale}</p>
+        <button onClick={() => locale = messages::Locale.es}>Update</button>
+        <button onClick={() => locale = locale}>Keep</button>
+    </main>;
+}
+```
+
+**`examples/server_enums/messages.goose`**
+
+```goose
+namespace messages;
+
+enum Locale { en, fr, es }
+```
+<!-- /gandr:example -->
+
 ## Scope and next steps
 
 Every configured locale must provide the complete message contract. Missing

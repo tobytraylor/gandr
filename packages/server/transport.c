@@ -104,6 +104,9 @@ struct GandrTransport {
     uv_loop_t loop;
     uv_tcp_t listener;
     uv_signal_t term, intr;
+    uv_fs_event_t dev_changes[2];
+    int dev_watch_count, dev_watch_state, dev_watch_pending, dev_inputs_changed;
+    int64_t dev_watch_cursor;
     Conn **slots; /* Sized once from the configured owner quota. */
     Event *head, *tail, *current;
     Conn *write_head, *write_tail;
@@ -1300,11 +1303,72 @@ void graph_cancel(int32_t scope) {
         if (op && op->scope == scope) { ctx->cancelled++; close_op(op); }
     }
 }
+static void dev_watch_close(GandrTransport *ctx) {
+    for (int i = 0; i < ctx->dev_watch_count; i++) {
+        uv_fs_event_stop(&ctx->dev_changes[i]);
+        uv_close((uv_handle_t *)&ctx->dev_changes[i], NULL);
+    }
+    ctx->dev_watch_count = 0;
+    ctx->dev_watch_state = -1;
+}
+static void dev_watch_changed(uv_fs_event_t *handle, const char *name, int events, int status) {
+    GandrTransport *ctx = handle->data;
+    (void)events;
+    if (ctx->dev_watch_state < 0) return;
+    if (status < 0) {
+        dev_watch_close(ctx);
+    } else if (name) {
+        if (handle == &ctx->dev_changes[0] && strcmp(name, "inputs.json") != 0) return;
+        if (handle == &ctx->dev_changes[1]) {
+            size_t size = strlen(name);
+            if (size != 74 || memcmp(name, "page_", 5) || memcmp(name + size - 5, ".json", 5)) return;
+        }
+    }
+    ctx->dev_watch_cursor = ctx->dev_watch_cursor == INT64_MAX ? 1 : ctx->dev_watch_cursor + 1;
+    ctx->dev_watch_pending = 1;
+    if (!name || handle == &ctx->dev_changes[0]) ctx->dev_inputs_changed = 1;
+}
+/* Development-only watches share the existing reactor. Their callbacks only
+ * signal the Goose host; the coordinator and HTTP route own build policy. */
+int64_t r_dev_watch_start(Bytes directory) {
+    GandrTransport *ctx = bound_transport();
+    if (!ctx || ctx->stopping) return 0;
+    if (!ctx->dev_watch_state) {
+        char path[4096];
+        if (directory.len < 1 || directory.len > (int64_t)sizeof path - 8 || !directory.data) return 0;
+        memcpy(path, directory.data, (size_t)directory.len);
+        path[directory.len] = 0;
+        for (int i = 0; i < 2; i++) {
+            if (i == 1) memcpy(path + directory.len, "/status", 8);
+            uv_fs_event_t *handle = &ctx->dev_changes[i];
+            if (uv_fs_event_init(&ctx->loop, handle)) { dev_watch_close(ctx); return 0; }
+            ctx->dev_watch_count++;
+            handle->data = ctx;
+            if (uv_fs_event_start(handle, dev_watch_changed, path, 0)) { dev_watch_close(ctx); return 0; }
+        }
+        ctx->dev_watch_state = 1;
+        ctx->dev_watch_cursor = (int64_t)(uv_hrtime() & INT64_MAX);
+        if (!ctx->dev_watch_cursor) ctx->dev_watch_cursor = 1;
+    }
+    return ctx->dev_watch_state > 0 ? ctx->dev_watch_cursor : 0;
+}
+int64_t r_dev_watch_cursor(void) {
+    GandrTransport *ctx = bound_transport();
+    return ctx && ctx->dev_watch_state > 0 ? ctx->dev_watch_cursor : 0;
+}
+bool r_dev_watch_take_inputs(void) {
+    GandrTransport *ctx = bound_transport();
+    if (!ctx) return false;
+    bool changed = ctx->dev_inputs_changed != 0;
+    ctx->dev_inputs_changed = 0;
+    return changed;
+}
 int32_t r_context_stop(GandrTransport *ctx) {
     if (!on_context_thread(ctx)) return UV_EPERM;
     if (!ctx->started) return UV_EINVAL;
     if (ctx->stopping) return 0;
     ctx->stopping = 1;
+    dev_watch_close(ctx);
     if (ctx->group_joined) (void)gandr_worker_group_detach(ctx->group, ctx->group_index);
     else {
         uv_close((uv_handle_t *)&ctx->listener, NULL);
@@ -1454,6 +1518,10 @@ int32_t r_next(void) {
             if (!c->closing) callback(&c->write, 0);
             release_conn(c);
         }
+        if (ctx->dev_watch_pending) {
+            ctx->dev_watch_pending = 0;
+            return 7;
+        }
         if (ctx->head) {
             Event *e = ctx->head;
             ctx->head = e->next; if (!ctx->head) ctx->tail = NULL;
@@ -1464,7 +1532,7 @@ int32_t r_next(void) {
         if (ctx->write_head) continue;
         ctx->polling = 1; int alive = uv_run(&ctx->loop, UV_RUN_ONCE); ctx->polling = 0;
         if (!alive) {
-            if (ctx->head || ctx->write_head) continue;
+            if (ctx->head || ctx->write_head || ctx->dev_watch_pending) continue;
             return 0;
         }
     }
@@ -1612,6 +1680,7 @@ int32_t r_finish(void) {
         ctx->group_joined = 0;
     }
     ctx->loop_ready = 0; ctx->started = 0;
+    ctx->dev_watch_state = 0; ctx->dev_watch_pending = 0; ctx->dev_inputs_changed = 0;
     free_input_pool(ctx);
     free(ctx->slots); ctx->slots = NULL;
     free(ctx->current); ctx->current = NULL;

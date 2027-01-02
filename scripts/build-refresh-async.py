@@ -24,6 +24,24 @@ fn ready() -> owner::Owner { var m=owner::begin(); var w:q::Work[>..]=[]; owner:
 fn main() {
     var m=ready(); var invalid=ready(); owner::stage(invalid,2); assert(!owner::refresh(invalid,99)); assert(invalid.writes.mask!=0 && invalid.published.v0==3); print("PASS invalid refresh target is rejected before flushing queued input"); print("PASS initial async refresh page becomes coherent"); let argv=args(); if argv.len>1 { var image:model::State[1]=[m.published]; assert(write_file(argv[1],to_bytes(image))); }
     assert(owner::refresh(m,2)); var w:q::Work[>..]=[]; gather(m,w); var starts=0; for x in w { if x.kind==q::START { starts++; } } assert(starts==1); answer_all(m,w); assert(m.published.v2==9); print("PASS same-input zero-argument refresh retries without changing the view");
+    var independent=ready(); gather(independent,w);
+    assert(owner::refresh(independent,2)); gather(independent,w);
+    assert(w.len==1 && w[0].kind==q::START && w[0].request.key==9); let defaults=w[0];
+    owner::stage(independent,2); owner::flush(independent); gather(independent,w);
+    assert(w.len==2); for x in w { assert(x.kind==q::START && x.request.key!=9); }
+    let obsolete=w[0];
+    owner::stage(independent,2); owner::flush(independent); gather(independent,w);
+    var cancelled=0; var restarted=0;
+    for x in w {
+        if x.kind==q::CANCEL_SCOPE { assert(x.ticket.owner==obsolete.ticket.owner); cancelled++; }
+        if x.kind==q::START { assert(x.request.key==5 || x.request.key==6); restarted++; }
+    }
+    assert(cancelled==1 && restarted==2 && !owner::complete(independent,obsolete.ticket,200,"999"));
+    answer_all(independent,w);
+    assert(independent.published.v0==3 && independent.published.v1==7 && independent.published.v2==9);
+    assert(owner::complete(independent,defaults.ticket,200,"12"));
+    assert(independent.status==q::SUCCEEDED && independent.published.v0==5 && independent.published.v1==11 && independent.published.v2==12);
+    print("PASS successive edits restart only the dependent request and publish with the original independent refresh");
     var staged=ready(); assert(owner::refresh(staged,1)); gather(staged,w); var old=q::Work{}; for x in w { if x.kind==q::START { old=x; } } owner::stage(staged,0); assert(owner::complete(staged,old.ticket,200,"7")); assert(staged.writes.refresh_mask!=0 && staged.published.v1==7); owner::flush(staged); gather(staged,w); var retry_starts=0; for x in w { if x.kind==q::START { retry_starts++; } } assert(retry_starts>=1); answer_all(staged,w); assert(staged.published.v1==7); print("PASS queued refresh survives completion before the microtask flush");
     owner::stage(m,2); assert(owner::refresh(m,1)); gather(m,w); var starts=0; for x in w { if x.kind==q::START { starts++; } } assert(starts==2); answer_all(m,w); assert(m.published.v0==4 && m.published.v1==9 && m.published.v2==9); print("PASS refresh honors a newer queued source and leaves unrelated ready data unchanged");
     owner::stage(m,2); owner::flush(m); gather(m,w); var starts=0; for x in w { if x.kind==q::START { starts++; } } assert(starts==2); let prior=m.published; var failed=false; for x in w { if x.kind==q::START && !failed { assert(owner::complete(m,x.ticket,500,"")); failed=true; } } assert(m.status==q::FAILED && m.published.v0==prior.v0 && m.published.v1==prior.v1 && m.published.v2==prior.v2); print("PASS failed refresh retains the prior coherent whole-page view");

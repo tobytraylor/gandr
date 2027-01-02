@@ -1,14 +1,23 @@
 ---
-title: "Owned text and inputs / Gandr"
-description: "Use bounded text signals, live props and typed input events."
+title: "Owned values and coherent updates / Gandr"
+description: "See who controls a value, what survives an update, and when related values appear together."
 eyebrow: "CONCEPTS"
 ---
 
-# Owned text and inputs
+# Owned values and coherent updates
 
-Text uses the same staged signal model as numbers and booleans.
+## Who controls the value?
 
-## Own the value
+A component owns the writable signals it declares. A child can read a value
+passed as a prop and follow its updates. If the child needs to edit a value
+independently, it can seed its own signal with
+[`untrack(prop)`](../../reference/untrack.md). If it needs to change the
+parent’s value, it can call a [callback](../../reference/callbacks.md) supplied
+by the parent.
+
+The same model applies to numbers, booleans, and text. Here the parent owns
+`name` and derives `label`. The child displays `label`, while the button
+changes `name` in the parent.
 
 <!-- gandr:example {"ref":"ExampleOwnedTextPlayer"} -->
 
@@ -32,88 +41,29 @@ fn OwnedTextDemo() {
 ```
 <!-- /gandr:example -->
 
-A string signal owns its UTF-8 bytes. Assignment stages a replacement; reads
-remain committed until the ordinary flush. Derived values and read-only props
-follow the source. Equal bytes suppress redundant downstream DOM writes,
-regardless of where the string was constructed. `text.len` measures UTF-8 bytes,
-not characters or JavaScript UTF-16 code units.
+## What does it mean to own the data?
 
-[Run the owned text example](../../../examples/text/OwnedText.gsx). The current bound is 256
-UTF-8 bytes per value. Invalid or oversized values reject rather than truncate.
-This is a bounded first slice, not a general string library.
+An owned value carries the data it needs for its lifetime. A borrowed value,
+such as a Goose slice, refers to storage controlled by another scope. In the
+example, the string signal owns its UTF-8 bytes. An async call that needs a
+supported string argument after suspension copies it into storage owned by the
+call. Learn more about [Goose memory and arrays](../goose/memory-and-arrays.md)
+and the [text value and wire limits](../../reference/text.md).
 
-## Read a text control
+## When do related updates appear?
 
-<!-- gandr:example {"ref":"ExampleTextInputsPlayer"} -->
+A handler stages signal writes. Ordinary reads still see committed values.
+When the update publishes, Gandr commits the sources and their derivations,
+updates the DOM, then runs effects that observe the new view.
 
-**`examples/text/TextInputs.gsx`**
+An async update can hold a related group until all of its required results
+are ready. In the [dashboard walkthrough](/#coherent-updates), revenue and
+expenses both depend on `month`. While February’s requests are pending,
+January’s month, revenue, expenses, and profit stay visible. When both results
+are ready, February’s values appear together. Activity follows a separate
+signal and can update while the dashboard waits. If the month changes again
+before the earlier requests finish, their retired results cannot replace the
+current view.
 
-```gsx
-fn TextInputsDemo() {
-    signal text = "Gandr";
-    signal message = text == "" ? "Enter some text": text;
-    return (
-        <main>
-            <label>Text<input
-                    type="text"
-                    value={text}
-                    onInput={(event) => text = event.currentTarget.value}
-                />
-            </label>
-            <label>Notes<textarea
-                    value={text}
-                    onInput={(event) => text = event.currentTarget.value}
-                />
-            </label>
-            <p>{message}</p>
-            <button onClick={() => text = ""}>Clear</button>
-        </main>
-    );
-}
-```
-<!-- /gandr:example -->
-
-`value` controls the DOM property; `onInput` receives a typed
-`event.currentTarget.value`. The same syntax works for static text/search inputs
-and textarea. There is no second two-way binding form. In the
-[live preview](../../../examples/text/TextInputs.gsx), editing either control updates the other
-and the derived message.
-
-The browser bridge waits for IME composition to finish, preserves selection
-when writing an active control and skips equal property writes. More than 256
-UTF-8 bytes is rejected without publishing a partial value. The edited control
-may temporarily show that rejected input until a later valid edit or controlled
-write; application validation UI remains a separate feature.
-
-## Pass text to the backend
-
-The [complete dashboard](../../../examples/apps/dashboard/README.md) adds a Metric lookup panel. Its
-ordinary text signal feeds `loadMetric(query)`, a shared async function that
-calls `metricByName(query)` on the server. Native rendering invokes it in
-process; the browser uses a generated checked RPC packet. The argument is
-copied into owned storage before a suspension can outlive its caller.
-
-Changing the query supersedes older work; stale results cannot overwrite a
-newer query. While waiting, the previous coherent view remains visible.
-Unknown and empty names produce no match. The sample has a deterministic
-HTTP service, not a database or an authenticated search API.
-
-## Read the contract
-
-[Text reference](../../reference/text.md) covers value bounds, control support and
-wire limits. [Full-stack async UI](../building/full-stack-boundaries.md) covers
-Loading, Errored, Reveal and cancellation across native/browser targets.
-
-
-## Multiline values use the same contract
-
-The example above already connects an input and a textarea to the same signal.
-Their edits flow through the same typed `onInput` event and staged publication.
-A textarea differs in presentation and native HTML escaping, not in how its
-value becomes reactive.
-
-The [multiline and Unicode section](/learn/examples/text-inputs#textarea) adds
-line breaks, escaped text and a controlled reset on the existing element.
-Its source remains available as an advanced variant within the same
-[controlled-text walkthrough](/learn/examples/text-inputs). Use one owned string
-and ordinary control properties; there is no second binding model to learn.
+Read about [async dependencies](async.md), [previewing staged values](../../reference/latest.md),
+and [working with form controls](../building/forms.md#text-fields-and-textareas).

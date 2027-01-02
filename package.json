@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "playwright": "1.60.0",
-    "slipstream": "file:tools/slipstream/vendor/slipstream-0.1.0-14038152243e702e5857f5fd7cb1c87d69b64710.tgz"
+    "slipstream": "file:tools/slipstream/vendor/slipstream-0.1.0-3803a2cee547d7c33d604f6143b1e1f1dac51cab.tgz"
   },
   "description": "Optional Node-based browser and integration test tooling for Gandr."
 }

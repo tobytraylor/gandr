@@ -46,13 +46,13 @@ authored files and generated output belong.
 
 ## Learn how values update
 
-Read [Reactivity](concepts/reactivity.md), then open the
-[counter example](../../examples/README.md). Change a source value and watch the derived value
-update. Read names directly; the compiler supplies the reactive machinery.
+Read [Reactivity](concepts/reactivity.md) and try the Counter preview. Change
+a signal, watch its derived value update, and see where an effect runs.
+Then read [Ancestor context](concepts/context.md) to share a signal with
+descendants through a provider prop.
 
-Next read [flush](../reference/flush.md), [latest](../reference/latest.md) and
-[effects](../reference/effect.md). They explain when writes become visible and
-why a value read inside an event may still be the committed value. Print-only effects work directly; the default profile also supports ordinary Goose helper calls and multiple scalar-handle cleanup registrations.
+Use [flush](../reference/flush.md), [latest](../reference/latest.md) and
+[effects](../reference/effect.md) for the full scheduling rules.
 
 ## Compose components and collections
 

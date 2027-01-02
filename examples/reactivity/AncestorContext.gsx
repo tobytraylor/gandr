@@ -1,55 +1,39 @@
 fn LocaleProvider(locale: i64, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 struct RecordLocale { code: i64 }
 
 fn RecordProvider(locale: RecordLocale, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn RecordGreeting() from(locale: RecordLocale) {
-    return
-    <p>Record locale: {locale.code}</p>
-    ;
+    return <p>Record locale: {locale.code}</p>;
 }
 
 fn Relay(children: Children) {
-    return
-    <div>{children}</div>
-    ;
+    return <div>{children}</div>;
 }
 
 fn LocalWrapper(children: Children) {
     let locale = 99;
-    return
-    <aside>{children}</aside>
-    ;
+    return <aside>{children}</aside>;
 }
 
 fn Greeting() from(locale: i64) {
-    return
-    <p>Locale: {locale}</p>
-    ;
+    return <p>Locale: {locale}</p>;
 }
 
 fn PrimitiveProvider(label: string, active: bool, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn PrimitiveGreeting() from(label: string, active: bool) {
-    return
-    <>
+    return <>
         <p>Label: {label}</p>
         <p>Active: {active}</p>
-    </>
-    ;
+    </>;
 }
 
 fn App() {

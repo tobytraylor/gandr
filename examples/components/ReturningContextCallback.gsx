@@ -1,13 +1,9 @@
 fn Provider<format: fn(i64) -> i64>(children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn Consumer() from(format: fn(i64) -> i64) {
-    return
-    <p>{format(3)}</p>
-    ;
+    return <p>{format(3)}</p>;
 }
 
 fn App() {

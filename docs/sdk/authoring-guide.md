@@ -29,10 +29,9 @@ fastest source feedback. `plan` shows the selected build inputs. `build`
 produces the native and browser outputs for the project's profile. `dev` runs
 the supported native development host. These project commands use the current
 directory when no path is supplied. Without configuration, the resumable build
-uses `src/App.gsx`; an optional `build.goose` selects another build. See
-[Configuring builds](../learn/building/development.md#configuring-builds). An explicit
-path still targets another project. The command does not search parent folders
-for a project. Use `gandr export` only for the filesystem-site profile.
+uses `src/App.gsx`. Add `build.goose` to select another build. Run project
+commands from the project root or pass an explicit project path. Use
+`gandr export` for filesystem-site projects.
 A project `.gandr-version` selects the SDK for these
 commands; do not repair a compiler error by silently switching versions.
 
@@ -40,11 +39,11 @@ commands; do not repair a compiler error by silently switching versions.
 may itself compile on first use; preparation messages stay on stderr while the
 input/stage plan stays deterministic on stdout.
 
-While editing, run `gandr check`; for machine-readable resumable-project errors,
-use `gandr check --diagnostics json`. Success is quiet in JSON mode. Build/run
-when the change needs runtime verification. `dev --watch` already builds the
-app; repeating doctor, plan, build and a broad test suite on every edit adds no
-useful feedback. Use the normal text check for filesystem-site projects.
+While editing, run `gandr check`. For machine-readable diagnostics in resumable
+and filesystem-site projects, use `gandr check --diagnostics json`. Success
+is quiet in JSON mode. Build and run when the change needs runtime
+verification. `dev --watch` rebuilds resumable apps and builds requested
+filesystem routes on demand.
 
 To make an independent editable copy of a prepared Learn example:
 

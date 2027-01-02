@@ -23,7 +23,13 @@ fn draw(final: bool) {
     let width = min(24, max(1, capabilities.columns - 32));
     var result = terminal::progress(capabilities, completed, steps, width, tick_label, final, frame);
     if result != terminal::Error.None { result = terminal::spinner(capabilities, ticks, label[..label_length], final, frame); }
-    if result == terminal::Error.None { write_stderr(frame); }
+    if result == terminal::Error.None {
+        if capabilities.color {
+            var styled: u8[>..] = [];
+            styled.append("\x1b[36m"); styled.append(frame); styled.append("\x1b[0m");
+            write_stderr(styled);
+        } else { write_stderr(frame); }
+    }
     else { write_stderr("\n"); live = false; }
 }
 

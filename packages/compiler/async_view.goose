@@ -140,6 +140,9 @@ fn flush_pending(m:const Owner&) -> bool { return m.flush_boundary; }
         if before == async_inputs { break; }
     }
     format(out, "const ASYNC_INPUTS:u64=", async_inputs, ";\n");
+    out.append("fn retire_mask(m:Owner&,mask:u64) {\n");
+    for signal, i in gs::async_signals { format(out, "    if (mask & ", (1 as u64) << signal.field, ")!=0 && m.jobs[", i, "].phase==1 { cancel_failure(m,", i, "); tasks::dispose(m.jobs[", i, "].program); m.jobs[", i, "].phase=2; }\n"); }
+    out.append("}\n");
     if gs::conditional_async() {
         var has_memo_selector = false;
         for signal in gs::async_signals {
@@ -155,9 +158,6 @@ fn flush_pending(m:const Owner&) -> bool { return m.flush_boundary; }
                 if selector_has_memo { format(out, "fn memo_selector_", i, "(s:const model::State&) -> bool { return ", gs::view(signal.selector.code), "; }\n"); }
             }
         }
-        out.append("fn retire_mask(m:Owner&,mask:u64) {\n");
-        for signal, i in gs::async_signals { format(out, "    if (mask & ", (1 as u64) << signal.field, ")!=0 && m.jobs[", i, "].phase==1 { cancel_failure(m,", i, "); tasks::dispose(m.jobs[", i, "].program); m.jobs[", i, "].phase=2; }\n"); }
-        out.append("}\n");
         out.append("""
 fn flush(m:Owner&) {
     if m.closed || !m.has_view { return; }
@@ -190,29 +190,41 @@ fn flush(m:Owner&) {
     m.status=q::PENDING;m.error=q::Error{};service(m);
 }
 """);
-    } else { out.append("""
+    } else {
+        out.append("fn restores_async_input(m:const Owner&) -> bool {\n");
+        for field, i in gs::fields {
+            let bit = (1 as u64) << i;
+            if field.kind != gs::SIGNAL || (async_inputs & bit) == 0 { continue; }
+            format(out, "    if m.current.v", i, " != m.published.v", i, " && ((m.writes.mask & ", bit, ")==0 || m.writes.p", i, "==m.published.v", i, ") { return true; }\n");
+        }
+        out.append("    return false;\n}\n");
+        out.append("""
 fn flush(m:Owner&) {
     if m.closed || !m.has_view { return; }
     m.flush_boundary=false;
     let requested=m.writes.refresh_mask; m.writes.refresh_mask=0;
-    if requested!=0 {
-        if !queued_matches(m,m.current) {
+    let matches=queued_matches(m,m.current);
+    if matches && requested==0 { return; }
+    if !matches {
+        if m.status==q::PENDING && queued_matches(m,m.current,ASYNC_INPUTS) {
+            // Local writes can join the held update while a requested refresh
+            // invalidates only its target and dependent jobs.
+            var writes=current_writes(m); model::commit(m.current,writes);
+        } else if m.status==q::PENDING && !restores_async_input(m) {
+            // Keep independent jobs and candidate values. A return to the
+            // published inputs uses the snapshot path below.
+            var writes=current_writes(m); let changed=model::commit(m.current,writes) & ASYNC_FIELDS;
+            retire_mask(m,changed); prepare_failures(m,changed & ~m.current.ready);
+        } else {
             retire(m); var writes=m.writes; m.current=m.published; model::commit(m.current,writes);
+            if requested==0 { prepare_failures(m,model::READY & ~m.current.ready); }
         }
-        apply_requested(m,requested);
-        m.status=q::PENDING; m.error=q::Error{}; service(m); return;
     }
-    if queued_matches(m,m.current) { return; }
-    if m.status==q::PENDING && queued_matches(m,m.current,ASYNC_INPUTS) {
-        // Keep dispatched work and readiness while applying unrelated sources.
-        // Affected inputs retain the existing cancellation/reversion path below.
-        var writes=current_writes(m); model::commit(m.current,writes); service(m); return;
-    }
-    retire(m); var writes=m.writes; m.current=m.published; model::commit(m.current,writes);
-    prepare_failures(m,model::READY & ~m.current.ready);
+    if requested!=0 { apply_requested(m,requested); }
     m.status=q::PENDING; m.error=q::Error{}; service(m);
 }
-"""); }
+""");
+    }
     out.append("""
 fn valid_refresh(m:Owner&,field:i32) -> bool {
     if m.closed || !m.has_view { return false; }

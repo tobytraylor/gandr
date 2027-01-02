@@ -54,6 +54,8 @@ wasm
 
 `Native.goose` uses the same question functions after `init_native`. It is intentionally shown as source rather than a browser preview because it reads the process stdin and writes terminal output. The package keeps normal scrollback and does not require an alternate-screen TUI.
 
+Pass `true` as the second argument to `init_native` to style questions and highlight the default choice. Gandr uses this for `gandr new --interactive`. Styling requires a compatible terminal on stdin and stdout and honors `NO_COLOR`.
+
 <!-- gandr:example {"ref":"DocPromptsNative"} -->
 ```goose
 import std;

@@ -81,6 +81,73 @@ fn css_revision(bytes: const u8[:], out: u8[>..]&) {
 var demand = false;
 var demand_revision: u8[>..] = [];
 var demand_target:   u8[>..] = [];
+
+extern fn r_dev_watch_start(directory: const u8[:]) -> i64;
+extern fn r_dev_watch_cursor() -> i64;
+extern fn r_dev_watch_take_inputs() -> bool;
+extern fn r_reply_type(id: i64, status: i32, mime: i32, body: const u8[:]) -> bool;
+extern fn r_no_store(id: i64) -> bool;
+extern fn r_request_timeout(id: i64, timeout: i64) -> bool;
+extern fn r_timer(id: i64, token: i32, delay: i64) -> bool;
+
+const CHANGE_NOTIFICATION: i32 = 7;
+// One bounded long wait per active development tab, renewed on notification
+// or heartbeat. Route demand and diagnostics still use the route endpoint.
+struct ChangeWaiter { id: i64 = 0, path: u8[..2048] = "" }
+var change_waiters: ChangeWaiter[64] = [ChangeWaiter {}; 64];
+fn queue_open_page(path: const u8[:]) {
+    var module: u8[>..] = [];
+    if !demand_route(path, module) { return; }
+    var unused: u8[>..] = [];
+    demand_ready(path, module, "", false, unused);
+}
+fn change_reply(id: i64, cursor: i64) {
+    if cursor == 0 { r_reply_type(id, 503, 0, "File notifications unavailable"); }
+    else { r_reply_type(id, 200, 0, str(cursor)); }
+}
+fn wait_for_change(id: i64, target: const u8[:]) -> bool {
+    let prefix = "/__gandr_dev/change/";
+    if !demand || !starts_with(target, prefix) { return false; }
+    let rest = target[prefix.len..]; let slash = find(rest, "/");
+    r_no_store(id);
+    let seen, valid = parse_int(if slash > 0 { rest[..slash] } else { "" });
+    if !valid || seen < 0 { r_reply_type(id, 400, 0, "Invalid development revision"); return true; }
+    let path = rest[slash..];
+    let cursor = r_dev_watch_start(str(asset_root, "/development"));
+    if cursor == 0 || cursor != seen {
+        if cursor != 0 { queue_open_page(path); }
+        change_reply(id, cursor); return true;
+    }
+    for i in change_waiters.len {
+        if change_waiters[i].id != 0 { continue; }
+        if r_request_timeout(id, 25000) && r_timer(id, 0, 20000) {
+            change_waiters[i].id = id; change_waiters[i].path = path;
+        } else { change_reply(id, 0); }
+        return true;
+    }
+    change_reply(id, 0); return true;
+}
+fn change_finished(id: i64, heartbeat: bool = false) -> bool {
+    if !demand { return false; }
+    for i in change_waiters.len {
+        if change_waiters[i].id != id { continue; }
+        change_waiters[i].id = 0;
+        if heartbeat { change_reply(id, r_dev_watch_cursor()); }
+        return true;
+    }
+    return false;
+}
+fn changes_ready() {
+    let cursor = r_dev_watch_cursor();
+    let inputs = r_dev_watch_take_inputs();
+    for i in change_waiters.len {
+        let id = change_waiters[i].id;
+        if id == 0 { continue; }
+        if inputs && cursor != 0 { queue_open_page(change_waiters[i].path); }
+        change_waiters[i].id = 0; change_reply(id, cursor);
+    }
+}
+
 fn demand_style(out: u8[>..]&) {
     out.append("""
         <style>

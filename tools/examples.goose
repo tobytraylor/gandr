@@ -303,11 +303,10 @@ fn documentation_player(out: u8[>..]&, entry: example_catalog::Entry, files: con
         for file, index in files { project_file(out, entry.project, gs::view(file), index); }
         out.append("</div></div>");
     } else {
-        out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
-        out.append("</p><pre><"); out.append(gs::view(entry.component)); out.append("Source /></pre>");
+        format(out, "<pre><", gs::view(entry.component), "Source /></pre>");
     }
     out.append("</section>");
-    out.append("<section class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"} aria-label=\"Running example\"><p class=\"example-preview-context\">The lighter surface below is the live component from the source above. The controls inside it belong to the example.</p><div class=\"example-preview-host-label\"><span class=\"live-dot\" aria-hidden=\"true\"></span><strong>Live component</strong><span>Interactive output</span></div><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={started ? \"eager\" : \"lazy\"} title={"); var title: u8[>..] = []; format(title, gs::view(entry.title), " live component preview"); json::format_string(out, title); out.append("} src={"); json::format_string(out, gs::view(entry.preview)); out.append("}></iframe></div></section></div>); }\n");
+    out.append("<section class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"} aria-label=\"Running example\"><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={started ? \"eager\" : \"lazy\"} title={"); var title: u8[>..] = []; format(title, gs::view(entry.title), " live component preview"); json::format_string(out, title); out.append("} src={"); json::format_string(out, gs::view(entry.preview)); out.append("}></iframe></div></section></div>); }\n");
 }
 // Code-only compiler walkthroughs use the same file controls without implying
 // that an unrelated preview is executing the displayed generated modules.
@@ -321,8 +320,7 @@ fn documentation_code_player(out: u8[>..]&, entry: example_catalog::Entry, files
         for file, index in files { project_file(out, entry.project, gs::view(file), index); }
         out.append("</div></div>");
     } else {
-        out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
-        out.append("</p><pre><"); out.append(gs::view(entry.component)); out.append("Source /></pre>");
+        format(out, "<pre><", gs::view(entry.component), "Source /></pre>");
     }
     out.append("</section></div>); }\n");
 }
@@ -338,12 +336,13 @@ fn chapter_sections(out: u8[>..]&, owner: example_catalog::Entry) {
         if child.project.len > 0 {
             let files = entry_files(child);
             for file, index in files {
-                out.append("<p class=\"example-filename\">"); text(out, gs::view(child.project)); out.push('/'); text(out, gs::view(file));
-                format(out, "</p><pre><", gs::view(child.component), "File", index, "Source /></pre>");
+                if files.len > 1 {
+                    out.append("<p class=\"example-filename\">"); text(out, gs::view(child.project)); out.push('/'); text(out, gs::view(file)); out.append("</p>");
+                }
+                format(out, "<pre><", gs::view(child.component), "File", index, "Source /></pre>");
             }
         } else {
-            out.append("<p class=\"example-filename\">"); text(out, gs::view(child.source));
-            format(out, "</p><pre><", gs::view(child.component), "Source /></pre>");
+            format(out, "<pre><", gs::view(child.component), "Source /></pre>");
         }
         if child.preview.len > 0 { out.append("<p><a href="); json::format_string(out, gs::view(child.preview)); out.append(">Run this source variant →</a></p>"); }
         out.append("</details></section>");
@@ -560,15 +559,14 @@ fn main() {
                 for file, index in files { project_file(out, entry.project, gs::view(file), index); }
                 out.append("</div></div>");
             } else {
-                out.append("<p class=\"example-filename\">"); text(out, gs::view(entry.source));
-                out.append("</p><pre><code class=\""); out.append(if ends_with(gs::view(entry.source), ".gsx") { "language-gsx" } else if ends_with(gs::view(entry.source), ".md") { "language-markdown" } else if ends_with(gs::view(entry.source), ".py") { "language-python" } else { "language-goose" }); out.append("\">"); text(out, source); out.append("</code></pre>");
+                out.append("<pre><code class=\""); out.append(if ends_with(gs::view(entry.source), ".gsx") { "language-gsx" } else if ends_with(gs::view(entry.source), ".md") { "language-markdown" } else if ends_with(gs::view(entry.source), ".py") { "language-python" } else { "language-goose" }); out.append("\">"); text(out, source); out.append("</code></pre>");
             }
             if !live && entry.output.len > 0 {
                 out.append("<div class=\"example-output\"><h2>Output</h2><pre><code>"); text(out, gs::view(output)); out.append("</code></pre><p class=\"example-output-note\">Verified native stdout from the documentation build.</p></div>");
             }
             out.append("</section>");
             if live {
-                out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><p class=\"example-preview-context\">The lighter surface below is the live component from the source above. The controls inside it belong to the example. Switching tabs keeps its state; a reload or another example starts a fresh page.</p><div class=\"example-preview-host-label\"><span class=\"live-dot\" aria-hidden=\"true\"></span><strong>Live component</strong><span>Interactive output</span></div><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live component preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></div></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
+                out.append("<section id=\"example-preview-panel\" aria-label=\"Executing example\" class={preview ? \"example-preview-panel\" : \"example-preview-panel is-hidden\"}><div class=\"example-preview-host\"><iframe data-gandr-capture-output=\"true\" loading={previewStarted ? \"eager\" : \"lazy\"} title=\""); out.append(gs::view(entry.title)); out.append(" live component preview\" src=\""); out.append(gs::view(entry.preview)); out.append("\"></iframe></div></section><p class=\"example-no-script\">Code is server rendered. Switching views needs WebAssembly and JavaScript; you can also <a href=\""); out.append(gs::view(entry.preview)); out.append("\">open the running demo directly</a>.</p>");
             }
             chapter_sections(out, entry);
             out.append("</article>"); if gs::eq(entry.section, "examples") { out.append("<DocsOnThisPage />"); } out.append("</main><SiteFooter /></div>);\n}\n");

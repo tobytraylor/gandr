@@ -65,6 +65,26 @@ The [dependency examples](/learn/examples/async-dependencies) show the code and
 execution order for these cases. See the [async reference](../../reference/async.md)
 for supported syntax and types.
 
+In a static async view, an event can update an unrelated local signal and
+request a downstream `refresh()` while its upstream request is still running.
+The upstream request keeps running. The downstream request starts with its
+new result, and the view publishes the held values together once both are ready.
+
+When you advance an input while an independent refresh is running in the same
+static view, only the work that depends on that input restarts. The
+[refresh example](/learn/examples/async-refresh) has a pair that depends on
+`input` and a defaults lookup that takes no arguments. You can advance the
+input while defaults are refreshing. The owner keeps the defaults request
+and publishes the pair and defaults together when both are ready.
+
+In the [landing-page walkthrough](/#async-execution), the first line starts an
+inner request. The independent second line starts and finishes while the first
+line waits. When the inner request returns, its result starts the outer call
+back on line one. The last line runs when both values are ready. JavaScript
+can express the same overlap by starting both promises and chaining the outer
+call from the inner result. In GSX the nested call and the final use of the two
+values express those dependencies directly.
+
 ## Read the recorded trace
 
 Open the [compiled dispatch example](/learn/examples/async-dispatch).

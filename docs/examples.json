@@ -9,7 +9,8 @@
     "website/components.gsx",
     "docs/learn/first-component.md",
     "docs/contributing/documentation.md",
-    "docs/learn/concepts/control-flow.md"
+    "docs/learn/concepts/control-flow.md",
+    "docs/learn/concepts/context.md"
   ],
   "inline": [],
   "snippets": [
@@ -20,6 +21,20 @@
       "root": "Counter",
       "component": "DocCounterSource",
       "include": true
+    },
+    {
+      "id": "doc-counter-signal-step",
+      "file": "website/snippets/CounterSignalStep.gsx",
+      "mode": "compile",
+      "root": "Counter",
+      "component": "DocCounterSignalStep"
+    },
+    {
+      "id": "doc-counter-effect-step",
+      "file": "website/snippets/CounterEffectStep.gsx",
+      "mode": "compile",
+      "root": "Counter",
+      "component": "DocCounterEffectStep"
     },
     {
       "id": "doc-hero-async",

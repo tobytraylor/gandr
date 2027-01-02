@@ -149,6 +149,7 @@ fn reply(id: i64, status: i32, body: const u8[:]) { r_reply(id, status, body); }
 
 fn request(id: i64, port: i32, path: const u8[:]) {
     let query = find(path, "?"); let clean = if query >= 0 { path[..query] } else { path };
+    if application_dev::wait_for_change(id, clean) { return; }
     var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, clean);
     let development_target = if normalized { normalized_dev } else { clean };
     let mime = application_dev::asset(development_target, development, page_routes::development_route_revision(development_target));
@@ -428,9 +429,11 @@ fn main() {
         data.clear();
         r_data(data);
         if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(id, port as i32, data); }
-        else if event == 2 { complete(id, r_token(), r_status(), data); }
+        else if event == 2 { if !application_dev::change_finished(id, true) { complete(id, r_token(), r_status(), data); } }
+        else if event == application_dev::CHANGE_NOTIFICATION { application_dev::changes_ready(); }
         else if event == 5 { compiled_stream_server::writable(id); loading_stream_server::writable(id); sdk_downloads::writable(id); }
         else if event == 3 {
+            if application_dev::change_finished(id) { continue; }
             sdk_downloads::closed(id);
             compiled_stream_server::closed(id);
             loading_stream_server::closed(id);

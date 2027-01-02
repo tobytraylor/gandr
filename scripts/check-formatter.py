@@ -29,6 +29,9 @@ assert b'return // explanatory comment\n' in value and format_source(value)==val
 checked('short direct markup returns join the return and semicolon while longer and commented returns remain stable')
 fragment='fn App(){return(<><p>First</p><><p>Second</p><p>Third</p></></>);}'
 fragment_direct='fn App(){return <><p>First</p><p>Second</p></>;}'
+fragment_split='fn App() {\n    return\n    <>\n        <p>First</p>\n        <p>Second</p>\n    </>\n    ;\n}\n'
+fragment_expected=fragment_split.replace('return\n    <>', 'return <>').replace('</>\n    ;','</>;')
+assert format_source(fragment_split)==format_source(fragment_expected)==fragment_expected.encode()
 for source in [fragment, fragment_direct]:
  value=format_source(source)
  assert b'<>' in value and b'</>' in value and format_source(value)==value,value
@@ -56,6 +59,12 @@ for tail in ['suffix',' suffix',' suffix ']:
 value=format_source('fn App(){return(<p>lead\n <span>inner\n <strong>{count}</strong></span></p>);}')
 assert b'\n            </span>\n        </p>' in value,value
 checked('nested mixed-content closings align without changing significant trailing text or tight inline content')
+label='fn App(){return(<label>Text <input\n type="text"\n value="Gandr"\n /></label>);}'
+value=format_source(label)
+assert b'<label>Text\n            <input\n' in value and format_source(value)==value,value
+tight=format_source(label.replace('Text <', 'Text<'))
+assert b'<label>Text<input\n' in tight and format_source(tight)==tight,tight
+checked('multiline children start on the next line wherever existing text spacing permits')
 width_tag='fn App(){return(<button aria-label="Increment the current count" disabled={count == 0} onClick={() => count++}>Increment</button>);}'
 for options in [('--print-width','60'),('--print-width','60','--tabs'),('--print-width','60','--indent-width','2')]:
  value=format_source(width_tag,*options)

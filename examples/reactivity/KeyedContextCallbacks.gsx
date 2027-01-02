@@ -5,15 +5,11 @@ struct User { id: i64, amount: i64 }
 fn userKey(user: User) -> i64 { return user.id; }
 
 fn Inherited() from(onChange: fn(i64)) {
-    return
-    <button onClick={() => onChange(1)}>Inherited</button>
-    ;
+    return <button onClick={() => onChange(1)}>Inherited</button>;
 }
 
 fn LocalInherited() from(onLocal: fn(i64)) {
-    return
-    <button onClick={() => onLocal(1)}>Inherited local</button>
-    ;
+    return <button onClick={() => onLocal(1)}>Inherited local</button>;
 }
 
 fn LocalProvider<onLocal: fn(i64)>(children: Children) {
@@ -21,9 +17,7 @@ fn LocalProvider<onLocal: fn(i64)>(children: Children) {
 }
 
 fn Outer<onChange: fn(i64)>(children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn UserRow<onChange: fn(i64)>(user: User) {

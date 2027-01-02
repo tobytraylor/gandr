@@ -131,6 +131,12 @@ rejects stale completions, and retains unrelated jobs/results. Disposal still
 rejects late completion. Normal DOM-before-effects publication is preserved.
 Refresh intent is not part of the serialized state image.
 
+While a static owner is pending, source edits that advance its inputs use the
+compiler’s dependency mask to restart affected jobs. Independent jobs retain
+their tickets and ready candidate results. Publication still waits for one
+complete frame. Returning a pending input to its published value uses the
+existing snapshot restore path.
+
 This is a fire-and-forget event action, not full Solid 2.0 refresh compatibility.
 There is no returned settled promise, `await refresh(...)`, `affects(...)`,
 Loading/Errored boundary or general dynamic child ownership in this slice.

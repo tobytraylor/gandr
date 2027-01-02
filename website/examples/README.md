@@ -1,5 +1,9 @@
 # Current example publication status
 
+When introducing a concept, start with the smallest complete example that
+demonstrates it. Add reactive behavior, edge cases and combinations in later
+examples once the basic idea is visible.
+
 The current inventory is generated from the authored catalog into
 `build/site-examples/manifest.json`; its counts change as source groups are added.
 The current timed release session qualified ten new code-only source groups with
@@ -126,7 +130,7 @@ running preview). Reports and screenshots belong under build/solid-examples-revi
 not immutable historical results. The three receipts associate existing behavior
 with its actual authoring files; they do not add framework runtime features.
 
-Teaching entries share the Learn sidebar and native outline with the guides. The catalog, source files and Code/Preview players are unchanged in ownership: one canonical source feeds both locations. Old `/examples/*` and Source URLs remain compatible aliases. Multi-file entries use one file picker above the full-width code area, backed by the same Goose signals. Files spanning directories open in Tree mode and offer List/Tree controls. Files all sharing one directory show only their list, without either view control or unused tree state. Complete applications remain in Samples.
+Teaching entries share the Learn sidebar and native outline with the guides. The catalog, source files and Code/Preview players are unchanged in ownership: one canonical source feeds both locations. Old `/examples/*` and Source URLs remain compatible aliases. Multi-file entries use one file picker above the full-width code area, backed by the same Goose signals. The picker, code pane, and any verified terminal output share one card. Files spanning directories open in Tree mode and offer List/Tree controls. Files all sharing one directory show only their list, without either view control or unused tree state. Complete applications remain in Samples.
 
 ### Per-page generated includes
 

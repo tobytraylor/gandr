@@ -7,21 +7,20 @@ import {chromium} from 'playwright';
 
 const origin = process.env.GANDR_SITE_ORIGIN || 'http://127.0.0.1:5575';
 const manifest = JSON.parse(readFileSync('build/website-source/build/gandr/manifest.json'));
-assert.equal(manifest.routes.filter(route => route.path.startsWith('/demos/')).length, 21);
+assert.equal(manifest.routes.filter(route => route.path.startsWith('/demos/')).length, 24);
 assert(existsSync('website/routes/demos/keyed-checkbox.gsx'));
 assert(!existsSync('website/routes/demos/modules.gsx'));
 const isolated = JSON.parse(readFileSync('build/isolated-previews/manifest.json'));
 assert.equal(isolated.previews.length, 1);
 const selection = {kept: [...manifest.routes.filter(route => route.path.startsWith('/demos/')).map(route => route.path),
   ...isolated.previews.map(preview => preview.url)]};
-assert.equal(selection.kept.length, 22);
+assert.equal(selection.kept.length, 25);
 const catalog = JSON.parse(readFileSync('build/site-examples/manifest.json'));
 const supporting = catalog.examples.filter(entry => entry.chapter);
 assert.equal(supporting.length, 25);
 assert(supporting.every(entry => !manifest.routes.some(route => route.path === entry.path)));
-for (const route of ['/learn/examples/intro-counter', '/learn/examples/async-animation']) {
-  assert.equal(catalog.examples.find(entry => entry.path === route)?.preview, '');
-}
+assert.equal(catalog.examples.find(entry => entry.path === '/learn/examples/intro-counter')?.preview, '/demos/intro-counter');
+assert.equal(catalog.examples.find(entry => entry.path === '/learn/examples/async-animation')?.preview, '');
 let executablePath = chromium.executablePath();
 if (!existsSync(executablePath)) {
   const cache = path.join(os.homedir(), '.cache/ms-playwright');
@@ -50,9 +49,10 @@ try {
 
   await page.goto(origin + '/learn/concepts/reactivity');
   const code = page.locator('[data-example-player="ExampleIntroCounterSource"]');
-  assert.equal(await code.locator('pre code').textContent(), readFileSync('website/snippets/Counter.gsx', 'utf8'));
-  assert.equal(await code.locator('iframe').count(), 0);
-  assert.equal(await code.getByRole('button', {name: 'Preview', exact: true}).count(), 0);
+  await code.getByRole('button', {name: 'Add a Memo', exact: true}).click();
+  assert.equal(await code.locator('pre[data-code-revision]:visible code').textContent(), readFileSync('website/snippets/Counter.gsx', 'utf8'));
+  assert.equal(await code.locator('iframe[src="/demos/intro-counter"]').getAttribute('src'), '/demos/intro-counter');
+  assert.equal(await code.locator('.example-filename').count(), 0);
   assert(await code.locator('[class^="syntax-"]').count() > 0);
   await code.getByRole('button', {name: 'Copy code', exact: true}).focus();
   await code.getByRole('button', {name: 'Copy code', exact: true}).press('Enter');
@@ -87,8 +87,8 @@ try {
   assert.deepEqual(errors, []);
   mkdirSync('build/demo-retirement', {recursive: true});
   writeFileSync('build/demo-retirement/browser-checks.json', JSON.stringify({passed: true, routes: manifest.routes.length,
-    landingCounter: true, sourceOnlyLearn: true, inlineAnimation: true, omittedRoutes404: true, selectedPreviews: selection.kept.length, keyedPreview: true, i18nPreview: true}, null, 2) + '\n');
-  console.log('PASS selected Learn previews, source-only examples, landing counter and inline animation');
+    landingCounter: true, learnCounterPreview: true, inlineAnimation: true, omittedRoutes404: true, selectedPreviews: selection.kept.length, keyedPreview: true, i18nPreview: true}, null, 2) + '\n');
+  console.log('PASS selected Learn previews, landing counter and inline animation');
 } finally {
   await browser.close();
 }

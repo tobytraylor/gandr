@@ -55,6 +55,12 @@ try{
  checks.push('cold navigation starts with dark, inline loading styles');
  let executablePath=chromium.executablePath();if(!existsSync(executablePath))executablePath=readdirSync(path.join(os.homedir(),'.cache/ms-playwright')).filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse().map(n=>path.join(os.homedir(),'.cache/ms-playwright',n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync);
  browser=await chromium.launch({headless:true,executablePath});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ const routeChecks=[];let notificationWait;
+ page.on('request',request=>{
+   const url=new URL(request.url());
+   if(url.pathname==='/__gandr_dev/route/')routeChecks.push(performance.now());
+   if(/^\/__gandr_dev\/change\/[1-9][0-9]*\/$/.test(url.pathname))notificationWait=request;
+ });
  const second=await browser.newPage();await Promise.all([page.goto(origin+'/'),second.goto(origin+'/')]);await page.getByRole('heading',{name:'Home ready',exact:true}).waitFor({timeout:60000});
  await second.getByRole('heading',{name:'Home ready',exact:true}).waitFor({timeout:60000});await second.close();
  assert.equal((log.match(/Gandr watch: requested \/\n/g)||[]).length,1);
@@ -97,7 +103,25 @@ try{
  assert.equal((log.match(/Gandr watch: requested \/\n/g)||[]).length,requestedBefore+1);
  checks.push('source settling discards old-generation queued demand before dispatch');
  assert.equal(native('/').identity,original);assert.equal(await page.locator('strong').textContent(),'1');assert(!existsSync(path.join(generated,moduleFor('/other'),'manifest.json')));checks.push('unopened edit stays unbuilt; unaffected page retains state');
- write(source,home('Superseded edit'));write(source,home('Home edited'));await page.getByRole('heading',{name:'Home edited',exact:true}).waitFor({timeout:60000});checks.push('filesystem edit refreshes open page automatically');
+ await until(()=>notificationWait&&routeChecks.length>0,'browser opens notification request');
+ const idleChecks=routeChecks.length;
+ await pause(650);
+ assert.equal(routeChecks.length,idleChecks,'idle browser does not poll the route');
+ const waiting=notificationWait;
+ const statusUrl=origin+'/__gandr_dev/route/';
+ let releaseStatus;
+ const heldStatus=new Promise(resolve=>{releaseStatus=resolve;});
+ await page.route(statusUrl,async route=>{await heldStatus;await route.continue();});
+ try {
+   const oldVersion=inputs().version;
+   write(source,home('Superseded edit'));write(source,home('Home edited'));
+   const changed=await waiting.response();assert(changed?.ok());
+   assert.notEqual((await changed.text()).trim(),waiting.url().split('/').at(-2));
+   await until(()=>inputs().version!==oldVersion&&receipt('/').version===inputs().version&&receipt('/').state==='ready','open-route build publishes while browser status is held');
+ } finally { releaseStatus(); }
+ await page.getByRole('heading',{name:'Home edited',exact:true}).waitFor({timeout:60000});
+ await page.unroute(statusUrl);
+ checks.push('filesystem notification builds an open route before any browser status request and reloads the published page');
  assert.equal(statSync(runtimeObject).mtimeMs,runtimeStamp);
  write(source,home('Home edited').replace('signal count=0;','signal count=notDefined;'));
  await page.locator('#gandr-dev-status').filter({hasText:/notDefined|unknown|undefined|name/i}).waitFor({timeout:60000});

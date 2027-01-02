@@ -17,7 +17,7 @@ const ACTIVITY = "#8fc5df";
 
 struct Box { x: f64, y: f64, w: f64, h: f64 }
 struct Lane {
-    x:     f64, y: f64, start: f64, end: f64,
+    y: f64, start: f64, end: f64,
     field: i32, rail: i32, packet: i32, value: i32, status: i32,
 }
 var lanes:            Lane[3];
@@ -33,7 +33,6 @@ var activity_value:   i32;
 var stage = 0;
 var progress = 0;
 var initialized = false;
-var mobile = false;
 
 fn number_attr(node: i32, name: const u8[:], value: f64) { svg_attr(node, name, str(value)); }
 fn label(x: f64, y: f64, text: const u8[:], size: f64, color: const u8[:], anchor: const u8[:] = "start") -> i32 {
@@ -64,55 +63,46 @@ fn path(data: const u8[:], color: const u8[:]) -> i32 {
 }
 fn build() {
     svg_clear();
-    let d = if mobile { Box { x: 24.0, y: 54.0, w: 552.0, h: 230.0 } } else { Box { x: 24.0, y: 64.0, w: 432.0, h: 268.0 } };
-    let a = if mobile { Box { x: 24.0, y: 308.0, w: 552.0, h: 105.0 } } else { Box { x: 24.0, y: 356.0, w: 432.0, h: 116.0 } };
-    let w = if mobile { Box { x: 24.0, y: 471.0, w: 552.0, h: 268.0 } } else { Box { x: 504.0, y: 64.0, w: 552.0, h: 268.0 } };
-    let aw = if mobile { Box { x: 24.0, y: 763.0, w: 552.0, h: 116.0 } } else { Box { x: 504.0, y: 356.0, w: 552.0, h: 116.0 } };
-    svg_attr(0, "viewBox", if mobile { "0 0 600 903" } else { "0 0 1080 500" });
+    let d = Box { x: 12.0, y: 46.0, w: 576.0, h: 149.0 };
+    let a = Box { x: 12.0, y: 205.0, w: 576.0, h: 44.0 };
+    svg_attr(0, "viewBox", "0 0 600 450");
     svg_attr(0, "role", "img");
     svg_attr(0, "aria-label", "Request results wait in a staged dashboard update while activity can publish independently");
-    let browser_top = d.y - 38.0;
-    let network_top = w.y - 38.0;
-    let scale = if mobile { 1.2 } else { 1.0 };
-    scene_panels::browser(0, d.x - 10.0, browser_top, d.w + 20.0,
-                          a.y + a.h + 10.0 - browser_top, "Browser  /dashboard", scale);
-    scene_panels::network(0, w.x - 10.0, network_top, w.w + 20.0,
-                          aw.y + aw.h + 10.0 - network_top, "Network · staged results", scale);
+    scene_panels::browser(0, 1.0, 1.0, 598.0, 260.0, "Browser  /dashboard", 1.35);
+    scene_panels::network(0, 1.0, 271.0, 598.0, 178.0, "Network · staged results", 1.35);
     dashboard = panel(d, "Dashboard", "#1b2a3e");
-    activity = panel(a, "Activity · separate update", "#1b2a3e");
-    month = label(d.x + 20.0, d.y + 66.0, "", 26.0, INK);
+    activity = rect(a, "#1b2a3e", 6.0);
+    label(a.x + 20.0, a.y + 27.0, "Activity", 17.0, MUTED);
+    month = label(d.x + d.w - 20.0, d.y + 31.0, "", 25.0, INK, "end");
     svg_attr(month, "data-published", "month");
     let names = ["Revenue", "Expenses", "Profit"];
     for name, index in names {
         let x = d.x + 20.0 + index * (d.w - 40.0) / 3.0;
-        label(x, d.y + 111.0, name, 14.0, MUTED);
-        metrics[index] = label(x, d.y + 148.0, "", 28.0, INK);
+        label(x, d.y + 68.0, name, 17.0, MUTED);
+        metrics[index] = label(x, d.y + 103.0, "", 28.0, INK);
         svg_attr(metrics[index], "data-published", name);
     }
-    dashboard_status = label(d.x + 20.0, d.y + 196.0, "", 14.0, MUTED);
-    activity_value = label(a.x + 20.0, a.y + 80.0, "", 28.0, ACTIVITY);
+    dashboard_status = label(d.x + 20.0, d.y + 132.0, "", 17.0, MUTED);
+    activity_value = label(a.x + 120.0, a.y + 29.0, "", 23.0, ACTIVITY);
     svg_attr(activity_value, "data-published", "activity");
-    activity_status = label(a.x + 74.0, a.y + 78.0, "", 14.0, MUTED);
-    panel(w, "February requests", "#101c29");
-    panel(aw, "Activity request", "#101c29");
+    activity_status = label(a.x + a.w - 20.0, a.y + 27.0, "", 17.0, MUTED, "end");
     let requests = ["GET 102 · Revenue", "GET 202 · Expenses", "GET 301"];
     for request, index in requests {
-        let box = if index == 2 { aw } else { w };
-        let x = box.x + 20.0;
-        let y = box.y + (if index == 2 { 75.0 } else { 89.0 + index * 83.0 });
-        let start = x + 112.0; let end = box.x + box.w - 30.0;
-        let field = rect(Box { x: x, y: y - 20.0, w: 92.0, h: 40.0 }, "#0b1414", 4.0);
+        let x = 18.0;
+        let y = 322.0 + index * 37.0;
+        let start = 307.0; let end = 467.0;
+        let field = rect(Box { x: x, y: y - 15.0, w: 67.0, h: 30.0 }, "#0b1414", 4.0);
         let rail = path(str("M", start, " ", y, "H", end), LINE);
         svg_attr(rail, "stroke-dasharray", "3 4");
         let packet = rect(Box { x: -7.0, y: -4.0, w: 14.0, h: 8.0 }, ACTIVITY, 2.0);
-        let value = label(x + 46.0, y + 7.0, "", 22.0, INK, "middle");
-        let status = label(start, y + 22.0, "", 13.0, MUTED);
+        let value = label(x + 33.5, y + 6.0, "", 19.0, INK, "middle");
+        let status = label(580.0, y + 6.0, "", 17.0, MUTED, "end");
         svg_attr(value, "data-staged", request);
-        label(end, y - 14.0, request, 13.0, MUTED, "end");
-        lanes[index] = Lane { x: x, y: y, start: start, end: end, field: field, rail: rail, packet: packet, value: value, status: status };
+        label(101.0, y + 6.0, if index == 2 { "GET 301 · Activity" } else { request }, 16.0, MUTED);
+        lanes[index] = Lane { y: y, start: start, end: end, field: field, rail: rail, packet: packet, value: value, status: status };
     }
-    work_status = label(w.x + 20.0, w.y + w.h - 24.0, "", 14.0, MUTED);
-    draft_profit = label(w.x + w.w - 20.0, w.y + w.h - 24.0, "", 14.0, MUTED, "end");
+    work_status = label(18.0, 431.0, "", 16.0, MUTED);
+    draft_profit = label(580.0, 431.0, "", 16.0, MUTED, "end");
 }
 fn draw() {
     let committed = stage == 5;
@@ -142,17 +132,16 @@ fn draw() {
         svg_attr(lane.packet, "display", if sending || returning { "inline" } else { "none" });
         if sending || returning {
             let fraction = if returning { (progress - 5) / 5.0 } else { progress / 5.0 };
-            let position = if returning { lane.end + (lane.x + 46.0 - lane.end) * fraction }
+            let position = if returning { lane.end + (lane.start - lane.end) * fraction }
                            else { lane.start + (lane.end - lane.start) * fraction };
             svg_attr(lane.packet, "transform", str("translate(", position, " ", lane.y, ")"));
             svg_attr(lane.packet, "fill", if returning { color } else { PENDING });
         }
     }
 }
-export fn resize(width: f64) {
-    let next = width < 720.0;
-    if initialized && next == mobile { return; }
-    initialized = true; mobile = next; build(); draw();
+export fn resize(_width: f64) {
+    if initialized { return; }
+    initialized = true; build(); draw();
 }
 export fn render(next: i32, frame: i32) {
     stage = min(5, max(0, next)); progress = min(10, max(0, frame));

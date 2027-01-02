@@ -6,6 +6,7 @@ import os;
 namespace prompts;
 
 enum Status { Accepted, Cancelled, EndOfInput, IoError, Invalid }
+enum Style { Emphasis, Accent }
 
 struct Result {
     status:     Status  = Status.Invalid,
@@ -19,14 +20,28 @@ root struct Session {
     position:   i64     = 0,
     transcript: u8[>..] = [],
     native:     bool    = false,
+    color:      bool    = false,
 }
 
 fn init(s: Session&, input: const u8[:]) {
-    s.input.clear(); s.input.append(input); s.position = 0; s.transcript.clear(); s.native = false;
+    s.input.clear(); s.input.append(input); s.position = 0; s.transcript.clear(); s.native = false; s.color = false;
 }
 
-fn init_native(s: Session&) {
+extern fn prompt_native_terminal() -> i32;
+
+fn init_native(s: Session&, style: bool = false) {
     s.input.clear(); s.position = 0; s.transcript.clear(); s.native = true;
+    s.color = false;
+    if style && prompt_native_terminal() != 0 {
+        var term: u8[>..] = []; var no_color: u8[>..] = [];
+        s.color = env("TERM", term) && term.len > 0 && term != "dumb" && !env("NO_COLOR", no_color);
+    }
+}
+
+fn write_label(s: const Session&, label: const u8[:], style: Style = Style.Emphasis) {
+    if s.color { write_stdout(if style == Style.Accent { "\x1b[1;36m" } else { "\x1b[1m" }); }
+    write_stdout(label);
+    if s.color { write_stdout("\x1b[0m"); }
 }
 
 fn finish(s: Session&, status: Status, value: const u8[:] = "", index: i64 = -1, bool_value: bool = false) -> Result {
@@ -105,7 +120,7 @@ fn select(s: Session&, prompt: const u8[:], options: const u8[:][>..], fallback:
 extern fn native_line(out: u8[>..]&) -> i32;
 
 fn native_text_impl(s: Session&, prompt: const u8[:], fallback: const u8[:] = "", required: bool = false) -> Result {
-    header(s, prompt); write_stdout(prompt); write_stdout(" "); flush_stdout();
+    header(s, prompt); write_label(s, prompt); write_stdout(" "); flush_stdout();
     var answer: u8[>..] = []; let code = native_line(answer);
     if code < 0 { return finish(s, Status.IoError); }
     if code == 0 { return finish(s, Status.EndOfInput); }
@@ -116,7 +131,7 @@ fn native_text_impl(s: Session&, prompt: const u8[:], fallback: const u8[:] = ""
 }
 
 fn native_confirm_impl(s: Session&, prompt: const u8[:], fallback: bool = false) -> Result {
-    header(s, prompt); write_stdout(prompt); write_stdout(if fallback { " [Y/n] " } else { " [y/N] " }); flush_stdout();
+    header(s, prompt); write_label(s, prompt); write_stdout(if fallback { " [Y/n] " } else { " [y/N] " }); flush_stdout();
     var answer: u8[>..] = []; let code = native_line(answer);
     if code < 0 { return finish(s, Status.IoError); }
     if code == 0 { return finish(s, Status.EndOfInput); }
@@ -130,8 +145,13 @@ fn native_confirm_impl(s: Session&, prompt: const u8[:], fallback: bool = false)
 }
 
 fn native_select_impl(s: Session&, prompt: const u8[:], options: const u8[:][>..], fallback: i64 = -1) -> Result {
-    header(s, prompt); write_stdout(prompt); write_stdout("\n");
-    for option, i in options { var line: u8[>..] = []; format(line, "  ", i + 1, ") ", option, "\n"); write_stdout(line); s.transcript.append(line); } flush_stdout();
+    header(s, prompt); write_label(s, prompt); write_stdout("\n");
+    for option, i in options {
+        var line: u8[>..] = []; format(line, "  ", i + 1, ") ", option);
+        if i == fallback { write_label(s, line, Style.Accent); } else { write_stdout(line); }
+        write_stdout("\n"); s.transcript.append(line); s.transcript.push('\n');
+    }
+    flush_stdout();
     var answer: u8[>..] = []; let code = native_line(answer);
     if code < 0 { return finish(s, Status.IoError); }
     if code == 0 { return finish(s, Status.EndOfInput); }

@@ -3,8 +3,8 @@
   const script = document.querySelector('script[data-gandr-watch-revision]');
   if (!script) return;
   if (script.dataset.gandrWatchDemand === '1') {
-    let busy = false;
     let destination;
+    let watcher;
     const clear = () => document.getElementById('gandr-dev-overlay')?.remove();
     const show = (message, state = 'building') => {
       let overlay = document.getElementById('gandr-dev-overlay');
@@ -32,6 +32,20 @@
       if (!response.ok) throw Error('Development status unavailable');
       return response.json();
     };
+    // The open request completes on a filesystem notification or a heartbeat.
+    // Keep watching if an older host or the platform cannot arm notifications.
+    const waitForChange = async (path, cursor, signal) => {
+      try {
+        const response = await fetch('/__gandr_dev/change/' + cursor + path, {cache:'no-store', signal});
+        if (!response.ok) throw Error('Development notifications unavailable');
+        const next = (await response.text()).trim();
+        if (!/^[1-9][0-9]{0,18}$/.test(next)) throw Error('Invalid development revision');
+        return next;
+      } catch {
+        if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, 250));
+        return '0';
+      }
+    };
     const waitForRoute = async (url, signal) => {
       destination?.abort();
       const current = new AbortController();
@@ -39,8 +53,11 @@
       const abort = () => current.abort();
       if (signal?.aborted) abort();
       signal?.addEventListener('abort', abort, {once:true});
+      let cursor = '0';
       try {
         while (!current.signal.aborted) {
+          cursor = await waitForChange(url.pathname, cursor, current.signal);
+          if (current.signal.aborted) return false;
           try {
             const status = await routeStatus(url.pathname, current.signal);
             if (current.signal.aborted) return false;
@@ -50,7 +67,6 @@
             if (current.signal.aborted) return false;
             show('Waiting for the development server…');
           }
-          await new Promise(resolve => setTimeout(resolve, 250));
         }
         return false;
       } finally {
@@ -69,22 +85,32 @@
       event.preventDefault();
       if (await waitForRoute(url)) location.assign(url.href);
     });
-    const check = async () => {
-      if (busy || destination) return; busy = true;
-      const path = script.dataset.gandrWatchRoute || location.pathname;
-      const revision = script.dataset.gandrWatchRevision;
-      try {
-        const status = await routeStatus(path);
-        if (destination || path !== (script.dataset.gandrWatchRoute || location.pathname) || revision !== script.dataset.gandrWatchRevision) return;
-        if (status.state === 'ready') {
-          if (status.revision !== revision) location.reload();
-          else clear();
-        } else if (status.state === 'removed') { location.reload(); }
-        else { show(status.message || 'Building this page…', status.state); }
-      } catch { /* Keep last-good content while the development host restarts. */ }
-      finally { busy = false; }
+    const watch = async () => {
+      watcher?.abort();
+      const current = new AbortController();
+      watcher = current;
+      let cursor = '0';
+      while (!current.signal.aborted) {
+        const path = script.dataset.gandrWatchRoute || location.pathname;
+        cursor = await waitForChange(path, cursor, current.signal);
+        if (current.signal.aborted) return;
+        if (destination) continue;
+        const revision = script.dataset.gandrWatchRevision;
+        try {
+          const status = await routeStatus(path, current.signal);
+          if (current.signal.aborted || destination || path !== (script.dataset.gandrWatchRoute || location.pathname) || revision !== script.dataset.gandrWatchRevision) continue;
+          if (status.state === 'removed' || (status.state === 'ready' && status.revision !== revision)) {
+            location.reload();
+            return;
+          }
+          if (status.state === 'ready') clear();
+          else show(status.message || 'Building this page…', status.state);
+        } catch { /* Keep last-good content while the development host restarts. */ }
+      }
     };
-    setInterval(check, 250); check(); return;
+    addEventListener('pagehide', () => { watcher?.abort(); destination?.abort(); });
+    addEventListener('pageshow', event => { if (event.persisted) watch(); });
+    watch(); return;
   }
   const revision = script.dataset.gandrWatchRevision;
   let busy = false;

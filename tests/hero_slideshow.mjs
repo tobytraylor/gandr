@@ -93,9 +93,35 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       return code && !code.querySelector('.code-morph-token') && code.textContent === source;
     }, derivedSource);
     assert.equal(await derived.textContent(), derivedSource);
+    const replayComparison = hero.getByRole('button', {name: 'Replay comparison'});
+    await replayComparison.click();
+    await hero.locator('[data-code-morph-stage="solid"]').waitFor();
+    await hero.locator('[data-code-morph-stage="solid-gsx"]').waitFor();
+    await hero.locator('[data-code-morph-stage="leptos"]').waitFor();
+    await hero.locator('[data-code-morph-stage="leptos-gsx"]').waitFor();
+    await hero.locator('[data-code-morph-stage="complete"]').waitFor();
+    assert.equal(await derived.textContent(), derivedSource);
+    const gaps = await blocks.evaluateAll(cards => cards.map(card => {
+      const title = card.querySelector('h2');
+      const eyebrow = title.previousElementSibling;
+      return title.offsetTop - eyebrow.offsetTop - eyebrow.offsetHeight;
+    }));
+    assert(gaps.every(gap => Math.abs(gap - gaps[0]) <= 1), String(gaps));
+    assert.equal(await blocks.locator('.hero-feature-footer .hero-feature-learn').count(), await blocks.count());
+    const foot = await blocks.evaluateAll(cards => cards.map(card =>
+      card.getBoundingClientRect().bottom - card.querySelector('.hero-feature-footer').getBoundingClientRect().bottom
+    ));
+    assert(foot.every(gap => Math.abs(gap - foot[0]) <= 1), String(foot));
     assert.equal(await hero.locator('#doc-derived-solid').textContent(), readFileSync('website/snippets/DerivedSolid.tsx', 'utf8'));
     assert.equal(await hero.locator('#doc-derived-leptos').textContent(), readFileSync('website/snippets/DerivedLeptos.rs', 'utf8'));
     assert.equal(await hero.locator('#doc-coherent-dashboard').textContent(), readFileSync('website/snippets/CoherentDashboard.gsx', 'utf8'));
+    const desktopScene = hero.locator('#feature-coherent-updates svg');
+    await desktopScene.scrollIntoViewIfNeeded();
+    const codeBox = await hero.locator('.hero-coherent-code').boundingBox();
+    const browserBox = await desktopScene.locator('[data-scene-panel="browser"] > rect').first().boundingBox();
+    const networkBox = await desktopScene.locator('[data-scene-panel="network"] > rect').first().boundingBox();
+    assert(codeBox.x + codeBox.width < browserBox.x && Math.abs(browserBox.y - codeBox.y) < 4);
+    assert(browserBox.y + browserBox.height < networkBox.y && networkBox.height < browserBox.height);
     assert.equal(await hero.locator('#doc-hero-async-boundaries').textContent(), readFileSync('website/snippets/RemoteAsync.gsx', 'utf8'));
     assert.equal(await hero.locator('#doc-hero-async-request-adapter').textContent(), readFileSync('examples/async/capabilities.goose', 'utf8'));
     assert.equal(await hero.locator('h2').filter({hasText: 'Goose has no heap, only stacks'}).count(), 1);
@@ -107,6 +133,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     const timing = hero.locator('[data-async-graph]');
     await timing.scrollIntoViewIfNeeded();
     await timing.locator('[data-async-replay]').click();
+    assert.deepEqual(await timing.locator('.hero-async-code-line > code').evaluateAll(nodes => nodes.map(node => node.dataset.asyncCall)), ['summary', 'user', 'join']);
     await page.waitForFunction(() => {
       const call = name => document.querySelector(`[data-async-call="${name}"]`);
       return call('user')?.dataset.asyncState === 'active' && call('flags')?.dataset.asyncState === 'active' && call('summary')?.dataset.asyncState === 'waiting';
@@ -119,7 +146,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     await page.waitForFunction(() => {
       const flags = document.querySelector('[data-async-call="flags"]');
       return flags?.textContent === '4' && getComputedStyle(flags).animationName === 'hero-async-resolve' &&
-        document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active';
+        document.querySelector('[data-async-call="summary"]')?.dataset.asyncState === 'active' &&
+        document.querySelector('[data-async-call="user"]')?.dataset.asyncState === 'resolved';
     });
     await page.waitForFunction(() => document.querySelector('[data-async-call="join"]')?.textContent === '29');
     const owned = hero.locator('.hero-feature-owned');
@@ -246,8 +274,11 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       const published = () => coherent.locator('.hero-coherent-published strong').allTextContents();
       assert.deepEqual(await published(), ['January', '120', '80', '40', '7']);
       const diagram = coherent.locator('#feature-coherent-updates svg');
+      await coherent.locator('#feature-coherent-updates').scrollIntoViewIfNeeded();
       await diagram.waitFor();
-      assert.equal(await diagram.getAttribute('viewBox'), '0 0 600 903');
+      assert.equal(await diagram.getAttribute('viewBox'), '0 0 600 450');
+      assert(await diagram.evaluate(el => el.getBoundingClientRect().bottom) <
+        await coherent.locator('.hero-coherent-code').evaluate(el => el.getBoundingClientRect().top));
       assert.equal(await diagram.locator('[data-scene-panel="browser"] .demo-browser-dot').count(), 3);
       assert.equal(await diagram.locator('[data-scene-panel="network"] .demo-network-packet').count(), 1);
       const frameFill = role => diagram.locator(`[data-scene-panel="${role}"] rect`).first()

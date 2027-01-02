@@ -260,9 +260,9 @@ fn load() {
     entries[entries.len - 1].files[1] = gs::store("src/helpers/math.goose");
     entries[entries.len - 1].files[2] = gs::store("build.goose");
     add("intro-counter", "ExampleIntroCounter", "The introductory counter", "Reactivity",
-        "website/snippets/Counter.gsx", "",
+        "website/snippets/Counter.gsx", "/demos/intro-counter",
         "The same small counter used on the landing page and in the introductory documentation.",
-        "Exact verified Counter.gsx source; the landing page runs this component.", "B148, B001");
+        "The preview runs the same component shown in the source and on the landing page.", "B148, B001");
     add("counter", "ExampleCounter", "Signals and derived values", "Reactivity",
         "examples/reactivity/Counter.gsx", "/solid",
         "Two independent counters: signal declarations, bare reads, derived values and ordinary event writes.",

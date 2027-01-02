@@ -328,9 +328,12 @@ exec \"$bundle_dir/bin/gandr\" \"$@\"
         "files": {},
     }
     for dependency in dependencies:
+        license_file = "LICENSE" if "LICENSE" in dependency["files"] else "LICENSE-APACHE"
+        if license_file not in dependency["files"]:
+            raise SystemExit(f"missing pinned license file: {dependency['name']}")
         manifest["components"][dependency["name"]] = {
             "version": dependency["commit"], "repository": dependency["repository"],
-            "license": "framework/" + dependency["path"] + "/LICENSE",
+            "license": "framework/" + dependency["path"] + "/" + license_file,
             "source": "framework/" + dependency["path"],
         }
     for path in sorted(p for p in OUT.rglob("*") if p.is_file() and p != OUT / "manifest.json"):

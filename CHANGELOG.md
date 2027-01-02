@@ -20,6 +20,8 @@ not a fresh full-suite or release-publication pass.
 
 ### Core language and async
 
+- Static async views preserve pending upstream work when one event stages an unrelated scalar write and refreshes a downstream signal. The held values publish together when the new results are ready.
+
 - Defined async functions support checked i64 division and Euclidean modulo, with INVALID failure and held-task cancellation for invalid operands. Pure synchronous helpers remain excluded.
 
 - GSX/async code accepts nested block comments with source-located unfinished-comment errors and matching editor trivia handling.
@@ -67,6 +69,13 @@ not a fresh full-suite or release-publication pass.
 
 ### Project workflow
 
+- During routed development, the current page stays visible under a dim
+  overlay with a spinner while a linked route builds. Cold visits use a dark
+  loading screen. Failed builds retain the current page.
+- Ordinary Goose helpers can read and update URL query fields through a typed
+  record. Field names select the keys, missing keys can use defaults, and
+  updates retain unrelated parameters. Route parameter generation and
+  URL-backed signals remain open.
 - Filesystem plans distinguish native-build rendering from static export. Export runs configuration once and inventories the actual HTML, encoded variants, Wasm and public assets. A static-only Cloudflare example and artifact validator check the delivery boundary without deployment.
 
 - Interactive builds use goose-terminal for stage progress, activity redraw and styled completion. Plain logs, NO_COLOR, JSON checks and deterministic plans retain their separate output behavior; failed commands retain a build log.
@@ -75,6 +84,7 @@ not a fresh full-suite or release-publication pass.
 
 ### Compiler, diagnostics and editor
 
+- GSX formatting keeps short markup returns on one line and opens returned fragments beside `return`.
 - The bounded LSP slice resolves checked scalar signal/immutable-let declarations and same-document reads and direct callback writes by compiler identity, with hover, definition and references; workspace indexing and rename remain out of scope.
 
 - Project JSON checks preserve authored Goose helper file/line/excerpt from recognized native failures. Callback-parameter placement and action literal-zero arithmetic errors retain source guidance; generated/toolchain failures without trusted provenance remain unlocated.
@@ -124,6 +134,8 @@ not a fresh full-suite or release-publication pass.
 - Nested conditional dependency masks use unsigned typing in generated native/Wasm code. Imported-body scanning distinguishes quoted/comment data from actual capabilities and checks portable/native roles and cycles.
 
 ### SDK and application workflow
+
+- SDK manifests point to the shipped license files for dual-licensed Goose dependencies and retain their pinned notices and credits.
 
 - `gandr check --diagnostics json` also checks filesystem sites, preserving
   authored page/shared-source errors and existing published output. Native

@@ -58,6 +58,17 @@ line/stdin reading and stdout/stderr writing, not the complete question UI.
 | [goose-tercontrol](https://github.com/scott-hamp/goose-tercontrol) | Basic native terminal controls, not a questionnaire. GPL-3.0; no code adopted. |
 | [goose-argparse](https://github.com/carabistouflette/goose-argparse) | Ordinary flag parsing, not interactive questions. It may inform CLI option integration; its documented limits include no subcommands or required-option policy. Apache-2.0. |
 
+The January 1 recheck found [Loon v0.7.1](https://github.com/nicodes/loon/tree/v0.7.1)
+in the [Goose Index](https://safdafang.github.io/goose-index/p/nicodes-loon/).
+Its MIT-licensed list widget exposes selection movement and draws into a cell
+frame. The live session supports an inline viewport and selects a POSIX or
+Windows backend through a generated Goose import. The tag uses OS calls via
+Goose externs and the index reports Goose v2026.6 build passes on Linux, macOS
+and Windows. Gandr has not run a Loon terminal session. For an arrow-key
+scaffold picker, qualify the inline session with our existing prompt API and
+numbered fallback before choosing a backend. Gandr already ships goose-terminal
+for colored build output and progress.
+
 Prefer qualifying useful existing input/rendering components before duplicating
 them. Preserve Clack-like inline transcript behavior instead of adopting a full
 alternate-screen application loop. Do not select a backend solely because it

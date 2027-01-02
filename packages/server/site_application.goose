@@ -231,6 +231,7 @@ fn document(id: i64, out: u8[>..]&, state: u8[>..]&) -> bool {
 }
 fn request(output: gzip_response::Workspace&, id: i64, target: const u8[:]) {
     let q = find(target, "?"); let path = if q >= 0 { target[..q] } else { target };
+    if application_dev::wait_for_change(id, path) { return; }
     if application_dev::enabled {
         var development: u8[>..] = []; var normalized_dev: u8[>..] = []; let normalized = page_routes::normalize(normalized_dev, path);
         let development_target = if normalized { normalized_dev } else { path };
@@ -353,6 +354,17 @@ fn main() {
 }
 fn application_worker_requests() {
     var output = gzip_response::Workspace {};
-    var data: u8[>..] = []; loop { let event = http_policy::next(); if event == 0 { break; } let id = r_id(); data.clear(); r_data(data); if event == 1 { page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision()); request(output, id, data); } }
+    var data: u8[>..] = [];
+    loop {
+        let event = http_policy::next(); if event == 0 { break; }
+        let id = r_id();
+        if event == 1 {
+            data.clear(); r_data(data);
+            page_routes::begin_request(); application_dev::begin_request(page_routes::development_revision());
+            request(output, id, data);
+        } else if event == 2 { application_dev::change_finished(id, true); }
+        else if event == 3 { application_dev::change_finished(id); }
+        else if event == application_dev::CHANGE_NOTIFICATION { application_dev::changes_ready(); }
+    }
     page_routes::shutdown();
 }

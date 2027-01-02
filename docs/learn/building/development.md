@@ -26,8 +26,10 @@ Run the watcher from the project root. The minimal starter rebuilds after a
 source edit. A filesystem site builds requested routes on demand. When you
 follow a link to a page that needs a build, the current page stays visible
 under a dim overlay with a spinner. An initial visit that needs a build
-shows a dark loading screen. The browser refreshes the open page after a
-successful rebuild. A failed build leaves the last successful page visible.
+shows a dark loading screen. In a filesystem site, a file-change notification
+queues builds for open tabs as soon as inputs settle. Each tab reloads when
+its new revision is ready. Unopened routes still build on demand. A failed
+build leaves the last successful page visible.
 
 Ordinary code reloads reset application state. For the compiler service,
 dependency tracking and cache behavior, see the

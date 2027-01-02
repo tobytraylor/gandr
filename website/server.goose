@@ -174,10 +174,16 @@ fn source_input_with_map(out: u8[>..]&, file: const u8[:], bytes: const u8[:], t
     // development stylesheet that /site.css serves; production keeps snapshots.
     let shown = if file == "website/site.css" && source_css_current { source_css } else { bytes };
     out.append("<section class=\"source-input\"><h2>"); syntax::escaped(out, if starts_with(file, "website/") { file[8..] } else { file }); out.append("</h2>");
-    source_definitions(out, file, bytes, prefix); out.append("<pre><code>");
+    source_definitions(out, file, bytes, prefix);
+    out.append("<div class=\"source-listing\"><span class=\"source-line-numbers\" aria-hidden=\"true\" data-lines=\"1");
+    var line: i64 = 1;
+    for byte, i in shown {
+        if byte == '\n' && i + 1 < shown.len { line++; format(out, "\n", line); }
+    }
+    out.append("\"></span><div class=\"source-listing-code\"><pre><code>");
     let language = if ends_with(file, ".css") { syntax::CSS } else if ends_with(file, ".md") { syntax::MARKDOWN } else { syntax::GSX };
     if language == syntax::GSX { let definitions = if file == "website/components.gsx" { components } else { bytes }; syntax::code_links_with_sources(out, bytes, language, definitions, target, components, "/source/components", prefix, source_map); } else { syntax::code(out, shown, language); }
-    out.append("</code></pre></section>");
+    out.append("</code></pre></div></div></section>");
 }
 fn source_input(out: u8[>..]&, file: const u8[:], bytes: const u8[:], target: const u8[:], prefix: const u8[:] = "") {
     source_input_with_map(out, file, bytes, target, prefix, []);

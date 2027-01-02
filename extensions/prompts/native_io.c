@@ -3,6 +3,18 @@
 #include <string.h>
 #include "goose.h"
 
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
+int prompt_native_terminal(void) {
+#ifdef _WIN32
+    return 0;
+#else
+    return isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+#endif
+}
+
 /* The generated Goose header supplies gs_rref and gs_bld_append. */
 int native_line(gs_rref out) {
     int c;

@@ -103,6 +103,12 @@ build/landing-scroll/browser-proof.json, build/landing-local-publication.json.
 
 ## Current 0.1 ownership, collections and composition status
 
+**B002 — Independent refresh retention in static async views:** successive
+input edits restart dependent work and retain the original independent
+refresh. Native and optimized Wasm reject stale tickets and publish a single
+coherent frame. Restoring a pending input to its published value still uses
+the snapshot restore path. See [B002](../roadmap/B002.md#retain-independent-refreshes-during-input-edits).
+
 January 1 **B022 Dashboard target charts:** Revenue, Orders, Visitors and
 Inventory compose the same GSX target bar. Native rendering and browser Wasm
 checks cover initial chart values, updates, error removal and recovery.
@@ -123,6 +129,11 @@ including separate acceptance and publication and an optional first-failure
 view.
 The resumption illustration now steps through HTML and state delivery, Wasm
 activation and an interaction on the same visible node.
+The feature cards align topic links and attribution at their footers. The
+signal comparison can replay both GSX transitions. The async walkthrough
+shows a later line finishing before the outer call on line one can start.
+The coherent-update browser sits beside the code with a compact network
+panel below it.
 January 1 **B084** also adds `GANDR-R004`, with an authored call location and an
 embedded repair card for direct external async calls from signals.
 
@@ -6676,3 +6687,47 @@ build/website-efficiency/gzip-legacy-stream-regression.log. Streaming gzip and
 the normal application launcher still use the existing path. No throughput,
 aggregate-memory, static FTLC or full application-worker claim. B366 remains
 partial; B369/B362/B370/B371 remain intentionally deferred.
+
+**B002 — Static async refresh retention:** a staged downstream refresh and
+local scalar write keep pending upstream work and publish the resulting values
+together. The dependent-signal conformance fixture covers this case. B002 stays
+partial. See [B002](../roadmap/B002.md#retain-upstream-work-during-a-downstream-refresh).
+
+**B001/B089 — Learn and source presentation:** typed Markdown renders pipe
+tables and groups adjacent source and Output blocks into one card. Project
+previews use compact file trees with branch lines and reduced-motion-aware
+folder transitions. Project file pickers, code and any verified output share
+one card with distinct panel backgrounds. Source views have definition links
+and a separate line-number gutter. See [Markdown templates](../reference/markdown.md).
+
+**B001/B089 — Reading and preview polish:** numbered Markdown lessons render as
+ordered lists, including indented item continuations. Example panes soft-wrap
+long lines at the available width and preserve the copied source. Preview tabs
+open directly to the running component. Single- and multi-file Code tabs use
+the same rounded card. The ancestor-context lesson starts with one provider
+and one consumer before introducing nearest-provider lookup and callbacks. The
+introductory Counter now runs in Learn’s Preview tab from the same source as
+the landing page. Standalone code panels omit redundant path labels. Reactivity
+introduces writable signals, derived values and effects before Ancestor context.
+The locale-effect example lives in the Internationalization guide. The
+Reactivity lesson pilots animated transitions between three compile-checked
+Counter revisions. See [Website animations](website-animations.md#reactivity-code-revisions).
+
+**B338 — Event-driven open-tab refresh:** filesystem-site development holds
+a browser request for input and publication notifications. The host queues
+its route when inputs change. The tab retains the last successful page on build errors,
+and reloads only after a new revision is ready. Unopened routes remain on
+demand. See [B338](../roadmap/B338.md#wake-open-tabs-on-file-notifications).
+
+**B059 — Mixed-content formatting:** multiline children get their own line
+at an existing whitespace boundary; tight inline text remains adjacent to
+the child. The text-inputs lesson places each control under its label text.
+
+**B089 — Learn structure:** the ownership article explains who owns writable
+state and when dependent values appear together. The text-field and textarea
+walkthrough lives with form controls. The existing ownership lesson URL stays
+available.
+
+**B082/B296 — Terminal styling:** native scaffold questions and the default
+template use ANSI styling on interactive terminals. Build progress frames use
+cyan with the existing capability detection and plain-output fallbacks.

@@ -247,3 +247,21 @@ measure bundling/minification, cache headers and compressed delivery for the
 website-only Three.js closure; preserve the authored scene and keep these bytes
 separate from framework/Wasm size comparisons. Gzip numbers above are local
 estimates; the current native reply is not claiming compressed HTTP delivery.
+
+## Reactivity code revisions
+
+The Reactivity lesson owns its Basic Signal, Add a Memo, and Add Effect steps
+in GSX. Each step displays and runs its own checked Counter source. The three
+complete versions are also visible in the Markdown source. The shared browser
+sequence matcher finds retained, inserted, and removed lines. For one-to-one
+line edits it also matches tokens so unchanged text moves to make room for an
+insertion. Removed text fades before movement, and inserted text fades in
+afterward. The renderer preserves source text for selection and copying and
+switches immediately when reduced motion is requested.
+
+Awesome Goose lists Apache-2.0 [goose-diff](https://github.com/carabistouflette/goose-diff)
+for bounded, byte-exact line differences and unified patches in pure Goose.
+The [Goose Index](https://github.com/safdafang/goose-index) did not turn up a
+browser animation adapter. The prototype reuses the site's existing ordered
+matcher and adds DOM measurements for this lesson. No dependency on a new
+Goose library or change to the landing morph is needed.

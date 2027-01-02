@@ -38,6 +38,15 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
             const player = page.locator(`[data-example-player="${item.source}"]`);
             assert.equal(await player.count(), 1);
             const explorer = player.locator('.example-file-explorer');
+            assert(await explorer.evaluate(picker => {
+                const card = picker.closest('.example-code-panel');
+                const code = card.querySelector('.example-file-panel:not(.is-hidden) pre');
+                const style = getComputedStyle(card);
+                return style.borderTopLeftRadius === '10px' && style.borderBottomLeftRadius === '10px'
+                    && getComputedStyle(picker).borderTopLeftRadius === '0px'
+                    && getComputedStyle(code).borderBottomLeftRadius === '0px'
+                    && getComputedStyle(picker).backgroundColor !== getComputedStyle(code).backgroundColor;
+            }));
             assert.equal(await explorer.locator('.example-file-tree').isVisible(), item.defaultView === 'tree');
             assert.equal(await explorer.locator('.example-file-list').isVisible(), item.defaultView === 'list');
 
@@ -57,7 +66,20 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
             }
             if (item.defaultView === 'tree') {
                 await explorer.getByRole('button', {name: 'Tree', exact: true}).click();
-                assert(await explorer.locator('.example-file-tree').isVisible());
+                const tree = explorer.locator('.example-file-tree');
+                assert(await tree.isVisible());
+                const folder = tree.locator('summary').filter({hasText: /^helpers$/});
+                const nested = tree.locator('summary').filter({hasText: /^detail$/});
+                const child = tree.getByRole('button', {name: 'Open helpers/detail/detail.goose', exact: true});
+                assert.equal(await nested.isVisible(), false);
+                await folder.click();
+                await nested.click();
+                await child.click();
+                assert.equal(await player.locator('.example-file-panel:visible pre code').textContent(),
+                    readFileSync(path.join(item.project, item.files[2]), 'utf8'));
+                assert.equal(await child.evaluate(button => getComputedStyle(button.parentElement, '::after').borderTopWidth), '1px');
+                await folder.click();
+                await child.waitFor({state: 'hidden'});
                 await explorer.getByRole('button', {name: 'List', exact: true}).click();
                 assert(await explorer.locator('.example-file-list').isVisible());
             }

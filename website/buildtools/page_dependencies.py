@@ -87,6 +87,12 @@ def extra(route, providers):
     files += [path for path in providers.get(url,[]) if path not in covered]
     if url == '/learn/concepts/async-dispatch':
         files += ['website/visualizations/async-player.gsx', 'website/visualizations/async-execution.gsx']
+    if url == '/learn/concepts/reactivity':
+        files += ['website/visualizations/reactivity-walkthrough.gsx']
+    if url == '/demos/reactivity-signal':
+        files += ['website/snippets/CounterSignalStep.gsx']
+    if url == '/demos/reactivity-effect':
+        files += ['website/snippets/CounterEffectStep.gsx']
     return files
 
 
@@ -99,6 +105,7 @@ SYMBOL_REQUIRES = {
 }
 PAGE_FILES = {
     '/': ['build/doc-examples/snippets.gsx'],
+    '/learn/concepts/reactivity': ['build/doc-examples/snippets.gsx'],
     '/learn/examples': ['build/site-examples/modules/navigation.gsx'],
     '/roadmap/async-direction': ['build/doc-examples/snippets.gsx'],
 }

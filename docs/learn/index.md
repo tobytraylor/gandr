@@ -28,8 +28,6 @@ Use the [glossary](glossary.md) to look up terms.
 
 <!-- gandr:example {"ref":"ExampleIntroCounterPlayer"} -->
 
-**`website/snippets/Counter.gsx`**
-
 ```gsx
 fn Counter() {
     signal count = 0;

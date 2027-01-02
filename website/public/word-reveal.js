@@ -41,13 +41,14 @@
     for (const [root, observer] of records) {
       if (!roots.has(root)) { observer.disconnect(); records.delete(root); }
     }
-    if (!roots.size) { readiness.disconnect(); return; }
+    if (!roots.size && !document.querySelector('[data-code-revisions]')) { readiness.disconnect(); return; }
     if (document.getElementById('solid-state') && !globalThis.gooseSolid?.accepted) {
       readiness.observe(document.body, {subtree: true, childList: true, characterData: true});
       return;
     }
     readiness.disconnect();
     setupSignalCode();
+    setupCodeRevisions();
     for (const root of roots) {
       if (!records.has(root)) {
         records.set(root, new MutationObserver(() => decorate(root)));
@@ -119,6 +120,168 @@
     }
     return pairs;
   }
+  const codeRevisions = new WeakSet();
+  function revisionLines(code) {
+    const fragment = document.createDocumentFragment();
+    const lines = [];
+    const startLine = () => {
+      const line = document.createElement('span');
+      line.className = 'code-revision-line';
+      lines.push(line);
+      fragment.append(line);
+      return line;
+    };
+    let line = startLine();
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const chunks = node.data.split('\n');
+      for (const [index, content] of chunks.entries()) {
+        if (index) {
+          fragment.append('\n');
+          line = startLine();
+        }
+        if (!content) continue;
+        const syntax = [...node.parentElement.classList].find(name => name.startsWith('syntax-'));
+        for (const token of content.match(/[\p{L}\p{N}_]+|[^\s]|[^\S\n]+/gu) ?? []) {
+          const span = document.createElement('span');
+          span.className = syntax ? `code-revision-token ${syntax}` : 'code-revision-token';
+          span.textContent = token;
+          line.append(span);
+        }
+      }
+    }
+    if (!lines.at(-1).textContent) lines.pop().remove();
+    code.classList.add('code-revision-lines');
+    code.replaceChildren(fragment);
+    return lines.map(node => node.textContent);
+  }
+  function pairRevisionEdits(before, after) {
+    const starts = [[-1, -1], ...commonPairs(before, after), [before.length, after.length]];
+    const edits = [];
+    for (let i = 1; i < starts.length; i++) {
+      const [oldStart, newStart] = starts[i - 1];
+      const [oldEnd, newEnd] = starts[i];
+      if (oldEnd - oldStart === 2 && newEnd - newStart === 2) edits.push([oldStart + 1, newStart + 1]);
+    }
+    return {aligned: starts.slice(1, -1), edits};
+  }
+  function setupCodeRevisions() {
+    if (document.getElementById('solid-state') && !globalThis.gooseSolid?.accepted) return;
+    for (const frame of document.querySelectorAll('[data-code-revisions]')) {
+      if (codeRevisions.has(frame)) continue;
+      const panes = [...frame.querySelectorAll('[data-code-revision]')];
+      const codes = panes.map(pre => pre.querySelector('code'));
+      if (codes.some(code => !code || code.textContent.split('\n').length > 160)) continue;
+      codeRevisions.add(frame);
+      const revisions = codes.map(revisionLines);
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      let step = Number(frame.dataset.codeRevisions);
+      let animations = [];
+      let ghost;
+      const clear = () => {
+        for (const animation of animations) animation.cancel();
+        animations = [];
+        ghost?.remove();
+        ghost = undefined;
+      };
+      motion.addEventListener('change', clear);
+      new MutationObserver(() => {
+        const previous = step;
+        step = Number(frame.dataset.codeRevisions);
+        if (previous === step) return;
+        clear();
+        if (motion.matches || stopped || !panes[step]?.clientWidth) return;
+        const {aligned, edits} = pairRevisionEdits(revisions[previous], revisions[step]);
+        const outgoing = panes[previous].cloneNode(true);
+        outgoing.classList.add('code-revision-ghost');
+        outgoing.setAttribute('aria-hidden', 'true');
+        outgoing.removeAttribute('data-code-revision');
+        outgoing.removeAttribute('data-gs-node');
+        for (const node of outgoing.querySelectorAll('[id], [data-gs-node]')) {
+          node.removeAttribute('id');
+          node.removeAttribute('data-gs-node');
+        }
+        outgoing.hidden = false;
+        ghost = outgoing;
+        frame.append(outgoing);
+        const oldLines = [...outgoing.querySelectorAll('.code-revision-line')];
+        const newLines = [...codes[step].children];
+        // Read both layouts before animating either set of lines.
+        const retained = new Set();
+        const moved = new Set();
+        const oldTop = outgoing.getBoundingClientRect().top;
+        const newTop = panes[step].getBoundingClientRect().top;
+        const rects = nodes => nodes.map(node => node.getBoundingClientRect());
+        const oldRects = rects(oldLines);
+        const newRects = rects(newLines);
+        const oldHeight = outgoing.getBoundingClientRect().height;
+        const newHeight = panes[step].getBoundingClientRect().height;
+        const motionQueue = [];
+        const removals = [];
+        const insertions = [];
+        const track = (before, after) => {
+          retained.add(before);
+          moved.add(after);
+          motionQueue.push([newLines[after], 0, (oldRects[before].top - oldTop) - (newRects[after].top - newTop)]);
+        };
+        for (const [before, after] of aligned) {
+          oldLines[before].style.visibility = 'hidden';
+          track(before, after);
+        }
+        for (const [before, after] of edits) {
+          const oldTokens = [...oldLines[before].children];
+          const newTokens = [...newLines[after].children];
+          if (oldTokens.length > 160 || newTokens.length > 160) continue;
+          const keys = tokens => tokens.map(token => token.textContent.trim() ? token.textContent : '');
+          const pairs = commonPairs(keys(oldTokens), keys(newTokens));
+          if (!pairs.some(([i]) => /[\p{L}\p{N}_]/u.test(oldTokens[i].textContent))) continue;
+          track(before, after);
+          const oldTokenRects = rects(oldTokens);
+          const newTokenRects = rects(newTokens);
+          const keptTokens = new Set();
+          const movedTokens = new Set();
+          for (const [i, j] of pairs) {
+            keptTokens.add(i);
+            movedTokens.add(j);
+            oldTokens[i].style.visibility = 'hidden';
+            motionQueue.push([newTokens[j], oldTokenRects[i].left - newTokenRects[j].left,
+              (oldTokenRects[i].top - oldRects[before].top) - (newTokenRects[j].top - newRects[after].top)]);
+          }
+          oldTokens.forEach((token, i) => { if (!keptTokens.has(i) && token.textContent.trim()) removals.push(token); });
+          newTokens.forEach((token, i) => { if (!movedTokens.has(i) && token.textContent.trim()) insertions.push(token); });
+        }
+        oldLines.forEach((node, index) => {
+          if (!retained.has(index) && node.textContent.trim()) removals.push(node);
+        });
+        const fadeOut = removals.length ? 130 : 0;
+        const shifts = motionQueue.filter(([, x, y]) => Math.abs(x) > .5 || Math.abs(y) > .5);
+        const heightChanges = Math.abs(oldHeight - newHeight) > .5;
+        const moveTime = shifts.length || heightChanges ? 230 : 0;
+        if (heightChanges) animations.push(frame.animate(
+          [{height: `${oldHeight}px`}, {height: `${newHeight}px`}],
+          {duration: moveTime, delay: fadeOut, fill: 'backwards', easing: 'ease-out'}));
+        for (const node of removals) {
+          animations.push(node.animate([{opacity: 1}, {opacity: 0}], {duration: fadeOut, fill: 'forwards'}));
+        }
+        for (const [node, x, y] of shifts) {
+          animations.push(node.animate(
+            [{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}],
+            {duration: moveTime, delay: fadeOut, fill: 'backwards', easing: 'ease-out'}));
+        }
+        newLines.forEach((node, index) => {
+          if (!moved.has(index) && node.textContent.trim()) insertions.push(node);
+        });
+        for (const node of insertions) {
+          animations.push(node.animate([{opacity: 0}, {opacity: 1}],
+            {duration: 180, delay: fadeOut + moveTime, fill: 'backwards', easing: 'ease-out'}));
+        }
+        void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+          if (ghost === outgoing) clear();
+        });
+      }).observe(frame, {attributes: true, attributeFilter: ['data-code-revisions']});
+    }
+  }
   const wait = time => new Promise(resolve => setTimeout(resolve, time));
   async function morphCode(pre, code, source, target, stage, active) {
     const oldNodes = [...code.children];
@@ -183,9 +346,16 @@
     try {
       for (const {tokens, name, stage} of sources) {
         if (!active()) break;
+        if (stage === 'leptos') {
+          const fade = code.animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: 'forwards'});
+          await wait(180);
+          fade.cancel();
+          if (!active()) break;
+        }
         label.textContent = name;
         code.replaceChildren(...tokens.map(codeToken));
         pre.dataset.codeMorphStage = stage;
+        code.animate([{opacity: 0}, {opacity: 1}], {duration: 220, easing: 'ease-out'});
         await wait(1600);
         if (!active()) break;
         await morphCode(pre, code, tokens, target, stage, active);
@@ -234,16 +404,32 @@
       const original = [...code.childNodes].map(node => node.cloneNode(true));
       const solid = pre.parentElement.querySelector('#doc-derived-solid');
       const leptos = pre.parentElement.querySelector('#doc-derived-leptos');
-      if (!solid || !leptos) continue;
+      const replay = pre.parentElement.querySelector('[data-code-morph-replay]');
+      if (!solid || !leptos || !replay) continue;
       const sources = [
         {tokens: codeTokens(solid), name: 'SolidJS 2 / TSX', stage: 'solid'},
         {tokens: codeTokens(leptos), name: 'Leptos / Rust', stage: 'leptos'},
       ];
+      let playing = false;
+      const play = async () => {
+        if (playing || motion.matches || stopped) return;
+        playing = true;
+        replay.setAttribute('aria-disabled', 'true');
+        try {
+          await playSignalCode(pre, code, original, sources, motion);
+        } finally {
+          playing = false;
+          replay.removeAttribute('aria-disabled');
+        }
+      };
       const reveal = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         reveal.disconnect();
-        void playSignalCode(pre, code, original, sources, motion);
+        void play();
       }, {rootMargin: '0px 0px -12% 0px', threshold: .1});
+      replay.hidden = false;
+      motion.addEventListener('change', () => { replay.hidden = motion.matches; });
+      replay.addEventListener('click', () => { reveal.disconnect(); void play(); });
       codeMorphState.set(code, reveal);
       reveal.observe(pre);
     }

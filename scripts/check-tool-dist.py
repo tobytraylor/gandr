@@ -34,9 +34,11 @@ for path in root.rglob("*"):
     relative = str(path.relative_to(root))
     assert not any(part in {".pixi", "node_modules", "results"} for part in Path(relative).parts), relative
     if "docs" in Path(relative).parts:
+        hash_credits = "framework/packages/cli/third_party/goose_hash/docs"
         assert (relative == "docs" or relative.startswith("docs/")
                 or relative == "framework/docs" or relative == "framework/docs/diagnostics"
-                or relative.startswith("framework/docs/diagnostics/")), relative
+                or relative.startswith("framework/docs/diagnostics/")
+                or relative in {hash_credits, hash_credits + "/credits.md"}), relative
 launcher = (root / "gandr").read_text().lower()
 assert "python3 " not in launcher and " node " not in launcher
 assert (root / "bin/gsroutes").is_file()

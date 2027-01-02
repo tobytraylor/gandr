@@ -55,6 +55,8 @@ const dom = { querySelector(selector) {
   return targets.get(selector);
 } };
 const requests = [];
+let holdDefaults = false;
+let releaseDefaults;
 let output = '';
 let app;
 const effects = [];
@@ -63,6 +65,10 @@ app = await createSolid(new WebAssembly.Module(readFileSync(new URL('../'+captur
   fetch: async url => {
     const value = new URL(url, 'http://127.0.0.1').pathname.split('/').pop();
     requests.push(Number(value));
+    if (holdDefaults && value === '9') {
+      holdDefaults = false;
+      return new Promise(resolve => { releaseDefaults = resolve; });
+    }
     return new Response(value);
   },
   writeStdout: bytes => {
@@ -122,6 +128,29 @@ assert.equal(app.exports.status(), 2);
 assert.deepEqual([0, 1, 2].map(i => Number(app.exports.read(i))), [6, 13, 9]);
 assert.deepEqual(requests.slice(requestsBeforeCombined), [6, 7]);
 assert(app.metrics.textWrites.length > writesBeforeCombined);
+
+const writesBeforeIndependent = app.metrics.textWrites.length;
+holdDefaults = true;
+app.exports.event(1);
+await new Promise(resolve => setTimeout(resolve, 10));
+assert.equal(typeof releaseDefaults, 'function');
+const defaults = app.tasks.trace.at(-1);
+app.exports.event(2);
+await new Promise(resolve => setTimeout(resolve, 10));
+for (let i = 0; i < 100 && app.tasks.pending() > 1; i++) await new Promise(resolve => setTimeout(resolve, 5));
+assert.equal(app.tasks.pending(), 1);
+assert(!defaults.cancelled);
+assert.deepEqual([0, 1, 2].map(i => Number(app.exports.read(i))), [6, 13, 9]);
+assert.equal(app.metrics.textWrites.length, writesBeforeIndependent);
+releaseDefaults(new Response('12'));
+for (let i = 0; i < 100 && app.exports.status() !== 2; i++) await new Promise(resolve => setTimeout(resolve, 5));
+assert.equal(app.exports.status(), 2);
+assert(defaults.accepted);
+assert.deepEqual([0, 1, 2].map(i => Number(app.exports.read(i))), [7, 15, 12]);
+assert.deepEqual(effects.slice(-2), [
+  {line: 'pair=15', writes: app.metrics.textWrites.length},
+  {line: 'defaults=12', writes: app.metrics.textWrites.length},
+]);
 app.dispose();
 
 writeFileSync(process.env.GANDR_REFRESH_RESULTS || new URL('../build/refresh_async/refresh-async-checks.json', import.meta.url), JSON.stringify({
@@ -133,6 +162,7 @@ writeFileSync(process.env.GANDR_REFRESH_RESULTS || new URL('../build/refresh_asy
     'same-input zero-argument refresh is quiet and preserves the current DOM',
     'a source update refreshes only the dependent async signal',
     'combined source-write and refresh events remain atomic until one microtask flush',
+    'an input edit retains the original independent host request and publishes both results together',
     'DOM writes precede the dependent refresh effect in the Wasm host bridge',
   ],
   initialValues: [3, 7, 9],
@@ -142,4 +172,4 @@ writeFileSync(process.env.GANDR_REFRESH_RESULTS || new URL('../build/refresh_asy
 }, null, 2) + '\n');
 console.log('refresh async Wasm/host checks passed');
 
-writeProfileEvidence(root,captured,['native-owner-parity','dependent-cancellation','resumption-no-refetch','quiet-zeroarg-refresh','atomic-staging','supersession-disposal','dom-before-effects'],[`${captured.plan.out}/conformance`,`${captured.plan.out}/conformance.wasm`,`${captured.plan.out}/state.bin`,'build/refresh_async_dependent/conformance','build/refresh_async_dependent/conformance.wasm']);
+writeProfileEvidence(root,captured,['native-owner-parity','dependent-cancellation','resumption-no-refetch','quiet-zeroarg-refresh','atomic-staging','supersession-disposal','dom-before-effects','retained-independent-refresh'],[`${captured.plan.out}/conformance`,`${captured.plan.out}/conformance.wasm`,`${captured.plan.out}/state.bin`,'build/refresh_async_dependent/conformance','build/refresh_async_dependent/conformance.wasm']);

@@ -108,6 +108,7 @@ run_pipe()
 run_pipe(failure=True)
 colored = run_pty()
 assert b"GSX" in colored and b"Wasm" in colored
+assert b"\x1b[36m" in colored, colored
 assert b"\r" in colored and b"\x1b[" in colored, colored
 nocolor = run_pty(no_color=True)
 assert b"\r" in nocolor and re.search(rb"\x1b\[[0-9;]*m", nocolor) is None, nocolor

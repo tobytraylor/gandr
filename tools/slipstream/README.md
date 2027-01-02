@@ -2,8 +2,8 @@
 
 This optional contributor tool provides private layered workspaces for bounded
 local tasks. The archive is pinned to Slipstream commit
-`14038152243e702e5857f5fd7cb1c87d69b64710` with SHA-256
-`80f9afdb7b151e2d64db73a5f33cba84bfb4ceb71136a18a5dbd0f4cd976632c`.
+`3803a2cee547d7c33d604f6143b1e1f1dac51cab` with SHA-256
+`68c79f49878ea7905f85ae290ceffd696090c9b9f706330a0792af474bb737ff`.
 The archive and its receipt are in `vendor/`.
 
 Install with `npm install --ignore-scripts`. From the Gandr root, run
@@ -13,7 +13,12 @@ loopback engine and controller on port 5392 and stores private state under
 `templates/minimal`. The source limit is 200 files, 200 directories and 128 KiB
 of UTF-8.
 
-Follow the [installed CLI guide](../../node_modules/slipstream/docs/layered-cli.md)
-to snapshot source, issue an attempt, create a worker view and capture edits.
-Run `npm run slipstream -- down` to stop the session gracefully. The records
-from the earlier workflow remain under `build/slipstream/`.
+Run `npm run slipstream -- preflight` to check the selected source, then use
+`assign` to create a worker view and obtain its handoff. Select a smaller
+closure with `--include`, relative to `templates/minimal`.
+
+The [installed assignment guide](../../node_modules/slipstream/docs/assignment-workflow.md)
+covers structured reads, hash-checked writes and patches, proposal capture,
+and original-request outcome recovery. Run `npm run slipstream -- down` to
+stop the session gracefully. The earlier trial records remain under
+`build/slipstream/`.

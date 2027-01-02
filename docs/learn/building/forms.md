@@ -1,6 +1,6 @@
 ---
 title: "Forms / Gandr"
-description: "Controlled selects, radio groups and local form submission."
+description: "Text fields, textareas, selects, radio groups and form submission."
 eyebrow: "BUILDING APPS"
 ---
 
@@ -99,6 +99,50 @@ fn FormsDemo() {
 }
 ```
 <!-- /gandr:example -->
+
+## Text fields and textareas
+
+Bind `value` to a signal and write the next value from
+`event.currentTarget.value` in `onInput`. In this example, both controls
+share a signal, so editing either updates the other and the message.
+
+<!-- gandr:example {"ref":"ExampleTextInputsPlayer"} -->
+
+**`examples/text/TextInputs.gsx`**
+
+```gsx
+fn TextInputsDemo() {
+    signal text = "Gandr";
+    signal message = text == "" ? "Enter some text": text;
+    return (
+        <main>
+            <label>Text
+                <input
+                    type="text"
+                    value={text}
+                    onInput={(event) => text = event.currentTarget.value}
+                />
+            </label>
+            <label>Notes
+                <textarea
+                    value={text}
+                    onInput={(event) => text = event.currentTarget.value}
+                />
+            </label>
+            <p>{message}</p>
+            <button onClick={() => text = ""}>Clear</button>
+        </main>
+    );
+}
+```
+<!-- /gandr:example -->
+
+The same binding works with text and search inputs. The bridge waits for IME
+composition to finish, preserves selection on a controlled write, and skips
+equal writes. Text over 256 UTF-8 bytes is rejected without publishing a
+partial value. A rejected edit can stay visible in the edited field until
+the next accepted or controlled write. See the [form reference](../../reference/forms.md)
+and the [multiline example](/learn/examples/text-inputs#textarea).
 
 ## Focus and touched state
 
@@ -241,8 +285,7 @@ native reset/state adoption and general FormData are outside the form-submission
 covered separately by the action profile. Broader
 validation policies and hardening are deferred while the functional path grows.
 
-See [the form reference](../../reference/forms.md),
-[text inputs](../concepts/text.md), and [checkboxes](checkboxes.md).
+See [the form reference](../../reference/forms.md) and [checkboxes](checkboxes.md).
 
 ## Keyboard input with async data
 

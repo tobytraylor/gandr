@@ -59,9 +59,10 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     await page.goto(origin + '/learn/by-example');
-    const sourceOnly = page.locator('[data-example-player="ExampleIntroCounterSource"]');
-    await sourceOnly.waitFor();
-    assert.equal(await sourceOnly.getByRole('button', {name: 'Preview', exact: true}).count(), 0);
+    const introCounter = page.locator('[data-example-player="ExampleIntroCounterSource"]');
+    await introCounter.getByRole('button', {name: 'Preview', exact: true}).click();
+    await introCounter.frameLocator('iframe').getByRole('button', {name: '+1', exact: true}).waitFor();
+    assert.equal(await introCounter.locator('.example-live-output').count(), 0);
     await page.goto(origin + '/learn/first-component');
     const quiet = page.locator('[data-example-player="DocBlock_first_counterSource"]');
     await quiet.getByRole('button', {name: 'Preview', exact: true}).click();

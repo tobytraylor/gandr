@@ -36,6 +36,34 @@ new source automatically. The next release review must freeze the selected
 profile/support contract and qualify one newly matched candidate before
 publication. No broader parent feature is closed by the source checkpoints.
 
+## January 1 SDK preparation
+
+The local SDK bundle inspected after source checkpoint `211dac5` is
+`0.1.0-dev.61eb34f359df`. Its typed query codec and native worker host sources
+match that checkout. Its formatter and routed-development overlay sources
+predate the checkpoint. The Learn and Why Gandr changes belong to the website.
+
+Source preflight passed 36 formatter checks across 767 authored GSX files,
+native and optimized Wasm query parity, Chromium on-demand watch and
+recovery, and both native worker hosts, including 17 routed prerender checks.
+Project-root JSON diagnostics passed for both starter profiles. The offline
+authoring guide describes those checks, keeps its relative links within the
+shipped guide set, and has a compile-checked GSX example. Evidence is in
+`build/sdk-preflight-211dac5/` and `build/website-rebuild-211dac5/pre-sdk-json/`.
+
+For the next development candidate, use the supported single-root and
+filesystem-site starters as the packaging check. Exercise the formatter,
+machine-readable checks for both starters, requested-route watch and recovery,
+typed query encoding and decoding, and the bounded worker host separately.
+Keep private owner and CSS profiles labeled. Then qualify the same packaged
+candidate outside this checkout, using the existing install, source, runtime,
+browser and editor checks. Use the candidate's manifest and archive identity
+for the evidence.
+
+Generated destinations, reactive URL state and data preloading remain routing
+work under [B348](../roadmap/B348.md) and [B017](../roadmap/B017.md). They can be
+prioritized as one navigation batch independently of a development SDK refresh.
+
 ## Proposed downloadable artifacts
 
 - **Versioned Linux SDK:** `gandr-linux-x86_64.tar.gz`, containing the matched tools, source/runtime closure, templates and notices described below.

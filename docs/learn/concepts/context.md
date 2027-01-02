@@ -6,12 +6,38 @@ eyebrow: "CONCEPTS"
 
 # Ancestor context values
 
-Use a [`from`](../../reference/context.md#syntax) clause when a component requires a value supplied by a rendered
-ancestor. The value is found by output ancestry, including through a forwarded
-[`Children`](../../reference/children.md) slot; a similarly named lexical local is not used as a provider.
-Gandr reports a compile error if the provider is missing or its prop has a
-different type. Job-free conditional and supported async views also check
-initially hidden branches for required integer and boolean context.
+A component can use a [`from`](../../reference/context.md#syntax) clause to
+read a prop from a rendered ancestor. Here, `Greeting` reads `locale` from
+`LocaleProvider` and displays **Locale: 1**.
+
+<!-- gandr:example {"id":"context-single-provider","mode":"compile"} -->
+```gsx
+fn LocaleProvider(locale: i64, children: Children) {
+    return <section>{children}</section>;
+}
+
+fn Greeting() from(locale: i64) {
+    return <p>Locale: {locale}</p>;
+}
+
+fn App() {
+    return <LocaleProvider locale={1}>
+        <Greeting />
+    </LocaleProvider>;
+}
+```
+<!-- /gandr:example -->
+
+The provider's prop and the consumer's requirement must have the same name
+and type. Gandr reports a compile error when the component has no matching
+ancestor or the prop has a different type.
+
+## Use the nearest provider
+
+When two rendered ancestors supply the same prop, the nearest one wins.
+Lookup follows rendered ancestry through forwarded
+[`Children`](../../reference/children.md). A local variable cannot supply
+context.
 
 <!-- gandr:example {"ref":"ExampleAncestorContextPlayer"} -->
 
@@ -19,57 +45,41 @@ initially hidden branches for required integer and boolean context.
 
 ```gsx
 fn LocaleProvider(locale: i64, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 struct RecordLocale { code: i64 }
 
 fn RecordProvider(locale: RecordLocale, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn RecordGreeting() from(locale: RecordLocale) {
-    return
-    <p>Record locale: {locale.code}</p>
-    ;
+    return <p>Record locale: {locale.code}</p>;
 }
 
 fn Relay(children: Children) {
-    return
-    <div>{children}</div>
-    ;
+    return <div>{children}</div>;
 }
 
 fn LocalWrapper(children: Children) {
     let locale = 99;
-    return
-    <aside>{children}</aside>
-    ;
+    return <aside>{children}</aside>;
 }
 
 fn Greeting() from(locale: i64) {
-    return
-    <p>Locale: {locale}</p>
-    ;
+    return <p>Locale: {locale}</p>;
 }
 
 fn PrimitiveProvider(label: string, active: bool, children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn PrimitiveGreeting() from(label: string, active: bool) {
-    return
-    <>
+    return <>
         <p>Label: {label}</p>
         <p>Active: {active}</p>
-    </>
-    ;
+    </>;
 }
 
 fn App() {
@@ -106,21 +116,15 @@ fn App() {
 ```
 <!-- /gandr:example -->
 
-The inner `LocaleProvider` shadows the outer one, so `Greeting` reads `2`, not
-`1` or the `99` local in `LocalWrapper`; updating the inner signal updates the
-consumer, while updating the outer signal does not. `RecordGreeting` reads a
-declared record through the same mechanism, and its leaf updates through the
-provider signal. Context bindings are read-only, preserve
-the provider value's reactive dependencies, and are not implicitly re-provided
-by an intermediate component.
+Try the **Inner** and **Outer** buttons. `Greeting` starts at `2` and updates
+only when the inner provider changes. `RecordGreeting` reads a record, and
+`PrimitiveGreeting` reads text and a boolean. Context bindings are read-only
+and update with the provider's value. Pass a value as an ordinary prop to
+provide it again from an intermediate component.
 
-The default synchronous profile supports `i64`, `bool`, owned UTF-8 `string`,
-declared records, imported fieldless enums, and typed callbacks. The example
-updates the inherited text to `Bea π 🪿` and toggles its boolean independently.
-Missing or incompatible values are compile errors. There is no `provide`
-keyword, global name registry, structural interface, or writable context setter;
-pass a context value as an ordinary prop when a component should re-provide it.
-
+The default synchronous profile also supports imported fieldless enums and
+typed callbacks. Job-free conditional and supported async views check
+required integer and boolean context even in initially hidden branches.
 
 ## Call the ancestor without moving its state
 
@@ -134,15 +138,11 @@ ancestor keeps authority over its signal:
 ```gsx
 // A typed callback can be inherited through output ancestry without escaping its owner.
 fn Provider<onSelect: fn(i64)>(children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn Consumer() from(onSelect: fn(i64)) {
-    return
-    <button onClick={() => onSelect(5)}>Select</button>
-    ;
+    return <button onClick={() => onSelect(5)}>Select</button>;
 }
 
 fn App() {
@@ -167,15 +167,11 @@ callback can also be inherited by a default synchronous consumer:
 
 ```gsx
 fn Provider<format: fn(i64) -> i64>(children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn Consumer() from(format: fn(i64) -> i64) {
-    return
-    <p>{format(3)}</p>
-    ;
+    return <p>{format(3)}</p>;
 }
 
 fn App() {
@@ -222,15 +218,11 @@ struct User { id: i64, amount: i64 }
 fn userKey(user: User) -> i64 { return user.id; }
 
 fn Inherited() from(onChange: fn(i64)) {
-    return
-    <button onClick={() => onChange(1)}>Inherited</button>
-    ;
+    return <button onClick={() => onChange(1)}>Inherited</button>;
 }
 
 fn LocalInherited() from(onLocal: fn(i64)) {
-    return
-    <button onClick={() => onLocal(1)}>Inherited local</button>
-    ;
+    return <button onClick={() => onLocal(1)}>Inherited local</button>;
 }
 
 fn LocalProvider<onLocal: fn(i64)>(children: Children) {
@@ -238,9 +230,7 @@ fn LocalProvider<onLocal: fn(i64)>(children: Children) {
 }
 
 fn Outer<onChange: fn(i64)>(children: Children) {
-    return
-    <section>{children}</section>
-    ;
+    return <section>{children}</section>;
 }
 
 fn UserRow<onChange: fn(i64)>(user: User) {

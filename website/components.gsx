@@ -73,6 +73,14 @@ fn Showcase() {
     );
 }
 
+fn HeroFeatureFooter(children: Children) {
+    return
+    <div class="hero-feature-footer">
+    {children}
+    </div>
+    ;
+}
+
 fn HeroAsyncTiming() {
     signal tick = 42;
     signal userCall = tick < 7 ? "fetchNumber(1)": "21";
@@ -106,13 +114,6 @@ fn HeroAsyncTiming() {
                 class="hero-async-code"
                 aria-label="Illustrated async dependency order"
             >
-                <span class="hero-async-code-line">let user =
-                    <code
-                        data-async-call="user"
-                        data-async-state={tick < 7 ? "active": "resolved"}
-                        data-async-settling={tick >= 5 && tick < 7}
-                    >{userCall}
-                    </code>;</span>
                 <span class="hero-async-code-line">let summary =
                     <code
                         data-async-call="summary"
@@ -133,6 +134,17 @@ fn HeroAsyncTiming() {
                             </span>)</span>
                         <span hidden={tick < 22}>8</span>
                     </code>;</span>
+                <span class="hero-async-code-line">let user =
+                    <code
+                        data-async-call="user"
+                        data-async-state={
+                            tick < 2 ? "waiting":(
+                                tick < 7 ? "active": "resolved"
+                            )
+                        }
+                        data-async-settling={tick >= 5 && tick < 7}
+                    >{userCall}
+                    </code>;</span>
                 <span class="hero-async-code-line">return
                     <code
                         data-async-call="join"
@@ -145,10 +157,22 @@ fn HeroAsyncTiming() {
                     >{joinCall}
                     </code>;</span>
             </pre>
-            <p class="hero-async-reduced-summary">The requests return 21 and 4. The second result starts
-                <code>loadSummary(4)</code>, which returns 8. Then
+            <p class="hero-async-reduced-summary">The later user request finishes while the first line still waits.
+                When the inner request returns 4, that first line starts
+                <code>loadSummary(4)</code>. Its result is 8. Then
                 <code>join(21, 8)</code> returns 29.</p>
-            <p class="hero-feature-visual-caption">Example responses: 21 and 4. Nested work starts when its argument is ready.</p>
+            <p class="hero-feature-visual-caption hero-async-phase">{
+                tick < 2 ? "Line 1 starts the inner request. The outer call needs its result.":(
+                    tick < 7 ? "Line 2 starts while line 1 is still waiting.":(
+                        tick < 13 ? "Line 2 is ready. Line 1 still has work to do.":(
+                            tick < 22 ? "Back on line 1, the inner result 4 starts loadSummary(4).":(
+                                tick < 29 ? "Both values are ready. Line 3 can start join.": "The function returns 29."
+                            )
+                        )
+                    )
+                )
+            }
+            </p>
         </div>
     );
 }
@@ -160,6 +184,7 @@ fn HeroCoherentUpdate() {
     return (
         <article
             class="hero-feature-block hero-feature-coherent"
+            id="coherent-updates"
             data-feature-reveal="true"
             data-coherent-stage={stage}
             data-coherent-progress={tick % 10}
@@ -189,54 +214,75 @@ fn HeroCoherentUpdate() {
                     onClick={() => tick++}
                 >Advance coherent update</button>
             </div>
-            <div class="hero-coherent-published" aria-label="Published screen">
-                <strong data-coherent-month="true">{
-                    published ? "February": "January"
-                }
-                </strong>
-                <span>Revenue
-                    <strong data-coherent-revenue="true">{published ? 160: 120}
-                    </strong>
-                </span>
-                <span>Expenses
-                    <strong data-coherent-expenses="true">{published ? 95: 80}
-                    </strong>
-                </span>
-                <span>Profit
-                    <strong data-coherent-profit="true">{published ? 65: 40}
-                    </strong>
-                </span>
-                <span>Activity
-                    <strong data-coherent-activity="true">{stage >= 4 ? 8: 7}
-                    </strong>
-                </span>
-            </div>
-            <div class="hero-coherent-scene">
-                <div
-                    id="feature-coherent-updates"
-                    data-illustration-source="/graphics/effects/coherent-updates.wasm"
-                ></div>
-            </div>
-            <p class="hero-feature-note hero-coherent-status">
-            {
-                stage == 0 ? "January is visible.":(
-                    stage == 1 ? "February’s revenue and expenses load together.":(
-                        stage == 2 ? "Revenue 160 is ready. The screen still shows January.":(
-                            stage == 3 ? "A separate activity refresh starts while expenses are pending.":(
-                                stage == 4 ? "Activity updates to 8. January still holds.": "Expenses 95 arrives. February’s label, revenue, expenses and profit appear together."
+            <div class="hero-coherent-layout">
+                <div class="hero-coherent-scene">
+                    <div
+                        class="hero-coherent-published"
+                        aria-label="Published screen"
+                    >
+                        <strong data-coherent-month="true">{
+                            published ? "February": "January"
+                        }
+                        </strong>
+                        <span>Revenue
+                            <strong data-coherent-revenue="true">{
+                                published ? 160: 120
+                            }
+                            </strong>
+                        </span>
+                        <span>Expenses
+                            <strong data-coherent-expenses="true">{
+                                published ? 95: 80
+                            }
+                            </strong>
+                        </span>
+                        <span>Profit
+                            <strong data-coherent-profit="true">{
+                                published ? 65: 40
+                            }
+                            </strong>
+                        </span>
+                        <span>Activity
+                            <strong data-coherent-activity="true">{
+                                stage >= 4 ? 8: 7
+                            }
+                            </strong>
+                        </span>
+                    </div>
+                    <div
+                        id="feature-coherent-updates"
+                        data-illustration-source="/graphics/effects/coherent-updates.wasm"
+                    ></div>
+                    <p class="hero-feature-note hero-coherent-status">
+                    {
+                        stage == 0 ? "January is visible.":(
+                            stage == 1 ? "February’s revenue and expenses load together.":(
+                                stage == 2 ? "Revenue 160 is ready. The screen still shows January.":(
+                                    stage == 3 ? "A separate activity refresh starts while expenses are pending.":(
+                                        stage == 4 ? "Activity updates to 8. January still holds.": "Expenses 95 arrives. February’s label, revenue, expenses and profit appear together."
+                                    )
+                                )
                             )
                         )
-                    )
-                )
-            }
-            </p>
-            <pre
-                class="hero-feature-code hero-coherent-code"
-                data-highlight-tokens="month revenue expenses profit updates"
-            >
-                <DocCoherentDashboardSource />
-            </pre>
+                    }
+                    </p>
+                </div>
+                <div class="hero-coherent-source">
+                    <pre
+                        class="hero-feature-code hero-coherent-code"
+                        data-highlight-tokens="month revenue expenses profit updates"
+                    >
+                        <DocCoherentDashboardSource />
+                    </pre>
+                </div>
+            </div>
             <p class="hero-feature-visual-caption">The <code>month</code> signal coordinates the dashboard. When it changes, Gandr keeps showing January until every async read that depends on it is ready. Then the new month, revenue, expenses and profit appear together. Activity follows its own signal and can update sooner.</p>
+            <HeroFeatureFooter>
+                <span>Inspired by
+                    <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>
+                </span>
+                <a class="hero-feature-learn" href="/learn/concepts/text#when-do-related-updates-appear">Learn coherent updates →</a>
+            </HeroFeatureFooter>
         </article>
     );
 }
@@ -412,6 +458,9 @@ fn HeroOwnedResults() {
             <p class="hero-feature-note">This diagram follows the saved test fixture. The fresh reply is accepted at 20 ms. A continuation publishes the result at 30 ms.
                 <a href="/learn/contributing/development#replay-the-async-row-regression">Run the test</a> or
                 <a href="/learn/examples/async-collection-rows">read the async keyed-row source</a>.</p>
+            <HeroFeatureFooter>
+                <a class="hero-feature-learn" href="/learn/concepts/ownership">Learn component ownership →</a>
+            </HeroFeatureFooter>
         </article>
     );
 }
@@ -510,10 +559,16 @@ fn HeroResumption() {
                 >Reset resumption</button>
             </div>
             <p class="hero-feature-note">This illustrates a completed async page. The
-                <a href="/async-signals">running async signals example</a> resumes its initial values and requests fresh data when its input changes.
-                Resumability inspired by
-                <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>.
-            </p>
+                <a href="/async-signals">running async signals example</a> resumes its initial values and requests fresh data when its input changes.</p>
+            <HeroFeatureFooter>
+                <span>Inspired by
+                    <a href="https://qwik.dev/docs/concepts/resumable/">Qwik</a>
+                </span>
+                <a
+                    class="hero-feature-learn"
+                    href="/learn/building/rendering#resumption"
+                >Learn resumption →</a>
+            </HeroFeatureFooter>
         </article>
     );
 }
@@ -615,17 +670,29 @@ fn HeroFeatures() {
                         <span class="hero-feature-detail">No lifetime annotations. No garbage collector.</span>
                     </h2>
                     <p class="hero-feature-description">Aiming for Rust-class speed and shorter compile times, built on Goose's checked memory model.</p>
-                    <p class="hero-feature-note">Native compilation and memory model by
-                        <a href="https://aardappel.github.io/goose/">Goose</a>.
-                    </p>
+                    <HeroFeatureFooter>
+                        <span>Built on
+                            <a href="https://aardappel.github.io/goose/">Goose</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/learn/goose/features"
+                        >Learn the native foundation →</a>
+                    </HeroFeatureFooter>
                 </article>
                 <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">FIRST-CLASS SIGNALS</p>
                     <h2 class="hero-feature-title word-reveal">Signals built into the language.</h2>
                     <p class="hero-feature-description">Read values by name. Let the compiler connect their dependencies.</p>
-                    <div class="hero-code-morph-labels" aria-hidden="true">
+                    <div class="hero-code-morph-labels">
                         <span data-code-morph-language="true">SolidJS 2 / Leptos</span>
-                        <span>Gandr / GSX</span>
+                        <span aria-hidden="true">Gandr / GSX</span>
+                        <button
+                            class="hero-async-replay"
+                            type="button"
+                            data-code-morph-replay
+                            hidden
+                        >Replay comparison</button>
                     </div>
                     <pre
                         class="hero-feature-code hero-signal-code"
@@ -639,9 +706,12 @@ fn HeroFeatures() {
                         <DocDerivedLeptosSource />
                     </div>
                     <p class="hero-feature-note">price and quantity hold values. total is a memo. The effect runs when total changes.</p>
-                    <p class="hero-feature-note">Signals inspired by
-                        <a href="https://docs.solidjs.com/tutorial/signals/">SolidJS</a>.
-                    </p>
+                    <HeroFeatureFooter>
+                        <span>Inspired by
+                            <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>
+                        </span>
+                        <a class="hero-feature-learn" href="/reference/signal">Learn signals →</a>
+                    </HeroFeatureFooter>
                 </article>
                 <article class="hero-feature-block" data-feature-reveal="true">
                     <p class="eyebrow">REACTIVE BY DESIGN</p>
@@ -666,11 +736,21 @@ fn HeroFeatures() {
                         </div>
                     </div>
                     <p class="hero-feature-note">Changing count recalculates doubled and updates its text. The independent theme branch stays untouched; the component does not rerender as a whole.</p>
-                    <p class="hero-feature-note">Fine-grained reactivity inspired by
-                        <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>.
-                    </p>
+                    <HeroFeatureFooter>
+                        <span>Inspired by
+                            <a href="https://docs.solidjs.com/concepts/reactivity/">SolidJS</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/learn/concepts/reactivity"
+                        >Learn reactivity →</a>
+                    </HeroFeatureFooter>
                 </article>
-                <article class="hero-feature-block" data-feature-reveal="true">
+                <article
+                    class="hero-feature-block"
+                    id="async-execution"
+                    data-feature-reveal="true"
+                >
                     <p class="eyebrow">ASYNC BUILT IN</p>
                     <h2 class="hero-feature-title word-reveal">Async belongs in the graph.</h2>
                     <p class="hero-feature-description">Async reads are dependencies: independent requests can start together, while derived work waits for ready inputs.</p>
@@ -690,9 +770,15 @@ fn HeroFeatures() {
                         <a href="/learn/concepts/loading">Loading</a> and
                         <a href="/learn/concepts/errored">Errored</a> examples.
                     </p>
-                    <p class="hero-feature-note">Built-in async inspired by
-                        <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>.
-                    </p>
+                    <HeroFeatureFooter>
+                        <span>Inspired by
+                            <a href="https://docs.solidjs.com/concepts/async-reactivity/">SolidJS 2</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/learn/concepts/async-dispatch"
+                        >Compare async execution →</a>
+                    </HeroFeatureFooter>
                 </article>
                 <HeroCoherentUpdate />
                 <HeroOwnedResults />
@@ -725,6 +811,15 @@ fn HeroFeatures() {
                         <div class="hero-memory-release">scope ends · restore tops</div>
                         <p class="hero-feature-visual-caption">A buffered request moves through the call stack, data stack and response buffer.</p>
                     </div>
+                    <HeroFeatureFooter>
+                        <span>Memory model by
+                            <a href="https://aardappel.github.io/goose/">Goose</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/learn/goose/memory-and-arrays"
+                        >Learn Goose memory and arrays →</a>
+                    </HeroFeatureFooter>
                 </article>
                 <HeroResumption />
                 <article
@@ -785,10 +880,16 @@ fn HeroFeatures() {
                         </div>
                         <p class="hero-async-rendering-caption">Natural reveals each sibling as it becomes ready. Sequential reveals siblings in source order. Together waits for the whole group. The diagram holds network timing fixed for comparison. In Gandr, the server can also apply Reveal before releasing content.</p>
                     </section>
-                    <p class="hero-feature-note">Streaming inspired by
-                        <a href="https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream/">SolidJS</a> and
-                        <a href="https://leptos.dev/">Leptos</a>.
-                    </p>
+                    <HeroFeatureFooter>
+                        <span>Inspired by
+                            <a href="https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream/">SolidJS</a> and
+                            <a href="https://leptos.dev/">Leptos</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/learn/building/streaming"
+                        >Learn streaming SSR →</a>
+                    </HeroFeatureFooter>
                 </article>
                 <article
                     class="hero-feature-block hero-feature-agents"
@@ -806,10 +907,6 @@ fn HeroFeatures() {
                                 <code>gandr check --diagnostics json</code> supplies machine-readable feedback.</li>
                             <li><strong>Shorter edit loops.</strong> Incremental builds reuse unchanged work; development pages compile when requested.</li>
                         </ul>
-                        <p class="hero-feature-note">Inspired by
-                            <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
-                            <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>.
-                        </p>
                     </div>
                     <div
                         id="feature-agent-visual"
@@ -823,6 +920,16 @@ fn HeroFeatures() {
                         />
                     </div>
                     <HeroRepairLoop />
+                    <HeroFeatureFooter>
+                        <span>Inspired by
+                            <a href="https://github.com/anomalyco/blood/blob/dev/docs/guide/README.md">Blood's offline cards</a> and
+                            <a href="https://docs.solidjs.com/reference/solid-js/diagnostics/">Solid 2's actionable diagnostics</a>
+                        </span>
+                        <a
+                            class="hero-feature-learn"
+                            href="/reference/compiler#build-and-check"
+                        >Learn compiler feedback →</a>
+                    </HeroFeatureFooter>
                 </article>
             </div>
         </section>
@@ -1258,13 +1365,13 @@ fn DocsSidebar() {
                 <details class="docs-nav-group">
                     <summary>Goose</summary>
                     <div class="docs-nav-content">
+                        <a href="/learn/why-goose">Why Goose</a>
+                        <a href="/learn/goose/features">Goose features</a>
                         <a href="/learn/goose">Getting started with Goose</a>
                         <a href="/learn/goose/values-and-types">Values and types</a>
                         <a href="/learn/goose/memory-and-arrays">Memory and arrays</a>
                         <a href="/learn/goose/control-flow-and-errors">Control flow and errors</a>
                         <a href="/learn/goose/generics-and-interop">Generics and interoperability</a>
-                        <a href="/learn/goose/features">Goose features</a>
-                        <a href="/learn/why-goose">Why Goose</a>
                     </div>
                 </details>
                 <details class="docs-nav-group">
@@ -1274,7 +1381,8 @@ fn DocsSidebar() {
                             <summary>Reactive state</summary>
                             <div class="docs-nav-content">
                                 <a href="/learn/concepts/reactivity">Reactivity</a>
-                                <a href="/learn/concepts/text">Owned text and input</a>
+                                <a href="/learn/concepts/context">Ancestor context</a>
+                                <a href="/learn/concepts/text">Owned values and coherent updates</a>
                                 <a href="/learn/concepts/collections">Collections and identity</a>
                                 <a href="/learn/concepts/stores">Draft updates and stores</a>
                             </div>
@@ -1286,7 +1394,6 @@ fn DocsSidebar() {
                                 <a href="/learn/concepts/control-flow">Control flow in GSX</a>
                                 <a href="/learn/concepts/fragments">Fragment composition</a>
                                 <a href="/learn/concepts/children">Children and slots</a>
-                                <a href="/learn/concepts/context">Ancestor context</a>
                                 <a href="/learn/concepts/visibility">Visibility and retained state</a>
                             </div>
                         </details>

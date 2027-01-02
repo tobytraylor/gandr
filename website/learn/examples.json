@@ -17,7 +17,7 @@
           {
             "path": "examples/reactivity/AncestorContext.gsx",
             "role": "primary",
-            "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf"
+            "sha256": "88999bee36f736ce1b7d372e16f623659c0b83e45025dcf5e06428a37fdb0cd1"
           }
         ],
         "root": "",
@@ -25,7 +25,7 @@
           {
             "path": "examples/reactivity/AncestorContext.gsx",
             "role": "primary",
-            "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf"
+            "sha256": "88999bee36f736ce1b7d372e16f623659c0b83e45025dcf5e06428a37fdb0cd1"
           }
         ],
         "verification": {
@@ -42,7 +42,7 @@
         {
           "path": "examples/reactivity/AncestorContext.gsx",
           "role": "primary",
-          "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf"
+          "sha256": "88999bee36f736ce1b7d372e16f623659c0b83e45025dcf5e06428a37fdb0cd1"
         }
       ],
       "projectKind": "browser-project",
@@ -52,7 +52,7 @@
         {
           "path": "examples/reactivity/AncestorContext.gsx",
           "role": "primary",
-          "sha256": "04e5f547d88aea1a40c698ddd8ca6a89e13a48f96fb6b1562a76e40438508aaf"
+          "sha256": "88999bee36f736ce1b7d372e16f623659c0b83e45025dcf5e06428a37fdb0cd1"
         }
       ],
       "title": "Typed ancestor context",
@@ -2399,7 +2399,7 @@
           {
             "path": "examples/reactivity/ContextCallback.gsx",
             "role": "primary",
-            "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868"
+            "sha256": "0ccfe2d99caedea7d464d26ad47afca20b40cc7843c2a70ef7d39452ceb627e7"
           }
         ],
         "root": "",
@@ -2407,7 +2407,7 @@
           {
             "path": "examples/reactivity/ContextCallback.gsx",
             "role": "primary",
-            "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868"
+            "sha256": "0ccfe2d99caedea7d464d26ad47afca20b40cc7843c2a70ef7d39452ceb627e7"
           }
         ],
         "verification": {
@@ -2424,7 +2424,7 @@
         {
           "path": "examples/reactivity/ContextCallback.gsx",
           "role": "primary",
-          "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868"
+          "sha256": "0ccfe2d99caedea7d464d26ad47afca20b40cc7843c2a70ef7d39452ceb627e7"
         }
       ],
       "projectKind": "browser-project",
@@ -2434,7 +2434,7 @@
         {
           "path": "examples/reactivity/ContextCallback.gsx",
           "role": "primary",
-          "sha256": "b6ca667e85eda570cde400fbdddd9b448b004bca407641629c157c25cb820868"
+          "sha256": "0ccfe2d99caedea7d464d26ad47afca20b40cc7843c2a70ef7d39452ceb627e7"
         }
       ],
       "title": "Call an ancestor operation",
@@ -4100,7 +4100,7 @@
       "component": "ExampleIntroCounter",
       "contract": {
         "kind": "browser-project",
-        "preview": "",
+        "preview": "/demos/intro-counter",
         "profile": "",
         "projectFiles": [
           {
@@ -4124,7 +4124,7 @@
       },
       "execution": "browser-preview",
       "kind": "catalog",
-      "preview": "",
+      "preview": "/demos/intro-counter",
       "profile": "",
       "projectFiles": [
         {
@@ -4332,7 +4332,7 @@
           {
             "path": "examples/reactivity/KeyedContextCallbacks.gsx",
             "role": "primary",
-            "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938"
+            "sha256": "10701aaba1dbf822ddd218159e9a9659355de4d640b389d1f9cf6b6e318b86c5"
           }
         ],
         "root": "",
@@ -4340,7 +4340,7 @@
           {
             "path": "examples/reactivity/KeyedContextCallbacks.gsx",
             "role": "primary",
-            "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938"
+            "sha256": "10701aaba1dbf822ddd218159e9a9659355de4d640b389d1f9cf6b6e318b86c5"
           }
         ],
         "verification": {
@@ -4357,7 +4357,7 @@
         {
           "path": "examples/reactivity/KeyedContextCallbacks.gsx",
           "role": "primary",
-          "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938"
+          "sha256": "10701aaba1dbf822ddd218159e9a9659355de4d640b389d1f9cf6b6e318b86c5"
         }
       ],
       "projectKind": "browser-project",
@@ -4367,7 +4367,7 @@
         {
           "path": "examples/reactivity/KeyedContextCallbacks.gsx",
           "role": "primary",
-          "sha256": "51974f0ed6c86d3191a0be2b2f9a42084ed530b6ac73ac3f0498506d31eb1938"
+          "sha256": "10701aaba1dbf822ddd218159e9a9659355de4d640b389d1f9cf6b6e318b86c5"
         }
       ],
       "title": "Inherited operations in keyed rows",
@@ -5848,7 +5848,7 @@
           {
             "path": "examples/components/ReturningContextCallback.gsx",
             "role": "primary",
-            "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73"
+            "sha256": "d0b3632ab06bf2f0a7a5b52b31c2706a1625dedf276f0ffa47bb7114540fa8ed"
           }
         ],
         "root": "",
@@ -5856,7 +5856,7 @@
           {
             "path": "examples/components/ReturningContextCallback.gsx",
             "role": "primary",
-            "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73"
+            "sha256": "d0b3632ab06bf2f0a7a5b52b31c2706a1625dedf276f0ffa47bb7114540fa8ed"
           }
         ],
         "verification": {
@@ -5873,7 +5873,7 @@
         {
           "path": "examples/components/ReturningContextCallback.gsx",
           "role": "primary",
-          "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73"
+          "sha256": "d0b3632ab06bf2f0a7a5b52b31c2706a1625dedf276f0ffa47bb7114540fa8ed"
         }
       ],
       "projectKind": "browser-project",
@@ -5883,7 +5883,7 @@
         {
           "path": "examples/components/ReturningContextCallback.gsx",
           "role": "primary",
-          "sha256": "d103d9f02d10c52345480922e89d563b2242b9f436c6aff8e15e80256751fb73"
+          "sha256": "d0b3632ab06bf2f0a7a5b52b31c2706a1625dedf276f0ffa47bb7114540fa8ed"
         }
       ],
       "title": "Returning callbacks through context",
@@ -7263,7 +7263,7 @@
         {
           "path": "examples/text/TextInputs.gsx",
           "role": "primary",
-          "sha256": "5950cbc143d8d916278bbb331823f5beaef53dbfbeb139f051ed83cb0c4108f3"
+          "sha256": "24ba7b0b854eab7b4e8714f8835f3a29f8af01ef385432f25f42730995cef546"
         }
       ],
       "projectKind": "browser-project",
@@ -7273,7 +7273,7 @@
         {
           "path": "examples/text/TextInputs.gsx",
           "role": "primary",
-          "sha256": "5950cbc143d8d916278bbb331823f5beaef53dbfbeb139f051ed83cb0c4108f3"
+          "sha256": "24ba7b0b854eab7b4e8714f8835f3a29f8af01ef385432f25f42730995cef546"
         }
       ],
       "title": "Controlled text and multiline input",
@@ -7711,6 +7711,66 @@
         "verificationStatus": "source-only"
       }
     },
+    "doc-inline:context-single-provider": {
+      "contract": {
+        "kind": "docs-inline",
+        "profile": "compile",
+        "root": "App",
+        "sourceContext": {
+          "body": "fn LocaleProvider(locale: i64, children: Children) {\n    return <section>{children}</section>;\n}\n\nfn Greeting() from(locale: i64) {\n    return <p>Locale: {locale}</p>;\n}\n\nfn App() {\n    return <LocaleProvider locale={1}>\n        <Greeting />\n    </LocaleProvider>;\n}\n",
+          "include": false,
+          "line": 15,
+          "prefix": "",
+          "suffix": ""
+        },
+        "sourceFiles": [
+          {
+            "path": "docs/learn/concepts/context.md",
+            "role": "lesson",
+            "sha256": "9902d33a645bc5f2cce0c5461dbf92c0aa00041fc5a2d77e1dbf5534ef41dc76"
+          }
+        ],
+        "verification": {
+          "inputSha256": "c94aabf70c11635c7f4f2854ab27d1b5a89a3ba6253e002a4c6696cfea214d25",
+          "mode": "compile",
+          "nativeSha256": "8dbcef50cfd660398136af39287c99a6bebb1c329a27f42ce83894da0c327d73",
+          "preview": false,
+          "sourceSha256": "9902d33a645bc5f2cce0c5461dbf92c0aa00041fc5a2d77e1dbf5534ef41dc76",
+          "status": "passed",
+          "wasmSha256": "05c61063db65a9bc1a4cd1b8e3a1b8e01f63cd899ef5868546257744da1b6532"
+        }
+      },
+      "execution": "native-only",
+      "id": "context-single-provider",
+      "kind": "docs-inline",
+      "profile": "compile",
+      "projectKind": "docs-inline",
+      "root": "App",
+      "siteExecution": "documentation-compile",
+      "sourceContext": {
+        "body": "fn LocaleProvider(locale: i64, children: Children) {\n    return <section>{children}</section>;\n}\n\nfn Greeting() from(locale: i64) {\n    return <p>Locale: {locale}</p>;\n}\n\nfn App() {\n    return <LocaleProvider locale={1}>\n        <Greeting />\n    </LocaleProvider>;\n}\n",
+        "include": false,
+        "line": 15,
+        "prefix": "",
+        "suffix": ""
+      },
+      "sourceFiles": [
+        {
+          "path": "docs/learn/concepts/context.md",
+          "role": "lesson",
+          "sha256": "9902d33a645bc5f2cce0c5461dbf92c0aa00041fc5a2d77e1dbf5534ef41dc76"
+        }
+      ],
+      "verification": {
+        "inputSha256": "c94aabf70c11635c7f4f2854ab27d1b5a89a3ba6253e002a4c6696cfea214d25",
+        "mode": "compile",
+        "nativeSha256": "8dbcef50cfd660398136af39287c99a6bebb1c329a27f42ce83894da0c327d73",
+        "preview": false,
+        "sourceSha256": "9902d33a645bc5f2cce0c5461dbf92c0aa00041fc5a2d77e1dbf5534ef41dc76",
+        "status": "passed",
+        "wasmSha256": "05c61063db65a9bc1a4cd1b8e3a1b8e01f63cd899ef5868546257744da1b6532"
+      }
+    },
     "doc-inline:control-flow-condition": {
       "contract": {
         "kind": "docs-inline",
@@ -7733,7 +7793,7 @@
         "verification": {
           "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
           "mode": "compile",
-          "nativeSha256": "89aa75a008547893f2368223034ebc1f79767f7cbd02a5dc085965d5ca767429",
+          "nativeSha256": "65dca442c59dc0342704a01b17294039eefeabd680d89df81a6c5e72dd8dd9e4",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7764,7 +7824,7 @@
       "verification": {
         "inputSha256": "b7fbb0206b59943aadca6595ae91b13c2bdc2662e0b207b1edc5857453f85680",
         "mode": "compile",
-        "nativeSha256": "89aa75a008547893f2368223034ebc1f79767f7cbd02a5dc085965d5ca767429",
+        "nativeSha256": "65dca442c59dc0342704a01b17294039eefeabd680d89df81a6c5e72dd8dd9e4",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7793,7 +7853,7 @@
         "verification": {
           "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
           "mode": "compile",
-          "nativeSha256": "3c403c8d66ce673efdf8bba51d836e5dfc2b4232183630dfff3ac937d1939386",
+          "nativeSha256": "8221205f79300e008ec3a4101b59f0ff7ffccca2411a34976afe9e56def88fd3",
           "preview": true,
           "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
           "status": "passed",
@@ -7824,7 +7884,7 @@
       "verification": {
         "inputSha256": "7db08f709ab6f577f759ae0c58ccdebe89771de794455ba21d9cd055d0736535",
         "mode": "compile",
-        "nativeSha256": "3c403c8d66ce673efdf8bba51d836e5dfc2b4232183630dfff3ac937d1939386",
+        "nativeSha256": "8221205f79300e008ec3a4101b59f0ff7ffccca2411a34976afe9e56def88fd3",
         "preview": true,
         "sourceSha256": "18994e2036fecedbe481daa855596191de0dd3df87096d7b60ca0777d744feab",
         "status": "passed",
@@ -7913,7 +7973,7 @@
         "verification": {
           "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
           "mode": "run",
-          "nativeSha256": "6166c8efa2ed9faa67907bdff66c47f2de4ba262cb08a88b96b59529fe1b17b2",
+          "nativeSha256": "159cef5ef960ac5a18ec94fe4963d1ad7abfe45862a770720a3d45b779e59030",
           "preview": false,
           "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
           "status": "passed",
@@ -7944,7 +8004,7 @@
       "verification": {
         "inputSha256": "297aa9647d32f01206f79b740987d9a861e0200841ebfc35786dcc7b0582afe9",
         "mode": "run",
-        "nativeSha256": "6166c8efa2ed9faa67907bdff66c47f2de4ba262cb08a88b96b59529fe1b17b2",
+        "nativeSha256": "159cef5ef960ac5a18ec94fe4963d1ad7abfe45862a770720a3d45b779e59030",
         "preview": false,
         "sourceSha256": "44796550ee44190e260c3a069bcef6082c21fa0b79daca23bb1b9e0b272b3242",
         "status": "passed",
@@ -7973,7 +8033,7 @@
         "verification": {
           "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
           "mode": "compile",
-          "nativeSha256": "42d6de8d4a04257c25e8d6acaaa771353477f9e53a44d7f0399a1f12b56db381",
+          "nativeSha256": "edcb590493a7d41ced7bd32d012cd65f5870a166065daea12f3871398baa99a9",
           "preview": true,
           "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
           "status": "passed",
@@ -8004,7 +8064,7 @@
       "verification": {
         "inputSha256": "41e7c833af5c03414869216688d10606ab205c6d3b65725b2e3dd6570ad3bf17",
         "mode": "compile",
-        "nativeSha256": "42d6de8d4a04257c25e8d6acaaa771353477f9e53a44d7f0399a1f12b56db381",
+        "nativeSha256": "edcb590493a7d41ced7bd32d012cd65f5870a166065daea12f3871398baa99a9",
         "preview": true,
         "sourceSha256": "8b2c856e387bf6c03ebc0954957851076522fb6bbbe4df1ac446b37922eec30e",
         "status": "passed",
@@ -9050,7 +9110,7 @@
       "sourceFiles": [
         {
           "path": "website/examples/catalog.goose",
-          "sha256": "759e8ec6536304ccf5096e7c90c6315920063b43665407b896f59badfd4af57e"
+          "sha256": "ed995b65a1209b45ab69dcbdb1b04f0feab7d1444b5450eabdfbf18f3945a74b"
         }
       ],
       "sourceReference": "examples/catalog.goose"
@@ -9306,13 +9366,23 @@
           "relation": "source-link"
         },
         {
-          "id": "snippet:doc-i18n-variants",
+          "id": "catalog:enum-effects",
           "order": 4,
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:i18n-variants",
+          "id": "source:examples/server_enums/messages.goose",
           "order": 5,
+          "relation": "source-link"
+        },
+        {
+          "id": "snippet:doc-i18n-variants",
+          "order": 6,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "catalog:i18n-variants",
+          "order": 7,
           "relation": "source-link"
         }
       ],
@@ -9470,38 +9540,43 @@
           "relation": "source-link"
         },
         {
-          "id": "catalog:focus-events",
+          "id": "catalog:text-inputs",
           "order": 2,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "catalog:focus-events",
+          "order": 3,
           "relation": "source-link"
         },
         {
           "id": "catalog:async-focus",
-          "order": 3,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:async-keyboard",
           "order": 4,
           "relation": "embedded-player"
         },
         {
-          "id": "source:examples/async_keyboard/Functions.gsx",
+          "id": "catalog:async-keyboard",
           "order": 5,
-          "relation": "source-link"
+          "relation": "embedded-player"
         },
         {
-          "id": "source:examples/async_constants/capabilities.goose",
+          "id": "source:examples/async_keyboard/Functions.gsx",
           "order": 6,
           "relation": "source-link"
         },
         {
-          "id": "catalog:async-submit",
+          "id": "source:examples/async_constants/capabilities.goose",
           "order": 7,
+          "relation": "source-link"
+        },
+        {
+          "id": "catalog:async-submit",
+          "order": 8,
           "relation": "embedded-player"
         },
         {
           "id": "source:examples/async_submit/Functions.gsx",
-          "order": 8,
+          "order": 9,
           "relation": "source-link"
         }
       ],
@@ -10237,23 +10312,28 @@
       "classification": "demonstration",
       "examples": [
         {
-          "id": "catalog:ancestor-context",
+          "id": "doc-inline:context-single-provider",
           "order": 1,
-          "relation": "embedded-player"
+          "relation": "inline-verified"
         },
         {
-          "id": "catalog:context-callback",
+          "id": "catalog:ancestor-context",
           "order": 2,
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:returning-context-callback",
+          "id": "catalog:context-callback",
           "order": 3,
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:keyed-context-callbacks",
+          "id": "catalog:returning-context-callback",
           "order": 4,
+          "relation": "embedded-player"
+        },
+        {
+          "id": "catalog:keyed-context-callbacks",
+          "order": 5,
           "relation": "embedded-player"
         }
       ],
@@ -10404,38 +10484,13 @@
           "relation": "embedded-player"
         },
         {
-          "id": "catalog:effect-cleanup",
+          "id": "snippet:doc-effects",
           "order": 2,
           "relation": "embedded-player"
         },
         {
-          "id": "source:examples/reactivity/effect-text-support.goose",
+          "id": "catalog:effect-cleanup",
           "order": 3,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:enum-effects",
-          "order": 4,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "source:examples/server_enums/messages.goose",
-          "order": 5,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:nested-record-effect",
-          "order": 6,
-          "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:typed-signals",
-          "order": 7,
-          "relation": "source-link"
-        },
-        {
-          "id": "catalog:typed-bindings",
-          "order": 8,
           "relation": "source-link"
         }
       ],
@@ -10531,15 +10586,10 @@
           "id": "catalog:owned-text",
           "order": 1,
           "relation": "embedded-player"
-        },
-        {
-          "id": "catalog:text-inputs",
-          "order": 2,
-          "relation": "embedded-player"
         }
       ],
       "sourceDoc": "docs/learn/concepts/text.md",
-      "title": "Owned text and input",
+      "title": "Owned values and coherent updates",
       "unresolved": []
     },
     "/learn/concepts/visibility": {
