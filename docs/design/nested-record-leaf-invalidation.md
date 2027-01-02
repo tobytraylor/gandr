@@ -9,7 +9,7 @@ The browser publication pass uses that mask after the coherent commit. Unrelated
 
 Nested paths use the same transient `Writes.leaf_dirty` mask as direct fields.
 The path registry is reset for each compilation request, keyed by root record
-type and full path, and is looked up during emission rather than allocating
+signal identity and full path, and is looked up during emission rather than allocating
 tokens for unread fields. The mask is not serialized and the resumption ABI is
 unchanged. Repeated record types under different roots therefore get distinct
 tokens and deterministic output independent of route order or cache hits.
@@ -17,16 +17,17 @@ tokens and deterministic output independent of route order or cache hits.
 There are at most 64 path tokens per compilation. A path beyond that budget is
 given token zero and uses the conservative binding check; bit 63 is emitted as
 an unsigned `u64` mask and is not converted through signed `i64`. Opaque
-expressions, async views, effects, memos, keyed rows and general stores retain
-their existing conservative behavior. Synchronous scalar compositions may
-retain nested leaf masks alongside unfiltered scalar source bits, preserving
-the nested sibling skip while still publishing for the unfiltered operand.
-This is a bounded publication optimization, not general fine-grained store
-tracking.
+expressions, async views, effects and keyed row memos retain their existing
+dependency behavior. Synchronous DOM expressions can combine leaf masks with
+unfiltered scalar sources. The default synchronous commit also uses this mask
+to skip memo evaluation for direct leaf reads and eager scalar formulas whose
+tracked inputs are all recognized leaves. Initial values use the existing
+initialization path. Unclassified inputs and conditional dependency expressions
+keep their existing checks. This optimization does not add dynamic subscriptions.
 
 `examples/reactivity/NestedLeafTracking.gsx` and
 `tests/nested_leaf_tracking.py` cover sibling nested i64/bool paths and actual
-generated Wasm host writes. `tests/nested_leaf_overflow.py` covers the bit-63
+generated Wasm host writes. The native probe also distinguishes a skipped memo evaluation from recalculating an equal value. `tests/nested_leaf_overflow.py` covers the bit-63
 boundary and the conservative bit-64 fallback in native and generated Wasm.
 
 `tests/nested_leaf_resident.py` additionally verifies actual resident A/B/A

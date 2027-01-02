@@ -16,7 +16,7 @@ fn load() {
     features.clear();
     add("Language and reactivity", "First-class signals", "Declare reactive state with signal, read it by name and update it with ordinary assignments.", "/reference/signal");
     add("Language and reactivity", "Derived values", "Expressions that depend on signals become read-only reactive values, with selected-branch memo invalidation for supported conditionals.", "/learn/concepts/reactivity");
-    add("Language and reactivity", "Direct record field output", "Skip unrelated scalar field DOM writes, including supported mixed field/scalar expressions, while preserving atomic commits and conservative opaque reads.", "/learn/concepts/stores#direct-field-output");
+    add("Language and reactivity", "Direct record field output", "Skip unrelated scalar field DOM writes and avoid recalculating simple synchronous memos that only read unchanged fields. Record values still commit together.", "/learn/concepts/stores#direct-field-output");
     add("Language and reactivity", "Return-valued flush scopes", "Capture committed or projected scalar and owned UTF-8 values before a synchronous drain, then stage the receiving assignment in events or non-keyed owner callbacks.", "/reference/flush#return-a-value-before-publication");
     add("Language and reactivity", "Coherent updates", "Stage writes and publish sources, derived values and DOM changes together; use flush for an explicit commit.", "/reference/flush");
     add("Language and reactivity", "Effects", "Observe committed scalar, text, imported-enum, flat-record or bounded nested-record values, suppress semantically equal triggers and run effects after DOM publication.", "/reference/effect");

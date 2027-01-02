@@ -845,7 +845,7 @@ fn load() {
     add("nested-record-leaf-updates", "ExampleNestedRecordLeafUpdates", "Nested record field output", "Reactivity",
         "examples/reactivity/NestedLeafTracking.gsx", "/demos/nested-record-leaf-updates",
         "Compare complete record replacements while publishing only the changed nested scalar output.",
-        "The synchronous compiler distinguishes complete paths such as home.city and office.city. Native/Wasm checks cover strings, integers, booleans, the high mask bit and conservative fallback beyond 64 paths. Effects and memos keep whole-record dependencies.", "B013", "", "", "tests/nested_leaf_tracking.py");
+        "The synchronous compiler distinguishes home.city from office.city. The zip memo skips recalculation on other field edits, then updates with its input when home.zip changes. Effects retain their existing checks.", "B013", "", "", "tests/nested_leaf_tracking.py");
     add("returning-callbacks", "ExampleReturningCallbacks", "Returning callback props", "Composition",
         "examples/components/ReturningCallback.gsx", "/demos/returning-callbacks",
         "Pass a pure integer projection to a child while retaining the parent's captured signal dependencies.",

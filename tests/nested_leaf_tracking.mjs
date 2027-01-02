@@ -15,7 +15,7 @@ function run(event) {
   const api=new WebAssembly.Instance(new WebAssembly.Module(wasm),imports).exports;state.memory=api.memory;state.reserve=api['goose.reserve'];api._start();assert.equal(api.resume(),1);assert.equal(trace.length,0);trace.length=0;api.event(event);api.flush();return trace;
 }
 assert.deepEqual(run(events.home_city), [[0,'Golden']], 'nested home.city publishes alone');
-assert.deepEqual(run(events.home_zip), [[1,'80401']], 'nested home.zip publishes alone');
+assert.deepEqual(run(events.home_zip), [[1,'80401'], [4,'401']], 'nested home.zip and its memo publish together');
 assert.deepEqual(run(events.office_city), [[2,'Golden']], 'repeated Address paths remain distinct');
 assert.deepEqual(run(events.active), [[3,'false']], 'nested record leaf publication includes direct bool leaves');
 console.log('PASS generated Wasm nested record leaves publish exact sibling paths');

@@ -406,8 +406,9 @@ A record update still commits the complete record atomically. Direct scalar
 field reads can avoid unrelated DOM writes: changing `profile.age` does not
 rewrite the output that reads only `profile.name`. Mixed expressions and
 opaque reads keep conservative whole-record invalidation. Direct nested scalar
-paths can use the same changed-field filter. Effects
-and memos retain their existing dependency behavior.
+paths use the same changed-field filter. In the default synchronous profile,
+a memo such as `signal localZip = profile.home.zip - 80000;` also skips
+evaluation when only a sibling field changes.
 
 Try Age, Name, then Offset. The last two outputs combine record and scalar
 inputs, so an Offset change must still refresh them.
@@ -461,6 +462,7 @@ fn App() {
         office: Address { city: "Denver", zip: 80202 },
         active: true
     };
+    signal localZip = profile.home.zip - 80000;
     return (
         <main>
             <button onClick={
@@ -495,6 +497,7 @@ fn App() {
             <p>{profile.home.zip}</p>
             <p>{profile.office.city}</p>
             <p>{profile.active}</p>
+            <p>{localZip}</p>
         </main>
     );
 }
@@ -503,4 +506,5 @@ fn App() {
 
 The compiler reserves at most 64 path tokens in a compilation. Additional paths
 keep whole-record invalidation, preserving correctness with less filtering.
-Effects, memos, async views and keyed rows keep their existing dependency rules.
+Effects, indexed selections, async views and keyed row memos keep their
+existing dependency rules.

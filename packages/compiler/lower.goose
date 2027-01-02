@@ -10,7 +10,7 @@ import async;
 // used only when a value can select one of several dependency sets (currently
 // synchronous conditional expressions). Keeping both lets unsupported or
 // opaque expressions retain the established conservative behavior.
-struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_root_type: i32 = -1, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, projection_bounds: i64 = -1, member_path: Text = Text {}, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
+struct Value { code: Text = Text {}, typ: i32 = INT_TYPE, deps: u64 = 0, leaf_deps: u64 = 0, leaf_sources: u64 = 0, unfiltered_deps: u64 = 0, leaf_complete: bool = false, leaf_path: Text = Text {}, active_deps: Text = Text {}, root: i64 = -1, projection_bounds: i64 = -1, member_path: Text = Text {}, latest_field: i64 = -1, pending_field: i64 = -1, callback: i64 = -1, callback_type: i32 = INT_TYPE, callback_result_type: i32 = RESET_TYPE, literal_bytes: i64 = -1, children: i64 = -1, resource: i32 = -1, resource_contract: i32 = -1, resource_op: i32 = 0 }
 struct Binding { name: Text = Text {}, kind: i32 = 0, field: i64 = -1, value: Value = Value {}, declaration: i64 = -1 }
 struct Env { entries: Binding[128] = [Binding {}; 128], count: i64 = 0 }
 // Compile-time composition handles capture lexical bindings, never runtime pointers.
@@ -720,20 +720,19 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         let member = nodes[record_member(value.typ, n.text, id)];
         let code = cat(store("("), value.code, store(")."), member.text);
         let can_leaf = value.root >= 0 && fields[value.root].kind == SIGNAL && !async_view_mode;
-        let root_typ = if value.leaf_root_type >= 0 { value.leaf_root_type } else { value.typ };
         let path = if value.leaf_path.len > 0 { cat(value.leaf_path, store("."), n.text) } else { n.text };
         // Composite prefixes carry the path for a later scalar member but do
-        // not consume a token themselves. Only emitted scalar bindings get a
+        // not consume a token themselves. Only recognized scalar reads get a
         // mask entry, keeping the registry deterministic and lazy.
         let scalar_leaf = member.a < RECORD_BASE || member.a >= ENUM_BASE;
-        let leaf = if can_leaf && scalar_leaf { record_path_mask(root_typ, path) } else { 0 };
+        let leaf = if can_leaf && scalar_leaf { record_path_mask(value.root, path) } else { 0 };
         let leaf_sources = if leaf != 0 { if value.leaf_sources != 0 { value.leaf_sources } else { value.deps } } else { 0 };
         let fallback = if leaf == 0 { value.deps } else { 0 };
         // A source signal is initially unfiltered until a scalar member path
         // proves it has a leaf token. Remove only the source bits represented
         // by this member; unrelated unfiltered operands remain conservative.
         let unfiltered = (value.unfiltered_deps & (~value.deps)) | fallback;
-        return Value { code: if member.a == BOOL_TYPE { cat(store("("), code, store(" != 0)")) } else { code }, typ: if member.a == STRING_TYPE && !async_view_mode { OWNED_TEXT_TYPE } else { member.a as i32 }, deps: value.deps, leaf_deps: leaf, leaf_sources: leaf_sources, unfiltered_deps: unfiltered, leaf_complete: leaf != 0, leaf_root_type: if can_leaf { root_typ } else { -1 }, leaf_path: if can_leaf { path } else { Text {} }, root: value.root, projection_bounds: value.projection_bounds, member_path: if value.member_path.len > 0 { cat(value.member_path, store("."), n.text) } else { n.text } };
+        return Value { code: if member.a == BOOL_TYPE { cat(store("("), code, store(" != 0)")) } else { code }, typ: if member.a == STRING_TYPE && !async_view_mode { OWNED_TEXT_TYPE } else { member.a as i32 }, deps: value.deps, leaf_deps: leaf, leaf_sources: leaf_sources, unfiltered_deps: unfiltered, leaf_complete: leaf != 0, leaf_path: if can_leaf { path } else { Text {} }, root: value.root, projection_bounds: value.projection_bounds, member_path: if value.member_path.len > 0 { cat(value.member_path, store("."), n.text) } else { n.text } };
     }
     if n.kind == INDEX {
         let list = lower_expression(n.a, env, local_name, local); let index = if update_index_active && n.b == update_index_node && n.a >= 0 && nodes[n.a].kind == NAME && same(nodes[n.a].text, update_draft_name) { Value { code: store("__gsx_index"), typ: INT_TYPE } } else { lower_expression(n.b, env, local_name, local) };
@@ -763,7 +762,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
             }
             if !ui_latest_seen { ui_latest_seen = true; ui_latest_site = n; }
             ui_latest_touches++;
-            return Value { code: value.code, typ: value.typ, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps, leaf_complete: value.leaf_complete, leaf_root_type: value.leaf_root_type, leaf_path: value.leaf_path, active_deps: value.active_deps, root: value.root, latest_field: field };
+            return Value { code: value.code, typ: value.typ, deps: value.deps, leaf_deps: value.leaf_deps, leaf_sources: value.leaf_sources, unfiltered_deps: value.unfiltered_deps, leaf_complete: value.leaf_complete, leaf_path: value.leaf_path, active_deps: value.active_deps, root: value.root, latest_field: field };
         }
         let previous_ui_latest = ui_latest_allowed; ui_latest_allowed = true;
         let value = lower_expression(n.a, env, local_name, local);
@@ -785,7 +784,7 @@ recursive fn lower_expression(id: i64, env: const Env&, local_name: Text = Text 
         // tracked/untracked expressions cannot resubscribe through a mask.
         value.deps = 0; value.leaf_deps = 0; value.leaf_sources = 0;
         value.unfiltered_deps = 0; value.leaf_complete = false;
-        value.leaf_root_type = -1; value.leaf_path = Text {};
+        value.leaf_path = Text {};
         value.active_deps = Text {}; value.root = -1;
         value.projection_bounds = -1; value.member_path = Text {};
         return value;

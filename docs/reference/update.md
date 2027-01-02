@@ -37,8 +37,10 @@ See the [draft update concept](../learn/concepts/stores.md), [source-backed exam
 Declared nested records support bounded leaf reads and writes through the
 synchronous draft. For example, `draft.address.city` and
 `draft.address.visits += 1` are valid when `Address` is a declared record with
-supported leaf types. The outer record remains the dependency unit; this does
-not add dynamic property subscriptions. The synchronous list profile also supports indexed paths into nested record leaves.
+supported leaf types. The complete record still commits together. The default
+synchronous compiler can skip unrelated DOM writes and simple memos built from
+direct field reads. The synchronous list profile also supports indexed paths
+into nested record leaves.
 
 See [NestedDraft.gsx](../../examples/records/NestedDraft.gsx) for the complete
 source-backed example.

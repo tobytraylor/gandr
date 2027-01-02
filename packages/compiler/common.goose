@@ -467,19 +467,16 @@ fn unknown_enum_member(typ: i32, n: const Node&) {
 }
 // Bounded direct-leaf token shared by lowering and emission. Composite members
 // deliberately return zero so callers retain conservative whole-record deps.
-fn record_member_mask(typ: i32, name: Text) -> u64 {
-    return record_path_mask(typ, name);
-}
-fn record_path_mask(root_typ: i32, path: Text) -> u64 {
-    if root_typ < RECORD_BASE || root_typ >= LIST_BASE || path.len == 0 { return 0; }
-    let key = cat(number(root_typ), store(":"), path);
+fn record_path_mask(root: i64, path: Text) -> u64 {
+    if root < 0 || path.len == 0 { return 0; }
+    let key = cat(number(root), store(":"), path);
     for prior, i in leaf_path_keys { if same(prior, key) { return leaf_bit(i); } }
     if leaf_path_keys.len >= 64 { return 0; }
     leaf_path_keys.push(key); return leaf_bit(leaf_path_keys.len - 1);
 }
-fn record_path_lookup(root_typ: i32, path: Text) -> u64 {
-    if root_typ < RECORD_BASE || root_typ >= LIST_BASE || path.len == 0 { return 0; }
-    let key = cat(number(root_typ), store(":"), path);
+fn record_path_lookup(root: i64, path: Text) -> u64 {
+    if root < 0 || path.len == 0 { return 0; }
+    let key = cat(number(root), store(":"), path);
     for prior, i in leaf_path_keys { if same(prior, key) { return leaf_bit(i); } }
     return 0;
 }

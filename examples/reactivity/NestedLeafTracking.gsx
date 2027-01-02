@@ -7,6 +7,7 @@ fn App() {
         office: Address { city: "Denver", zip: 80202 },
         active: true
     };
+    signal localZip = profile.home.zip - 80000;
     return (
         <main>
             <button onClick={
@@ -41,6 +42,7 @@ fn App() {
             <p>{profile.home.zip}</p>
             <p>{profile.office.city}</p>
             <p>{profile.active}</p>
+            <p>{localZip}</p>
         </main>
     );
 }

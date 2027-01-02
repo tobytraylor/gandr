@@ -46,7 +46,7 @@ recursive fn emit_effect_record_compare(out: u8[>..]&, typ: i32, left: Text, rig
     }
 }
 
-recursive fn emit_record_leaf_compare(out: u8[>..]&, root_typ: i32, typ: i32, source_code: Text, pending_code: Text, path: Text, field_bit: u64) {
+recursive fn emit_record_leaf_compare(out: u8[>..]&, root: i64, typ: i32, source_code: Text, pending_code: Text, path: Text, field_bit: u64) {
     if typ < RECORD_BASE || typ >= LIST_BASE { return; }
     var member = records[typ - RECORD_BASE].fields.head;
     while member >= 0 {
@@ -54,9 +54,9 @@ recursive fn emit_record_leaf_compare(out: u8[>..]&, root_typ: i32, typ: i32, so
         let next_path = if path.len > 0 { cat(path, store("."), node.text) } else { node.text };
         let next_source = cat(source_code, store("."), node.text);
         let next_pending = cat(pending_code, store("."), node.text);
-        if node.a >= RECORD_BASE && node.a < LIST_BASE { emit_record_leaf_compare(out, root_typ, node.a as i32, next_source, next_pending, next_path, field_bit); }
+        if node.a >= RECORD_BASE && node.a < LIST_BASE { emit_record_leaf_compare(out, root, node.a as i32, next_source, next_pending, next_path, field_bit); }
         else {
-            let token = record_path_lookup(root_typ, next_path);
+            let token = record_path_lookup(root, next_path);
             if token != 0 {
                 if node.a == STRING_TYPE { format(out, "    if (q.mask & ", field_bit, ") != 0 && !av::same(", view(next_source), ", ", view(next_pending), ") { q.leaf_dirty |= ", token, "; }\n"); }
                 else { format(out, "    if (q.mask & ", field_bit, ") != 0 && ", view(next_source), " != ", view(next_pending), " { q.leaf_dirty |= ", token, "; }\n"); }
@@ -64,6 +64,12 @@ recursive fn emit_record_leaf_compare(out: u8[>..]&, root_typ: i32, typ: i32, so
         }
         member = edges[member].next;
     }
+}
+
+fn emit_leaf_dirty_condition(out: u8[>..]&, deps: u64, leaf_sources: u64, leaf_deps: u64, unfiltered_deps: u64) {
+    // Opaque values may carry dependencies without leaf metadata.
+    let unclassified = deps & (~(unfiltered_deps | leaf_sources));
+    format(out, "(((dirty & ", (unfiltered_deps | unclassified), ") != 0) || ((dirty & ", leaf_sources, ") != 0 && (leaf_dirty & ", leaf_deps, ") != 0))");
 }
 
 fn emit_imported_foreign_name(typ: i32) -> Text {
@@ -509,21 +515,23 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
         if f.kind != SIGNAL { continue; }
         if f.value.typ >= RECORD_BASE && f.value.typ < LIST_BASE {
             format(out, "    if (q.mask & ", (1 as u64) << i, ") != 0 && s.v", i, " != q.p", i, " {\n");
-            emit_record_leaf_compare(out, f.value.typ, f.value.typ, cat(store("s.v"), number(i)), cat(store("q.p"), number(i)), Text {}, (1 as u64) << i);
+            emit_record_leaf_compare(out, i, f.value.typ, cat(store("s.v"), number(i)), cat(store("q.p"), number(i)), Text {}, (1 as u64) << i);
             format(out, "        s.v", i, " = q.p", i, "; dirty |= ", (1 as u64) << i, "; }\n");
         } else {
             format(out, "    if (q.mask & ", (1 as u64) << i, ") != 0 && s.v", i, " != q.p", i, " { s.v", i, " = q.p", i, "; dirty |= ", (1 as u64) << i, "; }\n");
         }
     }
     out.append("    q.mask = 0; return settle(s, dirty");
-    if async_view_mode && instances.len > 1 { out.append(", enabled & q.enabled"); }
+    if !async_view_mode { out.append(", q.leaf_dirty"); }
+    else if instances.len > 1 { out.append(", enabled & q.enabled"); }
     out.append(");\n}\nfn apply(s: State&, event: i32) -> u64 {\n    var q = Writes {};\n    let published = stage(s, q, event, commit);\n    return published | commit(s, q);\n}\n");
     out.append("fn project(s: const State&, q: const Writes&");
     if async_view_mode && instances.len > 1 { out.append(", enabled:u64=READY"); }
     out.append(") -> State {\n    var result = s; var pending = q; commit(result, pending");
     if async_view_mode && instances.len > 1 { out.append(", enabled"); }
     out.append("); return result;\n}\nfn settle(s: State&, var dirty: u64");
-    if async_view_mode && instances.len > 1 { out.append(", enabled:u64=READY"); }
+    if !async_view_mode { out.append(", leaf_dirty:u64=0xffffffffffffffff"); }
+    else if instances.len > 1 { out.append(", enabled:u64=READY"); }
     out.append(") -> u64 {\n");
     for group, g in keyed_groups { format(out, "    if (dirty & ", group.source.deps, ") != 0 { dirty |= reconcile_group", g, "(s); }\n"); }
     for f, i in fields {
@@ -543,7 +551,13 @@ fn emit_model(module_name: Text, schema: Text) -> u8[>..] {
             if instances.len > 1 { out.append("    }\n"); } continue;
         }
         let dependencies = if f.value.active_deps.len > 0 { f.value.active_deps } else { number(f.value.deps as i64) };
-        format(out, "    if (", view(owner_active(f.owner)), ") && (dirty & ", view(dependencies), ") != 0 {\n        let next: ", view(storage_type(f.value.typ)), " = ", view(code), ";\n",
+        format(out, "    if (", view(owner_active(f.owner)), ") && ");
+        if f.owner < 0 && f.value.active_deps.len == 0 && f.value.leaf_complete && f.value.leaf_deps != 0 {
+            emit_leaf_dirty_condition(out, f.value.deps, f.value.leaf_sources, f.value.leaf_deps, f.value.unfiltered_deps);
+        } else {
+            format(out, "(dirty & ", view(dependencies), ") != 0");
+        }
+        format(out, " {\n        let next: ", view(storage_type(f.value.typ)), " = ", view(code), ";\n",
             "        if next != s.v", i, " { s.v", i, " = next; dirty |= ", (1 as u64) << i, "; }\n    }\n");
     }
     out.append("    return dirty;\n}\nfn read(s: const State&, index: i32) -> i64 {\n");
@@ -732,15 +746,13 @@ fn emit_publication(out: u8[>..]&, module_name: Text) {
     for binding, i in bindings {
         if binding.value.latest_field >= 0 || binding.value.pending_field >= 0 { continue; }
         if binding.value.deps == 0 { continue; }
-        // Preserve safety for older or opaque Value constructors that carry
-        // deps without classifying every source. Classified leaf/unfiltered
-        // metadata can optimize, but never at the cost of a missed update.
-        let unclassified = binding.value.deps & (~(binding.value.unfiltered_deps | binding.value.leaf_sources));
         if async_view_mode && instances.len > 1 {
             if conditional_branches.len > 0 || loading_boundaries.len > 0 || error_boundaries.len > 0 { format(out, "    if owner::visible(state,", binding.instance, ") {\n"); }
             else { format(out, "    if owner::child(state,", binding.instance, ").slot>=0 {\n"); }
         }
-        format(out, "    if (", view(owner_active(binding.owner)), ") && (((dirty & ", (binding.value.unfiltered_deps | unclassified), ") != 0) || ((dirty & ", binding.value.leaf_sources, ") != 0 && (leaf_dirty & ", binding.value.leaf_deps, ") != 0)) {\n");
+        format(out, "    if (", view(owner_active(binding.owner)), ") && ");
+        emit_leaf_dirty_condition(out, binding.value.deps, binding.value.leaf_sources, binding.value.leaf_deps, binding.value.unfiltered_deps);
+        out.append(" {\n");
         if binding.kind == 4 { let name = quoted(binding.name); format(out, "        host_class(", binding.node, ", ", view(name), ", ", view(binding.value.code), ");\n"); }
         else {
             out.append("        text.clear();");
